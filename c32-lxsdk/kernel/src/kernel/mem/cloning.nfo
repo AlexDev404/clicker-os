@@ -65,7 +65,41 @@ What occurs to a memory class when cloning an address space ?
 	 provided to pgSpaceCtor. The execution of the current thread
 	 is then suspended until that job is completed.
 
+---------------------------------
+What happens behind the scenes ?
+----( nowadays )-----------------
 
+	The [mrHyde] job will take a 'snapshot' of the calling space,
+	and then switch to the new space to re-create a valid space
+	from the snapshot. 
+
+	The 'snapshot' is an array of moSerialized structures that 
+	will store the address range, the moclass name and an 'argument'
+	pointer for each memory object. That array is stored in KMEM_KERNEL
+	memory and exists only during the mrHyde job.
+
+	The address space 'snapshotting' consist of sweeping the 
+	[pgAreas] tree and sending each object a PREPARESPACE or
+	CLONEPREPARESPACE command, allowing the memory object to
+	create a 'serialized' version of himself, which will be
+	pointed by the 'argument' pointer of moSerialized.
+
+	Each memory class is responsible from allocating its own
+	serialized instances in KMEM_KERNEL and filling them with
+	the proper data upon *PREPARE messages and to re-initialize
+	instances upon *WELCOME messages. The 'WELCOME' call should
+	also take care of kfree'ing the temporary state created 
+	during the '*PREPARE' step.
+
+	Note that as memory classes typically register their instances
+	in KMEM_USER memory, we must take care of the order in which
+	things are re-created...
+	Especially, all MOCLASS_SINGLETON will be processed first and
+	*then* only, other MOCLASS_* are restored.
+
+-------------------------
+Memory Message involved.
+-------------------------
 
 
 MOCLASS_SINGLETON:
@@ -74,6 +108,7 @@ MOCLASS_SINGLETON:
 	of the singleton reside in microkernel area, nothing special 
 	should be done and the memory objects can safely ignore this 
 	message.
+	
 
 MOCLASS_LOCAL:
 	Those objects are discarded from the new space's area list and

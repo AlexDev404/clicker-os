@@ -256,22 +256,35 @@ kStatus phpFlush(moClass *class,struct moImportMessage *cmsg)
 
 
 //! handles system messages for Private HeaP
-/*! currently, it just supports MOCMD_IMPORT message.
+/*! The private heap implements its own set of method for 
+ *  new address space creation (PREPARESPACE & WELCOMESPACE)
+ *  which save/restore the PPO objects.
+ *  In case of an address space CLONING, the COW-able super
+ *  class should take care of CLONEPREPARESPACE and 
+ *  CLONEWELCOMESPACE.
  */
 kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
 {
-  
+  moSerialized *mos=msg.io;
   enter(DBMEM|DBMISC,"privateHeap::handler");
 
   switch (msg.code) {
   case MOMSG_COMMAND|MOCMD_RESTORE:
     return intleave((int)&pvHeap);
-  case MOMSG_COMMAND|MOCMD_PREPARESPACE:
+  case MOMSG_COMMAND|MOCMD_PREPARESPACE: {
+    /** takes a snapshot of PPO objects.
+     */
     sign("<prepare>");
     ppoPreClone();
     sign("</prepare>");
     return intleave(SUCCESS);
+  }
   case MOMSG_COMMAND|MOCMD_WELCOMESPACE:
+    /** make a fresh new private heap and then restore
+     *  PPO objects in it
+     */
+    pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_UNMAPPED);
+    pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_AUTOZERO);
     sign("<welcome>");
     ppoCloneAll();
     sign("</welcome>");
