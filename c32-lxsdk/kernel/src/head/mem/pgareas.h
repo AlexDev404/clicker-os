@@ -49,11 +49,6 @@ struct pga_internal_ad {
   struct pgAreaAKey k;
 };
 
-
-#ifdef __KERNEL_PG_AREAS_C
-/* those macros are expected to provide the proper type checking for operations
- */
-
 /*! each area info is stored in 2 trees (one that sort areas by size
  *  and the other that sorts them by address range), for the purpose
  *  of efficient allocation/delocation algorithms. 
@@ -67,8 +62,14 @@ typedef struct pgAreaInfo {
   moObject *owner;
 } pgAreaInfo;
 
+
+#ifdef __KERNEL_PG_AREAS_C
+/* those macros are expected to provide the proper type checking for operations
+ */
+
+
 static inline
-kStatus pgaSzInsert(struct pgaAreaSet* set, struct pgAreaInfo* nfo)
+kStatus pgaSzInsert(struct pgAreaSet* set, struct pgAreaInfo* nfo)
 {
   return avlAdd(set->bySize,&(nfo->sz),NULL);
 }
@@ -80,30 +81,31 @@ kStatus pgaAdInsert(struct pgAreaSet *set, struct pgAreaInfo* nfo)
 }
 
 static inline 
-kStatus pgaSzRemove(struct pgaAreaSet* set, struct pgAreaSKey *k)
+kStatus pgaSzRemove(struct pgAreaSet* set, struct pgAreaSKey *k)
 {
-  return avlDel(set->bySize,k);
+  return (kStatus)avlDel(set->bySize,k);
 }
 
 static inline 
-kStatus pgaAdRemove(struct pgaAreaSet* set, struct pgAreaAKey *k)
+kStatus pgaAdRemove(struct pgAreaSet* set, struct pgAreaAKey *k)
 {
-  return avlDel(set->byAddr,k);
+  return (kStatus)avlDel(set->byAddr,k);
 }
 
 static inline
-pgAreaInfo* pgaAdLookup(struct pgaAreaSet *set, struct pgAreaAkey *k)
+pgAreaInfo* pgaAdLookup(struct pgAreaSet *set, struct pgAreaAKey *k)
 {
   struct pga_internal_ad *node=NULL;
 
   node=(struct pga_internal_ad*)avlFind(set->byAddr,k);
-  return node?(pgAreaInfo*)node->uid:NULL;
+  return node?(pgAreaInfo*)node->k.uid:NULL;
 }
+
+#endif
 
 #define pgaBase(x) (x->ad.k.base)
 #define pgaLimit(x) (x->ad.k.limit)
 #define pgaSize(x) (x->sz.k.size)
-#endif
 
 //! build up a new AreaSet.
 /*! this should be part of the pgSpaceCreate() procedure

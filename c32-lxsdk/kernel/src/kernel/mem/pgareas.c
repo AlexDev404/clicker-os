@@ -40,26 +40,26 @@ pgAreaInfo null_area={
 #ifdef __MORE_PARANOIA__
 #define parano_dump(x) __parano_dump(x,__FUNCTION__)
 
-void SpaceSizeDump(struct paranoia_sz *node)
+void SpaceSizeDump(struct pga_internal_sz *node)
 {
   if (!node) kprint("<nil>");
   else {
     kprint("%x=[#%x,%x,%x](",node,node->k.size, node->k.best,node->k.uid);
-    SpaceSizeDump(node->head.son[0]);
+    SpaceSizeDump((struct pga_internal_sz*)node->head.son[0]);
     kprint("|");
-    SpaceSizeDump(node->head.son[1]);
+    SpaceSizeDump((struct pga_internal_sz*)node->head.son[1]);
     kprint(")");
   };
 }
 
-void SpaceAddrDump(struct paranoia_ad *node)
+void SpaceAddrDump(struct pga_internal_ad *node)
 {
   if (!node) kprint("<nil>");
   else {
     kprint("%x=[%x..%x,%x](",node,node->k.base, node->k.limit,node->k.uid);
-    SpaceAddrDump(node->head.son[0]);
+    SpaceAddrDump((struct pga_internal_ad *)node->head.son[0]);
     kprint("|");
-    SpaceAddrDump(node->head.son[1]);
+    SpaceAddrDump((struct pga_internal_ad *)node->head.son[1]);
     kprint(")");
   };
 }
@@ -67,8 +67,8 @@ void SpaceAddrDump(struct paranoia_ad *node)
 void inline __parano_dump(pgAreaSet *set, char *line)
 {
   kprint("pgareas dump @%s",line);
-  SpaceSizeDump((struct paranoia_sz*)set->bySize->root);
-  SpaceAddrDump((struct paranoia_ad*)set->byAddr->root);
+  SpaceSizeDump((struct pga_internal_sz*)set->bySize->root);
+  SpaceAddrDump((struct pga_internal_ad*)set->byAddr->root);
   kprint("\n");
   skiplevel=-1;
   anykey();
@@ -198,9 +198,9 @@ int pgaCompareByAddr(void *key1, void *key2)
    * owned by other mo's so we don't care about UIDs or whatever.
    */
 
-    if ((int)k1->uid && (int)k1->uid!=&null_area) { // find by ID
+    if (k1->uid && k1->uid!=&null_area) { // find by ID
      if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
-    } */
+    }/* */
   // -- else {
     /**lo      hi lo      hi
      * [ KEY 1 ]  [ KEY 2 ]
@@ -287,7 +287,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   if (!requestor || !requestor->_class) {
     log(KLOG_SEVERE,KERR_PARAM,
 	"cannot allocate %x from %x for %x (class%x)",
-	size,pool,requestor, requestor?requestor->_class:-1);
+	size,pool,requestor, requestor?(int)requestor->_class:-1);
     fatal("invalid moObject");
   }
   if (!pool) pool=&moDefaultPool;
@@ -371,7 +371,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   if (set) {
     sign("operating on set %x...",set);
     ksemWait(set->lock);
-    area=pgAdLookup(set,&key);
+    area=pgaAdLookup(set,&key);
     ksemSignal(set->lock);
     sign("search for %x returned %x\n",at,area);
   } else sign("empty set");
@@ -444,8 +444,8 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
       pgaAdRemove(set,&(next->ad.k));
       pgaSzRemove(set,&(next->sz.k));
     
-      nfo->ad.limit=next->ad.limit;
-      nfo->sz.size+=next->sz.size
+      pgaLimit(nfo)=pgaLimit(next);
+      pgaSize(nfo)+=pgaSize(next);
       cmFree(set->alloc,next);
     }
     
@@ -458,8 +458,8 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
       pgaAdRemove(set,&(previous->ad.k));
       pgaSzRemove(set,&(previous->sz.k));
       
-      nfo->ad.base=previous->ad.base;
-      nfo->sz.size+=previous->sz.size;
+      pgaBase(nfo)=pgaBase(previous);
+      pgaSize(nfo)+=pgaSize(previous);
       cmFree(set->alloc,previous);
     }
 
