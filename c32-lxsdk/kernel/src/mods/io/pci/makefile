@@ -32,8 +32,6 @@ exports.o: exports.c
 $(apipath)/pcicore.sym: $(toolpath)/misc/mkapi.pl exports.c
 	perl $(toolpath)/misc/mkapi.pl pcicore $(srcpath)/src/head/api/pcicore.sym exports.c
 
-exports.s: exports.c
-	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
 
 exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
 	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)

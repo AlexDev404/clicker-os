@@ -57,6 +57,10 @@ $(exports): exports.c
 head/api/kernel.sym: exports.c
 	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
 
+.exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
+	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
+	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o))
+
 exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."
 	$(slang) $(components) -o exports.c $(slangflags) 

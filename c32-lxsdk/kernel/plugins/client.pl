@@ -2,6 +2,7 @@
 # a dbm file built from the .IDL files ...
 
 use Tokens::Filter;
+use Tokens::Context;
 
 $ENV{C32QUIET} or print STDERR "[client.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
@@ -9,17 +10,12 @@ $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
 
-exists $context->{hooks}->{'using'} and 
-  die "client.pl: keyword 'using' already registered";
+my $ctx=new Tokens::Context('CLIENT');
 
-exists $context->{hooks}->{client} and
-  die "client.pl: keyword 'client' already registered";
-
-$context->{hooks}->{client}=['CLIENT.DECL', \&client_declaration_hook];
-$context->{hooks}->{using}=['CLIENT.USING', \&client_using_hook];
-$context->{hooks}->{server}=['CLIENT.SERVER', \&server_hook];
-
-push @{$context->{terminators}},['CLIENT.EXPORTS', \&write_back_exports];
+$ctx->sethook(\&client_using_hook,'using');
+$ctx->sethook(\&client_declaration_hook,'client');
+$ctx->sethook(\&server_hook,'server');
+$ctx->terminator(\&write_back_exports);
 
 # lists the clients we've met. 
 %kdefClient=();
@@ -129,14 +125,18 @@ sub server_hook {
     my $service=$code->content(1);
     $service =~ s/"(.*)"/$1/;
 
-    $context->{servername}=$context->{upper}->{name};
+    $ctx->inherits qw(servername);
+    $ctx->sethook(\&server_vars_hook,'with');
+    $ctx->sethook(\&server_control_hook,'on');
+    $ctx->sethook(\&server_implements_hook,'implements');
+
     $context->{servername}=~s/\.c//;
     $context->{servername}.=keys %kdefServer;
     $kdefServer{$context->{servername}}={};
 
-    $context->{hooks}->{with}=['SERVER.WITH', \&server_vars_hook];
-    $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
-    $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
+#     $context->{hooks}->{with}=['SERVER.WITH', \&server_vars_hook];
+#     $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
+#     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
     $context->{naked}='yes';
     $code->content(0,'','');
@@ -235,7 +235,8 @@ sub server_implements_hook {
     if !exists $context->{upper}->{servicename};
 
   if ($code->match(0,qw(THIS WORD SBLK))) {
-    $context->{servicename}=$context->{upper}->{servicename};
+    $ctx->inherits qw(servicename servername);
+
     $context->{interface}=$code->content(1);
     $context->{naked}='yes';
     $code->content(0,"/* methods for $context->{servicename}:$context->{interface} */",'','');
@@ -243,7 +244,7 @@ sub server_implements_hook {
     $context->{prefix}=
       $kdefService{$context->{servicename}}->{$context->{interface}};
 
-    my $servername=$context->{upper}->{servername};
+    my $servername=$context->{servername};
     $QUIET or print STDERR "processing '$servername'\n";
 
     push @{$kdefServer{$servername}->{interface}},

@@ -3,18 +3,34 @@
 # we assume we have a list of source files in ARGV.
 
 
-dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444
+dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0400
   or die "cannot open KDS/IDL binary database";
 
-dbmopen %exports,".exports",0444 or 
+dbmopen %exports,".exports",0400 or 
   die "cannot open binary .exports";
 
-open OUT,">exports.c" or die "cannot create exports.c";
+my $outname=".exports";
+$outname=$ENV{CMSYMBOLS_EXPORT_FILE} if 
+  exists $ENV{CMSYMBOLS_EXPORT_FILE};
+
+open OUT,">$outname.c" or die "cannot create exports.c";
 
 my @files=@ARGV;
 
 
 %all_services=();
+
+print OUT <<___
+/* THIS FILE HAS BEEN GENERATED AUTOMATICALLY
+ * --- PLEASE DO NOT MODIFY ---
+ * by: tools/misc/mkexports.pl 
+ * on: @ARGV
+ * 4 : $ENV{USER}\@$ENV{HOSTNAME}
+___
+  ;
+
+print OUT " * at: ".scalar(localtime)."\n */\n";
+
 
 
 

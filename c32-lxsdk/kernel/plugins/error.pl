@@ -39,5 +39,5 @@ sub gotofail {
 
   if ($code->match(0,qw(THIS LIST))) {
     my @args = $code->lcontent(1);
-    my $errcode= shift @args;
+    my $errcode=shift @args;
   }

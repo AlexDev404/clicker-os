@@ -12,11 +12,16 @@
  ** Initial release : pype@30.03.03                       **
  ***********************************************************/
 @plugin "symbols.pl"
+@symbols "kernel";
+
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/naming.h>
 
 #include <koLib/arrays.h>
+
+
+
 
 //! enumerates an array
 /*! Each step will return a pointer to the local kdsBindings

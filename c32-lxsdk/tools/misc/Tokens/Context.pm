@@ -99,3 +99,20 @@ sub wrfini {
   }
   push @{$href->{cleanup}},@values;
 }
+
+
+# copy a collection of context variables from parent context in this context
+sub inherits {
+  my $self=shift;
+  my $ctx=$main::context;
+  my @vars=@_;
+  
+  foreach (@vars) {
+    my $parent=$ctx->{upper};
+    while ($parent && !exists $parent->{$_}) {
+      $parent=$parent->{upper};
+    }
+    $parent or die "cannot inherit $_ at $ctx->{name}";
+    $self->{$_}=$parent->{$_};
+  }
+}

@@ -6,8 +6,9 @@ use Tokens::Context;
 $ENV{C32QUIET} or print STDERR "[symbol.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
-my $ctx=new Tokens::Context('symbol');
+my $ctx=new Tokens::Context('symbols');
 $ctx->sethook(\&group_block_hook,'group');
+$ctx->sethook(\&symbols_hook,'@symbols');
 $ctx->terminator(\&write_back_exports);
 
 # lists the groups
@@ -26,7 +27,7 @@ true;
 
 
 sub write_back_exports {
-  dbmopen %exports, $export_file_name ,0666;
+  dbmopen %exports, $export_file_name ,0600;
   $QUIET or print STDERR "writing exports for $context->{name}\n";
 
   @building=();
@@ -53,6 +54,28 @@ sub write_exports_for {
     push @building,"{KDSX_GROUP,\"$_\",NULL}";
     &write_exports_for($gp->{$_}, ($name?"$name.$_":$_));
     push @building,"{KDSX_ENDGROUP,NULL,NULL}";
+  }
+}
+
+
+# we're using '@symbols "<file>"' to give a file towards which
+# exported symbols should go. The real file will usually be in
+# <api/file.sym>
+
+sub symbols_hook {
+  my ($mode,$tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+
+  $mode eq 'INSTR' or die "unexpected '\@symbols' in mode '$mode'";
+
+  if ($code->match(0,qw(THIS LITT EOI))) {
+    my $filename=$code->content(1);
+    $filename =~ s/"(.*)"/$1/;
+    $context->{symbols_filename}=$filename;
+    $code->content(0,'','');
+    return 0;
+  } else {
+    die "inproper use of \@symbols: ".$code->show;
   }
 }
 
