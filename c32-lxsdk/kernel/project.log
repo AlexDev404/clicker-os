@@ -2302,3 +2302,61 @@ Hmmmm	Address space re-creation is making good progresses, but there
 	other things, as well as /cursors/ and other cellMan-bound stuff
 	(i think cellMan instance will become PPO object asap and every-
 	thing will be better ;)
+
+17.05.04
+Kr@sh	Hmm. Still having troubles with new address spaces. The following
+	demo sequence has been made:
+	- load module testP2
+	- perform ProcCreate test twice
+	- load procman module
+	- load semdemo module
+	- switch to procCreate and try to view processes.
+
+	Results in a crash in "avlcMove", which could either mean the tree
+	object has been poorly shared or that something's wrong with the 
+	xMapPage feature ...
+
+ __._
+/ x x\ 	service::send, procman:displayThreadsPannel, avlCursor::move
+/__u_\  kpanic, unresolved page fault @04675f85
+	8:1011B, cr3=3fe000, tr=38,
+	eax=0, ebx=0f660245{AvlNode*}, ecx=64, edx=7
+	esi=0, edi=ffffa698{AvlTree}
+
+	ffffa000 -- ffffafff = page frame viewer ... (0008a-f93)
+
+	@690:
+
+-8		B  L  O  C  30 00 00 00		Somehow, we're trying 
+	(inher)	-----------+-----------+
++0	clss=	00 2a 03 00|80 00|02 00| is,ks	to map a remote object,
++8	cmp()	50 4d 01 00|00 00 00 00| cursor	which sounds quite a 
+                -----------+-----------+
++10	root	58 48 07 00|00 00 00 00	 last	bad idea, since all the
++18	nbitems	01 00 00 00 00 00 00 00		dependent memory chunks
++20		00 00 00 00 00 00 00 00		are unlikely to be locally
++28		B  L  O  C  10 00 00 00		available :'(
++30		e8 48 07 00 80 00 00 00
++38		B  L  O  C  60 00 00 00
++40		02 00 00 00 t  e  s  t 
++48		p  2  :  p  r  o  c  C
++50		r  e  a  t  00 00 00 00
+...
+
+	
+	/asmodan/local/martin/install/OS/clicker-cvs/c32-lxsdk/kernel/src/koLib/saCursor
+      for (it=tr->root;it && it->son[0];it=it->son[0]) sign(".");
+  9d:   8b 5f 10                mov    0x10(%edi),%ebx
+  a0:   83 c4 10                add    $0x10,%esp
+  a3:   eb 12                   jmp    b7 <avlcMove+0xb7>
+  a5:   83 c4 f4                add    $0xfffffff4,%esp
+  a8:   68 f4 00 00 00          push   $0xf4
+                        a9: R_386_32    .rodata
+  ad:   e8 fc ff ff ff          call   ae <avlcMove+0xae>
+                        ae: R_386_PC32  sign
+  b2:   83 c4 10                add    $0x10,%esp
+ *b5*   8b 1b                   mov    (%ebx),%ebx
+  b7:   85 db                   test   %ebx,%ebx
+  b9:   74 05                   je     c0 <avlcMove+0xc0>
+  bb:   83 3b 00                cmpl   $0x0,(%ebx)
+  be:   75 e5                   jne    a5 <avlcMove+0xa5>

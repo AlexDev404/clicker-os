@@ -63,39 +63,6 @@ struct pidnfo showed[20];
 
 #define pgMapPtrs(x,y) (void*)pgMap(x,y)
 
-//! get an alias on a page that covers linear address in space.
-/*! we simulate the paging process in software by the mean of
- *  the PageFrameViewer tool ...
- *  WARNING : if the structure you want to access has references or
- *  crosses a page boundary, ... well ...  you have to process it
- *  yourself. Here, we just get ONE page ...
- */
-/*void *xMapPage(pgSpace *space, dword linear)
-  {
-  pgEntry *directory=NULL;
-  pgEntry *pagetable=NULL;
-  void *page=NULL;
-  
-  enter(DBPAGING,"procman::xmap");
-  
-  sign("mapping directory %x...\n",space->pdbr_copy);
-  directory=a2l(pfvMap(space->pdbr_copy/PG_SIZE));
-  if (!directory) goto fail;
-  
-  sign("mapping table %i...\n",linear/(PG_SIZE*PG_TBL_ENTRIES));
-  pagetable=pgMapPtrs(1,
-  directory[linear/(PG_SIZE*PG_TBL_ENTRIES)].ia.frame_addr);
-  if (!pagetable) goto fail;
-  
-  sign("mapping page %i...\n",(linear/PG_SIZE)%PG_TBL_ENTRIES);
-  page=pgMapPtrs(1,pagetable[(linear/PG_SIZE)%PG_TBL_ENTRIES].ia.frame_addr);
-  
-  fail:
-  if (pagetable) pgUnmap(1,(dword)pagetable);
-  if (directory) pgUnmap(1,(dword)directory);
-  return xleave(void*,page+(linear%PG_SIZE));
-  }
-*/
 
 void *xMapPage(pgSpace *space, dword linear)
 {
@@ -276,6 +243,10 @@ void displayThreadsPannel(console *con)
   enter(DBNFO,"procman:displayThreadsPannel");
 
   kprintc(con,"%C  Threads  ",CON_GOTO(50,12));
+
+  if (proc->stat!=KPROC_RUNNING) {
+    kprintc(con,"%C  process is not running             ",CON_GOTO(42,14));
+  }
 
   for (i=13;i<22;i++)
     kprintc(con,"%C                                     ",CON_GOTO(42,i));

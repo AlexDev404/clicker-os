@@ -95,8 +95,8 @@ typedef struct moSerialized {
   void *args;
 } moSerialized;
 
-#define MO_DESERIALIZED_SINGLETON_MAGIC (char*)0x454e4f44
-#define MO_DISCARDED_MAGIC (char*)0x4c4c494b
+#define MO_DESERIALIZED_SINGLETON_MAGIC (char*)0xde5e12ea1
+#define MO_DISCARDED_MAGIC (char*)0xd15ca12d
 
 //!< arguments passed to a MOCMD_IMPORT message.
 struct moImportMessage {

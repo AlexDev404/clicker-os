@@ -82,10 +82,12 @@ void procNewThread(kProcess *proc ,kThread *thread)
 {
   enter(DBPROC,"process::newThread");
   kSysLock(&proc->lock);
+  proc->stat=KPROC_BUILDING;
   if (!avlAdd(proc->threads,thread,NULL))
     log(KLOG_ERROR,0,"Cannot register thread %x in process %x!"
 	" check %x is not null",thread,proc,proc->threads);
   else proc->nbthreads++;
+  proc->stat=KPROC_RUNNING;
   kSysUnlock(&proc->lock);
   leave();
 }
@@ -123,9 +125,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
     th->stat=KT_ZOMBIE|(th->stat&KT_TSSOWNER);
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
-	//	struct kMsg m={HYDE_KILLTHREAD,{pgCurrSpace(),th}};
 	sign("delegating thread %4x termination to process manager.",th->id);
-	//	kmsgPut(mrHydeJobList,&m,NULL);
 	hydePostJob(HYDE_KILLTHREAD,pgCurrSpace(),th,NULL,hc);
       }
       else threadTerminate(th);
@@ -136,10 +136,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
       /* insert the emission of a "ZOMBIE" event to the process */
     }
     if (proc->stat==KPROC_KILLED && proc->nbthreads==0) {
-      /*      struct kMsg m={HYDE_KILLPROCESS,
-	      {proc,proc->lastchance,(void*)proc->pid}};*/
       sign("sending HYDE_KILLPROCESS back\n");
-      /*      kmsgPut(mrHydeJobList,&m,NULL); */
       hydePostJob(HYDE_KILLSPACE,proc,proc->lastchance,(void*) proc->pid,hc);
     }
 

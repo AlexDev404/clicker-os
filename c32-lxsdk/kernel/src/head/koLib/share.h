@@ -23,17 +23,6 @@ typedef struct kSemaphore{
 } kSemaphore;
 
 #define ksemInit(cnt) {count: cnt, waiters: NULL}
-/*#ifndef __KOLIB_NO_KSEM_OWNER__
-  #define ksemSET_OWNER(sem,thr) sem->owner=thr
-  #define ksemOWNER(sem) sem->owner
-  #define ksemIS_OWNER(sem) (ksemOwner(sem)==getSysGlocals()->thread)
-  struct kThread* ksemOwner(kSemaphore*);
-  #else
-  #define ksemSET_OWNER(sem,thr)
-  #define ksemOWNER(sem)
-  #define ksemIS_OWNER(sem) 0
-  #endif
-*/
 
 //! owned reentrant semaphore
 /*! this is a custom synchronization tool that allow us to have
@@ -43,7 +32,8 @@ typedef struct kSemaphore{
  */
 typedef struct kOnwedSem {
 #ifdef __DEBUG__
-  char *pname, *holder;
+  char *pname, *holder; //!< pretty-names for the semaphore (builder & holder)
+  int dbmask;           //!< semaphore's own debugging mask
 #endif
   struct kThread *owner; //!< who has the resource
   int deep;       //!< how much reentrant lock did we take

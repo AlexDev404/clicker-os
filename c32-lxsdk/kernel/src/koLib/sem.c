@@ -84,19 +84,8 @@ void ksemWait(kSemaphore *s)
     s->count--;
     sign("sem %x: count is now %i\n",s,s->count);
     sign("thread %x got access ;)",kCurrentTask());
-    //   ksemSET_OWNER(s,getSysGlocals()->thread);
   } else {
     kThread *me=getSysGlocals()->thread;
-#ifdef __PARANOIA__
-    /* it's not always convenient to be informed of such events, 
-     * especially for semaphores that are not mutexes, but rather
-     * token providers such as those you can find in rwshare or
-     * semdemo ...
-     */
-    /*    if (ksemOWNER(s)==me)
-      log(KLOG_WARNING,0,"thread@%x waits on kSemaphore@%x it ownz", me,s);
-    */
-#endif
     sign("waiting for semaphore %x",s);
     if (s->waiters) {
       kThread *tail=s->waiters->prev;
@@ -165,31 +154,16 @@ void ksemSignal(kSemaphore *s)
 	s,waked->TSS_ID,waked->next);
     s->waiters=waked->next;
     if (s->waiters) s->waiters->prev=waked->prev;
-    //  ksemSET_OWNER(s,waked);
     threadActivate(waked);
     sign("%4x activated!",waked->TSS_ID);
   } else {
     s->count++;
     sign("count is now %i",s->count);
-    //    ksemSET_OWNER(s,NULL);
   }
  
   kSysUnlock(&(s->lock));
   leave();
 }
-/*
-  export("owner")
-  kThread* ksemOwner(kSemaphore *s)
-  {
-  kThread *kt=NULL;
-  enter(DBSYNC,"kSemaphore::owner");
-  kSysLock(&(s->lock));
-  kt=ksemOWNER(s);
-  kSysUnlock(&(s->lock));
-  
-  return xleave(kThread*,kt);
-  }
-*/
 
 
 export("NEW")
@@ -227,7 +201,7 @@ group("kOwnedSem")
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kOwnedSem*,x) //#
 kOwnedSem* //#!type
-kownNew(void)
+kownNew()
 {
   kOwnedSem *me;
   enter(DBSYNC|DBALLOC,"kOwned::kOwned");
@@ -238,6 +212,7 @@ kownNew(void)
 #ifdef __DEBUG__
     me->pname=DbNam[getSysGlocals()->_DbTop-1];
     me->holder=NULL;
+    me->dbmask=DbStk[getSysGlocals()->_DbTop-1];
 #endif
   } else errlog(KLOG_SEVERE,KERR_NOMEM,"cannot create a new kOwned");
   return xleave(kOwnedSem*,me);
@@ -257,7 +232,7 @@ export("wait")
      void kownWait(kOwnedSem* s)
 {
   kThread *me=getSysGlocals()->thread;
-  enter(DBSYNC,"kOwned::wait");
+  enter(s->dbmask,"kOwned::wait");
 
    kSysLock(&(s->lock));
 
@@ -311,7 +286,7 @@ export("signal")
 void kownSignal(kOwnedSem* s)
 {
 
-  enter(DBSYNC,"kOwned::signal");
+  enter(s->dbmask,"kOwned::signal");
   kSysLock(&(s->lock));
    
   if (s->deep) s->deep--;

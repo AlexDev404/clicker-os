@@ -216,6 +216,7 @@ kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss)
       threadContext(pnfo,pnfo->cpuState+cpu,clss->tss_extension);
     }
   }
+  pnfo->stat=KPROC_RUNNING;
   return intleave(SUCCESS);
 }
 
