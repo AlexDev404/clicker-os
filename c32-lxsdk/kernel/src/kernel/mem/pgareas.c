@@ -17,8 +17,8 @@
 // -- todo : add KDS linkages.
 
 #define __KERNEL_PG_AREAS_C
-#define __PARANOIA__
-#define __MORE_PARANOIA__
+/*#define __PARANOIA__
+  #define __MORE_PARANOIA__*/
 //#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>

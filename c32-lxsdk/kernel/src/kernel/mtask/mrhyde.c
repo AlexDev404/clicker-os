@@ -31,7 +31,7 @@ kdsNamer *mrHydeJobs;
 hydeJob* mrHydeDynamicRegistered[HYDE_MAXDYNJOBS];
 
 //! semaphore for accessing hyde_internal_notifier :)
-kSemaphore *hyde_internal_lock;
+kOwnedSem *hyde_internal_lock;
 //! hyde's internal semaphore for notification of HYDE_SYNC jobs
 kSemaphore *hyde_internal_notifier;
 
@@ -76,12 +76,12 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     break;
   case (unsigned)HYDE_SYNC:
     log(KLOG_DEBUG,0,"thread %x calls hyde in experimental SYNC mode",getSysGlocals()->thread);
-    ksemWait(hyde_internal_lock);
+    kownWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;
     kmsgPut(mrHydeJobList,&m,hyde_internal_notifier);
     ksemWait(hyde_internal_notifier);
     log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
-    ksemSignal(hyde_internal_lock);
+    kownSignal(hyde_internal_lock);
     log(KLOG_DEBUG,0,"thread %x release SYNC access to hyde",getSysGlocals()->thread);
     break;
   default:
@@ -230,7 +230,7 @@ kStatus hydeInit()
   enter(DBINIT,"process::init");
   sign("joblist for Mr Hyde :");
 
-  hyde_internal_lock=ksemNew(1);
+  hyde_internal_lock=kownNew();
   hyde_internal_notifier=ksemNew(0);
 
   if (!hyde_internal_lock || !hyde_internal_notifier) 

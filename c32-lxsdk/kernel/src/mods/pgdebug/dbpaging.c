@@ -356,7 +356,8 @@ void table_draw(console *con)
   
   if (pgCurrSpace()==space) {
     moObject *owner=pgaLookup(NULL,(pte_selected<<12)|(pde_selected<<22))->owner;
-    kprintc(con,"%Cmc=%s%Cmo= %x",
+    kprintc(con,"%C         %Cmc=%s%Cmo= %x",
+	    CON_GOTO(70,16),
 	    CON_GOTO(67,16),(owner->_class)?owner->_class->pname:"unknown",
 	    CON_GOTO(67,17),owner);
   }
