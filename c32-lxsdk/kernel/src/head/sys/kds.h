@@ -29,10 +29,6 @@ int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
 int kdsNextSize(int currsize);
 #endif
 
-/*#ifndef KMEM_KDS
-#define KMEM_KDS KMEM_USER
-#endif*/
-
 /*******************************************************************
  *** Structures names declarations                               ***
  *******************************************************************/
@@ -136,24 +132,24 @@ struct kdsInterface {
  *  next, then it should be called back for additionnal implmentations.
  *  a null next value as input means we want to start the list.
  */
-typedef kdsImplement* (kdspSendMsg)(kdsInterface *itf, void *msg, void** tgt, void **next);
+typedef kdsImplement* (kdspSendMsgFct)(kdsInterface *itf, void *msg, void** tgt, void **next);
 
 //!  policy used for implementation add
-typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
+typedef koList* (kdspInsertFct)(koList *ilist, kdsImplement *item);
 //!  policy used when implementation removed.
-typedef koList* (kdspRemove)(koList *ilist, kdsImplement *item);
+typedef koList* (kdspRemoveFct)(koList *ilist, kdsImplement *item);
 //!  policy used to gives a new client an interface
 /*!  note that we might want the client pointer in order to 
  *   apply special policies like device selection, etc.
  */
-typedef kdsImplement* (kdspSelect)(kdsInterface *itf, kdsClient *client);
+typedef kdsImplement* (kdspSelectFct)(kdsInterface *itf, kdsClient *client);
 
 //! network policy
 struct kdsPolicy {
-  kdspSendMsg *send; //!< elects a target-implementation for a single message.
-  kdspInsert *insert;//!< insert a new implementation.
-  kdspRemove *remove;//!< removes an implementation
-  kdspSelect *select;//!< peeks an implementation for a new client
+  kdspSendMsgFct *send; //!< elects a target-implementation for a single message.
+  kdspInsertFct *insert;//!< insert a new implementation.
+  kdspRemoveFct *remove;//!< removes an implementation
+  kdspSelectFct *select;//!< peeks an implementation for a new client
 };
 
 //! record describing a method in an interface

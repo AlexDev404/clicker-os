@@ -247,12 +247,6 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     break;
   case KDSE_OK: {
     kdsImplement *imp=NULL;
-#ifdef __EARLY_OPENING_SERVERS__
-    sign("everything okay. Activating server (%x)...",me->open);
-    anykey();
-    if (me->open) me->open();
-    sign("activated\n");
-#endif    
     for (def=implementations;def->interface.ptr;def+=(def->nbmethods+1)) {
       sign("building implementation for %x...",def->interface.ptr);
       anykey();
@@ -451,3 +445,98 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
   }
   return xleave(kdsClient*,me);
 }
+
+
+
+
+
+
+/*-------------------------------------------------------------------
+  service management: "system.policy.default"
+  the default policy always uses the last registered server and
+  supports no server-private data.
+  -------------------------------------------------------------------*/
+static kdsImplement* _defSendMsg(kdsInterface *itf, 
+				 void *msg, void **tgt, void **next)
+{
+  koList *ilist=itf->implist;
+  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
+  anykey();
+  if (tgt) *tgt=NULL;
+  if (next) *next=NULL;
+  return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
+}
+
+
+static koList* _defInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"DefaultPolicy::insert");
+  anykey();
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    imp->server->sleep(imp);
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  }
+  return xleave(koList*,lCons(item,ilist));
+}
+
+static koList* _defRemove(koList *ilist, kdsImplement *item)
+{
+  koList *p, *q;
+  enter(DBKDS|DBMISC,"DefaultPolicy::remove");
+  sign("searching");
+  for (p=ilist,q=NULL;p && p->data!=item;q=p,p=p->next)
+    sign(".");
+  sign("done\n");
+  anykey();
+
+  if (p) {
+    kdsImplement *i=(kdsImplement*)p->data;
+    kdsClient *x;
+    sign("making server \"%s\"asleep\n",i->server->name);
+    anykey();
+    i->server->sleep(i);
+    sign("sending update message to clients");
+    for (x=i->clients; x; x=x->next) {
+      x->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    if (q) q->next=p->next;
+    else {
+      ilist=p->next;
+      if (p->next) {
+	i=(kdsImplement*) p->next->data;
+	i->server->wakeup(i);
+      }
+    }
+  }
+  anykey();
+  return xleave(koList*,ilist);
+}
+
+static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
+{
+  koList *ilist=itf->implist;
+  enter(DBMISC|DBKDS,"DefaultPolicy::select");
+  anykey();
+  return xleave(kdsImplement*,(ilist?ilist->data:NULL));
+}
+
+
+symbols
+group("system.policy")
+     export("default") kdsPolicy defaultPolicy={
+       _defSendMsg,_defInsert,_defRemove,_defSelect
+     };
+end
+end

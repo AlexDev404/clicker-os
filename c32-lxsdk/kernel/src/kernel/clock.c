@@ -72,12 +72,17 @@ static int _handler(int no, void *data)
 
 /** tells the CPU speed 
  * This is just meant to detect automatically whether we can go at 1KHz or not
+ * this is a bit heuristic, though ...
+ * BOCHS: 0x8562
+ * 1GHZ : 0xFFF6
  **/
 kStatus clockDetect()
 {
   int i, lo, hi;
   kMutex interrupts;
   kSysLock(interrupts);
+  // binary counter, mode 2, rw (lo first) on counter 0.
+  // the counter will decrease its value at the speed of 
   outb(0x34, 0x43);
   outb(0,0x40);
   outb(0,0x40);
@@ -95,7 +100,7 @@ kStatus clockDetect()
       asm volatile("cpuid":"=a"(stepping),"=d"(features):"0"(0x1));
       kprint("cpu stepping %x, features %x",stepping, features);
     }*/
-  return (hi*256+lo)<0x5000;
+  return hi==lo==0 || (hi*256+lo)>0x9000;
 }
 
 
