@@ -80,6 +80,37 @@ struct moClass moRootClass = {
   }
 };
 
+static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
+{
+  ok=FAIL;
+  enter(DBMEM,"default::Handler");
+  switch(MOMSG_CODE(msg)) {
+  case MOCMD_ZEROPAGE:
+    // we get a fault on a non-present page that has the 'zero' tag.
+    // get a zero-filled page frame, and update the paging entry.
+    // msg.io is the faulty address.
+    ok=pgZeroPage(pte,(void *)addr);
+    break;
+
+  case MOCMD_COPYPAGE:
+    // we get a fault on a write-only page that has the 'copy-on-write' tag.
+    // default do not handle this. report a write-error instead.
+    // msg.io is the faulty address.
+    log(KLOG_ERROR,KERR_DENIED,"[moDefault] unsupported copy-on-write on %x",it);
+    ok=_class->super->handler(_class->super,it,MOERR(NOWRITE,msg.io));
+    break;
+
+  case MOCMD_CLONE:
+    // we are duplicating an address space and we want to inform the 
+    // memory class that the object get cloned. (see moCloneMessage)
+    // the default behaviour for this is to create an immediate copy
+    // of the page.
+    // see moShared if you rather want to have the area simply shared
+    //  accross the available spaces or moCopyOnWrite if you want to
+    //  defer the copy until the area is written.
+    ok=pgCopyPage(pte,(void*)addr);
+  }
+  return intleave(ok);
 
 struct moClass moDefaultClass = {
   pname: "default",
@@ -90,5 +121,8 @@ struct moClass moDefaultClass = {
   new: _rootNew,
   kill: _rootKill,
   implements: {
+    {NULL,-1}, //!< catch all commands
+    {NULL,0},  //!< ignore queries
+    {NULL,0},  //!< ignore errors
   }
 };
