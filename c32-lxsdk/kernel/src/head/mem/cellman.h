@@ -14,7 +14,7 @@
 
 #include <mem/memobj.h>
 #include <sys/kalloc.h>
-#include <sys/krefs.h>
+#include <koLib/krefs.h>
 #ifndef __MODULE__
 extern moClass cmClass;
 #endif

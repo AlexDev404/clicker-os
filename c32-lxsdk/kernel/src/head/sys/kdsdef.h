@@ -208,6 +208,8 @@ typedef enum kdefLoadingStage {
   KMOD_STAGE_UNLOAD, //!< modExportSymbols used for removing symbol exported.
 } kdefLoadingStage;
 
+struct kdsModule;
+
 typedef kStatus (kmodExtensionHandler)(struct kmodExtension*, 
 				       struct kdefModule*, 
 				       struct kdsModule*);

@@ -116,7 +116,9 @@ kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
   
   ksemWait(pga->lock);
   /** -->HERE<-- ***/
-  if (avlAdd(pga->byAddr,nfo,NULL))
+  if (avlAdd(pga->byAddr,nfo,NULL)) {
+
+  }
 
   ksemSignal(pga->lock);
 

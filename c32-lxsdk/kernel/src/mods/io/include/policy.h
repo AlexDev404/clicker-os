@@ -31,7 +31,7 @@ struct ioPolicyEntry {
    struct ioPolicyEntry *cache[POLICY_CACHE_SIZE]
 #else
 #ifdef DEVPOL_ARRAYS
-#include <sys/krefs.h>
+#include <koLib/krefs.h>
 
 struct ioPolicyEntry {
   ioDevID id;

@@ -12,7 +12,7 @@
 #define __NO_DEBUG__
 
 #include <sys/global.h>
-#include <sys/krefs.h>
+#include <koLib/krefs.h>
 #include <slang.h>
 #include <sys/error.h>
 
