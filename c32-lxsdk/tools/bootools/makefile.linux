@@ -48,15 +48,15 @@ disk.bin: bootsect.bin sos.bin kernel.kof ramdisk.sfs $(tools)
 
 pad2: pad2.c
 	@echo "making tool $<"
-	gcc -o $@ $<
+	$(CC) -o $@ $<
 
 pad: pad.c
 	@echo "making tool $<"
-	gcc -o pad pad.c
+	$(CC) -o pad pad.c
 
 exe2boot: mzexe.c
 	@echo "making tool $<"
-	gcc -o exe2boot mzexe.c misc/debug.o -I misc/ -g
+	$(CC) -o exe2boot mzexe.c misc/debug.o -I misc/ -g
 
 bootsect.bin: bootsect.asm defs.ash toload.ash util.asm
 	@echo "creating boot sector from $?"
@@ -72,7 +72,7 @@ sos.bin: $(sos)
 
 config: cfgmaker.c
 	@echo "making tool $<"
-	gcc -o config cfgmaker.c -I $(CLICKER)/kernel/src/head/ -g
+	$(CC) -o config cfgmaker.c -I $(CLICKER)/kernel/src/head/ -g
 
 clean: $(OSTYPE)-clean
 
