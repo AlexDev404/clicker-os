@@ -241,7 +241,6 @@ kStatus segSetCallGate(word ldt, word sel, word target, int dpl, void* offset)
   return segSet(ldt,sel,IATYPE_CALLGATE,target,offset,dpl);
 }
 
-#ifndef __MODULE__
 int segGetType(word sel);
 vaddr_t segGetBase(word sel);
 int segGetSize(word sel);
@@ -251,8 +250,6 @@ kStatus segLock(word ldt, word sel);
 kStatus segUnlock(word ldt, word sel);
 kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...);
 void segTblInit(ia32_descriptor *tbl,int nbentries);
-
-#endif
 
 
 static __inline__ void setCurrTable(word ldt)

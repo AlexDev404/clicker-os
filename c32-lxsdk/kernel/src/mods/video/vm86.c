@@ -17,6 +17,8 @@
  * freedom of software and ideas.
  *
  * For legalese, check out the included GPL license.
+ *--------------------------------------------------------------------
+ * Porting to Clicker32 by Pype on 25.02.05
  */
 
 /* File: Vm86.C
@@ -36,6 +38,7 @@
 #include <sys/display.h>
 #include <sys/kalloc.h>
 #include <sys/interrpt.h>
+#include <mem/paging.h>
 
 #include "oslib.h"
 #include "ctxsw.c"
@@ -49,52 +52,26 @@ static struct {
     TSS t;
     DWORD io_map[2048];
 } vm86_TSS;
-static LIN_ADDR vm86_stack=NULL;
+static LIN_ADDR vm86_stack=INV_VADDR;
 static LIN_ADDR vm86_iretAddress;
 
 
 DWORD *GLOBesp;
 
 
-#ifdef __DUMB_CODE__
-static LIN_ADDR vm86_code;
-static BYTE prova86[] = 
-  {
-    0x1e,			/* push ds		*/
-    0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
-    0x8e,0xd8,              /* mov ds,ax		*/
-    0xbf,0x9e,0x00,         /* mov di,0x009e (158)	*/
-    0xb0,0x2a,         	/* mov ax,'*'   	*/
-    0x88,0x05,         	/* mov ds:[di],al	*/
-    0x1f,			/* pop ds		*/
-    0xcd, 0x40,		/* int 0x40*/
-#ifdef __CHK_IO__		
-    0xb0, 0x00,             /* movb   $0x0,%al*/
-    0x66,0xba, 0x80, 0x00, 	/* movw   $0x80,%dx */
-    0x66,0xef,   		/* outw %ax, (%dx) */
-#endif		
-    0xcf,                   /* iret			*/
-    0xf4,                   /* hlt			*/
-    0
-  };    
-#endif
-
-#ifdef __LL_DEBUG__
-static BYTE vm86_retAddr[] = 
-  {
-    0x1e,			/* push ds		*/
-    0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
-    0x8e,0xd8,              /* mov ds,ax		*/
-    0xbf,0x3e,0x01,         /* mov di,0x013c (316)	*/
-    0xb0,'%',         	/* mov ax,'%'		*/
-    0x88,0x05,         	/* mov ds:[di],al	*/
-    0x1f,			/* pop ds		*/
-    0xcd, 0x38};		/* int 0x48		*/
-#else
 static BYTE vm86_retAddr[] = { 0xcd, 0x38};	/* int 48h		*/
-#endif
 
 WORD X_VM86_TSS;
+
+vaddr_t DOS_alloc(unsigned size) {
+  
+  void* ptr=kealloc(KMEM_DOS|KMEM_ALIGNED,PG_ALNUP(size),4096);
+  vaddr_t va=l2a(ptr);
+  pgSetMap(va,PG_ALNUP(va+size),NULL,PGMAP_READWRITE);
+  return va;
+}
+
+
 
 /* This is the return point from V86 mode, called through int 0x48 
  * (see vm86-exc.s). We double check that this function is called in
@@ -103,16 +80,16 @@ WORD X_VM86_TSS;
 void vm86_return(DWORD *tos)
 {
     CONTEXT c = get_TR();
-#ifdef __LL_DEBUG__
+
     DWORD cs,eip;
-    void *esp;
+    vaddr_t esp;
     DWORD a;
 /*    message("Gotta code=%d [0 called from GPF/1 int 0x48]\n",code);*/
-#endif
+
     if (c == X_VM86_TSS) {
 	GLOBesp = tos;
-#ifdef __LL_DEBUG__
-	message("TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
+
+	message("VMReturn TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
         message("Switching to %x\n", vm86_TSS.t.back);
 	a = (DWORD)(vm86_iretAddress);
     	cs = (a & 0xFF000) >> 4;
@@ -140,7 +117,7 @@ void vm86_return(DWORD *tos)
 	message("%x ",lmempeekd(esp+36));	/* old ES*/
 	message("%x ",lmempeekd(esp+40));	/* old DS*/
 	message("%x\n",lmempeekd(esp+44));	/* old FS*/
-#endif
+
         ll_context_load(vm86_TSS.t.back.raw);
     }
     //    halt();
@@ -167,7 +144,7 @@ void vm86_dump_TSS(void)
 		    base,lim,(unsigned)(acc),(unsigned)(gran));
 }
 
-void vm86_init(void)
+kStatus vm86_init(void)
 {
     int register i;
     /* First of all, we need to setup a GDT entries to
@@ -180,31 +157,27 @@ void vm86_init(void)
     GDT_place(X_VM86_TSS,&vm86_TSS,
               sizeof(vm86_TSS),FREE_TSS386,GRAN_16);
     irqInstallHandler(0x38,vm86_exc,3);
-
+    segUnlock(0,X_VM86_TSS);
     message("GDT & IDT set up (TSS=0x%4x)\n",X_VM86_TSS);
 
     /* Prepare a real-mode stack, obtaining it from the
      * DOS memory allocator!
      * 8K should be OK! Stack top is vm86_stack + SIZE!
      */
-    while (!vm86_stack || l2a(vm86_stack)>0x100000) {
-      vm86_stack = DOS_alloc(VM86_STACK_SIZE*2);
-      vm86_stack += VM86_STACK_SIZE/2;
-      message("DOS stack allocated at %x\n",vm86_stack);
-    }
+    vm86_stack = DOS_alloc(VM86_STACK_SIZE*2);
+    message("DOS stack allocated: @%x\n",vm86_stack);
+    vm86_stack += VM86_STACK_SIZE/2;
+
+
     /* Create a location of DOS memory containing the 
      * opcode sequence which will generate a GPF 
      * We use the privileged instruction hlt to do it
      */
     vm86_iretAddress = DOS_alloc(sizeof(vm86_retAddr));
-    memcpy(vm86_iretAddress,vm86_retAddr,sizeof(vm86_retAddr));
-#ifdef __LL_DEBUG__
+    memcpy(a2l(vm86_iretAddress),vm86_retAddr,sizeof(vm86_retAddr));
+
     message("PM reentry linear address=%x\n",vm86_iretAddress);
-#endif
-#ifdef __DUMB_CODE__
-    vm86_code = DOS_alloc(2048);
-    lmemcpy(vm86_code,prova86,sizeof(prova86));
-#endif
+
     /* Zero the PM/Ring[1,2] ss:esp; they're unused! */
     vm86_TSS.t.esp1 = 0;
     vm86_TSS.t.esp2 = 0;
@@ -213,7 +186,7 @@ void vm86_init(void)
     /* Use only the GDT */
     vm86_TSS.t.ldt.raw = 0;
     /* No paging activated */
-    vm86_TSS.t.cr3 = 0;
+    vm86_TSS.t.cr3 = pgGetDirectoryAddress();
     vm86_TSS.t.T = 0;
     /* Yeah, free access to any I/O port; we trust BIOS anyway! */
     /* Here is the explanation: we have 65536 I/O ports... each bit
@@ -223,10 +196,15 @@ void vm86_init(void)
      * Because of alignment problem, we need to add an extra byte all set
      * to 1, according to Intel manuals
      */
+
+    message("filling in the VM86 iomap %x\n", vm86_TSS.io_map);
     vm86_TSS.t.iobase = (DWORD)(&(vm86_TSS.io_map)) -
 	    		(DWORD)(&(vm86_TSS));
     for (i = 0; i < 2047; i++) vm86_TSS.io_map[i] = 0;
     vm86_TSS.io_map[2047] = 0xFF000000;
+
+    message("all done ;)");
+    return intleave(SUCCESS);
 }
 
 int vm86_callBIOS(int service,X_REGS16 *in,
@@ -236,8 +214,13 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     DWORD vm86_flags, vm86_cs,vm86_ip;
     LIN_ADDR vm86_stackPtr;
     DWORD *IRQTable_entry;
+
+    enter(DBINIT,"vm86::bios");
     
-    if (service < 0x10 || in == NULL) return -1;
+    if (service < 0x10 || in == NULL) 
+      errsign(KERR_PARAM, "invalid service INT %xh",service);
+    
+    message("setup stack ... ");
     /* Setup the stack frame */
     vm86_tmpAddr = (DWORD)(vm86_stack);
     vm86_TSS.t.ss.raw = (vm86_tmpAddr & 0xFF000) >> 4;
@@ -252,32 +235,18 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     lmempokew(vm86_stackPtr-6,vm86_ip);
     lmempokew(vm86_stackPtr-4,vm86_cs);
     lmempokew(vm86_stackPtr-2,vm86_flags);
-#ifdef __LL_DEBUG__
+
     message("Stack: %x SS: %x SP: %x\n",
 	    vm86_tmpAddr + VM86_STACK_SIZE,(DWORD)vm86_TSS.t.ss.raw,vm86_TSS.t.regs.esp);
-#endif
+
     /* Wanted VM86 mode + IOPL = 3! */
-    vm86_TSS.t.eflags = IA32_V86 | IA32_IOPL;
+    vm86_TSS.t.eflags = IA32_V86 | IA32_IOPL | IA32_INTERRUPT | IA32_INITFLAGS;
     /* Preload some standard values into the registers */
     vm86_TSS.t.ss0.raw = currsegment();
     vm86_TSS.t.esp0 = (DWORD)&(vm86_stack0[VM86_STACK_SIZE-1]); 
     
     
-#ifdef __DUMB_CODE__
-    vm86_TSS.t.cs = ((DWORD)(vm86_code) & 0xFFFF0) >> 4;
-    vm86_TSS.t.eip = ((DWORD)(vm86_code) & 0x000F);
-#ifdef __LL_DEBUG_
-    message("(DUMB CODE) CS:%x IP:%x/%x\n",
-        (DWORD)vm86_TSS.t.cs,vm86_TSS.t.eip,&prova86);
-    message("(DUMB CODE) Go...\n");
-#endif
-    vm86_TSS.t.back_link = ll_context_save();
-    ll_context_load(X_VM86_TSS);
-
-#ifdef __LL_DEBUG_
-    message("(DUMB CODE) I am back...\n");
-#endif
-#else
+    message("filling up registers with %x", in);
     /* Copy the parms from the X_*REGS structures in the vm86 TSS */
     vm86_TSS.t.regs.eax = (DWORD)in->x.ax;
     vm86_TSS.t.regs.ebx = (DWORD)in->x.bx;
@@ -298,45 +267,36 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     /* Execute the BIOS call, fetching the CS:IP of the real interrupt
      * handler from 0:0 (DOS irq table!)
      */
-    IRQTable_entry = (void *)(0L);
+    IRQTable_entry = a2l(0L);
     vm86_TSS.t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
     vm86_TSS.t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
-#ifdef __LL_DEBUG__    
+    
     message("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
-#endif
+
     /* Let's use the ll standard call... */
     vm86_TSS.t.back.raw = ll_context_save();
     ll_context_load(X_VM86_TSS);
-#ifdef __LL_DEBUG__    
+    
     message("I am back...\n");
     message("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);
       message("PM reentry linear address=%x\n", vm86_iretAddress);
       message("Executing code: %x ",(unsigned char)(*xp)); xp++;
       message("%x\n",(unsigned char)(*xp));}
-#endif
+
     /* Send back in the X_*REGS structure the value obtained with
      * the real-mode interrupt call
      */
     if (out != NULL) {
-/*
-      out->x.ax = (WORD)vm86_TSS.t.eax;
-      out->x.bx = (WORD)vm86_TSS.t.ebx;
-      out->x.cx = (WORD)vm86_TSS.t.ecx;
-      out->x.dx = (WORD)vm86_TSS.t.edx;
-      out->x.si = (WORD)vm86_TSS.t.esi;
-      out->x.di = (WORD)vm86_TSS.t.edi;
-      out->x.cflag = (WORD)vm86_TSS.t.eflags;
-*/
-#ifdef __LL_DEBUG__
-	message("%x\n", (WORD)*(GLOBesp));
-	message("%x\n", (WORD)*(GLOBesp+1)); /*EDI*/
-	message("%x\n", (WORD)*(GLOBesp+2)); /*ESI*/
-	message("%x\n", (WORD)*(GLOBesp+3)); /*EBP*/
-	message("%x\n", (WORD)*(GLOBesp+4)); /*ESP*/
-	message("%x\n", (WORD)*(GLOBesp+5)); /*EBX*/
-	message("%x\n", (WORD)*(GLOBesp+6)); /*EDX*/
-#endif
+
+      message("%x,", (WORD)*(GLOBesp));
+      message("D %x,", (WORD)*(GLOBesp+1)); /*EDI*/
+      message("S %x,", (WORD)*(GLOBesp+2)); /*ESI*/
+      message("Bp%x\n", (WORD)*(GLOBesp+3)); /*EBP*/
+      message("Sp%x,", (WORD)*(GLOBesp+4)); /*ESP*/
+      message("b %x,", (WORD)*(GLOBesp+5)); /*EBX*/
+      message("d %x\n", (WORD)*(GLOBesp+6)); /*EDX*/
+
       out->x.ax = (WORD)*(GLOBesp + 8);
       out->x.bx = (WORD)*(GLOBesp + 5);
       out->x.cx = (WORD)*(GLOBesp + 7);
@@ -349,7 +309,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
       s->es = vm86_TSS.t.es.raw;
       s->ds = vm86_TSS.t.ds.raw;
     }
-#endif
+
     return 1;
 }
 
@@ -371,14 +331,23 @@ kStatus init()
     0,2,2,2,0,2,2,2
   };
   int i,j;
-  X_SREGS16 segs;
   
   skiplevel=-1;
   DbPid=kCurrentTask();
 
   vm86_init();
 
-  vm86_callBIOS(0x10, &in, &out, &segs);
+  message("modifying BIOS attributes\n");
+
+  /* Allow user-mode access to BIOS stuff ...
+   */
+  pgSetMap(0xC0000,0x100000,NULL,PGMAP_EXECUTE);
+  pgSetMap(0,0x1000,NULL,PGMAP_READWRITE);
+
+  message("BIOS access rights changed\n");
+
+
+  vm86_callBIOS(0x6d, &in, &out, NULL);
 
   for (i=0;i<64;i+=8) {
     for (j=0;j<8;j++) {

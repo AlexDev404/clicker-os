@@ -479,8 +479,8 @@ void public anykey(void)
 #endif
     if (skiplevel==-1) {
       if (irqEnabled()) {
-	while (dspTestKey(sc(SPACE)));
-	while (! dspTestKey(sc(SPACE)));
+	while (dspTestKey(sc(SPACE))) 	asm("hlt");
+	while (! dspTestKey(sc(SPACE)))	asm("hlt");
 	if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
       } else {
 #ifdef __DEBUG_INTERRUPTS__

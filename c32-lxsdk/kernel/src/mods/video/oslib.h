@@ -1,5 +1,5 @@
 /*@ for something like "oslib2clicker" fast port */
-typedef void *LIN_ADDR;
+#define LIN_ADDR vaddr_t
 typedef short CONTEXT;
 #define DWORD dword
 #define WORD word
@@ -10,13 +10,12 @@ typedef short CONTEXT;
 #define __LL_DEBUG__
 #endif
 #define message anykey(); kprint
-#define lmempeekd(_a) *((DWORD *)(_a))
+#define lmempeekd(_a) *((DWORD *)a2l(_a))
 #define FREE_TSS386 IATYPE_TSS
 #define GRAN_16 IAFLAG_GRAN1B
 #define GDT_read(sel,lim_ptr, acc_ptr, gran_ptr) segGetBase(sel)
 #define GDT_place(_sel, _base, _size, _type, _gran) \
 (segSet(0,(_sel=segSelect(0)),_type,l2a(_base),_size, _gran))
-#define DOS_alloc(_size) kalloc(KMEM_DOS,_size)
 #define lmemcpy memcpy
 
 
@@ -46,4 +45,4 @@ typedef struct x_sregs16 {
         WORD ss __attribute__ ((packed));
         WORD ds __attribute__ ((packed));
 } X_SREGS16;
-#define lmempokew(_where,_what) *((word *)(_where))=(_what)
+#define lmempokew(_where,_what) *((word *)a2l(_where))=(_what)

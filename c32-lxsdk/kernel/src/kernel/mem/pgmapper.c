@@ -185,7 +185,7 @@ kStatus export("mapSet") pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgA
   vaddr_t va;
   enter(DBMEM|DBPAGING,"pgmap::set");
 
-  if (from>to || from<0x00400000)
+  if (from>to)
     errlog(KLOG_ERROR,KERR_PARAM,
 	   "cowardly refusing to change mapping in [%x..%x]",from,to);
 	   

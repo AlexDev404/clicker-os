@@ -307,7 +307,8 @@ kStatus pvHeapInit()
   }
   for (i=0;i<KMEM_NBALLOC;i++) {
     if (strcmp(kmTab[i].name,"system heap")==0) {
-      kmemPropTabs[2]&=~(1<<i);
+      kmemPropTabs[2]&=~(1<<i); // remove the KMEM_KERNEL property.
+      kmemPropTabs[4]|=1<<i;    // add the KMEM_ALIGNED property
       sign("done\n");
       break;
     }

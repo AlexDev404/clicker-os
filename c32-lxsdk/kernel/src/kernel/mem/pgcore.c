@@ -186,7 +186,7 @@ kStatus pgCoreInit()
 
   sign("done\n- preparing directory...");
   anykey();
-  sysSpace.directory[0]=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(FirstTable));
+  sysSpace.directory[0]=pgMkEntry(PG_PRESENT|PG_USER|PG_WRITABLE,0,l2a(FirstTable));
   sysSpace.directory[PG_TBL_ENTRIES-2]=
     pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(sysSpace.directory));
   
