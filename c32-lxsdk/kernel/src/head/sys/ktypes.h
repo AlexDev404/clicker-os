@@ -81,6 +81,13 @@ typedef struct farptr {
   word segment;
 } farptr;
 
+//! structure of a message in a MessageQueue.
+struct kMsg {
+  int code;   //!< message identifying code
+  void *data[3]; //!< auxiliary datas
+};
+
+
 //! an entry in the auto-init table
 typedef struct kInitSlot {
   char *modname;      //!< name of the initialized module (for display)

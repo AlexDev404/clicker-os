@@ -3,7 +3,8 @@
  **----------------------------------------------------------**
  ** Initial release: 21.01.05                                **
  **************************************************************/
-
+#ifndef __EVENTS_PORTS_H
+#define __EVENTS_PORTS_H
 
 #define NIL_KPORT  (unsigned)-1
 
@@ -37,13 +38,15 @@ typedef unsigned kport_id;
 //! a port. There's where kMsg have to go through.
 typedef struct kPort {
   kpState state;
-  kThread *owner;   //!< each non-invalid port has an owner.
-  kpid_t allowed;   //!< we may restrict which process is allowed to send
+  struct kThread *owner;   //!< each non-invalid port has an owner.
+  kPid allowed;   //!< we may restrict which process is allowed to send
   /*!< note that kernel-emitted messages are *always* allowed since the
    *   kernel doesn't send a message to a port unless an allowed thread
    *   asked so.
    */
+  struct kHolder *pending;
 } kPort;
+
 
 //! the type of holder also tells what to do at msg. acknowledgement.
 enum kHolderType {
@@ -55,19 +58,20 @@ enum kHolderType {
   KHOLDER_MSGDROPPED,
 };
 
+
 //! a message holder (mailbox)
 /*! it can be a thread-hosted holder or a pool-allocated holder.
  */
 typedef struct kHolder {
     enum kHolderType type;
     struct kHolder *next;
-    kMsg msg;
+    struct kMsg msg;
 } kHolder;
-
 
 kport_id createPort(void);
 kStatus  releasePort(kport_id);
-kStatus  kpSend   (kPort*, kMsg*);
-kStatus  kpSubmit (kPort*, kMsg*);
-kport_id kpReceive(kPort*, kMsg*);
+kStatus  kpSend   (kPort*, struct kMsg*);
+kStatus  kpSubmit (kPort*, struct kMsg*);
+kport_id kpReceive(kPort*, struct kMsg*);
 void     kpDiscardAll(kPort*);
+#endif

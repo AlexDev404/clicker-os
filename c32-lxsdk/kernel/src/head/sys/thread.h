@@ -27,6 +27,7 @@
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
 #include <sys/events.h>
+#include <sys/ports.h>
 
 #define DBTSS 8192
 //! tells the state in which the thread is, i.e. if it's eligible for CPU.
@@ -74,7 +75,6 @@ typedef word threadID_t;
  *  of a thread even if it's in a KT_SLEEP state.
  */
 typedef kStatus (ktResumer)(void*,struct kThread*);
-
 
 
 //----------------------------------------------------------------------------
@@ -139,6 +139,10 @@ typedef struct kThread {
   //--- events -------------
   struct kThread *e_prev, *e_next;
   kMutex e_lock; //!< synchronize access to the events list
+
+  unsigned replyPort;
+  struct kHolder mbox;
+
 } kThread;
 
 

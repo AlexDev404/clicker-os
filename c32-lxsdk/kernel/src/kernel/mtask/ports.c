@@ -1,8 +1,9 @@
 #define MAX_KPORTS 32768
 #define MAX_KHOLDERS 4096
 
-@plugin "symbols.pl"
+@plugin "symbols.pl","client.pl"
 
+extern client "sys.scheduler":events as thread;
 #include <sys/global.h>
 #include <sys/ports.h>
 
@@ -14,7 +15,7 @@
  */
 kMutex kpMutex;
 
-
+#define _holdOwner(hp) ((kThread*) ( ((void*)hp) - offsetof(kThread,mbox) ))
 
 
 /*******************************************************
@@ -33,24 +34,24 @@ static kHolder* _allocateHolder()
 {
   kHolder *it;
   kSysLock(&kpMutex);
-  
-  if (it=freeHolder) {
+
+  if ((it=freeHolder)) {
     freeHolder=it->next;
   }
   kSysUnlock(&kpMutex);
   if (it) {
     it->next=NULL;
   } else {
-    errlog(KLOG_SEVERE,KERR_NOMEM,"cannot allocate tmp. holder");
+    log(KLOG_SEVERE,KERR_NOMEM,"cannot allocate tmp. holder");
   }
-  return id;
+  return it;
 }
 
 static void _releaseHolder(kHolder* it) {
   kSysLock(&kpMutex);
   it->next=freeHolder;
   freeHolder=it;
-  kSysLock(&kpMutex);
+  kSysUnlock(&kpMutex);
 }
 
 /***********************************************************
@@ -62,45 +63,42 @@ kPort *kpPorts;
 kport_id free;
 
 group "ksyms.events" {
-kport_id public createPort(void) 
-{
-  kport_id id;
-  
-  kSysLock(&kpMutex);
-  
-  id=free;
-  if (id!=NIL_KPORT)
-    free=kpPorts[id].next;
-  kSysUnlock(&kpMutex);
-  
 
-  if (id!=NIL_KPORT) {
-    kpPorts[id]=(struct kPort) {
-      state: BUSY,
-      owner: getSysGlocals()->thread;
-    };
-  }
-  return id;
+  kport_id public createPort(void) 
+    {
+      kport_id id;
+      kSysLock(&kpMutex);
+  
+      id=free;
+      if (id!=NIL_KPORT)
+	free=kpPorts[id].allowed;
+      kSysUnlock(&kpMutex);
+
+      if (id!=NIL_KPORT) {
+	kpPorts[id]=(struct kPort) {
+	  state: KPORT_INACTIVE,
+	  owner: getSysGlocals()->thread,
+	};
+      }
+      return id;
+    }
+
+  kStatus public releasePort(kport_id id) 
+    {
+      if (kpPorts[id].owner!=getSysGlocals()->thread)
+	return FAIL; // NOT OWNER
+      kSysLock(&kpMutex);
+      kpPorts[id].allowed=free;
+      kpPorts[id].owner=NULL;
+      free=id;
+      kpPorts[id].state=KPORT_INVALID;
+      kSysUnlock(&kpMutex);
+      return SUCCESS;
+    }
 }
 
-kStatus public releasePort(kport_id) 
-{
-  if (kpPorts[id].owner!=getSysGlocals()->thread)
-    return FAIL; // NOT OWNER
-  kSysLock(&kpMutex);
-  kpPorts[id].next=free;
-  free=id;
-  kpPorts[id].state=KPORTS_INVALID;
-  kSysLock(&kpMutex);
-  return SUCCESS;
-}
-}
 
-/**** modinit ****
-	{"message ports",INIT_STAGE3|INIT_CORE,initPorts},
-******************/
-
-/****** modinit_h ******/
+/**** modinit_h ****/
 kStatus initPorts() 
 {
   kport_id id;
@@ -112,15 +110,23 @@ kStatus initPorts()
     return FAIL;
  
   for(id=0;id<MAX_KPORTS;id++)
-    kpPorts[id]=id+1;
-  kpPorts[MAX_KPORTS-1]=NIL_KPORT;
+    kpPorts[id]=(kPort){
+      state: KPORT_INVALID, 
+      owner:NULL, 
+      allowed:id+1,
+    };
+  kpPorts[MAX_KPORTS-1].allowed=NIL_KPORT;
   
-  for (id=0;id<MAXKHOLDERS;id++)
-    kpHolders[id]=kpHolders+id+1;
-  kpPorts[MAX_KHOLDERS-1]=NULL;
+  for (id=0;id<MAX_KHOLDERS;id++)
+    kpHolders[id]=(kHolder){ next:kpHolders+id+1 };
+  kpHolders[MAX_KHOLDERS-1].next=NULL;
   
   return SUCCESS;
 }
+
+/**** modinit ****
+      {"message ports",INIT_STAGE3|INIT_CORE,initPorts},
+******************/
 
 
 /*************************************************************
@@ -128,7 +134,7 @@ kStatus initPorts()
  ************************************************************/
 
 // the message is written to the receiver's box.
-static kStatus _direct_deposit(kPort *kp, kMsg *msg) 
+static kStatus _direct_deposit(kPort *kp, struct kMsg *msg) 
 {
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
@@ -137,26 +143,26 @@ static kStatus _direct_deposit(kPort *kp, kMsg *msg)
 }
 
 // the message is left in the emitter's mbox and then the emitter is suspended
-static kStatus _sender_deposit(kPort *kp, kMsg *msg)
+static kStatus _sender_deposit(kPort *kp, struct kMsg *msg)
 {
   kThread *th=getSysGlocals()->thread;
   th->mbox=(kHolder) {
     msg:*msg,
     next:kp->pending,
   };
-  kp->pending=th;
+  kp->pending=&th->mbox;
   
-  threadSuspend(th);
-  if (th->mbox.type!=KHOLDER_MESSAGEDROPPED)
+  threadSuspendAny(th);
+  if (th->mbox.type!=KHOLDER_MSGDROPPED)
     return SUCCESS;
   th->mbox.type=KHOLDER_SELFOWNED;
   return FAIL;
 }
 
 // the message is stored in a temp holding place.
-static kStatus _temp_deposit(kPort *kp, kMsg *msg)
+static kStatus _temp_deposit(kPort *kp, struct kMsg *msg)
 {
-  kHolder *hdr=_allocHolder();
+  kHolder *hdr=_allocateHolder();
   if (hdr) {
     *hdr=(kHolder) {
       msg:*msg,
@@ -168,75 +174,87 @@ static kStatus _temp_deposit(kPort *kp, kMsg *msg)
 }
 
 group "ksyms.events" {
-//! send an event message to a port
-kStatus public kpSend(kPort *kp, kMsg *msg)
-{
-  kStatus ok=FAIL;
-  kSysLock(&kpMutex);
-  switch(kp->state) {
-  case KPORT_LISTENING:
-    ok=_direct_deposit(kp,msg);
-    break;
-  case KPORT_GROUPLISTEN:
-    if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
-      // we actually can post our message. Let's notify further
-      // emitters that a message has been posted already.
-      kp->owner->mbox.type=KHOLDER_GROUPRECEIVED;
-      ok=_direct_deposit(kp,msg);
-      break;
-    } else {
-      // oops. We thought the thread was listening but it
-      // simply didn't acknowledged the message yet...
-      kp->type=KPORTS_BUSY;
+  //! send an event message to a port
+  kStatus public kpSend(kPort *kp, struct kMsg *msg)
+    {
+      kStatus ok=FAIL;
+      kSysLock(&kpMutex);
+      switch (kp->state) {
+      case KPORT_ONLYONE:
+      case KPORT_LISTENING:
+	ok=_direct_deposit(kp,msg);
+	break;
+      case KPORT_GROUPLISTEN:
+	if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
+	  // we actually can post our message. Let's notify further
+	  // emitters that a message has been posted already.
+	  kp->owner->mbox.type=KHOLDER_GROUPRECEIVED;
+	  ok=_direct_deposit(kp,msg);
+	  break;
+	} else {
+	  // oops. We thought the thread was listening but it
+	  // simply didn't acknowledged the message yet...
+	  kp->state=KPORT_GROUPBUSY;
+	}
+	// continuing.
+      case KPORT_GROUPBUSY:
+      case KPORT_BUSY:
+	ok=_temp_deposit(kp, msg);
+	break;
+      default:
+	log(KLOG_WARNING,KERR_BADPORT,"msg dropped: port %i in state %i",
+	    kp-kpPorts, kp->state);
+	break;
+      }
+      kSysUnlock(&kpMutex);    
+      return ok;
     }
-    // continuing.
-  case KPORTS_BUSY:
-    ok=_temp_deposit(kp, msg);
-    break;
-  }
-  kSysUnlock(&kpMutex);    
-  return ok;
-}
+ 
+ 
+  //! submit an event message to a port
+  /*! this also may fail, if state is invalid, etc.
+   */
+  kStatus public kpSubmit(kPort* kp, struct kMsg *msg)
+    {
+      kStatus ok=FAIL;
+      kSysLock(&kpMutex);
+      switch(kp->state) {
+      case KPORT_ONLYONE:
+      case KPORT_LISTENING:
+	ok=_direct_deposit(kp,msg);
+	break;
+      case KPORT_GROUPLISTEN:
+	if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
+	  ok=_direct_deposit(kp,msg);
+	  break;
+	} else kp->state=KPORT_GROUPBUSY;
+	// continuing.
+      case KPORT_GROUPBUSY:
+      case KPORT_BUSY:
+	ok=_sender_deposit(kp, msg);
+	break;
+      default:
+	log(KLOG_WARNING,KERR_BADPORT,"msg dropped: port %i in state %i",
+	    kp-kpPorts, kp->state);
+	break;
+      }
+      kSysUnlock(&kpMutex);
+      return ok;
+    }
 
-
-//! submit an event message to a port
-/*! this also may fail, if state is invalid, etc.
- */
-kStatus public kpSubmit(kPort* kp, kMsg *msg)
-{
-  kStatus ok;
-  kSysLock(&kpMutex);
-  switch(kp->state) {
-  case KPORT_LISTENING:
-    ok=_direct_deposit(kp,msg);
-    break;
-  case KPORT_GROUPLISTEN:
-    if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
-      ok=_direct_deposit(kp,msg);
-      break;
-    } else kp->type=KPORTS_BUSY;
-    // continuing.
-  case KPORTS_BUSY:
-    ok=_sender_deposit(kp, msg);
-    break;
-  }
-  kSysUnlock(&kpMutex);
-  return ok;
-}
-
-// get a single message from a single port.
-// we do not care about group-listen in this case.
-kport_id public kpReceive(kPort *kp, kMsg *msg)
-{
-   kport_id replyto=KPORT_NIL;
-   kSysLock(&kpMutex);
-   if (kp->state!=KPORTS_INVALID)   {
-      if (kp->pending) {
-	 kHolder *h=kp->pending;
-	 // there is a message available. Just pick it :)
-	 *msg=h->msg;
-	 kp->pending=h->next;
-	 switch(h->type) {
+  // get a single message from a single port.
+  // we do not care about group-listen in this case.
+  kport_id public kpReceive(kPort *kp, struct kMsg *msg)
+    {
+      kport_id replyto=NIL_KPORT;
+      kSysLock(&kpMutex);
+      if (kp->state!=KPORT_INVALID)   {
+	if (kp->pending) {
+	  kHolder *h=kp->pending;
+	  // there is a message available. Just pick it :)
+	  *msg=h->msg;
+	  kp->pending=h->next;
+	  switch(h->type) {
 	  case KHOLDER_FREEHOLDER:
 	    _releaseHolder(h);
 	    break;
@@ -247,44 +265,48 @@ kport_id public kpReceive(kPort *kp, kMsg *msg)
 	    replyto=_holdOwner(h)->replyPort;
 	    kpPorts[replyto].state=KPORT_LISTENING;
 	    break;
-	 }
-      } else {
-	 // we should wait until a message comes.
-	 kp->state=KPORT_LISTENING;
-	 threadSuspend(NULL);
-	 // port state is updated by the sender.
-	 *msg=getSysGlocals()->thread->mbox.msg;
-	 replyto=getSysGlocals()->thread->replyPort;
-      }
-   } 
-   kSysUnlock(&kpMutex);
-   return replyto;
-}
-
-//! sorry folks, we're no longer listen on that port :(
-/*! it may be necessary to release hodlers and to NAK 
- *  syncrhonous-waiting threads. NAKing is performed
- *  by changing the holder's status from "SELFOWNED"
- *  or "PLEASEREPLY" to "MESSAGEDROPPED"
- */
-void public kpDiscardAll(kPort *kp)
-{
-  kpHolder *h;
-  kSysLock(&kpMutex);
-  kp->state=KPORT_INACTIVE;
-  kSysUnlock(&kpMutex);
-
-  // now that the port is inactive, noone will try to change its state.
-  for (h=kp->pending;h;h=kp->pending) {
-    kp->pending=kp->pending->next;
-    switch(h->type) {
-    case KHOLDER_FREEHOLDER:
-      _releaseHolder(h);
-      break;
-    default:
-      h->type=KHOLDER_MESSAGEDROPPED;
-      threadActivate(h->owner);
+	  default:
+	    log(KLOG_WARNING,0,"invalid state %i for holder %x",
+		h->type,h);
+	  }
+	} else {
+	  // we should wait until a message comes.
+	  kp->state=KPORT_LISTENING;
+	  threadSuspend();
+	  // port state is updated by the sender.
+	  *msg=getSysGlocals()->thread->mbox.msg;
+	  replyto=getSysGlocals()->thread->replyPort;
+	}
+      } 
+      kSysUnlock(&kpMutex);
+      return replyto;
     }
-    // we're done: kp->pending==NULL and noone can enqueue.    
-}
+
+  //! sorry folks, we're no longer listen on that port :(
+  /*! it may be necessary to release hodlers and to NAK 
+   *  syncrhonous-waiting threads. NAKing is performed
+   *  by changing the holder's status from "SELFOWNED"
+   *  or "PLEASEREPLY" to "MESSAGEDROPPED"
+   */
+  void public kpDiscardAll(kPort *kp)
+    {
+      kHolder *h;
+      kSysLock(&kpMutex);
+      kp->state=KPORT_INACTIVE;
+      kSysUnlock(&kpMutex);
+  
+      // now that the port is inactive, noone will try to change its state.
+      for (h=kp->pending;h;h=kp->pending) {
+	kp->pending=kp->pending->next;
+	switch(h->type) {
+	case KHOLDER_FREEHOLDER:
+	  _releaseHolder(h);
+	  break;
+	default:
+	  h->type=KHOLDER_MSGDROPPED;
+	  threadActivate(_holdOwner(h));
+	}
+	// we're done: kp->pending==NULL and noone can enqueue.    
+      }
+    }
 }
