@@ -135,6 +135,7 @@ void dbknRefreshAll()
   for (i=0;i<16*3;i++)
     displayedNames[i]=NULL;
   sign("mapping symbols set for namer %x\n",currNamer);
+  i=0;
   if (currNamer) {
     struct xsetcursor_object *c;
     kdsBinding *b=NULL;

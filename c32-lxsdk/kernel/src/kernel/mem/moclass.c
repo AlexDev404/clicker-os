@@ -97,12 +97,12 @@ kStatus moRegisterClass(moClass *me)
       errlog(KLOG_ERROR,KERR_PARAM,
 	     "moclass %s owned by %s cannot be registered withmode %i",
 	     me->pname,owner->_class->pname,me->mode);
-    where=kdsLookup(NULL,"exec",NULL).ptr;
+    where=kdsLookup(NULL,"exec.moclass",NULL).ptr;
     break;
   case MOCLASS_KCLONED:
   case MOCLASS_ECLONED:
   case MOCLASS_LOCAL:
-    where=kdsLookup(NULL,"local",NULL).ptr;
+    where=kdsLookup(NULL,"local.moclass",NULL).ptr;
     if (!where) where=moSysLocalClasses;
     break;
     
