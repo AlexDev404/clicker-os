@@ -2510,3 +2510,8 @@ Hmm	finally have the ioman loading with all busdrivers scanning devices
 	
 	We certainly need an extension of the ".idl" files parser to save
 	information about the policy of services created.
+
+18.01.05
+Nice.	The whole 'testio' now works again... testp2, however, seems to
+	have troubles: when procCreate is invoked, it stalls the processor
+	in the newly created thread ... Interrupts don't respond anymore.
