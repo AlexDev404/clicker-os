@@ -186,7 +186,7 @@ modServiceLoad(kdefService *def)
   sign("now checking interfaces:");
   for (i=0,iname=&(def->interfaces->name); i<def->nbitf; i++) {
     if(!(iname=modCheckInterfaces(svc,iname))) {
-      fail("trouble with interface ",*iname);
+      errsign(0,"trouble with interface %x",*iname);
     } else sign(".");
     anykey();
   }

@@ -312,5 +312,5 @@ interface("p2-check",{"pageFrameViewer","virtualCopyTable",
 
 end
 service("sys.showinfo","default")
-     interface("basic",{"register","setAction","unregister"});
+     interface("basic",{"register","setAction","unregister","test"});
 end
