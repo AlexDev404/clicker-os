@@ -18,13 +18,14 @@ void init()
   unsigned video=
     syscall3(0,OPEN,WORD("KSRV"),STR("services.dev.display:modes"));
   unsigned char *vram;
-
-  if (!video) *((void*)0xdeadbeaf)=1;
-  vram=syscall2(video,__DEV__DISPLAY_MODES_SETMODE, STR("800x600x16M"));
-
-  if (!video) *((void*)0xdeadbeaf)=2;
-  
   unsigned row,col;
+
+  if (!video) *((unsigned*)0xdeadbeaf)=1;
+  vram=(unsigned char *)
+    syscall2(video,__DEV__DISPLAY_MODES_SETMODE, STR("800x600x16M"));
+
+  if (!video) *((unsigned*)0xdeadbeaf)=2;
+  
   for (row=0;row<600;row++) {
     for (col=0;col<800;col++,vram+=3) {
       vram[0]=0;
