@@ -259,7 +259,7 @@ private int eCompare(void* k1, void* k2)
   struct {
     int from, to;
   } *key1=k1, *key2=k2;
-
+  enter(DBESTORE,"eventDefinition::compare");
   if (key1->from > key2->to) return intleave(1);
   if (key2->from > key1->to) return intleave(-1);
   return intleave(0);

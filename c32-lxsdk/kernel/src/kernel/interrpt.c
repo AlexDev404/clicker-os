@@ -382,7 +382,10 @@ irqHandler irqExcDefaults={pname:"default EXC handler",irqDefaultHandler,NULL,
 void irqSetDefaults ()
 {
    int i;
-   for (i=0;i<32;i++) excHandlers[i]=&irqExcDefaults;
+   for (i=0;i<32;i++) {
+     excHandlers[i]=&irqExcDefaults;
+     backup_list[i]=irqListHead(i);
+   }
    maskedInterrupts[0]=inb(0x21);
    maskedInterrupts[1]=inb(0xa1);
 }

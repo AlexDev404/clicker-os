@@ -828,9 +828,14 @@ kStatus threadInit()
 }
 
 symbols group("system.templates")
-  group("thread")
-     export("kernal") kThread* _defaultThreadCtor(void (*entry)()) {
+group("thread")
+export("kernal") 
+kThread* _defaultThreadCtor(void (*entry)()) {
   return threadCreate(NULL,entry,0,NULL);
+}
+export("self-owned")
+     kThread* _selfOwnedThreadCtor(void (*entry)()) {
+  return threadCreate(NULL,entry,KT_MAKECPUSTATE,NULL);
 }
 end
 group("queue")

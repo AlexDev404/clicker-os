@@ -195,7 +195,11 @@ void leave()
   else DbTop--;
   if (DbTop<skiplevel) skiplevel=-1;
   } else DbTop--;
-  if (DbTop<0) {DbTop=10; fatal("unbalanced enter/leave");}
+  if (DbTop<0) {
+    DbTop=10; 
+    logBackTrace(NULL);
+    fatal("DbTop<0: unbalanced enter/leave");
+  }
 }
 
 export("intleave")

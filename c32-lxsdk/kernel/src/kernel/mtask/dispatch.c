@@ -180,6 +180,9 @@ symbols group("ksyms.thread")
      /*! backme tells wether it's necessary to put the thread back in the
       *  scheduler waitqueue or if it's already in another (semaphore)
       *  wait queue.
+      *
+      *  Note : we should prevent threads from the "urgent" queue to return
+      *  if they're not ready.
       * \ingroup threads
       *///----------------------------------------------------------------
 void dispatchNext(kDispatcher *me, int backme)
@@ -187,50 +190,53 @@ void dispatchNext(kDispatcher *me, int backme)
   kThread *old=me->curr;
   me->old=old;
   enter(DBDISPATCH,"dispatch::next");
-  if (old && old!=haltTask && backme) {
-    sign("pushing back thread %x ",old->TSS_ID);
-    me->curr->quantum=me->quantum;
-    me->sched->pushBack(old);
-  }
-  if (me->urg) {
-#ifdef __USE_EVENTS__
-    me->curr=me->urg;
-    sign("urgent thread %x selected\n",me->curr->TSS_ID);
-    if ((me->urg=me->curr->e_next))
-      me->urg->e_prev=me->curr->e_prev;
-    me->quantum=me->sched->urg_quantum;
-#endif
-  } else {
-    if (me->queue) {
-      me->curr=me->queue;
-      sign("normal thread %x selected\n",me->curr->TSS_ID);
-      if (me->queue=me->curr->next)
-	me->queue->prev=me->curr->prev;
-      sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
-                    me->sched->quantum+me->curr->quantum);
-      me->quantum=me->sched->quantum;
-    } else {
-      me->quantum=1;
-      me->curr=haltTask;
-      sign("oops. no successor !?\n");
-      DbPid=8;
-      if (old!=haltTask)
-	do_switch(me,old,haltTask);
-      leave();
-      return;
-    }
-  }
-  me->quantum+=me->curr->quantum;
-#ifdef __PARANOIA__
-/*  if (me->curr->stat & KT_STATEMASK == KT_ZOMBIE) {
-    log(KLOG_ERROR,0,"Skipping zombie task %4x (will be dropped)",me->curr->TSS_ID);
-    dispatchNext(me,0);
-  }*/
-#endif
-  me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
-  me->curr->dispatch=me;
 
-  do_switch(me,old,me->curr);
+  do {
+    if (old && old!=haltTask && backme) {
+      sign("pushing back thread %x ",old->TSS_ID);
+      me->curr->quantum=me->quantum;
+      me->sched->pushBack(old);
+    }
+    if (me->urg) {
+      me->curr=me->urg;
+      log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
+	  me->curr->pnfo->pid,me->curr->id);
+      if ((me->urg=me->curr->e_next))
+	me->urg->e_prev=me->curr->e_prev;
+      me->quantum=me->sched->urg_quantum;
+    } else {
+      if (me->queue) {
+	me->curr=me->queue;
+	sign("normal thread %x selected\n",me->curr->TSS_ID);
+	if (me->queue=me->curr->next)
+	  me->queue->prev=me->curr->prev;
+	sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
+	     me->sched->quantum+me->curr->quantum);
+	me->quantum=me->sched->quantum;
+      } else {
+	me->quantum=1;
+	me->curr=haltTask;
+	sign("oops. no successor !?\n");
+	DbPid=8;
+	if (old!=haltTask)
+	  do_switch(me,old,haltTask);
+	leave();
+	return;
+      }
+    }
+    me->quantum+=me->curr->quantum;
+#ifdef __PARANOIA__
+    /*  if (me->curr->stat & KT_STATEMASK == KT_ZOMBIE) {
+	log(KLOG_ERROR,0,"Skipping zombie task %4x (will be dropped)",me->curr->TSS_ID);
+	dispatchNext(me,0);
+	}*/
+#endif
+    if ((me->curr->stat&KT_STATEMASK)==KT_READY)
+      me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
+    me->curr->dispatch=me;
+    
+    do_switch(me,old,me->curr);
+  } while((me->curr->stat&KT_STATEMASK)!=KT_RUNNING);
   leave();
 }
 end
@@ -367,7 +373,7 @@ kStatus dispatchInit()
 
 #include "../tests/dispatch.c"
 
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","events") SchedulerClient;
 
 /**** modinit ****
 	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},

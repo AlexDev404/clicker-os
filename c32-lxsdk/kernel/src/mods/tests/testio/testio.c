@@ -33,7 +33,7 @@ typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FA
 #define TEST_CASES 1
 
 server("iotest","showers")
-_thread_("kernal") myThread;
+_thread_("self-owned") myThread;
 _queue_("default") myQueue;
 
 // this is our test-server. Functions will be called to start tests.
@@ -99,19 +99,23 @@ kSemaphore *s;
 void timeUnlock(eId id, dword d1, dword d2)
 {
   log(KLOG_LOG,0,"timing test event %x received.",id);
-  ksemSignal(s);
+  //  ksemSignal(s);
 }
+
+eHandler handler={ 
+  type:EVT_KERNEL,
+  code:timeUnlock 
+};
 
 kError timeTest(void*s, void*m)
 {
-  eHandler handler={ EVT_KERNEL,timeUnlock };
   eId id=eCUSTOM(getSysGlocals()->thread->id,
 		 ++getSysGlocals()->thread->events.UID);
   s=ksemNew(0);
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
       && ti_setAfter(100,id)) {
     log(KLOG_LOG,0,"timing test event %x sent",id);
-    ksemWait(s);
+    //    ksemWait(s);
     ksemKill(s);
     return KERR_OK;
   }

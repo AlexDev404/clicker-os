@@ -1768,3 +1768,11 @@ Hmmm.	I now have my timer triggering at the right moment and enqueueing
 	eSend() api function don't kick the thread as it should ...
 	
 	needs to be investigated...
+
+02.03.03
+Uh?	I have some funny behaviour to report... the event distribution 
+	code almost works (though i still don't receive the string confirming
+	the event reception), but the thread is issuing a "unbalanced enter/
+	leave ..." (DbTop<0) after the event has been planned...
+
+	

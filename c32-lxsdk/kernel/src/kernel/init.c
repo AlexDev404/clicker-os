@@ -95,12 +95,10 @@ void kinit()
 	if (!modinitTab[i].init(initLevel)) {
 	  SOS_print(KERROR "early failure\n");
 	  SOS_exit();
-	} else SOS_print("#");
-      } else SOS_print(".");
+	} 
+      } 
     }
-    SOS_print("\n|");
     initLevel=_minLevel(initLevel);
-    sign("now @ level %i",initLevel);
   }
 
   // WARNING: do NOT use kprint or any of its childs  (log, enter ...)
@@ -131,7 +129,7 @@ void kinit()
 
   while (initLevel<INIT_AFTER) {
 #ifdef __PARANOIA__
-    if (getSysGlocals()->_DbTop!=1) error("unbalanced enter/leave");
+    if (getSysGlocals()->_DbTop!=1) error("bad init: unbalanced enter/leave");
 #endif
     for (i=0;modinitTab[i].modname;i++) {
       if (modinitTab[i].priority==initLevel && modinitTab[i].init) {

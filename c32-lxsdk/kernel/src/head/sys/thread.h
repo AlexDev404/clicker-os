@@ -209,9 +209,10 @@ kStatus threadKill(threadID_t id);
 #endif
 #endif
 enum scheduler_methods{
-  S_ACTIVATE=1,S_SUSPEND,S_RESCHED
+  S_ACTIVATE=1,S_SUSPEND,S_RESCHED,S_EVENT,
 };
 #define threadActivate(kTh) kdsInvoque(SchedulerClient,S_ACTIVATE,kTh)
+#define threadEvent(kTh) kdsInvoque(SchedulerClient,S_EVENT,kTh)
 #define threadSuspend() kdsInvoque(SchedulerClient,S_SUSPEND,NULL)
 #define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
 #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)

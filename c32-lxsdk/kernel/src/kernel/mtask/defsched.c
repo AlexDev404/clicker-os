@@ -63,7 +63,7 @@ void _defaultPushBack(kThread *it)
  */
 
 server("default-scheduler","sys.scheduler")
-     implements("default")
+     implements("events")
      method("activate")
      //------------------------------------------------------------------
      //! reschedules a thread
@@ -75,6 +75,52 @@ _activate(void *sdata, void *thread)
 {
   _defaultPushBack((kThread*) thread);
   return KDSE_OK;
+}
+
+method("event")
+     //------------------------------------------------------------------
+     //! schedules a thread in the "emergency" queue.
+     _evtactivate(void *sdata, void* thread)
+{
+  kThread* it=thread;
+  enter(DBSCHED,"scheduler::event");
+   
+  kSysLock(&schedulerLock);
+
+  log(KLOG_DEBUG,0,"scheduler.event: event request for thread %4x.%4x",
+      it->pnfo->pid,it->id);
+    
+  /** XLR8: select the TSS for that thread 
+   **/
+  if (!(it->stat & KT_TSSOWNER)) {
+    it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
+    it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
+  }
+
+  it->e_next=NULL;
+  it->stat=(it->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
+  if (sysDispatcher.urg) {
+    kThread *tail=sysDispatcher.urg->e_prev;
+    log(KLOG_DEBUG,0,"queuing %x after %x",it->TSS_ID,tail->TSS_ID);
+    tail->e_next=it;
+    it->e_prev=tail;
+    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
+    sysDispatcher.urg->e_prev=it;
+  } else {
+    log(KLOG_DEBUG,0,"starting a new queue for %x...",it);
+    it->e_prev=it;
+    sysDispatcher.urg=it;
+    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
+  }
+
+  log(KLOG_DEBUG,0,"enqueued event thread Q[%4x] %4x<%4x>%4x",
+      (sysDispatcher.urg?sysDispatcher.urg->id:0),
+      ((it && it->e_prev)?it->e_prev->id:0),
+      (it?it->id:0),
+      ((it && it->e_next)?it->e_next->id:0));
+
+  kSysUnlock(&schedulerLock);
+  leave();
 }
 
 

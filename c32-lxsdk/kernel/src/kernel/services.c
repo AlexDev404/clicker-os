@@ -346,6 +346,7 @@ end
 
 service("sys.scheduler","default")
      interface("default",{"activate","suspend","resched"});
+     interface("events",{"event"}) extends("default");
 end
 
 service("sys.files","default")

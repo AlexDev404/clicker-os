@@ -287,7 +287,8 @@ kStatus eDispatch(eMsg* m)
   anykey();
   switch(def->handler.type&EVT_TYPEMASK) {
   case EVT_KERNEL:
-    sign("kernel dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    log(KLOG_DEBUG,0,"kernel dispatching of %x(%x,%x) (code=%x)\n",
+	m->id,m->data[0],m->data[1],def->handler.code);
     anykey();
     def->handler.code(m->id,m->data[0],m->data[1]);
     break;
