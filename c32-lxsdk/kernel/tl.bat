@@ -1,0 +1,1 @@
+@tlink bin\loader,sos /3 %1 %2 %3 /s /m
