@@ -127,6 +127,8 @@ void seterrno(kError x)
  *  set errno as a side effect.
  */
 void log(kErrlevel lvl, kError code,char *format,...);
+//! starts a backtrace. 1st argument is entry point (either void* or dword)
+void logBackTrace();
 #endif
 
 //! changes "errno", and add record in kernel log, then fail the function

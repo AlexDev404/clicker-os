@@ -69,7 +69,7 @@ kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
     if (r->mode!=IOF_REQUEST) continue;
     sign("checking request for %i (%s)",r->serial, r->description);
     for (p=provider;p->mode!=IOF_END; p++)
-      if ((p->mode == IOF_PROVIDE || p->mode==IOF_SUPPORT) &&
+      if ((p->mode == IOF_PROVIDE) &&
 	  p->serial == r->serial) break;
     if (p->mode==IOF_END) errsign(0,"missing.");
   }
@@ -84,12 +84,24 @@ kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
 int testUtility(ioFeature *requestor, ioFeature *provider)
 {
   ioFeature *r,*p;
-  int utility;
+  int utility=0;
 
   enter(DBIO|DBMISC,"ioBroker::testUtility");
   
-  for (r=requestor; r->mode!=
-
+  for (r=requestor; r->mode!=IOF_END;r++) {
+    if (r->mode==IOF_PROVIDE && r->extra) {
+      sign("<%i>",r->serial);
+      for (p=provider; p->mode!=IOF_END; p++)
+	if (p->serial==r->serial && 
+	    (p->mode==IOF_SUPPORT || p->mode==IOF_REQUEST)) {
+	  utility+=r->extra;
+	  sign("+%i",r->extra);
+	  break;
+	}
+    }
+  }
+  return intleave(utility);
+}
 
 
 server("iomanager","sys.iobroker")

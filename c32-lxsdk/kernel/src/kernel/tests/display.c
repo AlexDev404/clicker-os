@@ -32,7 +32,6 @@ kStatus testEnhanced()
 #ifdef __TEST_COMPONENTS__
 
   dspArea test={&smallBox,DA_ASCII,61,21,WHITE,2,9,1,1};
-  int t[]={1,2,3,4,5,6,7,8};
   console con;
   dspArea test2={&con,DA_INT,0,20,CEYLAN<<4,4,2,sizeof(int),1};
 
@@ -81,7 +80,7 @@ kStatus testEnhanced()
   anykey();
 
   kprint("%C",CON_GOTO(1,25));
-  leave();
+  return intleave(SUCCESS);
 #endif
 #endif
 }

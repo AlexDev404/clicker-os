@@ -101,7 +101,7 @@ typedef struct kCpuCtx {
  *  current CPU state into the CPU context before a task/stack switch is done
  * Only save level 0 parameters: actual registers are saved by stack_switch
  */
-static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
+static __inline__ void kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
 {
   ctx->esp0=tss->esp0;
   ctx->ss0=tss->ss0;
@@ -111,7 +111,7 @@ static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
  *  a CPU context into the CPU task state before a task/stack switch is done
  * Also needs to restore the actual registers parameters.
  */
-static __inline__ word kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
+static __inline__ void kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
 {
   tss->esp0=ctx->esp0;
   tss->ss0=ctx->ss0;

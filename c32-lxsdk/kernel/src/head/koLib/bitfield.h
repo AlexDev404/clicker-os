@@ -51,7 +51,7 @@ int bitGet(dword array[],int bitpos)
 }
 
 static inline
-int bitSet(dword array[],int bitpos,int v)
+void bitSet(dword array[],int bitpos,int v)
 {
   if (v)
     asm volatile("bts %0,(%1)": :"r"(bitpos),"r"(array));

@@ -55,6 +55,9 @@ int SystemCrash=0;
 void* backup_list[48];
 #endif
 
+void irqCheckEnabled(int no);
+
+
 //--------------------------------------------------------------
 /*! This function is called when an interrupt (irq-type) occurs.
  *  We then retrieve the list of handlers associated to that irq
@@ -209,7 +212,7 @@ group("ksyms")
      export("irqRemoveHandler")
 void irqRemoveHandler(int intno,irqHandler *toset)
 {
-  irqHandler **prev;
+  irqHandler **prev=NULL;
   irqHandler *curr;
 
   kSysLock(&irqLock);
@@ -244,7 +247,7 @@ void irqSetHandler(int intno, irqHandler *toset,
 		   irqFlags flags, int priority)
 {
 
-  irqHandler **prev;
+  irqHandler **prev=NULL;
   irqHandler *curr;
 
   enter(DBINIT,"irq::setHandler");
@@ -302,11 +305,10 @@ void irqSetHandler(int intno, irqHandler *toset,
 export("irqDumpState")
 void irqDumpState(excCpuState *st)
 {
-  dword cr0,cr2,cr3;
+  dword cr0,cr2;
   kprintc(&logCon,"-ŽŽŽ- KERNEL PANIC -ŽŽŽ-\n");
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
-//  asm volatile("mov %%cr3,%0":"=r"(cr3));
 
   if (switching)
     kprintc(&logCon,"current switch level = %i\n",switching);
@@ -322,7 +324,7 @@ void irqDumpState(excCpuState *st)
 	st->esi,st->edi,st->esp,st->ebp);
   kprintc(&logCon,"exception %2x   error code %x\n",
 	st->number,st->errcode);
-  kprintc(&logCon,"·- -ŽŽŽŽŽŽ·ŽŽŽŽŽŽŽŽ-ŽŽ-·\n");
+  kprintc(&logCon,",A7(B- -ŽŽŽŽŽŽ,A7ŽŽŽŽŽŽŽŽ(B-ŽŽ-,A7(B\n");
 }
 
 
@@ -375,6 +377,7 @@ int irqDefaultHandler (int no, void *data)
 	logBackTrace(((excCpuState*)no)->ebp);
 
 	fatal("unexpected interrupt");
+	return SUCCESS; // just to make the compiler quiet.
 }
 
 irqHandler irqExcDefaults={pname:"default EXC handler",irqDefaultHandler,NULL,
@@ -396,10 +399,8 @@ void irqSetDefaults ()
  *  Note that _no_ is an IRQ number, NOT the interrption number as
  *  in the API !!
  */
-irqCheckEnabled(int no)
+void irqCheckEnabled(int no)
 {
-  int slave=no/8;
-  int channel=no%8;
   enter(DBINT|DBMISC,"irq::checkEnabled");
   if (no>=0 && no<=15) {
     int slave=no/8;
@@ -418,10 +419,4 @@ irqCheckEnabled(int no)
     }
   }
   leave();
-}
-
-static push(int d,...)
-{
-  SOS_exit();
-  SOS_crash();
 }

@@ -108,7 +108,7 @@ void printarea(console *con,dspArea *a)
   leave();
 }
 
-void printhline(console *con,char x,char y,char len,
+void printhline(console *con,char x,char y, byte len,
 		char stx,char etx,char txt)
 {
   char buf[len+1];
@@ -122,7 +122,7 @@ void printhline(console *con,char x,char y,char len,
   leave();
 }
 
-void printvline(console *con,char x,char y,char len,
+void printvline(console *con,char x,char y,byte len,
 		char stx,char etx,char txt)
 {
   char buf[len*3+3];

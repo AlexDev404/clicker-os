@@ -2,12 +2,24 @@
 
 #ifndef __SYS_DRIVERS_H
 #define __SYS_DRIVERS_H
-
+/*!  ata_device: PROVIDE(LBA), ata_driver: REQUEST(LBA)
+ *     the driver cannot work if the device doesn't have the feature
+ *
+ *   usb_device: REQUEST(VIDxxxx), usb_driver: PROVIDE(VIDxxxx)
+ *     the device requires a compliant driver, but the driver could
+ *     provide the software for several devices.
+ *
+ *   ata_device: PROVIDE(UDMA,+4), ata_driver: SUPPORT(UDMA)
+ *     the device has a feature that gives +value when supported by
+ *     the driver, though not mandatory (i.e. if no driver supports
+ *     it, then we'll work without it :)
+ */
 typedef enum ioFeatureMode {
   IOF_END,
   IOF_REQUEST, //!< the object (driver or device) require the feature
   IOF_PROVIDE, //!< the object (driver or device) offers the feature
-  IOF_SUPPORT, //!< the device will have added value if the driver provides it.
+  IOF_SUPPORT, //!< the driver informs that it can handle the feature, but that it is not mandatory.
+ 
   IOF_INVALID, //!< this one can no longer be used.
 } ioFeatureMode;
 
@@ -25,7 +37,7 @@ typedef struct ioFeature {
    */
   int extra; //!< if an "extra" value is stored after the feature name
   /*!< such 'extra' values are used (for instance) by the BOOTLOAD request
-   *   
+   *   for "provide", this is the "added value" for the feature.
    */
   char *description; //!< a textual description of the feature.
 } ioFeature;

@@ -41,6 +41,7 @@ int lLength(koList *l)
   return i;
 }
 
+#ifdef __FAKE_LREMOVE__
 //! Removes an item out of a list
 /*! we suppose there is only one reference to the item in the list
  */
@@ -48,8 +49,9 @@ static __inline__
 koList *lRemove(koList *l,void *item)
 {
   //  error("koList::remove not yet implemented");
+  return l;
 }
-
+#endif
 
 //! access next item (cdr)
 #define lCdr(x) x->next

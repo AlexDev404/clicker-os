@@ -97,7 +97,7 @@ extern int DbMsk;
 /**** modinit_h ****/
 kStatus displayInit()
 {
-  int i,oldmask,j;
+  int i;
 
   debugCon.base-=(int)code32a;
   debugCon.limit-=(int)code32a;
@@ -132,7 +132,7 @@ kStatus displayInit()
 	 dsp_buffer,(getSysGlocals()->dsp_buffer),
 	 &(getSysGlocals()->dsp_buffer));
 
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -353,7 +353,7 @@ export("kprintc")
 void kprintc(console *con,char *msg,...)
 {
   va_list args;
-  int i,j=(int)con;
+  int j=(int)con;
   register sysGlocals *sg=getSysGlocals();
   register int* p=&(sg->dsp_ptr);
   int start=sg->dsp_ptr++;
@@ -439,6 +439,7 @@ end // symbols
 
 extern int skiplevel;
 
+void kreset();
 
 //===========================================================
 //! key reads handler

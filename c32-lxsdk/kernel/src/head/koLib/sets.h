@@ -227,7 +227,7 @@ kStatus vsetAdd(vset_object *vs,void *rec)
 {
   kStatus s;
   
-  if (s=vs->active->add(vs->set,rec)) 
+  if ( (s=vs->active->add(vs->set,rec)) )
     vs->items++;
   if (vs->items > vs->vclass->maxitems)
     vsetConvert(vs);
@@ -238,7 +238,7 @@ static __inline__
 kStatus vsetDel(vset_object *vs,void *key)
 {
   kStatus s;
-  if (s=vs->active->del(vs->set,key)) vs->items--;
+  if ( (s=vs->active->del(vs->set,key)) ) vs->items--;
   return s;
 }
 

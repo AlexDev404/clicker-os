@@ -185,7 +185,6 @@ export("leave")
 //===========================================================================
 void leave()
 { 
-  int i;
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
     DbTop--;
@@ -211,7 +210,6 @@ export("intleave")
 //===========================================================================
 int intleave(int r)
 {
-  int i;
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
     DbTop--;
@@ -245,7 +243,7 @@ void sign(char *s,...)
   if (!DbPid || DbPid==kCurrentTask()) {
 
   if (DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])){
-    while (t=*s){
+    while ( (t=*s) ){
       if (t=='%'){
 	int digits=0;
 
@@ -325,8 +323,8 @@ void sign(char *s,...)
 	    s+=2;
 	    break;
 	  }
-	  /* Enumération: "%e",valeur,structure d'infos 
-	     La structure d'infos est terminée par (x,NULL) */
+	  /* Enum,Ai(Bration: "%e",valeur,structure d'infos 
+	     La structure d'infos est termin,Ai(Be par (x,NULL) */
 	case 'e':
 	  {
 	    int value=va_arg(para,int);
@@ -345,7 +343,7 @@ void sign(char *s,...)
 	  }
 	case 'r': 
 	  {
-	    /* Affiche un RECORD de manière récursive. */
+	    /* Affiche un RECORD de mani,Ah(Bre r,Ai(Bcursive. */
 	    void *record=(void*)va_arg(para,void*);
 	    debugRecord *template=(debugRecord*)va_arg(para,void*);
 	    int i;
@@ -374,11 +372,11 @@ void sign(char *s,...)
 	      case 'e':
 		sign("%e",*(int*)field,template->fields[i].extra[0]);
 		break;
-		/* caractère. */
+		/* caract,Ah(Bre. */
 	      case 'c': 
 		sign("%c",*(char*)field);
 		break;
-		/* chaîne dans le record (extra=longueur+caractère terminal)*/
+		/* cha,An(Bne dans le record (extra=longueur+caract,Ah(Bre terminal)*/
 	      case 'C':{
 		int j;
 		char *c;
@@ -419,7 +417,7 @@ void sign(char *s,...)
 	  s++;
 	  break;
 	}
-	DbNewLine=0;     // on a écrit sur cette ligne !
+	DbNewLine=0;     // on a ,Ai(Bcrit sur cette ligne !
       }
       else {
 	if (t=='\n') {
