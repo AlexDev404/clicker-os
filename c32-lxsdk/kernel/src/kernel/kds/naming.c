@@ -375,9 +375,11 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
-//------------------------------------------------------------------
+//-------------------------------------------------------------------
 //! removes a key from a set
-//------------------------------------------------------------------
+/*! When the key identifies an object, we will try to call the object
+ *  destructor by executing "x" on it (with no parameter).
+ *///----------------------------------------------------------------
 kStatus kdsUnregister(kdsNamer *n, char *path)
 {
   kdsNamer *target;  // namer terminal
@@ -391,6 +393,19 @@ kStatus kdsUnregister(kdsNamer *n, char *path)
     err(KDSE_NOPATH);
   b.key.full=key;
   b.key.hash=kdsHash(key);
+  /** shouldn't we prevent the removal of CONSTants ? */
+  {
+    byte type;
+    kdsObject obj;
+
+    if ((obj=kdsLookup(target,key,&type)) &&
+	(type==KDS_OBJECT && obj && 
+	 target->oracle && target->oracle->execute)) {
+      sign("calling %s::~%s(%x) first.\n",target->oracle->_class,
+	   target->oracle->_class,obj);
+      target->oracle->execute(oracle,obj,"x",NULL);
+    }	
+  }
   return intleave(vsetDel(target->store,&b));
 }
 

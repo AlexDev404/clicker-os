@@ -64,16 +64,19 @@
 <symbols-bloc>: (<xport> | <symbols-bloc> <xport> | 
 		 <import>| <symbols-bloc> <import> |
 		 'group' '(' '!STRING' ')' <symbols-bloc> 'end' |
-		 <symbols-bloc> 'group' '(' '!STRING' ')' <symbols-bloc> 'end')
+		 <symbols-bloc> 'group' '(' '!STRING' ')' <symbols-bloc> 'end'|
+		 <objxport> | <symbol-bloc> <objxport> )
 
 <xport> : (<c-ids> 'export' '(' '!STRING' ')' <c-ids> <c-expression> |
 		 'export' '(' '!STRING' ')' <c-ids> <c-expression> |
 		 'export' '(' '!STRING' ')' <c-function> )
 
-
 <import> : (<c-ids> 'import' '(' '!STRING' ')' <c-ids> <c-expression> |
 		 'import' '(' '!STRING' ')' <c-ids> <c-expression> )
 
+
+<objxport> : (<c-ids> 'objexp' '(' '!STRING' ')' <c-ids> <c-expression> |
+	      'objexp' '(' '!STRING' ')' <c-ids> <c-expression>)
 
 
 #-----------------------------------------------------------------------------

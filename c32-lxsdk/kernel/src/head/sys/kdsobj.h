@@ -42,13 +42,20 @@ typedef struct kdsRecognizer {
    *  execute() is responsible for decoding that name, finding the appropriated
    *  action and performing it. The format of the arguments is not checked
    *  by KDS. It's just passed as a void pointer.
+   *
+   *  One special use of "execute" will be to call the object destructor
+   *  (action=="x") when the object is unregistered.
    */
   int (*execute)(struct kdsRecognizer*, kdsObject,
 		 char* action, void *args); //!< Not Yet Supported
 
 
   //! set up the ID field of a newly registered object.
-  void (*setid)(struct kdsRecognizer*, kdsObject, int serial);
+  /*! note that the object class might refuse the object creation. In that
+   *  case, the serial number is returned to the free pool and the kdsRegister
+   *  call will return a failure.
+   */
+  kStatus (*setid)(struct kdsRecognizer*, kdsObject, int serial);
 } kdsRecognizer;
 
 

@@ -104,10 +104,14 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
 
 int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
 {
+  ioResource* res=obj;
+  struct ioHolder *hldr=NULL;
+  enter(DBSTORE|DBIO,"io::execute");
+
   if (*action=='k' && *(action+1)==0) {
-    avlDelete(
+    hldr=avlDelete(check[res->clss],&res,
   log(KLOG_ERROR,KDSE_NOIMP,"operation %s not implemented on system.io.*");
-  return FAIL;
+  return intleave(FAIL);
 }
 
 avlTree *check[IO_MAXCLASSES];

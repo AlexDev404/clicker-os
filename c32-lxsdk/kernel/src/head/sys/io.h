@@ -60,7 +60,7 @@ typedef struct ioResource {
   } req;
 } ioResource;
   
-
+//! this is just a "holder" structure for storing references to ioResources in an AVL tree.
 struct ioHolder {
   struct avlNode pointers;
   ioResource *res;
