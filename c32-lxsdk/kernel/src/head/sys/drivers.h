@@ -10,24 +10,25 @@ typedef enum ioFeatureMode {
   IOF_SUPPORT, //!< the device will have added value if the driver provides it.
 } ioFeatureMode;
 
-typedef ioFeature {
+typedef struct ioFeature {
   unsigned int size:6; //!< length of the feature
   unsigned int mode:2; //!< \see ioFeatureMode
   char name[0]; //!< name of the feature follows (see size).
 } ioFeature;
 
-typedef ioBusNfo {
+typedef struct ioBusNfo {
   char *name; //!< identifies the bus name.
   struct ioDriverNfo* drivers;//!< which are the drivers available for this bus
-};
+} ioBusNfo;
 
 //! information kept about an available driver.
 /*! 
  */
-typedef ioDriverNfo {
+typedef struct ioDriverNfo {
   char *name;  //!< identifies the driver (for loading)
   ioBusNfo *bus;   //!< identifies the bus on which the driver applies.
   ioFeature **features; //!< what do the driver offers/requests ?
+  struct ioDriverNfo *next;
 } ioDriverNfo;
 
 #endif

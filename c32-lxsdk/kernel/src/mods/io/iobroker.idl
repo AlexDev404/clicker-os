@@ -8,6 +8,6 @@ declare {
 
 service sys.iobroker {
   interface resolver {
-    
+    ioDriverNfo* getByBus(char *bus) list;
   }
 }

@@ -4,7 +4,8 @@ include ../../makefile.$(OSTYPE)
 # CC=gcc
 # RM=del
 SUBDIRS=manager basics
-IDLFILES=iobasics.idl iobroker.idl
+IDLfiles=./iobasics.idl ./iobroker.idl
+APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
 
 # re-build every module
 all: api
@@ -12,8 +13,8 @@ all: api
 	@ echo 'all modules made'
 
 
-api: $(srcpath)/src/head/api/iobasics.api
-
+api: $(APIfiles)
+	@ echo $(APIfiles)
 
 %.o: %.c ../head/*
 	@ echo 'src/mods : compiling $< ... '
