@@ -11,11 +11,8 @@ declare {
 
 
 service dev.net using device {
-   interface nic {
-      ioError readStationAddress() status ;
-   }
    interface packet {
-      ioError transmit(ioDevID dev; char* data;) status ;
+      ioError transmit(ioDevID dev; char* packet; int length;) status ;
       ioError receive() status ;
    }
 }
