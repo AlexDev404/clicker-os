@@ -2266,3 +2266,18 @@ zZzZZz	I've almost fixed the PPO thing and the address space cloning is
 ZzZZzz	on a good way .. kds://local now should use PPO objects to locate
 zZZzzZ	things, though it's still generating faults ... need to investigate
 ZZzzZz	this tomorrow ... (err. i mean today... it's tomorrow already :)
+
+03.05.04
+
+HEhe	Faery coming back yet tomorrow ... quickly committing before i 
+	finish cleaning up the flat :) The 'process' module has now been
+	ported to moClass/pgcore/idl2api framework. The 'testp2' module
+	has a 'process creation', but for some weird reason, there's no
+	way to create stacks in the new address space ...
+
+	'failed to allocate vaddr for systack', the system says ...
+
+	I guess i should patch pgSpace::create so that it releases
+	'unused' directories, release mapping of unkept objects and
+	define vaddr_t as member of the pool again ... though i dunno
+	how i should do it so far.
