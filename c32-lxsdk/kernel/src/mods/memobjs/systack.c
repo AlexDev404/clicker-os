@@ -15,15 +15,12 @@
  ****************************************************************************/
 #include <api/kernel.api>
 #include <sys/global.h>
-//#include <mem/memobj.h>
 #include <mem/stack.h>
 #include <mem/momsg.h>
-//#include <einstein.h>
-//#include <api/paging.h>
 #include <mem/paging.h>
 #include <mem/memmap.h>
 #include <api/kpaging.api>
-//#include <mem/pager2.h>
+
 #include <x86/descrtbl.h>
 #include <slang.h>
 
@@ -44,36 +41,6 @@ end
  ** Descriptions and methods of the memory class "SYSTACK"          **
  *********************************************************************/
 
-#ifdef __OBSOLETE__
-stkObject *systkNew(stkClass* class,systkInit *params);
-kStatus systkKill(stkClass* class,stkObject *myMo);
-kStatus systkFind(stkClass* class,void *addr, stkObject **res);
-kStatus systkMan(stkClass* class,stkObject *it, moMessage msg);
-
-//! class variables.
-#ifdef __STATIC_VTABLE__
-struct stkVtable sysVtable;
-#endif
-
-/*! \addtogroup modmemobjs 
- *  @{
- */
-
-//! memory class descriptor, blah blah ...
-stkClass systkClass=(stkClass){
-	id:{name:"SSTK"},
-	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_CUSTOM,
-	new:(moNew*)systkNew,
-	kill:systkKill,
-	find:systkFind,
-	handler:(moHandler*)systkMan,
-	ipsize:sizeof(systkInit),
-#ifdef __STATIC_VTABLE__
-	vtable:&sysVtable
-#endif
-};
-#endif
 
 stkObject *systkCreate(stkClass* class,systkInit *params);
 kStatus systkDestroy(stkClass* class,stkObject *myMo);
@@ -108,7 +75,7 @@ stkObject * //#!type
 systkCreate(stkClass *class,systkInit *params)
 {
   stkObject *me=NULL;
-  //  moAlias *alias=NULL;
+
   word sel=0;
 
   enter(DBMISC,"systack::systack");
@@ -121,6 +88,7 @@ systkCreate(stkClass *class,systkInit *params)
   if (me/* && alias*/) {
     vaddr_t base, stacklowest,truelowest;
     mmPages_t asize=(params->size>>12)+((params->size & 0xfff)?3:2);
+    me->_class=class;
 
     sign("requested size was %x, alloc-size will be %x\n",params->size,asize);
     sign("o acquiring a selector for the systack (ldt=%x)...",params->ldt);
@@ -146,7 +114,7 @@ systkCreate(stkClass *class,systkInit *params)
       truelowest=l2a(lo);
     }
     else {
-      if (!(me->area=pgaAlloc(NULL,asize<<12,NULL,(moObject*)me)))
+      if (!(me->area=pgaAlloc(NULL,asize*PG_SIZE,NULL,(moObject*)me)))
 	errlog(KLOG_SEVERE,KERR_NOMEM,"cannot allocate vaddr for systack");
       truelowest=pgaBase(me->area);
       /*	if ((truelowest=pgClusterGet(stkCluster(class),asize))==-1)
@@ -154,20 +122,6 @@ systkCreate(stkClass *class,systkInit *params)
       */
     }
     stacklowest+=truelowest;
-
-/*       sign("o allocating %x pages...",asize); */
-/*       if (params->flags & STAK_MICROKERNEL) { */
-/* 	log(KLOG_DEBUG,0,"microkernel stack(%1x) of %x bytes", */
-/* 		params->flags,asize<<12); */
-/* 	truelowest=(dword)l2a(kealloc(KMEM_KERNEL|KMEM_ALIGNED,asize<<12,4096)); */
-/*       } */
-/*       else { */
-/* 	me->area=pgaAlloc(NULL,asize<<12,NULL,me); */
-/* (obs)	if ((truelowest=pgClusterGet(stkCluster(class),asize))==-1) */
-/* (obs)	  goto fail; */
-/* 	*/ 
-/*       } */
-/*       stacklowest=truelowest; */
 
     sign("got %x\n",stacklowest);
     anykey();
@@ -179,11 +133,13 @@ systkCreate(stkClass *class,systkInit *params)
     sign("unlocking...");
     segUnlock(params->ldt,sel);
     sign("ok\n");
-    sign("pre-loading the pages...\n",params->size);
+    sign("loading the pages...\n",params->size);
     //    pgTake((void*)truelowest,asize,0);
     {
       pgfList* frames=mmAllocMulti(MM_PAGED,asize);
+      ksemWait(pgCurrSpace()->lock);
       pgSetMap(truelowest,truelowest+(asize<<12),frames,PGMAP_SYSTEM);
+      ksemSignal(pgCurrSpace()->lock);
       pgListDrop(frames);
     }
 
@@ -330,6 +286,15 @@ kStatus systkTest()
   sign("allocating a systack...");
   if(ret=(stkObject*)class->create(class,&params)) {
     sign("ok (%x)\n",ret);
+    anykey();
+    sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
+    anykey();
+    sign("area=<size=%x, base=%x, limit=%x>\n",
+	 ret->area->sz.k.size, ret->area->ad.k.base, ret->area->ad.k.limit);
+    anykey();
+    sign("removing object...\n");
+    anykey();
+
     /*	sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
 	ret->base,ret->size,ret->alist->table,ret->alist->selector);*/
     class->destroy(class,(moObject*)ret);

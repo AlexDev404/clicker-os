@@ -366,7 +366,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   enter(DBPAGING,"pga::setup");
 
   if (!set) set=pgCurrSpace()->areas;
-
+  if (!owner) owner=&moDefaultPool;
   ksemWait(set->lock); // readProlog
 
   if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");

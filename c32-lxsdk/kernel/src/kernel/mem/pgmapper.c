@@ -176,6 +176,10 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
   vaddr_t va;
   enter(DBMEM|DBPAGING,"pgmap::set");
 
+  if (from>to || from<0x00400000)
+    errlog(KLOG_ERROR,KERR_PARAM,
+	   "cowardly refusing to change mapping in [%x..%x]",from,to);
+	   
   if (frames) {
     frm=*frames;
     frames=&frm;
@@ -311,8 +315,10 @@ kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes at
       spc->directory[i]=pgMake(_setTable[attr],0,table);
       pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));
     } else {
-      if ((spc->directory[i].raw&_setTable[attr])==_setTable[attr] && 
-	  (spc->directory[i].raw&_clearFlags[attr])==0) {
+      /* only the 'bit set' test here. The "real" protection appears on
+       * the page level, not at the table level.
+       */
+      if ((spc->directory[i].raw&_setTable[attr])==_setTable[attr]) {
 	/* the table is present and has the correct attributes. go on. */
 	sign(".");
       } else {

@@ -51,7 +51,7 @@ static kStatus _rootDestroy(moClass* clss, moObject *it)
 static kStatus _rootHandler(moClass* clss, moObject *it, moMessage msg)
 {
   int ok=FAIL;
-  enter(DBMEM,"moRoot::Handler");
+  enter(DBMEM|DBSYNC,"moRoot::Handler");
 
   switch(msg.code) {
   case MOMSG_VOID:

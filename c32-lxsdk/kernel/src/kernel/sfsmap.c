@@ -157,8 +157,8 @@ end
 
 _open_ sfs_server_start() {
   struct kfileMsg m={name:"."};
-  _sfsMap(NULL,&m);
 #ifdef __SFS_LIST_READY__
+  _sfsMap(NULL,&m);
   directory.mapped=m.mapped;
 #endif
   return SUCCESS;

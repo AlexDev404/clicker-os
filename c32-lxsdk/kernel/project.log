@@ -2095,3 +2095,21 @@ Back	Actually, we're tomorrow, but it's still the same day ;)
 Wow.	Much work done . Stacks can be build but i still have something 
 	to fix in pgCheckDirectory so that they can be destroyed, but it's
 	now *really* time to goto bed ...
+
+13.1.4
+Hm.	I have random panics in 'sosmap' function ... pretty annoying.
+	stack creation & destroy have worked as expected, now i have to
+	patch systk too, reenable usrheap and fix the 'moclass recognizer'
+	so that it no longer crashes the system ...
+
+	then i'll have to make a new 'pager2' stuff =/
+
+14.1.4
+damn!	1am again ... doh ...
+	the cause from SOSmap panics has been identified: when the kernel
+	is exactly N*512 bytes, an extra 512 bytes are inserted in the disk
+	image, which causes ramdisk.sfs to be located 1 sector too far (and
+	thus the loader cannot find its signatures, believe there's nothing
+	to load and loads nothing :'(
+	So when you actually try to access the map, it will scan your whole
+	memory until it finally hit some protected memory area (if any)

@@ -8,16 +8,16 @@
  ** Last debug: pype - 29.9.1 - corrected pages count in initialisation     **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  **  Pype - 9.10.3 - moved to KDS2                                          **
+ **  Pype * 13.1.4 - moved to moclass                                       **
  ****************************************************************************/
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/stack.h>
 
-//#include <api/paging.h>
+
 #include <api/kpaging.api>
 #include <mem/paging.h>
 #include <x86/descrtbl.h>
-//#include <mem/pager2.h>
 #include <mem/pgareas.h>
 
 
@@ -29,7 +29,6 @@
 
 stkObject *stkCreate(stkClass* class,stkInit *params);
 kStatus stkDestroy(stkClass* class,stkObject *myMo);
-//kStatus stkFind(stkClass* class,void *addr, stkObject **res);
 kStatus stkHandler(stkClass* class,stkObject *it, moMessage msg);
 
 stkClass stkCoreClass={
@@ -60,7 +59,6 @@ stkClass stkCoreClass={
 stkObject *stkCreate(stkClass *class,stkInit *params)
 {
   stkObject *me=NULL;
-  //  moAlias *alias=NULL;
   word sel=0;
   pgAreaInfo *area=NULL;
 
@@ -71,9 +69,8 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 
   sign("o allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
-  //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
   sign("got %x\n",me);
-  if (me /*&& alias*/) {
+  if (me) {
     // the base address for our segment
     /* the base address *MUST* be identical to the base address for the data
      * segment if we want to build C-compliant stacks.
@@ -96,9 +93,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
     base=segGetBase(params->dataseg);
     sign("o segment will start at %x\n",base);
     sign("o allocating %x pages...",asize);
-    /*  if ((stacklowest=pgClusterGet(params->cluster?:stkCluster(class),asize))==-1)
-	goto fail;
-    */
+
     area=pgaAlloc(NULL,asize*PG_SIZE,NULL,(moObject*)me);
     stacklowest=area->ad.k.base;
     sign("got %x\n",stacklowest);
@@ -117,26 +112,23 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
     {
       vaddr_t toload=stacklowest+(asize<<12)-(params->minsize<<12);
       pgfList *frames=NULL;
-      // --? isn't this way of doing things obsolete ??
-      /*      pgTake(toload,params->minsize, PG_USER|PG_WRITABLE );
-
-      if (pgMapTable(pgCurrSpace(),stacklowest>>22,&pt)) {
-      pt.datas[(stacklowest>>12)&0x3ff].h.flags=0;
-      pgUnmapTable(&pt);
-      }*/
 
       frames=mmAllocMulti(MM_PAGED,params->minsize);
       sign("frames allocated at %x\n",frames);
       anykey();
       if (!frames) goto fail;
       ksemWait(pgCurrSpace()->lock);
-      pgSetMap(stacklowest, toload,NULL,PGMAP_AUTOZERO);
+
+      /* |000000000wwww */
+      /* ^protects against overflows */
+      /*  --------- auto expands */
+      /*           ---- ready to use */
+      pgSetMap(stacklowest+PG_SIZE,toload,NULL,PGMAP_AUTOZERO);
       sign("[%x..%x] set in autozero mode\n",stacklowest,toload);
-      anykey();
       pgSetMap(toload, toload+params->minsize*PG_SIZE,frames,PGMAP_READWRITE);
       sign("[%x..%x] loaded with frames\n");
-      anykey();
       ksemSignal(pgCurrSpace()->lock);
+
       pgListDrop(frames);
       sign("dropped frames list\n");
       anykey();
@@ -190,24 +182,15 @@ kStatus stkDestroy(stkClass *class,stkObject *me)
   pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
   ksemSignal(pgCurrSpace()->lock);
   for (i=0;i<me->size/PG_SIZE;i++) {
-    mmPage(frames[i],MM_FREE,MM_PAGED);
+    if (frames[i]!=MM_NOTFOUND) mmPage(frames[i],MM_FREE,MM_PAGED);
   }
 
   sign("o releasing addresses...\n");
-  //  pgClusterFree(stkCluster(class),(dword)me->base,(me->size>>12));
   pgaSetup(NULL,me->area->ad.k.base,me->area->ad.k.limit,NULL);
   leave();
   return SUCCESS;
 }
 
-/* //! retreives a memory object from an address it covers */
-/* kStatus stkFind(stkClass *class,void *addr, stkObject **res) */
-/* { */
-/*   moKey k={addr,0}; */
-/*   enter(DBMEM|DBMISC,"stack::find"); */
-/*   *res=(stkObject*)moFindObject(&stkCoreClass,&k); */
-/*   return intleave(res!=NULL); */
-/* } */
 
 //! messages handler, NYI
 kStatus stkHandler(stkClass *class,stkObject *it, moMessage msg)
@@ -219,15 +202,7 @@ kStatus stkDoInit()
 {
   kStatus ok=SUCCESS;
   enter(DBINIT,"STAK::init");
-  /*  sign("creating an objects tree...\n");
-      anykey();
-      stkCoreClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(stkObject),
-      2*sizeof(dword),moCompare);
-  */
-  /*  sign("creating a cluster for STAK moClass...\n");
-      anykey();
-      sysVtable.cluster=pgClusterCreate(&stkCoreClass);
-  */
+
   sign("registering the class...\n");
   anykey();
 
@@ -262,8 +237,6 @@ kStatus stkTest()
   if((ret=(stkObject*)class->create(class,&params))) {
     sign("ok (%x)\n",ret);
     anykey();
-    /*    sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
-	  ret->base,ret->size,ret->alist->table,ret->alist->selector);*/
     sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
     anykey();
     sign("area=<size=%x, base=%x, limit=%x>\n",

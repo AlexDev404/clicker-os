@@ -133,6 +133,7 @@ void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr);
 mmAddr_t mmAlloc(mmAttribute);
 kStatus mmChunked(mmAttribute, mmPages_t size, dword  *pages, dword mask);
 struct pgfList* mmAllocMulti(mmAttribute, mmPages_t);
+void mmList(struct pgfList *frames, mmUsage_t used, mmAttribute attr);
 
 #ifdef __MEMMAP_C
 #include <sys/mutex.h>

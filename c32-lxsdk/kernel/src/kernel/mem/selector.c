@@ -11,6 +11,7 @@
  **                  added createLdt in this file                      **
  **  pype - 06.05.01 : multithread support.                            **
  ** Last Debug : pype - 23.3.2 : bad operators priority in _segGet     **
+ ** pype - 13.1.4 : prevent you from freeing core system segments.     **
  ** pype@01.07.03 : thou shalt not follow the NULL pointer             **
  **     (because chaos and madness awaits thee at its end)             **
  ************************************************************************/
@@ -22,7 +23,7 @@
 #error "this file cannot be used with this architecture"
 #endif
 
-//#include <einstein.h>
+
 #include <x86/descrtbl.h>
 #include <sys/args.h>
 #include <sys/mutex.h>
@@ -32,7 +33,7 @@
 //! logical pointer to the GDT.
 ia32_descriptor *gdt=NULL;
 
-extern ia32TblReg gdtr; //asm("gdtr");
+extern ia32TblReg gdtr;
 
 //! mask for keeping "Requested privilege level" field of a selector
 #define IA_RPLMASK 0x0003
@@ -381,6 +382,10 @@ kStatus segFree(word ldt, word sel)
   kStatus ok=FAIL;
   word idx=sel>>3;
   enter(DBMEM,"seg::free");
+  if (!ldt && sel<0x30) 
+    errlog(KLOG_ERROR,KERR_PARAM,
+	   "cowardly refusing to free selector %4x from %4x",sel,ldt);
+
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...",table);
@@ -462,6 +467,11 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
   word idx=sel>>3;
 
   enter(DBMEM,"seg::set");
+
+  if (!ldt && sel<0x20) 
+    errlog(KLOG_ERROR,KERR_PARAM,
+	   "cowardly refusing to set selector %4x from %4x",sel,ldt);
+
   sign("retrieving table...");
 
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
