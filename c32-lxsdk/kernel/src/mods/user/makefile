@@ -1,6 +1,8 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=./user.c ./prog.c ./binterpr.c
+HIDDEN=.
+
+modsources=./$(HIDDEN)user.c ./prog.c ./binterpr.c
 modothers=
 module=user
 modcflags = -O3 -fno-builtin $(C32TARGET)
@@ -17,6 +19,10 @@ slang-extra=-dblevel 0
 include ../makemod.$(OSTYPE)
 
 all: $(modothers) $(targetdir)/$(module).kmd
+
+$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $<"
+	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
 
 %.o: %.asm
 	@ $(asm) -f$(objformat) -o $@ $< -i ../../head/asm/

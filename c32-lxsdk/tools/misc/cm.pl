@@ -8,7 +8,8 @@
 use IO::Handle;
 use strict;
 
-my $QUIET=$ENV{QUIET};
+my $QUIET=$ENV{PPP_QUIET};
+my $WAITK=$ENV{PPP_WAITKEY};
 
 my %option_names=
   ("help" => "show this helps", 
@@ -127,8 +128,17 @@ foreach my $in (@input) {
     }
  
     $_=$suffix?$suffix:&get_input();
-    my $wait=<STDIN>;
+    my $wait=<STDIN> if $WAITK;
   }
+
+  open OUT,">$options{out}" or die "cannot open output file";
+
+  print OUT "/* -- initialisation -- */\n";
+  print OUT @{$context->{init}};
+  print OUT "/* -- body -- */\n";
+  print OUT @{$context->{body}};
+  print OUT "/* -- cleanup -- */\n";
+  print OUT @{$context->{cleanup}};
 }
 
 
@@ -144,11 +154,19 @@ foreach my $in (@input) {
   #    returns the whole line in '$prefix'.
 sub parse_input {
   my ($prefix, $suffix, $separator);
-#  $QUIET or print STDERR  "IN:$_\n";
+
+  if (m:^#(.*):) {
+    my $insert=$_;
+    while ($insert=~/(.*)\\$/) {
+      $insert=$1 . &get_input();
+    }
+    return ('',$insert."\n",'');
+  }
+
+  # try to isolate as much 'non-separated' stuff as possible
+  # separation occurs on a ', ", // or /* token. 
   if (m:(.*?)('|"|//|/\*)(.*):) {
     $prefix=$1; $separator=$2; $suffix=$3;
-
-#    $QUIET or print STDERR  "SEP:$1 ## $2 ## $3\n";
 
     if ($separator eq "'") {
       # character constant
@@ -162,7 +180,7 @@ sub parse_input {
       while (! ($suffix=~/(.*?[^\\]?)"(.*)/)) {
 	$suffix.=&get_input();
       }
-#      $QUIET or print STDERR "EXT:$suffix\n";
+
       $suffix=~/(.*?[^\\]?)"(.*)/;
       return ($prefix, "\"$1\"", $2);
     } elsif ($separator eq '//') {
@@ -324,6 +342,7 @@ sub process {
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
       &create_new_block();
+      #      push @{$context->{body}}, "// entering BLOCK on $input\n";
       $context->{indent}=$indent;
       $indent.=$options{indent};
       &process_tags('BLOCK') if @tagged;
@@ -334,6 +353,14 @@ sub process {
     # to the upper block's body.
     if ($input=~s/^\}[\s\t]*//) {
       my $upper = $context->{upper};
+
+      # blocks like enums, structure initialization, etc. does not
+      # end with an instruction, so we need to operate on remaining
+      # things in such cases ...
+      &process_tags('EBLCK') if @tagged;
+      push @{$context->{body}}, $indent . &flatten(\@running);
+
+      #      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
       push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n";
       push @{$upper->{body}}, "@{$context->{init}}";
       push @{$upper->{body}}, "@{$context->{body}}\n";
