@@ -6,7 +6,11 @@
  ** Last Change : Pype@3.6.3 : added control structures      **
  **************************************************************/
 
+#ifndef __IO_DISK_ATA_H
+#define __IO_DISK_ATA_H
+
 #include <sys/io.h>
+#include <sys/interrpt.h>
 #include <resource.h>
 #include <buffer.h>
 #include <policy.h>
@@ -276,6 +280,12 @@ kdsNamer* ataRegisterFeatures();
 kStatus ataQueueSetup(ioAtaDeviceNfo *dev, ioAtaController *ctl);
 
 
+
+/*! this is the 'instance' object for disk:schedule service.
+ *  it is used to find the controller queue and check device id.
+ *  -- more evolved scheduling policies might require more vars.
+ *     just rememeber about the ioDriver head.
+ */
 typedef struct ataFifoQueue {
   ioDriver head;
 
@@ -283,3 +293,13 @@ typedef struct ataFifoQueue {
   ioAtaController *ctl;
 
 } ataFifoQueue;
+
+
+typedef struct ataDevice {
+  ioDriver head;
+  ioAtaDeviceNfo *nfo;
+  kdsClient *queue;
+} ataDevice;
+
+
+#endif

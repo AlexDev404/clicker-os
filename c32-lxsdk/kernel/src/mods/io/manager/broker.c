@@ -10,7 +10,7 @@
  **----------------------------------------------------------------------**
  ** Initial release : Pype, 18.03.03                                     **
  ** Last Debug: --none--                                                 **
- ** Last Change: --none--                                                **
+ ** Last Change: Pype@23.6.3 : load driver and attach device.            **
  **************************************************************************/
 
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
@@ -102,6 +102,11 @@ int testUtility(ioFeature *requestor, ioFeature *provider)
   }
   return intleave(utility);
 }
+
+
+
+
+
 
 
 server("iomanager","sys.iobroker")
@@ -220,7 +225,10 @@ implements("ondemand")
      ** TODO : if not loaded, load it.
      ** get its "ioDriverControl" and call ctrl.addDevice(dev)
      ******/
-
+    sign("loading the driver\n");
+    _loadDriver(bestdrv);
+    sign("adding device\n");
+    bestdrv->ctrl->add(dev);
   } else errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
 		m->device);
 
@@ -233,6 +241,8 @@ end
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) goto fail
 
+
+//---------------------------------------------------------------------
 //! decode a driver information (from the driver file itself).
 /*! we already have a pointer on the raw kdrv_header structure
  *  describing the driver and the size of this structure. 
@@ -250,7 +260,7 @@ end
  *  \arg raw: the KDRV header extension read out of the module
  *  \arg modname: the module's name (8 chars, not ASCIIZ!)
  *  \arg size: size of the KDRV extension. 
- */
+ *///------------------------------------------------------------------
 kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   char *busname=raw->data+raw->bus_offset;
   int len=strlen(modname),i;
@@ -332,11 +342,13 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) return x
 
+
+//---------------------------------------------------------------------
 //! extracts the driver header from a module file.
 /*! We have to read the module header and then we read bytes of the
  *  module extensions until we find an extension that has the KDRV
  *  magic key.
- */
+ *///------------------------------------------------------------------
 kStatus _scanSFSFile(char *name) 
 {
   modHeader modh;
@@ -370,12 +382,14 @@ kStatus _scanSFSFile(char *name)
   return intleave(SUCCESS);
 }
 
+
+//---------------------------------------------------------------------
 /*! given a directory list, we will browse it to find every 
  *  note that despite they *are* modules, the drivers module will
  *  not carry the common "KMOD" tag in the directory, but rather
  *  "KDRV", which will make them invisible to the common module 
  *  manager.
- */
+ *///------------------------------------------------------------------
 _scanSFSDirectory(SFSdirentry *directory)
 {
   SFSdirentry *d=NULL;
@@ -398,14 +412,14 @@ _scanSFSDirectory(SFSdirentry *directory)
   leave();
 }
 
-
+//---------------------------------------------------------------------------
 //! requests the broker to load a given driver.
 /*! we will try to load the file that contains the module.
  * - If the module wasn't present and loads successfully we return SUCCESS.
  * - If the module was already present (and is returned into drv->loaded),
  *   we also return SUCCESS.
  * - If for some other reason, we cannot load the module, we return FAIL.
- */
+ *///------------------------------------------------------------------------
 kStatus _loadDriver(ioDriverNfo *drv) 
 {
   kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
@@ -415,14 +429,15 @@ kStatus _loadDriver(ioDriverNfo *drv)
 
   switch(kdsInvoque(ModulesClient,0,&msg)) {
   case KDSE_OK:
-    log(KLOG_LOG,0,"driver %s successfully loaded as %s.",
-	drv->name,drv->loaded->name);
+    log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
+	drv->name,drv->loaded->name,msg.result);
+    drv->ctrl=(ioDriverControl*) msg.result;
     break;
   case KERR_MODREG:
     if (!drv->loaded) 
       errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
-    log(KLOG_LOG,0,"driver %s was already loaded as %s.",
-	drv->name,drv->loaded->name);
+    log(KLOG_LOG,0,"driver %s was already loaded as %s. (ctrl@%x)",
+	drv->name,drv->loaded->name,drv->ctrl);
     break;
   default:
     log(KLOG_LOG,0,"failed to load driver %s.",drv->name);

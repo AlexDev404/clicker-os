@@ -2,6 +2,7 @@
 declare {
 #include <sys/events.h>
 #include <drivers.h>
+#include <buffer.h>
 #include <disk.h>
 #include <ioerror.h>
 } end 
@@ -45,10 +46,8 @@ service dev.disk {
    * before the event is emitted.
    */
   interface block {
-    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
-		 ioMemory target; eId done) status; 
-    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
-		 ioMemory target; eId done) status; 
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  ioMemory target; eId done) status; 
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; ioMemory target; eId done) status; 
     ioError sync(ioDevID dev; eId done) status;
   }
 

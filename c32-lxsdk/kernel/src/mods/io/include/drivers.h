@@ -54,6 +54,24 @@ typedef struct ioBusNfo {
 } ioBusNfo;
 
 
+struct ioDeviceNfo;
+
+typedef kStatus (ioCtrlAddDevice)(struct ioDeviceNfo*);
+typedef kStatus (ioCtrlDelDevice)(struct ioDeviceNfo*);
+typedef struct ioDeviceNfo* (ioCtrlListDevice)(int n);
+
+//! this is the structure the driver returns when it is enabled.
+/*! we can use that structure to add and remove devices to the driver.
+ */
+typedef struct ioDriverControl {
+  ioCtrlAddDevice *add;
+  ioCtrlDelDevice *del;
+  ioCtrlListDevice *list;
+} ioDriverControl;
+
+
+
+
 //! information kept about an available driver.
 /*! The ioBroker component analyzes KDRV modules and create summary of their
  *  abilities. When a device will need a driver later, we will simply have to
@@ -61,7 +79,9 @@ typedef struct ioBusNfo {
  */
 typedef struct ioDriverNfo {
   char *name;  //!< identifies the driver (for loading)
+  
   kdsModule *loaded; //!< name under which the module has been loaded.
+  ioDriverControl *ctrl; //!< controller used to attach/detach devices.
   ioBusNfo *bus;   //!< identifies the bus on which the driver applies.
   ioFeature *features; //!< what do the driver offers/requests ?
   /*! the features are stored in an array. 
@@ -96,6 +116,7 @@ typedef struct ioDeviceNfo {
    *  use the device, like addressing information, capacity, geometry, etc.
    */
 } ioDeviceNfo;
+
 
 
 #endif
