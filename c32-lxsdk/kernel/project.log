@@ -1933,3 +1933,15 @@ hush.	don't wake up the neighbors. I've been busy to make Clicker compile
 	Many modules still use #define __MODULE__ rather than #include
 	<kernel.api>, mainly those that use PAGER2 services. I'll have to
 	fix this so that we have a uniform access to modules in 0.8.8
+
+21.6.3
+woow	It's beeen a haaaard daaaay's niiight
+	And i've been workiiing like a doo0og
+
+	Finally, the eBlock feature is available. Much preparation job 
+	has been brought to the io/ata module, so that i can add the 
+	queue scheduling as an interface of services.dev.disk  :)
+
+	All i need to do now is fill the "schedule:submit" and
+	"schedule:cancel" methods, but it's too l4t3 for doing this
+	right now ... n33d s0m3 sl33p ...
