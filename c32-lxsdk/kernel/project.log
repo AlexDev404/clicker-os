@@ -1814,3 +1814,13 @@ gee!	i can't beleive it.. i've been debugging this stuff for about 3 hours
 	so i didn't update the Semaphore s, but rather void* s...
 
 	**BANG**
+
+15.03.03
+Sw33t	i've started the code on drivers management, mainly offering modules
+	the opportunity of carrying custom "extensions", adding .DRV files
+	that are .KMD with the KDRV extension, scanning directory for drivers
+	at startup and storing informations about drivers available for each
+	bus.
+	
+	However, the module loader hangs when ioBroker tries to analyze my
+	first driver :(

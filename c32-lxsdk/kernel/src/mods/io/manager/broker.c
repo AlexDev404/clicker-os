@@ -6,6 +6,8 @@
 #include <file/kdrv.h>
 #include <sys/kalloc.h>
 #include <api/sfs.h>
+#include <koLib/strbuff.h>
+#include <sys/kdsobj.h>
 #include <slang.h>
 
 #define initializor kStatus
@@ -112,12 +114,36 @@ _scanSFSDirectory(SFSdirentry *directory)
     if (d->_class==KDRV_MAGIC) {
       sign("scanning driver file %s",d->name);
       _scanSFSFile(d->name);
+      i++;
     }
   }
+  log(KLOG_LOG,0,"ioBroker found %i driver(s)\n");
   sign("done\n");
   leave();
 }
 
+
+
+char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
+{
+  int n;
+  char *buf;
+  kStringBuffer *sb=sCurrent();
+
+  ioBusNfo* bus=obj;
+
+  if (!sb) return "<string buffer required>";  
+  enter(DBKDS|DBSUB,"ioBus::toString()");
+  
+  buf=sb->cbuffer+sb->used;
+  sb->used+=kprints(buf,sb->max-sb->used,"iobus %s drivers list @%x",
+		    bus->name,bus->drivers);
+  return xleave(char*, buf);
+}
+
+#define iobusExecute NULL
+#define iobusSetId NULL
+#define iobusLookup NULL
 
 ioBusNfo rootBus={
   "bus"
@@ -127,7 +153,7 @@ ioBusNfo rootBus={
 
 initializor ioBrokerInit() 
 {
-
+  static kdsRecognizer recognizer = kdsRecognizerInit(iobus);
   enter(DBIO|DBINIT,"ioBroker::init");
 
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.bus",KSET(NULL));
@@ -135,7 +161,9 @@ initializor ioBrokerInit()
     int dirsize;
     SFSdirentry *directory=NULL;
 
-    //! add a recognizer around here...
+    if (!(kdsRegister(ioBuses,"?",KPTR(&recognizer))))
+      errlog(KLOG_LOG,0,"cannot register recognizer for system.io.bus");
+
     kdsRegister(ioBuses,"bus",KOBJ(&rootBus));
     sign("opening directory... ");
     directory=sfsMap(".",&dirsize);
