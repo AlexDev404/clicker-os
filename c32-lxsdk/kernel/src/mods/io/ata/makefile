@@ -1,7 +1,7 @@
 include ../../../makefile.$(OSTYPE)
 
 CFLAGS=-g 
-modsources=./atascan.c ./atakds.c ./atacore.c
+modsources=./atascan.c ./atakds.c ./atacore.c ./ataqueue.c
 module=ata
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include
 targetdir=$(disk)

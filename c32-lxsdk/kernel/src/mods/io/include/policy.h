@@ -4,8 +4,6 @@
 //#define DEVPOL_CACHED_AVL
 #define DEVPOL_ARRAYS
 
-typedef unsigned ioDevID;
-
 typedef struct ioDriver {
   ioDevID id;
 } ioDriver;

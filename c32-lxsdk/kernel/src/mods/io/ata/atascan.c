@@ -28,6 +28,7 @@
 #include <drivers.h>
 #include <resource.h>
 #include <ata.h>
+#include <disk.h>
 
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
@@ -94,8 +95,9 @@ void _printable_status(byte status, char *target)
  *  it believe it's still busy. 
  *  TODO: cancel the current request cleanly once the command completed.
  */
-static kStatus _identified(ioAtaController* ctrl, ioAtaRequest *rq, byte stat)
+static kStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
+  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
@@ -142,8 +144,12 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   *rq=(ioAtaNoticeRequest) {
     header:{
-      next:NULL, issue:NULL, handle:_identified, 
-      requestor:tthis, block:ATABLK_NONE,
+      next:NULL, 
+      block: DISKBLK_NONE,
+      issue:NULL, 
+      handle:_identified, 
+      requestor:tthis, 
+
     },
     command:ATA_IDENTIFY,
     event:CtrlComplete,
@@ -152,7 +158,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   
   kSysLock(&ctrl->lock);
   // XXX: a bit hackish because we know the service isn't running yet.
-  ctrl->request=(ioAtaRequest*)rq;
+  ctrl->request=(ioDiskRequest*)rq;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
@@ -271,49 +277,8 @@ kStatus ataInitController(ioAtaController *ctrl)
   return intleave(SUCCESS);
 }
 
-
-kStatus _controllerISR(int no, void *c)
-{
-  ioAtaController *ctrl=c;
-  kStatus next;
-
-  enter(DBIO|DBINT,"ata::ctrlisr");
-  ctrl->status = inb(ctrl->base + REG_STATUS);
-  log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
-  if (ctrl->request && ctrl->request->handle) {
-    sign("deferring handle to %x",ctrl->request->handle);
-    next=ctrl->request->handle(ctrl, ctrl->request, ctrl->status);
-    sign("request completed: advance\n");
-    ctrl->request=NULL;
-  }
-  while (!ctrl->request && ctrl->pending) {
-    ioAtaRequest *rq=ctrl->pending;
-    ctrl->pending=ctrl->pending->next;
-    sign("now issuing request with %x",rq->issue);
-    if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
-  }
-  /*
-  
-  */
-  return intleave(SUCCESS);
-}
-
-
-irqHandler ataPrimaryCtrlIrq={pname:"ata primary controller"};
-irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"};
-
-ioAtaController ataPrimary={
-  pname:"ide0",
-  base:REG_BASE0,
-  irq:AT_IRQ0,
-};
-
-ioAtaController ataSecondary={
-  pname:"ide1",
-  base:REG_BASE1,
-  irq:AT_IRQ1,
-};
-
+extern ioAtaController ataPrimary;
+extern ioAtaController ataSecondary;
 
 /**
  * This module will create ioDeviceInfo's for every device we find.
@@ -335,16 +300,6 @@ kStatus init()
   kdsDisks->serial=1;
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
-  irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
-		&ataPrimary, IRQ_LEVELBLOCK|IRQ_ACTIVE,IRQ_PHIGH);
-
-  irqSetHandler(irq(AT_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
-		&ataSecondary,IRQ_LEVELBLOCK|IRQ_ACTIVE,IRQ_PHIGH);
-  
-  sign("preparing controller structures...\n");
-  anykey();
-  ataPrimary.handler=&ataPrimaryCtrlIrq;
-  ataSecondary.handler=&ataSecondaryCtrlIrq;
 
   ioFeatures=ataRegisterFeatures();
   ataBus=io_createBus("ata");

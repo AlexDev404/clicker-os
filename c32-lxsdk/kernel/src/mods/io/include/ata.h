@@ -9,6 +9,7 @@
 #include <sys/io.h>
 #include <resource.h>
 #include <buffer.h>
+#include <disk.h>
 
 /* I/O Ports used by winchester disk controllers. */
 
@@ -217,54 +218,28 @@ typedef struct ioAtaController {
   struct kThread* requestor; //!< which thread has required the command ?
   enum eId event; //!< what event should be raised when command completes ?
   irqHandler *handler;
-  struct ioAtaRequest *request; //!< request being processed.
+  ioDiskRequest *request; //!< request being processed.
 
   kMutex pendinglock;       //!< control access to "pending".
-  struct ioAtaRequest *pending; //!< the other requests.
+  ioDiskRequest *pending; //!< the other requests.
 } ioAtaController;
 
-//! starts an IO operation.
-/*! should return FALSE if the operation cannot be handled. In that case, 
- *  the request is dropped by the controller.
+
+
+/*! the data transfer request.
+ *  here comes the real job, telling where and how we must transfer data.
  */
-typedef kStatus (ioAtaIssueRequestFct)(ioAtaController*, struct ioAtaRequest*);
-
-//! completes an IO operation.
-/*! should return FALSE if the operation isn't complete. In that case, the
- *  request remains active and further IRQ will be handled by the request
- *  again. Instead, returning TRUE means that the request completed and that
- *  the controller should move to the next request in the queue.
- */
-typedef kStatus (ioAtaProcessIrqFct)(ioAtaController*, struct ioAtaRequest*,
-				     byte);
-
-typedef enum ioAtaBlock{
-  ATABLK_NONE=0xffffffffU,
-} ioAtaBlock;
-typedef dword ioAtaCount;
-
-
-typedef struct ioAtaRequest {
-  struct ioAtaRequest *next; //!< the requests chain.
-  ioAtaIssueRequestFct *issue; //!< to be called to perform the request
-  ioAtaProcessIrqFct  *handle; //!< to be called when the request completes.
-
-  ioAtaBlock block; //!< disk address where we should start 
-  struct kThread* requestor; //!< which thread has required the command ?
-
-} ioAtaRequest;
-
 typedef struct ioAtaDataRequest {  
-  ioAtaRequest header;
+  ioDiskRequest header;
   struct ioPagesList pages; //!< memory location where we should start.
-  ioAtaCount count; //!< how many blocks left to process.
+  ioDiskCount count; //!< how many blocks left to process.
 
   eId completed; //!< event to be sent when the command completes
   eId failed;    //!< event to be sent if the command fails.
 } ioAtaDataRequest;
 
 typedef struct ioAtaNoticeRequest {
-  ioAtaRequest header;
+  ioDiskRequest header;
   eId event;
   byte command;
 } ioAtaNoticeRequest;
@@ -286,6 +261,8 @@ typedef struct ioAtaDeviceNfo {
   /*!< the ID is used for device identification at the service policy
    */
   ioDeviceNfo* parent; //!< link to the device info passed to the broker
+
+  int ldhDefault; //!< disk and lba bits for this device.
 
   enum ioAtaMode mode;
   char *serial; //!< serial number (see ATA specs)

@@ -1,20 +1,8 @@
 /* -*- C -*- */
 declare {
 #include <sys/events.h>
-  //! identifies a block on a disk.
-  typedef unsigned long long ioBlock;
-  //! identifies a device.
-  typedef unsigned ioDevID;
-  //! a number of sectors to be transferred.
-  typedef unsigned ioNumber;
-  //! a virtual memory location.
-  typedef void* ioMemory;
-  typedef enum ioError {
-    IOERR_OK,
-    IOERR_WRONGINDEX, //!< the block isn't valid.
-    IOERR_BADSECTOR,  //!< the sector 
-    IOERR_HARDWAREFAIL,
-  } ioError;
+#include <drivers.h>
+#include <disk.h>
 } end 
 
 
@@ -44,9 +32,51 @@ declare {
  *
  */
 service dev.disk {
+
+  /**
+   * the Block interface is roughly what one could expect 
+   * from the block device: reading and writing to blocks 
+   * identified by a (dev,id) couple.
+   *
+   * it also has a "synchronize" request which actually 
+   * doens't transfer anything, but guarantees that any
+   * requests issued by the calling thread will be completed
+   * before the event is emitted.
+   */
   interface block {
-    ioError read(ioDevID dev; ioBlock id; ioNumber sectors; ioMemory target; eId done) status; 
-    ioError write(ioDevID dev; ioBlock id; ioNumber sectors; ioMemory target; eId done) status;
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		 ioMemory target; eId done) status; 
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		 ioMemory target; eId done) status; 
+    ioError sync(ioDevID dev; eId done) status;
+  }
+
+  /**
+   * the S(ynchronous) Block interface looks much like the 
+   * regular (asynchronous) block interface, but it will 
+   * wait until a request is completed before it return,
+   * hiding the event handling from the client.
+   */
+  interface sblock {
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		 ioMemory target) status;
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		 ioMemory target) status;
     ioError sync(ioDevID dev) status;
   }
+
+  /**
+   * the schedule interface allows queueing of requests for a device.
+   * the implementor may perform any kind of request reordering provided
+   * that :
+   *   - any request issued before a SYNC request will be completed before
+   *     a later request from the same thread is started
+   *   - requests that concern the same block from a given thread are 
+   *     *not* reordered.
+   */
+  interface schedule {
+    kStatus submit(ioDevID dev; ioDiskRequest *rq) status;
+    kStatus cancel(ioDevID dev; ioDiskRequest *rq) status;
+  }
+
 }

@@ -2,6 +2,11 @@
 
 #ifndef __SYS_DRIVERS_H
 #define __SYS_DRIVERS_H
+
+//! identifies a device.
+typedef unsigned ioDevID;
+
+
 /*!  ata_device: PROVIDE(LBA), ata_driver: REQUEST(LBA)
  *     the driver cannot work if the device doesn't have the feature
  *
