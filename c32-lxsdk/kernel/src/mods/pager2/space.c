@@ -438,43 +438,44 @@ kStatus newSpaceJob(struct kMsg *job)
       copyMode,newSpace,parent);
   sign("moving into the new address space (pdbr=%x)...\n",newSpace->pdbr_copy);
   anykey();
-  pgSwitchSpace(newSpace);
 
-  sign("PDBR is now %x\n",pgGetDirectoryAddress());
-  sign("checking address space %x, directory @ %x : effective pdbr=%x\n",
-	pgCurrSpace(),pgCurrSpace()->directory,
-	pgAddress(pgCurrSpace()->directory[PG_TBL_ENTRIES-2]));
+  {
+    kStatus ok=FAIL;
 
-  anykey();
+    pgSwitchSpace(newSpace);
 
-  if (!_restoreSingleton(mos,newSpace,nbmos,tables)) 
-    errsign(0,"failed to restore singleton classes\n");
-
-  sign("creating new area set for the new address space");
-  if (!(newSpace->areas=pgAreaSetCreate()))
-    errlog(KLOG_ERROR,0,"failed to build another area set");
-
-  if (!(newSpace->areas->lock) || !(newSpace->areas->byAddr)
-      || !(newSpace->areas->bySize))
-    errlog(KLOG_SEVERE,0,"missing stuff in new area set [l%x,@%x,#%x]\n",
-	   (newSpace->areas->lock),(newSpace->areas->byAddr),
-	   (newSpace->areas->bySize));
-
-  if (!_restoreOthers(mos,newSpace,nbmos,tables))
-    errsign(0,"failed to restore memory classes");
-
-  sign("now releasing unneeded page tables:");
-  anykey();
-
-  for (i=0;i<PG_TBL_ENTRIES;i++) {
-    if (!bitGet(tables,i)) {
-      if (newSpace->directory[i].raw) {
-	sign("[%i]",i);
-	anykey();
-	newSpace->directory[i].raw=0;
+    sign("PDBR is now %x\n",pgGetDirectoryAddress());
+    sign("checking address space %x, directory @ %x : effective pdbr=%x\n",
+	 pgCurrSpace(),pgCurrSpace()->directory,
+	 pgAddress(pgCurrSpace()->directory[PG_TBL_ENTRIES-2]));
+    
+    anykey();
+    
+    ok=_restoreSingleton(mos,newSpace,nbmos,tables);
+    sign("creating new area set for the new address space");
+    if (ok)
+      ok=(newSpace->areas=pgAreaSetCreate()) && (newSpace->areas->lock) && 
+	(newSpace->areas->byAddr) && (newSpace->areas->bySize);
+    if (ok)
+      ok=_restoreOthers(mos,newSpace,nbmos,tables);
+    if (ok) {
+      sign("now releasing unneeded page tables:");
+      anykey();
+      for (i=0;i<PG_TBL_ENTRIES;i++) {
+	if (!bitGet(tables,i)) {
+	  if (newSpace->directory[i].raw) {
+	    sign("[%i]",i);
+	    anykey();
+	    newSpace->directory[i].raw=0;
+	  }
+	}
       }
     }
+
+    if (!ok) errlog(KLOG_ERROR,0,"failed to build restore space (early)");
   }
+
+
 
   if (pinit && !(pinit(job)))
     errlog(KLOG_ERROR,0,"custom initialisation failed\n");
@@ -545,11 +546,12 @@ kStatus killProcessJob(struct kMsg *job)
     pgSpace *space=proc->space;
     avlCursor *cur=NULL;
     setcursor_move *move=NULL;
+    struct pga_internal_ad *area=NULL;
     int i;
     
     sign("cleaning up address space:\n");
     
-    if (!(cur=(avlCursor*)avlMap(from->areas->byAddr)))
+    if (!(cur=(avlCursor*)avlMap(space->areas->byAddr)))
       errsign(0,"failed to create a cursor on pgAreas");
     move=cur->_class->move;
     
@@ -563,12 +565,12 @@ kStatus killProcessJob(struct kMsg *job)
       
       if (owner->_class->mode!=MOCLASS_SINGLETON) {
 	sign("terminating %s@%x [%x..%x]",owner->_class->pname,owner,
-	     owner->base,owner->base+owner->size);
-	
+	     area->k.base,area->k.limit);
+	anykey();
 	if (moSend(owner, MOCMD(TERMINATE,area))) sign(" ok\n");
 	else errsign(0," failed\n");
-	setRangeBits(tables, PG_DIRIDX(owner->base), 
-		     PG_DIRIDX(owner->base+owner->size), 1);
+	setRangeBits(tables, PG_DIRIDX(area->k.base), 
+		     PG_DIRIDX(area->k.limit), 1);
 
       } else sign("ignoring singleton %s\n",owner->_class->pname);
     }
@@ -578,7 +580,8 @@ kStatus killProcessJob(struct kMsg *job)
       if (bitGet(tables,i)) {
 	mmAddr_t frame;
 	sign("[%i]",i);
-	frame=pgFrameNo(directory[i]);
+	anykey();
+	frame=pgFrameNo(space->directory[i]);
 	mmPage(frame,MM_FREE,MM_PAGED);
       }
     }
@@ -590,9 +593,10 @@ kStatus killProcessJob(struct kMsg *job)
     sign("finalizing termination.\n");
     anykey();
     {
-      kProcess *sysP;
-      pgSpace* deleted;
+      kProcess *sysP=&sysProcess;
+      pgSpace *deleted;
 
+#ifdef __PORTED__
       sign("looking up for process having PID 1 (pidLookup=%x):",pidLookup);
       sysP=pidLookup(1);
       sign("%x\n",sysP);
@@ -602,11 +606,15 @@ kStatus killProcessJob(struct kMsg *job)
 
       if (!sysP) fatal("no system process found\n");
 
+      /** TODO:
+       *  these operations should rather be part of a "kill process" 
+       *  operation... they're not related to address space management.
+       **/
       if (sysP->ldt!=proc->ldt) {
 	sign("releasing LDT (segFree=%x)\n",segFree);
 	segFree(0,proc->ldt);
       } else sign("cowardly refusing to release system LDT\n");
-
+#endif
       sign("switching back to address space %x",sysP->space);
       anykey();
       pgSwitchSpace(sysP->space);
@@ -619,15 +627,14 @@ kStatus killProcessJob(struct kMsg *job)
       log(KLOG_LOG,0,"successfully deleted address space %x",deleted);
 
       sign("releasing page directory frame %x\n",proc->space->pdbr_copy);
-      sign("pgReleaseFrame = %x\n",pgReleaseFrame);
       anykey();
-      pgReleaseFrame(proc->space->pdbr_copy/PG_SIZE);
+      mmPage((mmAddr_t)proc->space->pdbr_copy/PG_SIZE,MM_FREE,MM_PAGED);
 
       sign("releasing space descriptor %x and process descriptor %x\n",
 	   proc->space,proc);
-      ksemKill(proc->space->lock);
+      kownKill(proc->space->lock);
       kfree(proc->space);
-
+#ifdef __PORTED__
       sign("releasing PID\n");
       anykey();
       pidStore(proc->pid,NULL);
@@ -635,14 +642,14 @@ kStatus killProcessJob(struct kMsg *job)
       sign("releasing proc descriptor\n");
       anykey();
       kfree(proc);
-
+#endif
       sign("all done\n");
     }
   }
 
 
-  leave();
-#endif
+  return intleave(SUCCESS);
+
 }
 
 

@@ -38,6 +38,8 @@ kOwnedSem *hyde_internal_lock;
 //! hyde's internal semaphore for notification of HYDE_SYNC jobs
 kSemaphore *hyde_internal_notifier;
 
+kThread *mrHydeThread;
+
 
 symbols group("ksyms")
      export("hydeRegisterJob")
@@ -79,7 +81,11 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     break;
   case (unsigned)HYDE_SYNC:
     log(KLOG_DEBUG,0,"thread %x calls hyde in xpSYNC mode (notify=%x)",
-	getSysGlocals()->thread,hyde_internal_notifier);
+	getSysGlocals()->thread->TSS_ID,hyde_internal_notifier);
+    if (getSysGlocals()->thread==mrHydeThread) {
+      logBackTrace(NULL);
+      errlog(KLOG_SEVERE,KERR_PARAM,"mrHyde cannot submit SYNC jobs to itself");
+    }
     kownWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;
     kmsgPut(mrHydeJobList,&m,&hyde_internal_notifier);
@@ -102,6 +108,8 @@ export("hydeWaitJobs")
 void hydeWaitJobs(hydeContext *hc)
 {
   enter(DBSYNC,"mrhyde::waitJobs");
+  if (getSysGlocals()->thread==mrHydeThread)
+    errlog(KLOG_WARNING,KERR_PARAM,"mrHyde cannot wait jobs by itself");
   while(hc->pending_ops) {
     log(KLOG_DEBUG,0,"%i pending operations on %x...",
 	hc->pending_ops, hc->notifier);
@@ -141,7 +149,7 @@ void hydeRestoreContext(struct pcontext *pctx)
 
 
 //---------------------------------------------------------------------------
-//! hydeess manager main loop
+//! hydeess mrHydeThread main loop
 /*! The Mr Hyde is a microkernel thread that can move to any
  *  address space to execute specific operations
  *///------------------------------------------------------------------------
@@ -149,12 +157,14 @@ void mrHyde()
 {
   int code;
   struct kMsg job;
+  kMutex interrupts;
   kSemaphore *notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
     kmsgGet(mrHydeJobList,&job,&notify);
     code=job.code;
 
+    kSysLock(&interrupts);
     enter(DBPROC,"mrhyde::loop");
     log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
 	job.data[0],job.data[1],job.data[2],notify);
@@ -192,6 +202,7 @@ void mrHyde()
       ksemSignal(notify);
     }
     leave();
+    kSysUnlock(&interrupts);
   }
 }
 
@@ -225,6 +236,7 @@ kStatus hydeInitJobs()
 //! the external queue of notifiers.
 kSemaphore* notifiers[16];
 
+
 /**** modinit_h ****/
 kStatus hydeInit()
 {
@@ -233,7 +245,7 @@ kStatus hydeInit()
 		    dpl:0,flags:STAK_MICROKERNEL};
   moClass *sysStak=moFindClass("systack");
   ktInit managerInit;
-  kThread *manager;
+
 
   enter(DBINIT,"MrHyde::init");
   sign("joblist for Mr Hyde :");
@@ -250,13 +262,13 @@ kStatus hydeInit()
   sign("stack for Mr Hyde...");
   if (( managerInit.stack=sysStak->create(sysStak,&stakInit) )) {
     sign("got %x\n",managerInit.stack);
-    sign("creating manager Thread");
-    if (( manager=threadCreate(NULL,mrHyde,
+    sign("creating mrHydeThread");
+    if (( mrHydeThread=threadCreate(NULL,mrHyde,
 			       KT_STACK|KT_MAKECPUSTATE,&managerInit) )) {
-      manager->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
-      threadActivate(manager);
+      mrHydeThread->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
+      threadActivate(mrHydeThread);
     }
-    log(KLOG_LOG,0,"Mr Hyde task is %4x",manager->TSS_ID);
+    log(KLOG_LOG,0,"Mr Hyde task is %4x",mrHydeThread->TSS_ID);
     ok=SUCCESS;
   }
   ok=ok && kdsRegister(NULL,"system.mrhyde.queue",KDS_ATOMIC|KDSA_POINTER,

@@ -60,7 +60,7 @@ int lastViewable;
 struct pidnfo showed[20];
 
 #define __MULTIPLE_ADDRESS_SPACE
-
+#define __DEL_KILLS__
 
 #ifdef __MULTIPLE_ADDRESS_SPACE
 

@@ -2332,3 +2332,20 @@ Fi><	that was just a lil' mistake in pgSpace code ... i also added a
 	
 	this is 0.8.14 ;)
 	
+24.05.04
+Hum??	If i strike too fast on the 'procCreate' command, it may occur that
+	the mrHyde() thread gets interrupted by a HYDE_SYNC request, which
+	leads to a stupid deadlock situation where mrHyde() thread 
+	(interrupted) will wait for mrHyde(background) to notify it of 
+	completion ...
+
+	- quick hack: mrHyde() should detect self-posting of SYNC jobs and
+	  discard them.
+
+	We cannot either have mrHyde() call a server-bound thread which could
+	in return call mrHyde ...
+
+Gee	I had to make the whole mrHyde() thread interrupts-protected. something
+	about AVL trees, obviously... 
+	I activated the 'DEL-KILL' on procman, but it looks like doing nothing
+	but turning the process state to "<killed>".

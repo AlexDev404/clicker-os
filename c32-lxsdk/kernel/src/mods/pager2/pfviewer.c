@@ -125,7 +125,6 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
     case MOCMD_CLONE:
      return intleave(SUCCESS); /* on clone do noop; */
      break;
-    case MOCMD_CLEANUP:
     case MOCMD_TERMINATE:
      log(KLOG_LOG,0,"cowardly refusing to terminate PageFrame Viewer");
      return intleave(SUCCESS);

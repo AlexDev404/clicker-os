@@ -143,7 +143,7 @@ kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
   case MOCMD_COPYPAGE:
     log(KLOG_SEVERE,0,"Attempt to copy a system page");
     break;
-  case MOCMD_CLEANUP:
+
   case MOCMD_TERMINATE:
       log(KLOG_LOG,0,"cowardly refusing to delete system area");
       return SUCCESS;
@@ -168,7 +168,7 @@ kStatus directoryHandler(moClass *class, moObject *it, moMessage msg)
     case MOCMD_CLONE: /* @clone -> noop */
       return SUCCESS;
       break;
-    case MOCMD_CLEANUP:
+
     case MOCMD_TERMINATE:
       log(KLOG_LOG,0,"cowardly refusing to delete system area");
       return SUCCESS;
@@ -245,7 +245,7 @@ struct moSingletonClass moSystemClass = {
     destroy:NULL,
     implements: { 
       each: {
-	cmd: MOCLASS_UNPACKED(MOCMD_COPYPAGE,MOCMD_CLEANUP,MOCMD_TERMINATE,
+	cmd: MOCLASS_UNPACKED(MOCMD_COPYPAGE,MOCMD_TERMINATE,
 			      MOCMD_PREPARESPACE,MOCMD_RESTORE,
 			      MOCMD_WELCOMESPACE),
 	qry: MOCLASS_NONE,

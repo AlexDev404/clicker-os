@@ -109,8 +109,8 @@ method("backtrace") _bt(void *s,dword *ebp){
 
   _log(NULL,&m);
   if (!ebp) asm volatile ("mov %%ebp,%0":"=g"(ebp));
-  for (i=0;i<10 && (dword)ebp>0x10000 && *(ebp+1) && ((dword)ebp>lastebp);i++) {
-    kprintc(&logCon,"(ebp=%x, eip=%x)",ebp,*(ebp+1));
+  for (i=0;i<16 && (dword)ebp>0x10000 && *(ebp+1) && ((dword)ebp>lastebp);i++) {
+    kprintc(&logCon,"(%x, eip=%x)",ebp,*(ebp+1));
     lastebp=(dword)ebp;
     if (lastebp==0xffffffff) break;
     ebp=(dword*)*ebp;
