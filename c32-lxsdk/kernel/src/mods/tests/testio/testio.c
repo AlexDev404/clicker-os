@@ -226,6 +226,10 @@ kError diskReadMbr(void* s, void*m)
 
   if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
 
+  sign("locked buffer: %i pages starting with %x +%x",
+       pl->npages, pl->frames[0], pl->offset);
+  anykey();
+
   printBox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
 

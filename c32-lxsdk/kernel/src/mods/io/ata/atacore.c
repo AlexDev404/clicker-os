@@ -133,6 +133,7 @@ kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
     errlog(KLOG_ERROR,0,"cannot map memory for diskread");
 
   sign("buffer mapped @%x",buf);
+  anykey();
   for (i=0;i<SECTOR_SIZE/2;i++)
     buf[i]=inw(ctrl->base + REG_DATA);
   

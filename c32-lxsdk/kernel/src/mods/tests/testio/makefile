@@ -8,7 +8,7 @@ moddir=../..
 
 modname=IO-subsystem-tester
 modtarget=0x200000
-modtype=system --x-auto
+modtype=system --x-auto --x-mihdr MDEP ioman
 #slang-extra=-dblevel 5
 
 all: $(targetdir)/$(module).kmd

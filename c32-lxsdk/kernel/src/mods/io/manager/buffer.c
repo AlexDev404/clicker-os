@@ -50,16 +50,20 @@ ioBufferLock(void *logical, dword size)
 {
   ioPagesList *pl=NULL;
   vaddr_t absolute=l2a(logical);
+  vaddr_t from, to;
   int nbpages=0;
 
   //  pgSpace *space=pgCurrSpace();
 
-  enter(DBSUB,"io::buffer::lock");
+  enter(DBIO|DBSUB,"io::buffer::lock");
 
   sign("allocating the pagelist structure for [%x..%x]\n",
        absolute, absolute+size);
   
-  nbpages=((PG_ALNUP(absolute+size-1)-PG_ALNDN(absolute)))/PG_SIZE;
+  to  =PG_ALNUP(absolute+size-1);
+  from=PG_ALNDN(absolute);
+
+  nbpages=(to-from)/PG_SIZE;
 
   if (!(pl=kalloc(KMEM_KERNEL,sizeof(ioPagesList)+nbpages*sizeof(dword))))
     errsign(KERR_NOMEM,"no more memory for the page list :'(");
@@ -67,49 +71,16 @@ ioBufferLock(void *logical, dword size)
   pl->offset=absolute%PG_SIZE;
   pl->npages=nbpages;
 
-
-#ifdef __OBSOLETE__
-  //  vaddr_t lo,hi,i,n;
-
-  /**
-   * here, we sweep the page table and mark pages as "PG_IO".
-   * 'lo' and 'hi' will be on the *same* page table.
-   */
-  for (lo=absolute,n=0;lo<=absolute+size;lo=(lo & 0xFFC00000)+0x00400000) {
-    //    pgTable tbl;
-
-    hi=MIN(absolute+size-1,(absolute & 0xFFC00000)|0x003FF000);
-    sign("[%x:%x]",lo,hi);
-    /*
-    if (!pgMapTable(space,PG_DIRIDX(lo),&tbl)) 
-      errlog(KLOG_WARNING,KERR_IO_LOCKING,"cannot map table for locking");
-    */
-    sign("mapped:(");
-    for (i=PG_TBLIDX(lo);i<=PG_TBLIDX(hi);i++,n++) {
-      if (!pgIsPresent(tbl.datas[i]) || tbl.datas[i].ia.avl==PG_IO) {
-	pgUnmapTable(&tbl);
-	errlog(KLOG_WARNING,KERR_IO_LOCKING,"page is already locked by another"
-	       "operation.");
-      }
-	
-      tbl.datas[i].ia.avl=PG_IO;
-      pl->frames[n]=pgFrameNo(tbl.datas[i]);
-      sign("#");
-    }
-    pgUnmapTable(&tbl);
-    sign(")\n");
-  }
-#else
   pgLockMap();
   sign("checking if no page is locked in [%x..%x]\n",absolute,
        absolute+size);
   {
-    vaddr_t from=absolute;
-    vaddr_t locked=pgFilter(&from,absolute+size,PGMAP_IOLOCK,(unsigned)-1);
-    if (locked<absolute+size) {
+    vaddr_t strt=from;
+    vaddr_t locked=pgFilter(&strt,to,PGMAP_IOLOCK,(unsigned)-1);
+    if (locked<to) {
       pgUnlockMap();
       errlog(KLOG_WARNING,KERR_IO_LOCKING,
-	     "page %x..%x are already locked",locked, from);
+	     "page %x..%x are already locked",locked, strt);
     }
   }
 
@@ -118,13 +89,17 @@ ioBufferLock(void *logical, dword size)
    **/
 
   sign("filling the list...\n");
-  pgGetMap(absolute, absolute+size, pl->frames);
+  anykey();
+  pgGetMap(from, to, pl->frames);
 
   sign("locking the region...\n");
-  pgSetMap(absolute, absolute+size, NULL, PGMAP_IOLOCK);
+  anykey();
+  pgSetMap(from, to, NULL, PGMAP_IOLOCK);
+
+  sign("done\n");
 
   pgUnlockMap();
-#endif
+
   return xleave(ioPagesList*, pl);
 
  fail:
