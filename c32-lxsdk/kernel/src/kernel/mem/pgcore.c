@@ -142,7 +142,7 @@ kStatus pgCoreInit()
   anykey();
   sign("preparing table\n");
   
-  sysSpace.areas=pgAreaSetCreate();
+  sysSpace.areas=pgAreaSetCreate(&sysSpace);
   pgaSetup(sysSpace.areas,0,PG_SIZE*PG_TBL_ENTRIES,NULL);
 
 }

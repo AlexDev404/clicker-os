@@ -15,19 +15,24 @@
  *  we're manipulating the pgAreas, page faults cannot be received.
  */
 typedef struct pgAreaSet {
+  kSemaphore *lock; //!< access to the area set.
   avlTree *bySize; //!< a tree to sort regions by size
   avlTree *byAddr; //!< another tree to sort regions by base address
   cmControl *alloc; //!< cell manager to create new regions descriptors
 } pgAreaSet;
 
-//! a key for pgAreaSets.
-/*! avoid using k[i] directly. Use accessor functions instead.
- */
-typedef struct pgAreaKey {
-  vaddr_t k[2]; 
-  struct pgAreaInfo *uid;
+//! a key for pgAreaSets:bySize
+typedef struct pgAreaSKey {
+  unsigned size; //!< the area's size
+  unsigned best; //!< for 'search' keys, the best object found so far
+  struct pgAreaInfo *uid; //!< the complete information
 } pgAreaKey;
 
+//! a key for pgAreaSets:byAddr
+typedef struct pgAreaAKey {
+  vaddr_t base,limit;
+  struct pgAreaInfo *uid; //!< the complete information
+} pgAreaKey;
 
 
 /*! each area info is stored in 2 trees (one that sort areas by size
@@ -40,11 +45,11 @@ typedef struct pgAreaKey {
 typedef struct pgAreaInfo {
   struct {
     avlNode head;
-    struct pgAreaKey k;
+    struct pgAreaSKey k;
   } sz; //!< pointers for storing the area 'by size'.
   struct {
     avlNode head;
-    struct pgAreaKey k;
+    struct pgAreaAKey k;
   } ad; //!< pointers for storing it 'by address'.
   moObject *owner;
 } pgAreaInfo;

@@ -88,9 +88,53 @@ Physical Memory Management
 Virtual Regions Management
 --------------------------
 	
-	
+	Basically, we need virtual regions management for two tasks:
+	- identifying the object which is responsible for an address,
+	  so that we can retrieve the additionnal information and behaviour
+	  that cannot be held in the page tables.
+	- identifying available memory when creating/extending an object.
 
+	The 'address -> object' resolver needs to be unique for performance
+	reasons. There would be no benefit for having a 'system-wide' list,
+	a 'environment-specific' list and a 'process-specific' list. 
 
+	The 'size -> address' resolver should only list 'free' areas (allocated
+	areas will be removed from there) and we'd like to be able to quickly
+	look for free zone that belong to a given group. This could be achieved
+	by using groupname:size order for zones.
+	When we want to classify some virtual memory as belonging to group G,
+	we first extract it from the 'unassigned' group (default) and then 
+	we insert it back with group=>G.
+
+	(?) Why placing free areas in both trees ?
+	    - Having free areas in the 'bySize' tree is just natural, as
+	      it will be used to search for free regions of a given size.
+	    - Having free areas in the 'byAddr' tree allows for looking
+	      at areas close to a newly freed area X in order to merge them
+
+	    note that we need that the 'size' is the last criterion in the
+	    'bySize' ordering, as we'll have to look for smaller items than
+	    a given item when trying to do a best fit.
+
+	(?) Why placing used areas in both trees ?
+	    - Having used areas in the 'byAddr' tree is natural for 
+	 	message dispatching, etc.
+	    - Having used areas in the 'bySize' tree could be helpful for
+		smart swapping algorithms to locate big objects that could
+		be preferred for swapping. However, the 'groupname:size'
+		approach would mean that the 'owner' field can no longer
+		be used for group identification ...  
+
+	    In other words, used areas will not be listed in the 'bySize'
+		tree.
+
+	Finally, each tree will require a 'by UID' search feature, so that
+	we can locate the 'byAddr' info of a given 'bySize' and vice versa
+	in order to keep consistent management of both trees. As having the
+	UID means that we actually have the whole information about the area,
+	there's no restriction at saying that we'll actually search for
+	'groupname:size:UID' ... This 'UID' criterion also enforce a natural
+	order on same-sized areas within a common group.
 
 ---------------------
 Exceptions management

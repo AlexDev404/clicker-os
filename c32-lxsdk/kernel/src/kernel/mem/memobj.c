@@ -39,6 +39,10 @@ void moSetKey(void *dst, void *key)
 extern struct moClass bmClass;
 extern struct moClass cmClass;
 
+//! creates the framework for memory objects
+/*! the set of available memory classes for the current space is 
+ *  built and bmClass and cmClass are registered in it.
+ */
 /**** modinit_h ****/
 kStatus moInit()
 {

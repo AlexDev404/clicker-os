@@ -15,6 +15,7 @@ typedef enum moClassMode {
   MOCLASS_KCLONED,    //!< the moClass has been cloned from a kref
   MOCLASS_ECLONED,    //!< the moClass has been cloned from a eref
   MOCLASS_LOCAL,      //!< the moClass is local to this process
+  MOCLASS_POOL,       //!< this is not an object class but rather a memory pool
 } moClassMode;
 
 
