@@ -1,47 +1,25 @@
 /************************************************************************
  ** the ModMaker                                                       **
  **--------------------------------------------------------------------**
- ** Produces a Clicker module out of a "special" DjGpp COFF file       **
+ ** Produces a Clicker module out of a "special" DjGpp  file       **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
  ***********************************************************************/
 
 #include "global.h"
 #define AUTOSIZE 0
-#include "coff.h"
+
+typedef void (kdsProcPtr)(void *server_data,void* message);
+
+#include <sys/kdsdef.h>
 #include "modmaker.h"
-#include "kdsdef.h"
 
-#ifndef __KDSDEF_H
 
-typedef struct kdefServer {
-    char *server_name;
-    char *service_name;
-  void *private;        //!< private datas
-  int (*open)();
-  int (*close)();
-  int (*respawn)();
-  void *wk;
-  void *slp;
-  void *imps; //!< all the implementations
-  /*!< it must be ended by a "empty implementation" (one with the
-   *   symbolic name being NULL and having 0 methods)
-   */
-  char *queue_name;
-  void **queue_target;
-  char *thread_name;
-  void **thread_target;
-} kdefServer;
-
-#endif
-
-#define writeError() error("error writing output file")
-
-mod_check_servers(coffSectionInfo *link,int synchronous)
+mod_check_servers(SectionInfo *link,int synchronous)
 {
   kdefModule *mod;
   kdefServer *srv;
   enter(DBSUB,"mod::check_servers");
-/*
+#ifdef __CHECK_ASYNCHRNONOUS__
   mod=(kdefModule*)link->data;
   sign("retrieving server from link datas @%x\n",link->data);
   srv=(kdefServer*)(link->data+(int)(mod->srv));
@@ -50,8 +28,8 @@ mod_check_servers(coffSectionInfo *link,int synchronous)
     sign("server=[%ax]\n",sizeof(kdefServer)>>2,srv);
     anykey();
     sign("%s:",srv->server_name+(int)(link->data));
-    anykey();
-    if (synchronous && (srv->queue_name || srv->thread_name)) {
+     anykey();
+     if (synchronous && (srv->queue_name || srv->thread_name)) {
       fprintf(stderr,"asynchronous server %s in synchronous module.\n",
 	      srv->server_name);
       error("module inconsistency");
@@ -61,11 +39,11 @@ mod_check_servers(coffSectionInfo *link,int synchronous)
       App.errors++;
     }
   }
-*/
+#endif
   leave();
 }
 
-void mod_check(coffsummary *info)
+void mod_check(summary *info)
 {
   enter(DBSUB,"mod::check");
   if (!info->text || !info->data || !info->link || !info->bss) 
@@ -86,7 +64,7 @@ void mod_check(coffsummary *info)
   leave();
 }
 
-void mod_writeheaders(FILE *f,coffsummary *info,modType type)
+void mod_writeheaders(FILE *f,summary *info,modType type)
 {
   sfsHeader h={magic:SFS_MODULE_MAGIC};
   modHeader h2={vermaj:KMOD_VERSION_MAJOR,
@@ -124,7 +102,7 @@ void mod_writeheaders(FILE *f,coffsummary *info,modType type)
   leave();
 }
 
-void mod_writeraw(FILE *f,coffSectionInfo* info)
+void mod_writeraw(FILE *f,SectionInfo* info)
 {
   int wrote;
   enter(DBSUB,"mod::writeRaw");
@@ -134,7 +112,7 @@ void mod_writeraw(FILE *f,coffSectionInfo* info)
   leave();
 }
 
-void mod_writereloc(FILE *f,coffSectionInfo* info)
+void mod_writereloc(FILE *f,SectionInfo* info)
 {
   int i=0;
   ulong temp;
@@ -153,33 +131,33 @@ void mod_writereloc(FILE *f,coffSectionInfo* info)
 
 //--------------------------------------------------------------------
 // Main routine
-// usage: mkcoff <input file> <output file> <initial position>
+// usage: mk <input file> <output file> <initial position>
 //--------------------------------------------------------------------
 main(int argc, char *argv[])
 {
-  coffsummary *infos;
+  summary *infos;
 
   unsigned int location;
   clpProcess(App.options,(clpArg){argc,argv});
   enter(DBMAIN,"main");
   init();
-  App.inFile=coff_open(App.inName);
+  App.inFile=_open(App.inName);
   if (location) sign("the program will be relocated at %x\n",location);
   else sign("no relocation needed\n");
-  infos=coff_analyse(App.inFile);
+  infos=_analyse(App.inFile);
 
   mod_check(infos);
 
   sign("relocating...\n");
-  coff_relocate(App.inFile,infos,infos->text,App.target);
-  coff_relocate(App.inFile,infos,infos->data,App.target);
+  _relocate(App.inFile,infos,infos->text,App.target);
+  _relocate(App.inFile,infos,infos->data,App.target);
 
   //! let's do everything magical :)
   if (App.autoImported) 
     infos->autoimport=nsProcess(infos->link,infos)+infos->link->base;
 
 
-  coff_relocate(App.inFile,infos,infos->link,App.target);
+  _relocate(App.inFile,infos,infos->link,App.target);
 
   if (App.errors){
 	fclose(App.outFile);

@@ -8,6 +8,8 @@
 #ifndef __KDSDEF_H
 #define __KDSDEF_H
 
+#error "deprecated! use <sys/kdsdef.h> instead"
+
 //! describe a method for a server
 /*! Methods are grouped together in a table to make the kdefImplement ation
  *  the server provides. 

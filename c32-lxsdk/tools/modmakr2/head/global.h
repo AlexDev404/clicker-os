@@ -2,6 +2,8 @@
  **  Elements partagés par l'ensemble des modules           **
  ************************************************************/
 #define __DEBUG__
+#ifndef __GLOBAL__
+#define __GLOBAL__
 //#define __VERBOSE__
 
 #include <stdio.h>         // gestion des fichiers, E/S
@@ -13,6 +15,7 @@ typedef enum kStatus {
   OFF, ON, FAIL=OFF, SUCCESS=ON
 } kStatus;
 
+/** -- this belongs to <file/kmod.h>
 typedef enum modType {
   MOD_INVALID,
   MOD_KERNAL,
@@ -20,6 +23,7 @@ typedef enum modType {
   MOD_INTERMEDIATE,
   MOD_ENDLEVEL,
 } modType;
+*/
 
 //! parsed command line parameters.
 struct appParams {
@@ -30,7 +34,7 @@ struct appParams {
   FILE *outFile;   //!< resolved output name
   char *name;      //! name of the produced module
   unsigned long target;  //!< wished relocation address
-  modType type;    //!< requested module type
+  int type;    //!< requested module type. this is an enum modType
   kStatus autoImported; //!< auto-import feature status.
   kStatus dosSymbols; //!< do symbols have a leading underscore ?
   int errors;      //!< errors counter.
@@ -42,3 +46,4 @@ typedef unsigned long ulong;
 typedef unsigned char byte;
 
 
+#endif

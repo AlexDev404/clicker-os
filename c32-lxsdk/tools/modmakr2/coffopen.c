@@ -46,7 +46,7 @@ char csn_buf[256];
 //! returns the name of a COFF symbol
 /*! warning : names are truncated to 256 bytes.
  */
-char *coff_symbolname(FILE* f,SYMENT *s)
+static char *coff_symbolname(FILE* f,SYMENT *s)
 {
   char *t;
   if (s->e.e.e_zeroes) {  /* inlined name */
@@ -67,7 +67,7 @@ char *coff_symbolname(FILE* f,SYMENT *s)
 }
 
 //! extract the adress of a symbol
-ulong coff_symbolvalue(coffsummary *sum, int idx)
+static ulong coff_symbolvalue(coffsummary *sum, int idx)
 {
   if(idx>=0 && sum->symbols[idx].addr!=-1)
     return sum->symbols[idx].addr;
@@ -89,7 +89,7 @@ ulong coff_symbolvalue(coffsummary *sum, int idx)
  *  \param base: holds the virtual address of each section, used for reloc.
  *  \param externs: pointer that will receive the list of unresolved symbols.
  */
-coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb, 
+static coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb, 
 			       ulong base[], int nscn, 
 			       koList **externs)
 {
@@ -150,7 +150,7 @@ coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb,
 }
 
 
-coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
+static coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
 {
   coffSectionInfo *me=(coffSectionInfo*)calloc(sizeof(coffSectionInfo),1);
   void* data;
@@ -308,7 +308,7 @@ coffsummary *coff_analyse(FILE *f)
 /*! - checks that the offset is not too big for 'next' encoding
  *  - checks that 'next' is not too big too.
  */ 
-void coff_relocate_external(coffsummary *sum, coffSectionInfo *s,
+static void coff_relocate_external(coffsummary *sum, coffSectionInfo *s,
 			    RELOC r, coffSymTable *sym)
 {
   union {
@@ -342,7 +342,7 @@ void coff_relocate_external(coffsummary *sum, coffSectionInfo *s,
  *  target address (relative) must be 0 (don't forget the jump is 
  *  taken with IP already incremented, hence the "+sizeof(ulong)"
  */
-void coff_relocate_external_relative(coffsummary *sum, coffSectionInfo *s,
+static void coff_relocate_external_relative(coffsummary *sum, coffSectionInfo *s,
 			    RELOC r, coffSymTable *sym)
 {
   union {

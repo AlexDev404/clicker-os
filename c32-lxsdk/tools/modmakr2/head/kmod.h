@@ -1,3 +1,5 @@
+#error "deprecated : include <file/kmod> instead ..."
+
 
 #ifndef __KMOD_H
 #define __KMOD_H

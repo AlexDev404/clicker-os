@@ -1,6 +1,9 @@
 include ../config.$(OSTYPE)
 CC=gcc
-CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
+OBJF=$(subst coff,__USING_COFF__, $(subst elf,__USING_ELF__, $(objformat)))
+CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head -D$(OBJF)
+
+
 
 
 all: misc modmaker$(EXE_SUFFIX) modview$(EXE_SUFFIX) cfrename$(EXE_SUFFIX)

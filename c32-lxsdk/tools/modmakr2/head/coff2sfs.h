@@ -54,3 +54,7 @@ typedef struct coffimage{
 #define ER_MAGIC  1
 #define ER_NO_SECTIONS   2
 #define ER_UNKNOWN_FLAGS 3
+
+#define _open coff_open
+#define _analyse coff_analyse
+#define _bin_SectionHeader SCNHDR
