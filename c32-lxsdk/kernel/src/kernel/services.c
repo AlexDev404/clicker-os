@@ -137,6 +137,7 @@ temp_memmap_take(void *s,register pgTakeMessage *m)
   the default policy always uses the last registered server and
   supports no server-private data.
   -------------------------------------------------------------------*/
+#ifndef __KDS_SERVER_INSTANCE__
 static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no, void **tgt)
 {
   enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
@@ -144,6 +145,16 @@ static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no, void **tgt)
   if (tgt) *tgt=NULL;
   return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
 }
+#else
+static kdsImplement* _defSendMsg(koList *ilist, void *msg, void **tgt, void **next)
+{
+  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
+  anykey();
+  if (tgt) *tgt=NULL;
+  if (next) *next=NULL;
+  return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
+}
+#endif
 
 static koList* _defInsert(koList *ilist, kdsImplement *item)
 {

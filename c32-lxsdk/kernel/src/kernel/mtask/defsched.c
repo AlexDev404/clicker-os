@@ -10,6 +10,8 @@
  ** PYpe - 10.03.03 - added the "event" command.             **
  *************************************************************/
 
+#define __PARANOIA__
+
 #include <sys/global.h>
 #include <sys/thread.h>
 #include <sys/sched.h>

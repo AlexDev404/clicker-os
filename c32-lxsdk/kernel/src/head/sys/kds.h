@@ -80,7 +80,9 @@ struct kdsService {
 struct kdsServer {
   char *name;            //!< unique printname 
   kdsModule *from;       //!< module owning that server
+#ifndef __KDS_SERVER_INSTANCE__
   void *sdata;           //!< private server datas
+#endif
   kdsService *svc;       //!< services that holds this server
   kStatus (*open)();     //!< initialisation function
   kStatus (*close)();    //!< uninitialisation function
@@ -121,7 +123,15 @@ struct kdsInterface {
  *  \param nb:  the method number to be called (for multi-send)
  *  \param tgt: where should we store server's private info ?
  */
+#ifdef __KDS_SERVER_INSTANCE__
+typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void **next);
+#else
+/*! \param next: used for iteration. If the call returns a non-null value in
+ *  next, then it should be called back for additionnal implmentations.
+ *  a null next value as input means we want to start the list.
+ */
 typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
+#endif
 //!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
 //!  policy used when implementation removed.
