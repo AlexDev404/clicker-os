@@ -67,6 +67,7 @@ moObject* moLookup(char *classname)
     
     sign("resolved to service %x, interface '%s'\n",svc,itfname);
     anykey();
+
     DbMsk|=DBKDS;
     client=kdsAddClient(svc,itfname,NULL,NULL);
     if (!client) fatal("couldn't get a client for user request");
@@ -100,8 +101,10 @@ moObject* moLookup(char *classname)
 	kill:      __resource->_class->kill,
       };
       newclass->method[0]=NULL;
-      for (i=1;i<client->itf->nbmethods;i++)
+      for (i=1;i<=client->itf->nbmethods;i++) {
 	newclass->method[i]=__resource->_class->method[0];
+	sign("[%x]",newclass->method[i]);
+      }
       __resource->_class=newclass;
       
     }

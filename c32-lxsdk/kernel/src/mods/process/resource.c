@@ -69,14 +69,15 @@ kStatus kresCallHandler(kresParams *p)
   kresClass *_class;
   enter(DBMISC|DBSCALL,"kResource::sysCallHandler");
 
-  sign("SYSCALL resource %x, method %x",p->rid,p->mid);
+  sign("SYSCALL resource %i, method %i:",p->rid,p->mid);
 
   if (!kresCheck(seg,p->rid)) errlog(KLOG_LOG,0,"resource check failed");
   _class=seg->handle[p->rid]._class;
-  sign("target rid %x of class %s\n",p->rid,_class?_class->id:"<no class>");
+  sign("target rid %i of class %s\n",p->rid,_class?_class->id:"<no class>");
   if (!_class || _class->nbMethods <= p->mid) errlog(KLOG_LOG,KERR_MCODE,"invalid mID");
 
-  sign("calling method %x on object %x",p->mid,seg->handle[p->rid].descr);
+  sign("calling method %i[%x] on object %x",
+       p->mid, _class->method[p->mid], seg->handle[p->rid].descr);
   return intleave(_class->method[p->mid](seg->handle+p->rid,p));
 }
 
@@ -98,6 +99,7 @@ kStatus public kresRegister(char *shortid, kresParams *p)
   kresClass *_class;
   struct kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
   int no=0;
+  static char* state_pname[]={"free","used","nokill","killin"};
 
   enter(DBSCALL,"kResource::register");
   _class=(kresClass*)kdsLookup(kresClasses,shortid,NULL).ptr;
@@ -106,9 +108,13 @@ kStatus public kresRegister(char *shortid, kresParams *p)
     sign("registering new resource of class %s on slot %i",_class->id,seg->avl);
     memset(seg->handle+seg->avl,0,sizeof(kResource));
     seg->handle[seg->avl]._class=_class;
-    if (_class->new(seg->handle+seg->avl,p))
+    if (_class->new(seg->handle+seg->avl,p)) {
 	no=seg->avl++;
-    else no=0;
+    } else no=0;
+
+    sign("created resource %i = %s:%s\n",no,seg->handle[no]._class->id,
+	 state_pname[seg->handle[no].state]);
+    
   }
   //  kSysUnlock(seg->lock);
   return intleave(no);

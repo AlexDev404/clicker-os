@@ -156,7 +156,7 @@ sub resource_ctor {
   if (defined $private) {
     $ctx->wrinit(0,"$private *this=kalloc(KMEM_USER,sizeof($private));");
     $ctx->write(0,"if (!this) return NULL;"," else {","\n");
-    $ctx->wrfini(0,"}","return this;");
+    $ctx->wrfini(0,"}", "__resource->state=KRES_USED; __resource->descr=this;","return this;");
   }
 
 

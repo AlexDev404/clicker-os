@@ -3,8 +3,10 @@
 #include "vm86.h"
 #include <drivers.h>
 #include <policy.h>
+#include <api/ioman.sym>
 
 using "dev.display":modes as video;
+
 
 @driver {
  bus:"pci";
@@ -22,6 +24,14 @@ struct vbeInfoBlock {
   VBE_FAR(modeList);
   short totalMemory;             // as # of 64KB blocks
 };
+
+typedef struct vbeDriver {
+  ioDriver head;
+  ioDeviceNfo *dev;
+  struct vbeInfoBlock *vib;
+} vbeDriver;
+
+
 
 struct vbeModeInfo {
   word attributes;
@@ -111,21 +121,28 @@ kdsImplement *server_ptr;
 
 server "dev.display" {
   implements modes {
+
     method setMode (void* s, message m) {
       X_REGS16 in, out;
       struct vbeModeInfo* vmi;
+      enter(DBIO|DBINIT,"display:modes::setMode");
       in.x.ax=0x4f02;
       in.x.bx=0x4000|m->mode;
-      log(KLOG_DEBUG,0,"switching to mode %4x\n",m->mode);
+      vmi=vbeGetModeInfo(m->mode);
+
+      log(KLOG_DEBUG,0,"switching to mode %x",m->mode);
+      sign("ready to switch to mode %x\n",in.x.bx);
+      anykey();
       vm86_callBIOS(0x10,&in,&out,NULL);
-      if (out.x.ax != 0x004f) return KERR_PARAM;
+      log(KLOG_DEBUG,0,"BIOS replied with %4x", out.x.ax);
+      if (out.x.ax != 0x004f) return intleave(KERR_PARAM);
       /* we need to map phys... before we can do some painting there */
 
-      vmi=vbeGetModeInfo(m->mode);
       
-      return KDSE_OK;
+      return intleave(KDSE_OK);
     }
   }
+
   on wakeup(kdsImplement *imp, ioPolicyInfo *pol) {
     policy_ptr=pol;
     server_ptr=imp;
@@ -134,7 +151,21 @@ server "dev.display" {
 
 kStatus vbeAddDevice(ioDeviceNfo *dev)
 {
-  return FAIL;
+  vbeDriver *d=(void *)kalloc(KMEM_KERNEL,sizeof(vbeDriver));
+  
+  enter(DBIO,"VBE::attachDevice");
+  d->dev=dev;
+  d->head.id=*(unsigned*)dev->data;
+  sign("adding instance for vga#%i",d->head.id);
+  if (!(d->vib=vbeGetCtrlInfo())) return FAIL;
+  log(KLOG_DEBUG,0,"VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
+      "  oemString=%s",d->vib,
+      d->vib->signature,d->vib->totalMemory*64,
+      MK_FAR(d->vib->oemString));
+
+  ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
+
+  return intleave(SUCCESS);
 }
 
 ioDriverControl driver={
@@ -147,8 +178,6 @@ ioDriverControl driver={
 
 kStatus init() 
 {
-  struct vbeInfoBlock *vbi;
-
   skiplevel=-1;
   enter(DBINIT,"vbe.drv::init");
   vm86_prepare();
@@ -156,14 +185,5 @@ kStatus init()
   sign("ready to use VBE BIOS interface\n");
   anykey();
 
-  if (!(vbi=vbeGetCtrlInfo())) return FAIL;
-
-  log(KLOG_DEBUG,0,"VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
-      "  oemString=%s",vbi,
-      vbi->signature,vbi->totalMemory*64,
-      MK_FAR(vbi->oemString));
-  
-  
-  
   return intleave((kStatus) &driver);
 }

@@ -22,7 +22,7 @@ void init()
 
   if (!video) *((unsigned*)0xdeadbeaf)=1;
   vram=(unsigned char *)
-    syscall2(video,__DEV__DISPLAY_MODES_SETMODE, STR("800x600x16M"));
+    syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (int[]){0x115}, sizeof(int));
 
   if (!video) *((unsigned*)0xdeadbeaf)=2;
   
