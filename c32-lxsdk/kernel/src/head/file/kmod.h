@@ -61,5 +61,11 @@ struct kmodXReloc {
 #define MOD_INIT_OFFSET 20
 #define MOD_RESET_OFFSET 24
 
+#define MOD_INIT_MAGIC "_init"
+#define MOD_RESET_MAGIC "_reset"
+#define MOD_INIT_OFFSET 20
+#define MOD_RESET_OFFSET 24
+
+
 
 #endif

@@ -8,14 +8,14 @@
 #define __FILE_SFS_H
 
 //! encodes a magic field to sfs-magic type. Byte-order dependent.
-#define SFS_MAGIC(str) (str[0]+str[1]*256+str[2]*65536+str[3]*256*65536)
+#define SFS_MAGIC(c0,c1,c2,c3) (c0+c1*256+c2*65536+c3*256*65536)
 
 //! identifier for the kernel image
-#define SFS_KERNEL_MAGIC SFS_MAGIC("Kern")
+#define SFS_KERNEL_MAGIC SFS_MAGIC('K','e','r','n')
 //! identifier for a kernel module file
-#define SFS_MODULE_MAGIC SFS_MAGIC("Kmod")
+#define SFS_MODULE_MAGIC SFS_MAGIC('K','m','o','d')
 //! identifier for the ramdisk file
-#define SFS_DSKIMG_MAGIC SFS_MAGIC("Disk")
+#define SFS_DSKIMG_MAGIC SFS_MAGIC('D','i','s','k')
 
 //! an offset in an SFS file
 typedef ulong sfs_offset;
