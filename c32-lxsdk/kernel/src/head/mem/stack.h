@@ -33,7 +33,7 @@ typedef struct stkObject {
   stkClass *_class;
   pgAreaInfo *area;
   word selector;
-  void* base;
+  vaddr_t base;
   dword size;
 } stkObject;
 

@@ -229,7 +229,7 @@ kStatus segSetCallGate(word ldt, word sel, word target, int dpl, void* offset)
 
 #ifndef __MODULE__
 int segGetType(word sel);
-void *segGetBase(word sel);
+vaddr_t segGetBase(word sel);
 int segGetSize(word sel);
 word segSelect(word ldt);
 kStatus segFree(word ldt, word idx);

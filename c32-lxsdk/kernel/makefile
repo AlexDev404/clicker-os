@@ -12,10 +12,10 @@ kernelname=bin/test.o
 kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
 # core kernel object files
 CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
-	bin/interrpt.o bin/display.o bin/mutex.o \
+	bin/interrpt.o bin/display.o\
 	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
 	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o
-
+#bin/mutex.o \ not found ...
 
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o

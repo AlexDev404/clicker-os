@@ -74,11 +74,11 @@ struct bmImport _kernelImports={
 
 extern bmObject *esysHeap;
 
-static inline vaddr_t alnup(vaddr_t x) {
+static inline vaddr_t alndn(vaddr_t x) {
   return ((x)&~(PG_SIZE-1));
 }
 
-static inline vaddr_t alndn(vaddr_t x) {
+static inline vaddr_t alnup(vaddr_t x) {
   if (!(x&(PG_SIZE-1)))
     return x;
   else return alndn(x)+PG_SIZE;
@@ -318,6 +318,7 @@ kStatus bmFind(moClass *class,void *addr, moObject **res)
 void* _new(bmObject *me,int size)
 {
   lzZone *b=NULL;
+  kMutex noints;
   enter(DBMEM|DBALLOC,"blocman::new");
   sign("bmObject@%x, lost@%x\n",me,me->lost);
   sign("request for a %x wide bloc,",size);
@@ -326,6 +327,7 @@ void* _new(bmObject *me,int size)
   size=!(size&(ZONE_GRAN-1))?size:(size&~(ZONE_GRAN-1))+ZONE_GRAN;
   sign("allocating a %x wide bloc\n",size);
 
+  kSysLock(noints);
 
   {
     int i=me->lost->nbBoxes,j;
@@ -354,9 +356,11 @@ void* _new(bmObject *me,int size)
 
   lock();
   sign("got %x\n",b);
-  sign("making header...\n");
+  sign("checking vaddr %x using %x, ",l2a(b),pg_check);
   anykey();
   pg_check(alndn(l2a(b)));
+  sign("making header...\n");
+  anykey();
   b->magic.id=BLOC_MAGIC_TAG;
   b->size=size;
   anykey();
@@ -376,6 +380,7 @@ void* _new(bmObject *me,int size)
       pg_take(lo,(hi-lo)>>12,0/*,PG_SYSTEM|PG_PRESENT|PG_SYSOBJECT*/);
   }
   unlock();
+  kSysUnlock(noints);
   return xleave(void*,((void*)b)+8);
 }
 

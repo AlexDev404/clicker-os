@@ -112,7 +112,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC/*|DBKDS*/|DBALLOC/*|DBPAGING*/);
+  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC/*|DBKDS*//*|DBALLOC*//*|DBPAGING*/);
 
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
@@ -130,7 +130,7 @@ void kinit()
   asm volatile("sgdt %0"::"m"(gdtr));
   kprint("GDTR: limit = %4x - base %x \n",gdtr.limit,gdtr.base);
 
-  skiplevel=0;
+  skiplevel=-1;//0;
   anykey();
   stage=0;
 

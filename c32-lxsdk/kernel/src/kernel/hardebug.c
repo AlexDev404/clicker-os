@@ -27,7 +27,7 @@ kStatus debugHandler(int code, void* data)
     int detects=getDebugDetects();
     int config=getDebugConfig();
     int breakpoint;
-    int *addr;
+    vaddr_t addr;
     byte c;
     excCpuState* stat=(excCpuState*)code;
 
@@ -44,7 +44,7 @@ kStatus debugHandler(int code, void* data)
     case 1: asm("mov %%dr1,%0":"=r"(addr)); break;
     case 2: asm("mov %%dr2,%0":"=r"(addr)); break;
     case 3: asm("mov %%dr3,%0":"=r"(addr)); break;
-    default: addr=NULL;
+    default: addr=INV_VADDR;
     }
 
     kprintc(&(banners[1]),"@ %x",addr);

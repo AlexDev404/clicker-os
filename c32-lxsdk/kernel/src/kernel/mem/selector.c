@@ -294,17 +294,17 @@ export("getBase")
      //=================================================================
      //! returns the base address of the selector-given segment
      //=================================================================
-void *segGetBase(word sel)
+vaddr_t segGetBase(word sel)
 {
   ia32_descriptor *d=NULL;
-  void *p;
+  vaddr_t p;
   enter(DBMEM,"segment::getbase");
   sign("selector = %x",sel);
   d=_segGet(sel,0);
-  if (!d) return xleave(void*,NULL);
-  p=(void*)iaSeg_base(d);
+  if (!d) return intleave(INV_VADDR);
+  p=iaSeg_base(d);
   sign("base = %x",p);
-  return xleave(void*,p);
+  return intleave(p);
 }
 
 export("getSize")

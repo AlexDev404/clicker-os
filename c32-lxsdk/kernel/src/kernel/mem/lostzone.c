@@ -369,7 +369,8 @@ lzObject* lzSetup(lzObject *setup, int box, dword base)
   int i;
 
   enter(DBMEM,"lostZone::lostZone");
-  sign("initializing lzObject\n");
+  sign("initializing lzObject @ %x\n",setup);
+  anykey();
   *setup=(lzObject){
     first:(lzZone){
       magic:(kid32){id:ZONE_MAGIC},

@@ -143,7 +143,7 @@ void _freeStack(stkObject *stack)
 {  
   enter(DBTSS|DBMISC,"thread::_freeStack");
   if (stack) {
-    moClass *c=moWhichClass(stack);
+    moClass *c=(moClass*)moWhichClass(stack);
     sign("killing stack %x (class %x)\n",stack,c);
     if (c) c->destroy(c,(moObject*)stack);
   }

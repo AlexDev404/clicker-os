@@ -25,7 +25,7 @@
  *///================================================================
 static void _memmap_check(vaddr_t pos)
 {
-	enter(DBPROC|DBMEM|DBALLOC,"memmap::check(noKDS)");
+	enter(DBMEM|DBALLOC,"memmap::check(noKDS)");
 	sign("checking %x",pos);
 	mmPage(mm_abs2mm(pos),MM_USED,MM_MICROKERNEL);
 	leave();
@@ -40,7 +40,7 @@ static void _memmap_check(vaddr_t pos)
  *///===================================================================
 static void _memmap_give(vaddr_t pos,int size, int attr)
 {
-  enter(DBMEM|DBPROC|DBMISC,"memmap::give(noKDS)");
+  enter(DBMEM|DBALLOC,"memmap::give(noKDS)");
   if (size<=0) {
 #ifdef __PARANOIA__
     log(KLOG_DEBUG,0,"ignored request for a 0 page area");
@@ -64,7 +64,7 @@ static void _memmap_give(vaddr_t pos,int size, int attr)
  *///====================================================================
 static void _memmap_take(vaddr_t pos, int size, int attr)
 {
-  enter(DBMEM|DBPROC|DBALLOC,"memmap::take(noKDS)");
+  enter(DBMEM|DBALLOC,"memmap::take(noKDS)");
   sign("taking %i pages from %x\n",size,pos);
   if (size<=0) { 
 #ifdef __PARANOIA__
