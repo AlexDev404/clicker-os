@@ -26,17 +26,22 @@ errorMessage	idtmem,'not enough memory for IDT'
 
 msg		db 'exception occured.',0
 msg2		db 'irq occured.',0
-global _last_eip
-_last_eip:	dd 0
+Cglobal last_eip
+last_eip:	dd 0
 
 %define __INTERRUPTS_EXTERNS__
 %include "interrpt.inc"
 
 section .text
-global CreateIdt, _stack_switch, _task_switch, _resume_switch, _processIrqEnd
+global CreateIdt, 
+Cglobal stack_switch
+Cglobal task_switch
+Cglobal resume_switch
+Cglobal processIrqEnd
 
 ;;; C code for effective handling of interrupts/exceptions.
-extern _processIrqList,_processExcList
+Cextern processIrqList
+Cextern processExcList
 
 _task_switch:
 	push ebp
