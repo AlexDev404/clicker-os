@@ -9,7 +9,7 @@ moddir=../..
 
 modname=systemcall-test
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-mihdr MDEP user
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

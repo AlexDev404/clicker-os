@@ -20,16 +20,10 @@ client "sys.paging":space as space;
 #include <sys/display.h>
 #include <sys/resource.h>
 
-kStatus kresClassRegister(char *shortid,kresClass* class);
-void* userAddressFct(word selector, dword target, int size, int writable);
-
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID
 } syscodes;
-
-
-
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
