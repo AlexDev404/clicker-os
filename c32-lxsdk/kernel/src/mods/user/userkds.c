@@ -25,14 +25,22 @@
 moObject* moLookup(char *classname) 
 {
   avlCursor *objects=(avlCursor*) avlMap(pgCurrSpace()->areas->byAddr);
-  pgAreaInfo *pa=NULL;
+  struct pga_internal_ad *pa=NULL;
   for (pa=objects->_class->move(objects,SET_SEEKBOF);pa;
        pa=objects->_class->move(objects,SET_SEEKNEXT)) {
-    if (strcmp(pa->owner->_class->pname,classname)==0)
+    moObject *owner=pa->k.uid->owner;
+
+    if (!owner || !owner->_class || !owner->_class->pname) {
+      log(KLOG_SEVERE,0,"area [%x .. %x] has wrong class %x %s",
+	  pa->k.base, pa->k.limit, owner?owner->_class:owner,
+	  owner?(owner->_class?owner->_class->pname:"<no class>"):"<no owner>");
+      continue;
+    }
+    if (strcmp(owner->_class->pname,classname)==0)
       break;
   }
   objects->_class->kill(objects);
-  return pa?pa->owner:NULL;
+  return pa?pa->k.uid->owner:NULL;
 }
 
 @resource kdsStub as "KSRV" {

@@ -87,7 +87,7 @@ kStatus clockDetect()
   outb(0,0x40);
   outb(0,0x40);
 
-  for (i=0x1000;i>0;i--);
+  for (i=0x2000;i>0;i--);
 
   outb(0x04,0x43);
   lo=inb(0x40);

@@ -213,9 +213,9 @@ group "ksyms.thread" {
   {
     enter(DBDISPATCH,"dispatch::urgent");
     me->old=me->curr;
-    me->old->quantum=0;
-    
+    me->old->quantum=me->quantum;
     if (checkEmergencies(me)) {
+      me->old->quantum--;
       dumpDispatcher();
       sign("detected emergency %4x.%4x out of dispatch clock",
 	   me->curr->pnfo->pid, me->curr->id);
@@ -223,10 +223,14 @@ group "ksyms.thread" {
 
       if (me->old!=me->curr) {
 	/** push the current thread at the start of the queue. */
-	me->old->next=me->queue;
-	me->old->prev=me->queue?me->queue->prev:me->old;
-	me->queue->prev=me->old;
-	me->queue=me->old;
+	if (me->old->quantum>0) {
+	  me->old->quantum=me->old->quantum-me->sched->quantum;
+	  me->old->next=me->queue;
+	  me->old->prev=me->queue?me->queue->prev:me->old;
+	  if (me->queue) me->queue->prev=me->old;
+	  me->queue=me->old;
+	} else me->sched->pushBack(me->old);
+	if (me->quantum<0) me->quantum=1;
 	do_switch(me,me->old,me->curr);
       }
     }
@@ -280,6 +284,7 @@ group "ksyms.thread" {
 	  sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
 	       me->sched->quantum+me->curr->quantum);
 	  me->quantum=me->sched->quantum+me->curr->quantum;
+	  if (me->quantum<0) me->quantum=1;
 	} else {
 	  me->quantum=1;
 	  me->curr=haltTask;

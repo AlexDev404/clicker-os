@@ -227,7 +227,7 @@ kStatus mouse_reset(ps2mouseDevice* dev)
   result = mouseRead() ;
   if(result != SELFTEST_PASS) //self-test passed
   {
-    log(KLOG_DEBUG,0,"Mouse did not pass self-test") ;
+    log(KLOG_DEBUG,0,"Mouse did not pass self-test (%2x)",result) ;
     return FAIL ;
   }
   result = mouseRead() ; //mouse ID
