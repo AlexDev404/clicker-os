@@ -1,0 +1,69 @@
+/****************************
+ ** here comes the definition internal to the mtask (mozart) component
+ ****************************/
+
+#ifndef __MTASK_NOEXPORT
+#define __MTASK_NOEXPORT
+
+#ifdef __COMPONENT__
+#define __COMPONENT__ MOZART
+#error "__COMPONENT__ already defined"
+#else
+#define __COMPONENT__ MOZART
+#endif
+
+/**
+ ** ASM function defined in core/control.asm
+ ** watch out: new_esp0_var is a place to store the new ESP0 (computed
+ ** by the asm function to save the system stack content)
+ **/
+void user_callback(dword* new_esp0_var, dword eip, dword cs, dword eflags,
+		   dword esp, dword ss, dword ds);
+
+
+
+// make sure the pid belongs to group.
+kStatus procCheckGroup(kPid pid, kPid group) ;
+
+void procNewThread(kProcess *proc,struct kThread *thread);
+kStatus procRemoveThread(kProcess *proc, word tss, byte self);
+struct kThread *procFindThread(kProcess *proc, word tss);
+
+
+// from control.asm
+void processIrqEnd();
+
+void resume_switch();
+void stack_switch(void*, void*);
+void task_switch(int, int, void*);
+struct excCpuState;
+void irqDumpState(struct excCpuState *st);
+
+
+
+
+// for dispatch.c
+#define __NO_DEFER__
+#define DBDISPATCH DBINT|DBPROC|DBSYNC
+#define DBSCHED 16384
+
+extern kProcess sysProcess;
+extern struct kDispatchParams _defaultScheduler;
+struct kDispatcher;
+extern struct kDispatcher sysDispatcher;
+void dispatchNext(struct kDispatcher *me, int backme);
+
+
+
+// borrowed from mem/noexport ::)
+union ia32_descriptor *_segGet(word sel, word ldt);
+
+void eDiscardAll(kThread *t);
+kStatus eDoEventsProcessing();
+
+
+struct glocalEvents;
+void eKickBlocked(struct glocalEvents *events);
+
+
+#endif
