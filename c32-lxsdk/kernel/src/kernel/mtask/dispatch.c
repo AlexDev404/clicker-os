@@ -179,7 +179,7 @@ kStatus checkEmergencies(kDispatcher *me)
   enter(DBDISPATCH,"dispatch::emergency");
 
   if ((me->curr->stat&KT_STATEMASK)!=KT_URGENT && me->urg) {
-    log(KLOG_DEBUG,0,"urgent thread %4x.%4x",me->urg->pnfo->pid, me->urg->id);
+    sign("urgent thread %4x.%4x",me->urg->pnfo->pid, me->urg->id);
     me->curr=me->urg;
     if ((me->urg=me->curr->next)) me->urg->prev=me->curr->prev;
     
@@ -217,8 +217,8 @@ group "ksyms.thread" {
     
     if (checkEmergencies(me)) {
       dumpDispatcher();
-      log(KLOG_DEBUG,0,"detected emergency %4x.%4x out of dispatch clock",
-	  me->curr->pnfo->pid, me->curr->id);
+      sign("detected emergency %4x.%4x out of dispatch clock",
+	   me->curr->pnfo->pid, me->curr->id);
       me->curr->dispatch=me;
 
       if (me->old!=me->curr) {

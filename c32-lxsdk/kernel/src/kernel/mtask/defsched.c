@@ -59,7 +59,8 @@ void _defaultPushBack(kThread *it)
   {
     kThread **queue=NULL;
     if (it->schedvars[0]>=2) {
-      log(KLOG_DEBUG,0,"pushback: thread %4x.%4x is nice enough to get urgent status",it->pnfo->pid,it->id);
+      sign("pushback: thread %4x.%4x is nice enough to get urgent status",
+	   it->pnfo->pid,it->id);
       queue=&sysDispatcher.urg;
       it->schedvars[0]=0;
     } else {
@@ -99,8 +100,8 @@ server "sys.scheduler" {
     method activate(void *sdata, message m) {
 
       kThread *it=m->t;
-      log(KLOG_DEBUG,0,"activating %4x.%4x (nice=%i)",
-	  it->pnfo->pid,it->id,it->schedvars[0]);
+      sign("activating %4x.%4x (nice=%i)",
+	   it->pnfo->pid,it->id,it->schedvars[0]);
       if ((it->stat&KT_STATEMASK)==KT_READY)
 	log(KLOG_WARNING,0,"ignoring attempt to activate a READY thread %4x.%4x",
 	    it->pnfo->pid,it->id);
@@ -213,9 +214,8 @@ server "sys.scheduler" {
 	}
       } else {
 	t=getSysGlocals()->thread;
-	sign("suspending self");
-	log(KLOG_DEBUG,0,"%4x.%4x suspending self (nice=%i)",
-	    t->pnfo->pid, t->id, sysDispatcher.quantum);
+	sign("%4x.%4x suspending self (nice=%i)",
+	     t->pnfo->pid, t->id, sysDispatcher.quantum);
 	/* keep track of thread's nicety */
 	t->schedvars[0]=sysDispatcher.quantum;
 	dispatchNext(&sysDispatcher,0);
