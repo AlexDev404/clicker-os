@@ -93,11 +93,15 @@ sub check_service {
   $kdefService{$service}={} if (!exists $kdefService{$service});
   
   if (! ($context->{kds_api}=~ /$apiname/) ) {
+    # we cannot simply rewrite $code->content as we may have modifiers like
+    # 'extern ...' in front of client ... command :(
+    # but we also need to keep the $api where it is (so that we don't break
+    # any fine-tuned dependencies)
     $context->{kds_api}.=$apiname;
-    $code->content(0,"#include $apiname\n");
-  } else {
-    $code->content(0,"");
+    push @{$context->{body}}, "#include $apiname\n";
   }
+  $code->content(0,"");
+
   return ($service, $interface, $prefix, $svc);
 }
 

@@ -138,6 +138,7 @@ sub symbols_export_hook {
   my $code=new Tokens::Filter((@_)[2,3]);
 
   if ($mode eq 'INSTR' && $code->match(0,qw(THIS LIST WORD))) {
+    # this is actually an atomic variable export
     my $name=$code->content(1);
     my $cname=$code->content(2);
 
@@ -147,6 +148,7 @@ sub symbols_export_hook {
     $code->content(0,'','');
   }
   elsif ($mode eq 'INSTR' && $code->match(0,qw(THIS LIST FUNC))) {
+    # this is a function prototype export
     my $name=$code->content(1);
     my $cname=$code->content(2);
 
@@ -156,6 +158,7 @@ sub symbols_export_hook {
     $code->content(0,'','');
   }
   elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST FUNC))) {
+    # this is a function body export
     my $name=$code->content(1);
     my $cname=$code->content(2);
     $code->content(0,'','');
@@ -164,6 +167,16 @@ sub symbols_export_hook {
     push @{$export_symbols{$context->{upper}->{kdspath}}}, 
       "{$tagname, $name, $cname}";
 
+  } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST WORD OPER:=))) {
+    # and this is a structured variable export with a value
+
+    my $name=$code->content(1);
+    my $cname=$code->content(2);
+    $code->content(0,'','');
+
+    push @decls, "extern void* $cname;";
+    push @{$export_symbols{$context->{kdspath}}}, 
+      "{$tagname, $name, &$cname}";
   } else {
       die "invalid construct with 'export' in context $context->{name}: ".$code->show();
   }

@@ -154,6 +154,11 @@ foreach my $in (@input) {
   print OUT "/* -- body -- */\n";
   &print_output('body');
 
+  if (@running) {
+    print OUT "/* -- trailing input: ".join(" ",&return_code(\@running))."-- */\n";
+    print OUT &flatten(\@running);
+  }
+
   print OUT "/* -- cleanup -- */\n";
   &print_output('cleanup');
 }
@@ -228,7 +233,7 @@ sub parse_input {
     while ($insert=~/(.*)\\$/) {
       $insert=$1 . &get_input();
     }
-    return ('',$insert."\n",'');
+    return ('',"\n".$insert."\n",'');
   }
 
   # try to isolate as much 'non-separated' stuff as possible
@@ -531,6 +536,23 @@ sub create_new_block {
     };
   $context=$new_context;
 }
+
+sub return_code {
+  my @strlst=();
+    my $coderef=shift;
+  push @strlst, "[";
+  foreach my $i (@{$coderef}) {
+    push @strlst, $i->{type}.":";
+    if ($i->{type} eq 'LIST') {
+      return_code($i->{content});
+    } else {
+      push @strlst, $i->{content};
+    }
+  }
+  push @strlst, "]";
+  return @strlst;
+}
+
 
 sub dump_code {
   my $coderef=shift;
