@@ -135,7 +135,7 @@ eId eWait(eId from, eId to,dword *data)
   getSysGlocals()->events->waitNotified=res;
   log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
   threadSuspend();
-  
+  log(KLOG_DEBUG,0,"@ewait: event received %x-%x-%x",res[0],res[1],res[2]);
   if (data) {
     *data=res[1];
     *(data+1)=res[2];

@@ -1,5 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
+CFLAGS=-g
 modsources=./atascan.c
 module=ata
 modcflags = -O3 -fno-builtin -ffreestanding

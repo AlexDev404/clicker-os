@@ -301,6 +301,9 @@ kStatus dispatchHandlerClock(int no,void* d)
 #ifdef __PARANOIA__
   if (!disp->curr) fatal("no current thread ??");
 #endif
+  if ((disp->curr->stat&KT_EVENTMASK)==KT_PENDINGEVENT)
+    eDoEventsProcessing();
+
   if ((--disp->quantum)==0) {
     sign("switching\n");
     dispatchNext(disp,1);

@@ -185,7 +185,7 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
   sign("5000 ticks to go for %x",notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
-  } while ((status & mask)!=value && !*timeout);
+  } while (((status & mask)!=value) && !(*timeout));
   
   if (*timeout) {
     char pstatus[9];

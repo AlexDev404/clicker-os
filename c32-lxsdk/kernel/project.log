@@ -1879,3 +1879,9 @@ ATA     first test of ATA scanning on real hardware ... mobius
 err..	Seems that events delivery doesn't work fine when the target
 	thread is active "urgent thread selected" occurs, but not
 	"noticed of event %X reception" ...
+
+c00l    fi><ed a few bugs in the timer subsystem (io/basics) and finally
+        made the ATA scanning really working (not hanging on inexistent
+        disks :)
+
+        I guess this worth a release :)

@@ -235,7 +235,7 @@ eDefinition* eResolve(eStore* s,eMsg *m)
   } key={m->id,m->id};
   enter(DBESTORE,"event::resolve");
   
-  sign("scanning stores for %i",m->id);
+  sign("scanning stores for %x:\n",m->id);
   for (;!def && s;s=s->more) {
     sign("[%s]",s->pname);
 //    if (!(s->mask&m->id)) continue;
@@ -256,7 +256,7 @@ eDefinition* eResolve(eStore* s,eMsg *m)
       errlog(KLOG_WARNING,0,"event %i coming from unwanted PID %i at handler"
 	     "%s:[%i..%i](senders=%i)", m->id,m->info.sender,s->pname,
 	     def->key.from, def->key.to,def->senders);
-  }
+  } else sign("invalid ID");
   return xleave(eDefinition*,def);
 }
 #undef __FAIL_LEAVE

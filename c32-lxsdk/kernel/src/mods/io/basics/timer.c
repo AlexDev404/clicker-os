@@ -133,7 +133,7 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   }
 
   ksemSignal(uid_sync);
-  leave();
+  return intleave(req->id);
 }
 
 //! clock handler. 
@@ -157,7 +157,9 @@ static int _handler(int no, void *data)
 	free(rq);
 	break;
       case TIME_NOTIFY:
-	*(queue->signal.byte)++;
+	(*(queue->signal.byte))++;
+	log(KLOG_DEBUG,0,"time::notify [%x]=%2x",queue->signal.byte,
+		*(queue->signal.byte));
 	rq=queue; queue=queue->next;
 	free(rq);
 	break;
@@ -168,7 +170,7 @@ static int _handler(int no, void *data)
       }
     }
   }
-  leave();
+  return intleave(FAIL);
 }
 
 
@@ -194,8 +196,9 @@ int _cancel(void *nul, register struct ti_cancel_msg* m)
   
   sign("sweeping");
   for (rq=queue;rq && rq->id!=m->id;prev=rq,rq=rq->next) sign(".");
-  
+
   if (!rq) {
+    log(KLOG_DEBUG,0,"cannot cancel timing request %i",m->id);
     ksemSignal(uid_sync);
     return intleave(KERR_NOENT);
   }
@@ -205,7 +208,9 @@ int _cancel(void *nul, register struct ti_cancel_msg* m)
   }
   if (prev) prev->next=rq->next;
   else queue=rq->next;
+  log(KLOG_DEBUG,0,"successfully deleted %x(id=%i)",rq,rq->id);
   ksemSignal(uid_sync);
+  free(rq);
   return intleave(KDSE_OK);
 }
 

@@ -11,8 +11,8 @@ modname=C32-process
 modtarget=0x200000
 modtype=kernal --x-auto
 
-moddebug=-dblevel 15
-slang-extra=-dblevel 0
+#moddebug=-dblevel 15
+#slang-extra=-dblevel 0
 
 include ../makemod.$(OSTYPE)
 
