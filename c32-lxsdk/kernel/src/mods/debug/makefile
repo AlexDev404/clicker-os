@@ -46,3 +46,4 @@ exports.s: exports.c
 
 clean: modclean
 	@ $(clean_backup)
+	-rm $(HIDDEN)*.c $(HIDDEN)*.o $(HIDDEN)*.d $(HIDDEN)exports.*

@@ -24,7 +24,8 @@ typedef struct ioPciDeviceNfo {
   word vendor; //!< what device is it ?
   word device; //!< what device is it ?
   byte class;
-  byte subclass ;
+  byte subclass;
+  byte headerType;
 } ioPciDeviceNfo;
 
 typedef struct

@@ -58,7 +58,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
   dword v=0;
   static char *fields[]={"ID","pci_id","vendor","device","class",
-			 "subclass","features",NULL}  ;
+			 "subclass","features","headerType",NULL}  ;
 
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID ;
@@ -70,7 +70,10 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
       v=(dword) acNew(fields);
       t=KDS_ATOMIC|KDSA_POINTER;
       break ;
-
+  case 'h':
+    v=dev->headerType;
+    t=KDS_ATOMIC|KDSA_INT;
+    break;
   case 'I':
       v=dev->ID;
       t=KDS_ATOMIC|KDSA_INT;
