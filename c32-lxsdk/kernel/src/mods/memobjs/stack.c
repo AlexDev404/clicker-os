@@ -96,7 +96,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 	 params->pool?params->pool->_class->pname:"<null>",params->pool);
     anykey();
     area=pgaAlloc(NULL,asize*PG_SIZE,params->pool,(moObject*)me);
-    stacklowest=area->ad.k.base;
+    stacklowest=pgaBase(area);
     sign("got %x\n",stacklowest);
     anykey();
     sign("setting descrtbl entry...");
@@ -151,7 +151,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
   return me;
  fail:
   sign("undo!\n");
-  if (area) pgaSetup(NULL,area->ad.k.base,area->ad.k.limit,NULL);
+  if (area) pgaSetup(NULL,pgaBase(area),area->ad.k.limit,NULL);
   if (me) kfree(me);
   if (sel) segFree(params->ldt,sel);
   seterrno(KERR_NOMEM);
@@ -187,7 +187,7 @@ kStatus stkDestroy(stkClass *class,stkObject *me)
   }
 
   sign("o releasing addresses...\n");
-  pgaRelease(NULL,me->area->ad.k.base,me->area->ad.k.limit,(moObject*)me,NULL);
+  pgaRelease(NULL,pgaBase(me->area),pgaLimit(me->area),(moObject*)me,NULL);
   leave();
   return SUCCESS;
 }
@@ -241,7 +241,7 @@ kStatus stkTest()
     sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
     anykey();
     sign("area=<size=%x, base=%x, limit=%x>\n",
-	 ret->area->sz.k.size, ret->area->ad.k.base, ret->area->ad.k.limit);
+	 ret->area->sz.k.size, pgaBase(ret->area), pgaLimit(ret->area));
     anykey();
     sign("removing object...\n");
     anykey();

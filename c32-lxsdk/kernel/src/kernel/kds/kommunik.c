@@ -57,21 +57,69 @@ struct kommShared {
 
 struct kommInit {
   mmPages_t size;
+  moObject *pool;
 };
 
+
+#define KOMM_DEFAULT_SIZE 16
+
+void kommDestroy(kommObject *me)
+{
+  mmAddr_t* frames;
+  int i;
+
+  enter(DBKDS|DBMEM,"komm::~komm");
+  
+  sign("o freeing pages...\n");
+  anykey();
+  pgLockMap();
+  frames=pgGetMap(me->base,me->base+me->size,NULL);
+  pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
+  pgUnlockMap();
+  for (i=0;i<me->size/PG_SIZE;i++) {
+    if (frames[i]!=MM_NOTFOUND) mmPage(frames[i],MM_FREE,MM_PAGED);
+  }
+
+  sign("o releasing addresses...\n");
+  pgaRelease(NULL,pgaBase(me->area),pgaLimit(me->area),(moObject*)me,NULL);
+
+  leave();
+}
 
 moObject *kommCreate(moClass *_class, kommInit *params)
 {
   kommObject *me=kalloc(KMEM_USER,sizeof(kommObject));
+  pgAreaInfo *area=NULL;
+
   enter(DBMEM|DBKDS,"komm::komm");
 
-  if (!me) errsign("cannot allocate memory object controller\n");
+  if (!me) goto fail;
   
-  
+  me->_class=_class;
 
+  {
+    mmPages_t size=params->size?:KOMM_DEFAULT_SIZE;
+    
+    
+    sign("allocating %x pages (using %s@%x) ...",size,
+	 params->pool?params->pool->_class->pname:"<null>",params->pool);
+    anykey();
+    area=pgaAlloc(NULL,size*PG_SIZE,params->pool,(moObject*)me);
+    if (!area) goto fail;
+    me->base=pgaBase(area);
+    me->limit=pgaLimit(area);
+  }
 
-  return xleave(moObject*,
+  pgSetMap(me->base,me->limit,NULL,PGMAP_AUTOZERO);
+
+  return xleave(moObject*,me);
+ fail:
+  if (area) pgaRelease(NULL,pgaBase(area),pgaLimit(area),(moObject*)me,NULL);
+  if (me) kfree(me);
 }
+
+
+
 
 
 
