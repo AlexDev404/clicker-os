@@ -17,12 +17,13 @@
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
 
+#include <api/kernel.api>
 #include <sys/global.h>
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/kernel.api>
+
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <api/ioman.sym>
@@ -34,6 +35,7 @@
 #include <sys/thread.h>
 #include <drivers.h>
 #include <resource.h>
+#include "noexport.h"
 #include <ata.h>
 
 extern int fastClock;
@@ -70,7 +72,7 @@ kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value)
 
   sign("programming the time-out (store value @%x): ",timeout);
   anykey();
-  notifier=timing_notify_setAfter(ATA_STATUS_WAITTIME,&ctrl->timeout);
+  notifier=timing_notifySetAfter(ATA_STATUS_WAITTIME,&ctrl->timeout);
   sign("%i ticks to go for %x",ATA_STATUS_WAITTIME,notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
@@ -84,7 +86,7 @@ kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value)
     ctrl->needReset++;
     return intleave(FAIL);
   } else {
-    timing_notify_cancel(notifier);
+    timing_notifyCancel(notifier);
     sign("wait_for completed succesfully. status=%i",status);
     anykey();
     return intleave(SUCCESS);
@@ -201,7 +203,7 @@ end
 /*! waits for a given amount of microsecond, assuming the amount of cycles
  *  needed for one microsecond has been stored in cpuspeed.
  */
-_nanosleep(unsigned count) 
+void _nanosleep(unsigned count) 
 {
   int i;
   int nc=count/1000; //nc == amount of micro seconds to wait.

@@ -9,12 +9,12 @@
  ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
 
+#include <api/kernel.api>
 #include <sys/global.h>
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __TIMING_NOTIFY_PREFIX(x) tin##x
-#include <api/kernel.api>
 #include <api/iobasics.api>
 #include <slang.h>
 #include <sys/io.h>

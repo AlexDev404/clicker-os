@@ -8,15 +8,18 @@
  ** Pype -- 11.03.03 : system.io may have been registered earlier.**
  *******************************************************************/
 
-#include <sys/global.h>
 #include <api/kernel.api>
+#include <sys/global.h>
+
 #include <sys/io.h>
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
+#include <sys/display.h>
 #include <koLib/strbuff.h>
 #include <koLib/setavl.h>
 #include <drivers.h>
 #include <resource.h>
+#include "arrays.h"
 #include <slang.h>
 
 int ioCompare(void* k1, void* k2)
@@ -38,6 +41,8 @@ int ioCompare(void* k1, void* k2)
     return intleave((int)(*r1)->req.dma-(int)(*r2)->req.dma);
   case IO_IRQCHANNEL:
     return intleave((int)(*r1)->req.irq-(int)(*r2)->req.irq);
+  default:
+    return intleave(0);
   }
   return intleave(0);
 }

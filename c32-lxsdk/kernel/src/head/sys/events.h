@@ -61,8 +61,8 @@ typedef enum eId{
   EID_PRIORITYMASK=0xf0000000, //!< event priority bits.
 } eId;
 
-#define eCUSTOM(tss,id) EID_CUSTOM|(((int)tss<<16))|(EIDC_IDMASK&id)
-#define eSYSTEM(clss,id) EID_WELLKNOWN|((clss<<24)&EIDW_CLASSMASK)|(id&EIDW_IDMASK)
+#define eCUSTOM(tss,id) EID_CUSTOM|(((int)tss<<16))|(EIDC_IDMASK&(id))
+#define eSYSTEM(clss,id) EID_WELLKNOWN|((clss<<24)&EIDW_CLASSMASK)|((id)&EIDW_IDMASK)
 
 //! events-related variables stored at thread level.
 typedef struct eThreadVars {

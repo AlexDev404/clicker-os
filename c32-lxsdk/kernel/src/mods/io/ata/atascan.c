@@ -10,12 +10,13 @@
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
 
+#include <api/kernel.api>
+
 #include <sys/global.h>
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/kernel.api>
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <api/ioman.sym>
@@ -27,8 +28,8 @@
 #include <sys/thread.h>
 #include <drivers.h>
 #include <resource.h>
-#include <ata.h>
-#include <disk.h>
+
+#include "noexport.h"
 
 extern int fastClock;
 
@@ -48,7 +49,7 @@ client("sys.iobroker","manager") ioClient;
 
 symbols 
 import("koLib.cellProvider")
-     struct cmControl* kolistCellProvider=NULL;
+     struct cmObject* kolistCellProvider=NULL;
 
 /*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
  *  if the system doesn't know it ;)
@@ -100,7 +101,7 @@ void _printable_status(byte status, char *target)
  *  it believe it's still busy. 
  *  TODO: cancel the current request cleanly once the command completed.
  */
-static kStatus _identified(void *c, ioDiskRequest *rq, byte stat)
+static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
   ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
@@ -169,13 +170,13 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
-  notifier=ti_setAfter(ATA_STATUS_WAITTIME,TimeOut);
+  notifier=tiSetAfter(ATA_STATUS_WAITTIME,TimeOut);
 
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
   ctrl->pending.request=NULL;
   kSysUnlock(&ctrl->lock);
-  ti_cancel(notifier);
+  tiCancel(notifier);
 
   if (e==TimeOut) {
     errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
@@ -308,7 +309,7 @@ kStatus init()
   anykey();
 
   ioFeatures=ataRegisterFeatures();
-  ataBus=io_createBus("ata");
+  ataBus=ioCreateBus("ata");
 
   ataQueueInit();
 

@@ -248,7 +248,7 @@ void ioBufferUnmap(ioPagesList *pl, void* at, dword size)
   enter(DBIO,"io::buffer::map");
   
   sign("unmapping [%x..%x](#%i pages)",at,at+size,n);
-  pfvUnmap(n,(dword)buf);
+  pfvMunmap(l2a(buf),n);
   leave();
 }
 

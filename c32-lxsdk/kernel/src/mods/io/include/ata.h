@@ -315,5 +315,11 @@ union ataAddr {
   } chs;
 };
 
+kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value);
+kStatus ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword from);
+kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from);
+kStatus ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
+		 byte count);
+void ataReset(ioAtaController *ctrl);
 
 #endif

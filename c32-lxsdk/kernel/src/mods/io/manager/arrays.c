@@ -12,8 +12,9 @@
  **-------------------------------------------------------**
  ** Initial release : pype@30.03.03                       **
  ***********************************************************/
-#include <sys/global.h>
+
 #include <api/kernel.api>
+#include <sys/global.h>
 #include <koLib/sets.h>
 #include <koLib/cursor.h>
 #include <sys/kalloc.h>
@@ -45,6 +46,9 @@ void *acMove(setcursor_object *obj, setMove move)
       obj->stat=SETCS_ATEOF;
     } else obj->stat=SETCS_NORMAL;
     break;
+  default:
+    log(KLOG_ERROR,0,"cursor move %i not supported on array set",move);
+    obj->curr=NULL;
   }
   it->bind.key.full=*(it->curr);
   leave();

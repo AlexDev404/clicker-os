@@ -148,7 +148,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
 	name[l]=drive?'s':'m';
 	name[l+1]=0;
       } else name="<noname>";
-      nfo->parent=io_addDevice("ata",name,nfo,features);
+      nfo->parent=ioAddDevice("ata",name,nfo,features);
     }
     sign("done\n");
   }
@@ -247,7 +247,7 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   enter(DBKDS,"ioAtaDeviceNfo::lookup");
   switch(*path) {
   case '*':
-    v=(dword) acCtor(fields); t=KDS_ATOMIC|KDSA_POINTER;
+    v=(dword) acNew(fields); t=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'd': v=dev->geo->lcylinders*dev->geo->lheads*dev->geo->lsectors;
     t=KDS_ATOMIC|KDSA_INT; break;

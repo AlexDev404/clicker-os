@@ -6,13 +6,14 @@
  **-------------------------------------------------**
  ** Initial release : pype@21.6.3                   **
  *****************************************************/
+#include <api/kernel.api>
 #include <sys/global.h>
 
 #define __DEV__DISK_SCHEDULE_PREFIX(x) q##x
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/kernel.api>
+
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <api/ioman.sym>
@@ -27,6 +28,7 @@
 #include <resource.h>
 #include <ata.h>
 #include <policy.h>
+#include "noexport.h"
 
 extern kdsClient *timing_notifyClient;
 extern kdsClient *tiClient;

@@ -14,7 +14,7 @@ slang-extra=-dblevel 0
 
 include ../../makemod.$(OSTYPE)
 
-all: $(targetdir)/$(module).kmd
+all: $(targetdir)/$(module).kmd $(apipath)/ioman.sym
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
