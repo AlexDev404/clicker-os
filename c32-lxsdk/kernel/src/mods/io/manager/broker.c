@@ -85,7 +85,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   /**
    * the 'tank' will hold the bus name plus every feature descriptor.
    */
-  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioKdrvFeature))))
+  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioFeature))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;
@@ -97,7 +97,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
    */
 
   memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
-  drv->features=tank; 
+  drv->features=tank;
   /*  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
       memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
   */
