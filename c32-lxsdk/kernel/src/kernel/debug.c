@@ -235,8 +235,10 @@ export("sign")
      /*!  message format is PRINTF-like
       *///=================================================================
 void sign(char *s,...)
-{ va_list para;              /* access pointer to call parameters */
+{ 
+  va_list para;              /* access pointer to call parameters */
   char t;                   /* buffer char */
+  char *raws=NULL; // where does the the rawstring starts ?
 
   va_start (para,s);
   if (!DbPid || DbPid==kCurrentTask()) {
@@ -245,6 +247,15 @@ void sign(char *s,...)
     while (t=*s){
       if (t=='%'){
 	int digits=0;
+
+	if (raws) {
+	  // displays every non-command character up to now.
+	  *s=0;
+	  kprintc(&debugCon,"%s",raws);
+	  *s='%';
+	  raws=NULL;
+	}
+
 	if (*(s+1)>='0' && *(s+1)<='9')
 	  digits=*(s++)-'0';
 	switch(*(s+1)){
@@ -411,23 +422,43 @@ void sign(char *s,...)
       }
       else {
 	if (t=='\n') {
-	  indent();
-	  s++;
-
+	if (raws) {
+	  // displays every non-command character up to now.
+	  *s=0;
+	  kprintc(&debugCon,"%s",raws);
+	  *s='\n';
+	  raws=NULL;
+	}
+	indent();
+	s++;
+	
 	} else
 	if (t=='\x17') {
+	  if (raws) {
+	    // displays every non-command character up to now.
+	    *s=0;
+	    kprintc(&debugCon,"%s",raws);
+	    *s='\x17';
+	    raws=NULL;
+	  }
 	  anykey();
 	  s++;
 	}
 	else {
-	  kprintc(&debugCon,"%c",t);
+	  //	  kprintc(&debugCon,"%c",t);
+	  if (!raws) raws=s;
 	  s++;
 	  DbNewLine=0;
 	}
       }
     }
-  }
-  }
+  
+    if (raws) {
+      // displays every non-command character up to now.
+      kprintc(&debugCon,"%s",raws);
+    }
+  } //dbtop vs dblvl
+  } //dbpid
 }
 
 
@@ -525,7 +556,7 @@ void fatal(char *cause)
 		while (! dspTestKey(sc(SPACE)));
 		if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
 	}
-	
+  DbPid=8; // 0x08 is the segment code and will never match any TSS.
   SystemCrash=1;
   SOS_crash();
 }

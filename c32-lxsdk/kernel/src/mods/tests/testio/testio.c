@@ -141,6 +141,7 @@ void timeBurstUnlock(eId id, dword d1, dword d2)
 
 kError timeBurstTest(void *s, void *m)
 {
+
   struct eHandler handler={ 
     type:EVT_KERNEL,
     code:timeBurstUnlock 
@@ -148,13 +149,20 @@ kError timeBurstTest(void *s, void *m)
 
   eId id=eCUSTOM(getSysGlocals()->thread->id,
 		 ++getSysGlocals()->thread->events.UID);
+  s=ksemNew(0);
 
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
     int i;
     for (i=0;i<3;i++)
       if (!ti_setAfter(100,id)) break;
     log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
+    while (i) {
+      ksemWait(s);
+      i--;
+      log(KLOG_LOG,0,"still waiting for %i events",i);
+    }
   }
+  ksemKill(s);
 }
 
 /*********************

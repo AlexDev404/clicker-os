@@ -220,7 +220,7 @@ void dispatchNext(kDispatcher *me, int backme)
 	me->quantum=1;
 	me->curr=haltTask;
 	sign("oops. no successor !?\n");
-	DbPid=8;
+//	DbPid=8;
 	if (old!=haltTask) {
 	  log(KLOG_DEBUG,0,"entering idle state");
 	  do_switch(me,old,haltTask);
@@ -236,6 +236,7 @@ void dispatchNext(kDispatcher *me, int backme)
     }
      
     do_switch(me,old,me->curr);
+    backme=0; // we shouldn't push back an event-carrying thread.
   } while((me->curr->stat&KT_STATEMASK)!=KT_RUNNING);
   leave();
 }

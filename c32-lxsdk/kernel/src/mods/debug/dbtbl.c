@@ -333,7 +333,7 @@ void _goto(console *con,char k)
       DbStk[i]=DBINIT;
       DbNam[i]="lost in switch";
     }
-    skiplevel=-1;
+    skiplevel=0;
     log(KLOG_LOG,0,"selected TSS %4x for debug display",entry_selected);
     /* recovers the CR3 field of the designated TSS then search the
        corresponding address space descriptor from the database.

@@ -73,7 +73,11 @@ server("default-scheduler","sys.scheduler")
       *///---------------------------------------------------------------
 _activate(void *sdata, void *thread)
 {
-  _defaultPushBack((kThread*) thread);
+  kThread *it=thread;
+  if ((it->stat&~KT_STATEMASK)==KT_READY)
+     log(KLOG_WARNING,0,"ignoring attempt to activate a READY thread %4x.%4x",
+	 it->pnfo->pid,it->id);
+  else _defaultPushBack((kThread*) thread);
   return KDSE_OK;
 }
 
