@@ -11,7 +11,7 @@ modtarget=0x200000
 modtype=kernal
 drvnfo=drvnfo.bin
 
-slang-extra=-dblevel 5
+slang-extra=-dblevel 0
 
 all: drvnfo.bin $(targetdir)/$(module).drv
 

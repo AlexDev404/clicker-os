@@ -1824,3 +1824,23 @@ Sw33t	i've started the code on drivers management, mainly offering modules
 	
 	However, the module loader hangs when ioBroker tries to analyze my
 	first driver :(
+
+
+23.03.03
+h@cked?	Hmmm i have the modules loaded, but nothing tells the module manager
+	in which order it should load them. So for instance when the ATA module
+	is loaded, the timing service is missing :(
+	I can envision several options:
+	- add a MDEP section in ATA module and tell it it needs IOBASICS module
+	  to do its work properly
+	
+	- add a field telling the initialisation order, and have IOMANAGER enforce
+	  that ordering
+
+	- do a several-passes initialisation: if a module is refused because
+	  of some linking error, we just leave it for the second pass, and 
+	  so on. The manager stops scanning when it encounters a situation
+	  when doing a additionnal pass does not help loading any new module.
+
+	I'll try third option first as it only implies a modification on the
+	modules themselves.

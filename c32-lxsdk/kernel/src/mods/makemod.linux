@@ -26,7 +26,7 @@ $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
 	$(modtarget) --x-auto
 
-$(targetdir)/$(module).drv: $(module).mo $(modmaker)
+$(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
 	@ echo 'converting $< with $(modmaker)'
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
 	$(modtarget) --x-auto --x-hdr KDRV $(drvnfo)

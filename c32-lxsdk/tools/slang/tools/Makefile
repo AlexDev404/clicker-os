@@ -39,14 +39,19 @@ data: out/sr.c
 out/sr.c: $(BASEGRAM).grm $(BASEGRAM).aux $(OTHERGRAMFILES)
 	@ echo '  analysing grammar ...'
 	@ ./buildsr -g $(BASEGRAM) -h $(RUNTIMEDEBUG)
-tools:
+tools: _tools buildsr
 	@ echo '* tools.tools'
-	@ cd misc; $(MAKE) all
-	@ cd srtb; $(MAKE) all
-	@ cd semp; $(MAKE) tools
-	@ cd lex ; $(MAKE) tools
+
+buildsr:
 	@ echo '  linking ...'
 	@$(CC) -o buildsr bin/*.o bin/shared/*.o
+
+_tools: 
+
+	@ $(MAKE) -C misc all
+	@ $(MAKE) -C srtb all
+	@ $(MAKE) -C semp tools
+	@ $(MAKE) -C lex tools
 
 $(BINDIR)/%.o: %.c $(HEADERS)
 	@ echo "  Generating object from $< ..."

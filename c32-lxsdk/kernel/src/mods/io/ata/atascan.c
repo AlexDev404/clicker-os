@@ -25,6 +25,7 @@
 
 #include "ata.h"
 
+kdsNamer *kdsDisks;
 ioOwner ioAtaModule;
 
 client("timing","notify") timing_notifyClient;
@@ -238,8 +239,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   } else sign("ok.\n");
 
   sign("- adding controller to KDS");
-  kdset=(kdsNamer*)kdsRegister(_kds("system.device.disk").set,
-			       ctrl->pname,KSET(NULL));
+  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname,KSET(NULL));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
@@ -294,6 +294,8 @@ ioAtaController ataSecondary={
 kStatus init()
 {
   enter(DBIO|DBINIT,"ATA::scan");
+
+  kdsDisks=(kdsNamer*)kdsRegister(NULL,"system.device.disk",KSET(NULL));
 
   sign("installing IRQ handlers for controller operations...\n");
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,

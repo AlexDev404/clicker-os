@@ -178,7 +178,15 @@ _scanSFSDirectory(SFSdirentry *directory)
   leave();
 }
 
-_loadDriver(ioDriverNfo *drv) 
+
+//! requests the broker to load a given driver.
+/*! we will try to load the file that contains the module.
+ * - If the module wasn't present and loads successfully we return SUCCESS.
+ * - If the module was already present (and is returned into drv->loaded),
+ *   we also return SUCCESS.
+ * - If for some other reason, we cannot load the module, we return FAIL.
+ */
+kStatus _loadDriver(ioDriverNfo *drv) 
 {
   kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
   kError err;
@@ -191,26 +199,64 @@ _loadDriver(ioDriverNfo *drv)
 	drv->name,drv->loaded->name);
     break;
   case KERR_MODREG:
+    if (!drv->loaded) 
+      errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
     log(KLOG_LOG,0,"driver %s was already loaded as %s.",
 	drv->name,drv->loaded->name);
     break;
   default:
     log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
+    return intleave(FAIL);
     break;
+  }
+  return intleave(SUCCESS);
+}
+
+//! loads all the drivers that are on the bus.
+void _loadAll(ioBusNfo *bus)
+{
+  ioDriverNfo *drv;
+  enter(DBIO,"ioBroker::loadAll");
+  sign("loading all drivers for %s:\n",bus->name);
+  for (drv=bus->drivers;drv;drv=drv->next) {
+    if (!drv->loaded) _loadDriver(drv);
   }
   leave();
 }
 
-//! loads all the drivers that are on the bus.
-_loadAll(ioBusNfo *bus)
+//! loads all the drivers that request BOOTLOAD for the given load precedence
+/*! we will check the request BOOTLOAD is present. In order to avoid deadless
+ *  looping, we remove drivers that failed to load.
+ *
+ *  \returns: the next level to be scanned (255 if no more BOOTLOAD drivers
+ *  are remaining unloaded on the bus).
+ */
+byte _loadAtBoot(ioBusNfo *bus, byte level)
 {
-  ioDriverNfo *drv;
-
-  for (drv=bus->drivers;drv;drv=drv->next) {
-    if (!drv->loaded) _loadDriver(drv);
-  }
+  ioDriverNfo *drv,*prev; //!< iterators on the driver list
+  byte next=255;           //!< next level ...
   
+  enter(DBIO|DBINIT,"ioBroker::loadAtBoot");
+  sign("loading all drivers from %s with precedence %i",bus->name,level);
+  
+  for (drv=bus->drivers,prev=NULL; drv; prev=drv,drv=drv->next) {
+    if (!drv->loaded && drv->features[0]->mode==IOF_REQUEST &&
+	drv->features[0]->size==10 &&
+	!strncmp(drv->features[0]->name,"BOOTLOAD",8)) {
+      byte l=drv->features[0]->name[9];
+      if (l<=level) {
+	if (!_loadDriver(drv)) {
+	  if (prev) prev->next=drv->next;
+	  else bus->drivers=drv->next;
+	  log(KLOG_WARNING,0,"removed bad driver %s from bus.%s",
+	      drv->name,bus->name);
+	}
+      } else if (l<next) next=l;
+    }
+  }
+  return intleave(next);
 }
+
 
 
 char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
@@ -245,6 +291,12 @@ ioBusNfo rootBus={
 //! initializes the IO broker.
 /*! Creates system.io.bus and system.io.bus.bus
  *  Also adds the recognizer system.io.bus.? 
+ *
+ * Drivers which have a "BOOTLOAD" request as their first feature
+ * are loaded as the broker initializes.  The feature syntax is 
+ * 'BOOTLOAD',0,<order>, where <order> is a single byte indicating
+ * the load priority. Load priorities should be attributed so that
+ * dependencies are resolved.
  */
 initializor ioBrokerInit() 
 {
@@ -254,6 +306,7 @@ initializor ioBrokerInit()
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
   if(ioBuses) {
     int dirsize;
+    int bootload=0;
     SFSdirentry *directory=NULL;
 
     if (!(kdsRegister(ioBuses,"?",KPTR(&recognizer))))
@@ -269,7 +322,10 @@ initializor ioBrokerInit()
     sign("processing... ");
     
     _scanSFSDirectory(directory);
-    _loadAll(&rootBus);
+    while (bootload!=255) {
+      log(KLOG_LOG,0,"scanning for devices having BOOTLOAD=%i",bootload);
+      bootload=_loadAtBoot(&rootBus,bootload);
+    }
 
     sign("done\n");
   }

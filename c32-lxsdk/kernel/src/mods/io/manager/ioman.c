@@ -167,8 +167,12 @@ kStatus init()
   static kdsRecognizer recognizer = kdsRecognizerInit(io);
   byte type;
   kdsNamer *system=kdsLookup(NULL,"system",NULL).set;
-  kdsNamer *io=NULL;
+  kdsNamer *io=NULL,*dev=NULL;
   enter(DBINIT,"iomanager::init");
+
+  if (!((dev=kdsLookup(system,"device",&type).set) && type==KDS_SET) &&
+      !(dev=(kdsNamer*)kdsRegister(system,"device",KSET(NULL))))
+    errsign(0,"cannot register system.device");
   
   if (((io=kdsLookup(system,"io",&type).set) && type==KDS_SET) ||
       (io=(kdsNamer*)kdsRegister(system,"io",KSET(NULL)))) {
