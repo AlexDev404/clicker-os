@@ -9,6 +9,7 @@ subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
 	kernel/mtask
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
 slangsources=$(shell $(slangfilter) $(fullsources))
+pppsources=$(shell $(pppfilter) $(fullsources))
 components=$(patsubst %.c,-i %.c,$(slangsources))
 #*/
 
@@ -17,6 +18,8 @@ components=$(patsubst %.c,-i %.c,$(slangsources))
 
 
 all:
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
 	@$(MAKE) -C core
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib

@@ -20,6 +20,8 @@ cat=cat
 slang=$(toolpath)/slang/slang
 #bin/slang
 slangfilter=$(toolpath)/misc/slangflt
+pppfilter=grep "^\#\!" --files-with-matches
+ppp=$(toolpath)/misc/ppp.pl
 modmaker=$(toolpath)/modmakr2/modmaker
 slangflags=
 modmaker=$(toolpath)/modmakr2/modmaker

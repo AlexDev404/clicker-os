@@ -81,7 +81,14 @@ struct kdsService {
 struct kdsServer {
   char *name;            //!< unique printname 
   kdsModule *from;       //!< module owning that server
+<<<<<<< kds.h
+#ifndef __KDS_SERVICE_INSTANCES__
+  /*! sdata is deprecated. virtually no server use it so far, and we're
+   *  going to introduce a new style of key-based private data for devices
+   */
+=======
 #ifndef __KDS_SERVER_INSTANCE__
+>>>>>>> 1.7
   void *sdata;           //!< private server datas
 #endif
   kdsService *svc;       //!< services that holds this server
@@ -118,12 +125,16 @@ struct kdsInterface {
   koList *implist;        //!< available implementations
 };
 
+
 //!  policy used to choose the receiver of a "kdsSEnd" message
 /*! \param ilist: the 'set of implementations' in which the policy choose
  *  \param msg: the message to be transmitted (for multi-send)
  *  \param nb:  the method number to be called (for multi-send)
  *  \param tgt: where should we store server's private info ?
  */
+<<<<<<< kds.h
+#ifndef __KDS_SERVICE_INSTANCES__
+=======
 #ifdef __KDS_SERVER_INSTANCE__
 typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void **next);
 #else
@@ -131,8 +142,20 @@ typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void *
  *  next, then it should be called back for additionnal implmentations.
  *  a null next value as input means we want to start the list.
  */
+>>>>>>> 1.7
 typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
+<<<<<<< kds.h
+#else
+/*! \param next: a place where the policy can store and read the "current
+ *     position in the case of multi-send.
+ */
+typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, 
+				    void **instancetgt, void **next);
 #endif
+
+=======
+#endif
+>>>>>>> 1.7
 //!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
 //!  policy used when implementation removed.

@@ -90,8 +90,10 @@ kSemaphore *moduleSemaphore;
 koList *modNamers=NULL;
 kdsNamer *kdsPolicies=NULL;
 kdsNamer *kdsModules=NULL;
-#define KOLIST_ITEM_TYPE kdsNamer*
+//#define KOLIST_ITEM_TYPE kdsNamer*
 
+#undef KOLIST_ITEM_TYPE 		//#
+#define KOLIST_ITEM_TYPE kdsNamer* 		//#!list
 //--------------------------------------------------------------------
 //! Builds the base KDS naming tree
 /*! This tree is mainly defined by the content of the toAdd[] array
@@ -121,15 +123,19 @@ void modCreateDefaultSets()
 #include "kds/modhelp.c"
 
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdefService*,x)
-
+//#undef __FAIL_LEAVE
+//#define __FAIL_LEAVE(x) xleave(kdefService*,x)
+#undef __FCT_TYPE 		//#
+#define __FCT_TYPE kdefService* 		//#!type
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) xleave(__FCT_TYPE,x)		//#
+kdefService*		//#
 //-------------------------------------------------------------------
 //! process one service description
 /*! Checks the services exists and process each interface
  *  If the service is new, its name is automatically interned
  *///----------------------------------------------------------------
-kdefService *modServiceLoad(kdefService *def)
+/*kdefService **/modServiceLoad(kdefService *def)
 {
   
   kdsService *svc=NULL;
@@ -168,9 +174,17 @@ kdefService *modServiceLoad(kdefService *def)
   }
   return xleave(kdefService*,(iname));
 }
-
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
+		//#!<command>
+#undef KOLIST_ITEM_TYPE 		//#
+#undef __FCT_TYPE 		//#
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)		//#
+#undef __ERRVAR 		//#
+#define __ERRVAR 		//#
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) return x
+/*#undef __FAIL_LEAVE
+  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)*/
 
 //-----------------------------------------------------------------------
 //! installs a new server
@@ -205,6 +219,9 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 		  (s->queue_name)?(*s->queue_target):NULL));
 }
 
+
+#undef KOLIST_ITEM_TYPE 		//#
+#define KOLIST_ITEM_TYPE kdsClient* 		//#!list
 //-------------------------------------------------------------------------
 //! registers a group of clients
 /*! The registering is forgiven as soon as one client can't register
@@ -213,8 +230,8 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
  *///----------------------------------------------------------------------
 kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
 {
-#undef KOLIST_ITEM_TYPE
-#define KOLIST_ITEM_TYPE kdsClient*
+  /*#undef KOLIST_ITEM_TYPE
+    #define KOLIST_ITEM_TYPE kdsClient**/
   koList *registered=NULL;
   char **nextptr;
   kdefClient *clnt=c;
@@ -252,24 +269,36 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
   sign("okay: all done\n");
   mod->clients=registered;
   return intleave(SUCCESS);
-#undef KOLIST_ITEM_TYPE
+  //#undef KOLIST_ITEM_TYPE
 }
+		//#!<command>
+#undef KOLIST_ITEM_TYPE 		//#
+#undef __FCT_TYPE 		//#
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)		//#
+#undef __ERRVAR 		//#
+#define __ERRVAR 		//#
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) return x/*
+  #undef __FAIL_LEAVE
+  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
+*/
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 kdsModule microKernel;
 //---------------------------------------------------------------------
 //! Initializes modules support
 /*! Adds in KDS the symbols declared within the microkernel
  *///------------------------------------------------------------------
-/**** modinit_h ****/
+#undef KOLIST_ITEM_TYPE 		//#
+#define KOLIST_ITEM_TYPE kdsServer* 		//#!list
+///**** modinit_h ****/
 kStatus modInit()
 {
   kdefService *svc;
   kdefServer *srv;
   koList *servers;
-#define KOLIST_ITEM_TYPE kdsServer*
+  //#define KOLIST_ITEM_TYPE kdsServer*
   kStatus ok;
 
   enter(DBKDS|DBINIT,"mod::init");
@@ -332,10 +361,17 @@ kStatus modInit()
   kdsRegister(NULL,"system.modules.?",KPTR(&kModRecognizer));
 
   return intleave(ok);
-#undef KOLIST_ITEM_TYPE
-
+  //#undef KOLIST_ITEM_TYPE
 }
-
+		//#!<command>
+#undef KOLIST_ITEM_TYPE 		//#
+#undef __FCT_TYPE 		//#
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)		//#
+#undef __ERRVAR 		//#
+#define __ERRVAR 		//#
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) return x
 #include "kds/modload.c"
 
 extern int initLevel;
@@ -356,11 +392,18 @@ extern int initLevel;
  *
  *  \ingroup kds
  *///-----------------------------------------------------------
+#undef KOLIST_ITEM_TYPE 		//#
+#define KOLIST_ITEM_TYPE kdsServer* 		//#!list
+#undef __ERRVAR 		//#
+#define __ERRVAR toret= 		//#!errvar
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto moveout;}		//#!error
 kStatus modLoad(char *name, kdsModule **target)
 {
-#define KOLIST_ITEM_TYPE kdsServer*
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) {toret=x; goto moveout;}
+  /*#define KOLIST_ITEM_TYPE kdsServer*
+    #undef __FAIL_RETURN
+    #define __FAIL_RETURN(x) {toret=x; goto moveout;}
+  */
   int toret=FAIL;
   void *mapped=NULL;
   void *placed=NULL;
@@ -483,12 +526,23 @@ kStatus modLoad(char *name, kdsModule **target)
   if (placed) kfree(placed);
   if (!target) ksemSignal(moduleSemaphore);
   return toret;
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) return x
-#undef KOLIST_ITEM_TYPE
+  /*#undef __FAIL_RETURN
+    #define __FAIL_RETURN(x) return x
+    #undef KOLIST_ITEM_TYPE
+  */
 }
-
-#define KOLIST_ITEM_TYPE void*
+		//#!<command>
+#undef KOLIST_ITEM_TYPE 		//#
+#undef __FCT_TYPE 		//#
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)		//#
+#undef __ERRVAR 		//#
+#define __ERRVAR 		//#
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) return x
+//#define KOLIST_ITEM_TYPE void*
+#undef KOLIST_ITEM_TYPE 		//#
+#define KOLIST_ITEM_TYPE void* 		//#!list
 //-------------------------------------------------------------
 //! Removes a module from memory
 /*! WARNING: the name we use for remove is NOT the one used for
@@ -533,9 +587,16 @@ kStatus modRemove(char *modname)
   ksemSignal(moduleSemaphore);
 #endif  
   leave();
-#undef KOLIST_ITEM_TYPE
 }
-
+		//#!<command>
+#undef KOLIST_ITEM_TYPE 		//#
+#undef __FCT_TYPE 		//#
+#undef __FAIL_LEAVE(x) 		//#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)		//#
+#undef __ERRVAR 		//#
+#define __ERRVAR 		//#
+#undef __FAIL_RETURN(x) 		//#
+#define __FAIL_RETURN(x) return x
 #include "tests/modules.c"
 
 /**** modinit ****
