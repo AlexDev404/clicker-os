@@ -3,10 +3,11 @@
  ** Threads testings.                                                        **
  **--------------------------------------------------------------------------**
  ** Builds 2 new threads that will display an activity bar on main console.  **
- ** 
+ **                                                                          **
  ** To make debug easier, we also include a additionnal HANDLER for PageFaults*
  ** which will trace the stack call from %eip and %ebp values.               **
  **--------------------------------------------------------------------------**
+ ** TODO: use events to get notified of thread destructions jobs results     **
  *****************************************************************************/
 
 #include <api/kernel.api>
@@ -32,7 +33,7 @@ kSemaphore *sem;
 
 
 void test1() {
-  int time;
+  int time=0;
   word gs,fs,es,ds;
   log(KLOG_LOG,0,"running task %x",kCurrentTask());
   log(KLOG_LOG,0,"task %x has display buffer %x",
@@ -64,7 +65,7 @@ void test1() {
 }
 
 void recursive() {
-    int i,j;
+    int i,j=0;
 start:
     kprint("%Ccurrent task is %x",CON_GOTO(1,1),kCurrentTask());
     kprint("%Cdisplay buffer %x, offset %x",CON_GOTO(1,3),
@@ -100,28 +101,29 @@ kThread *t1;
 kThread *t2;
 
 //! Handler pour la commutation preemtpive.
-kStatus dispatchDebugHandler(int no,void* d)
-{
-  int i;
-  excCpuState *stat=(excCpuState*)no;
-  kDispatcher *disp=(kDispatcher*) d;
-  dword *ebp;
-
-  //  logBackTrace((dword*)stat->ebp);
-  //  kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
-  return FAIL;
-}
-
+/* OBSOLETE
+   kStatus dispatchDebugHandler(int no,void* d)
+   {
+   int i;
+   excCpuState *stat=(excCpuState*)no;
+   kDispatcher *disp=(kDispatcher*) d;
+   dword *ebp;
+   
+   logBackTrace((dword*)stat->ebp);
+   kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
+   return FAIL;
+   }
+*/
 
 
 
 /**** modinit_h ****/
 kStatus init()
 {
-  int i;
-  kDispatcher *sysDispatcher=
-    kdsLookup(NULL,"services-var.sys.scheduler.dispatchers.CPU0",NULL).ptr;
-
+  //  int i;
+  /*  kDispatcher *sysDispatcher=
+      kdsLookup(NULL,"services-var.sys.scheduler.dispatchers.CPU0",NULL).ptr;
+  */
   t1=threadCreate(NULL,test1,0,NULL);
   t2=threadCreate(NULL,test2,0,NULL);
 
@@ -158,7 +160,7 @@ kStatus init()
   
 }
 
-reset() 
+kStatus reset() 
 {
   enter(DBINIT,"semdemo::~semdemo");
   log(KLOG_LOG,0,"stopping demonstration");

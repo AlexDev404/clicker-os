@@ -2132,3 +2132,15 @@ hmm	i have difficulties designing the space clone call. i'd need copy-
 	somewhere (i did have something strange with kdsNamer) ...
 	maybe i should check all my kalloc()s ... but that will require a
 	l000t of time :(
+
+26.1.4
+
+	okay... now i have the 'syscow' test module working ... Let's sum up
+	the things to do:
+	[ ] some more memory objects (program, directory, etc.) need to be
+	    ported to the new moclass framework
+	[ ] it would be nice to have something that provide a memmap-debugger
+	    feature as well as a pgareas-debugging support in pgdebug.
+	[ ] semdemo and the others use a very nasty trick to be notified of
+	    procman jobs results. Let's use events instead.
+	[ ] pager2 and io framework modules should be reactivated.
