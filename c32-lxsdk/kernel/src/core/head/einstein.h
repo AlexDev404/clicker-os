@@ -40,7 +40,7 @@ typedef struct ia32TblReg {
   void *base __attribute__((packed));
 } ia32TblReg;
 
-extern ia32TblReg gdtr asm("gdtr");
+extern ia32TblReg gdtr; //asm("gdtr");
 
 #endif /* IA32 */
 #endif /* einstein.h */

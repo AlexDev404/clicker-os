@@ -28,13 +28,14 @@ extern _prepare
 
 section .bss
 
-Cglobal Sapi
+
 Cglobal Sptr
 	
 SystemRegisters:		
-_Sapi	uninit SOSapi		;  SOS api tables.
-	
-_Sptr	resd 1			; == SOSptr.sosbase
+Sapi	uninit SOSapi		;  SOS api tables.
+Cglobal Sapi
+		
+Sptr	resd 1			; == SOSptr.sosbase
 	resd 1			; == SOSptr.code16a
 code32a	resd 1			; == SOSptr.kernelbase
 lomembase	resd 1
@@ -84,10 +85,10 @@ kernelinit:
 ;; ================================================================
 ;; Initialize System Registers, etc.
 ;	push edx
-	SOS_copytables _Sapi,_Sptr
-	SOS_checkver _Sapi
+	SOS_copytables Sapi,Sptr
+	SOS_checkver Sapi
 	je .versionok
-	SOS_crash _Sapi
+	SOS_crash Sapi
 .versionok:
 
 	marker BLUE
@@ -108,11 +109,11 @@ kernelinit:
 	mov dword [byte ss:eax-0xC],systemGlocals
 	mov dword [_tag],'GLOC'
 Cextern dsp_buffer
-	mov dword [_dspbuf],_dsp_buffer
+	mov dword [_dspbuf],dsp_buffer
 
 Cextern toswitch
 	str ax
-	mov word [_toswitch+4],ax ; have to initialize it or ...
+	mov word [toswitch+4],ax ; have to initialize it or ...
 	call _prepare
 	sti
 
@@ -142,7 +143,7 @@ Cextern dspTestKey
 	call dspTestKey
 	or al,al
 	jz .loop
-	SOS_exit _Sapi
+	SOS_exit Sapi
 
 
 ; turns paging on
@@ -152,7 +153,7 @@ Cextern sysSpace
 Cglobal enablePaging
 enablePaging:
 	marker LGREEN
-	mov eax,[_sysSpace+space.pdbr]
+	mov eax,[sysSpace+space.pdbr]
 	mov cr3,eax
 	mov eax,cr0
 	or eax,0x80000000

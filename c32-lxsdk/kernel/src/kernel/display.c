@@ -52,7 +52,7 @@ static int _clearDebug(int no, void *data);
 //==================================================================
 
 //! hexadecimal digits, used in __kprint_internal
-extern char hexdigits[16] asm("HexTable");
+extern char HexTable[16];// asm("HexTable");
 extern console logCon;
 
 symbols
@@ -263,7 +263,7 @@ int __kprint_internal(va_list args, char *msg, char *target)
 	if (!digits) digits=8;
 	p+=digits;
 	for (i=0;i<digits;i++) {
-	  buffer[p-1-i]=hexdigits[a&0xf];
+	  buffer[p-1-i]=HexTable[a&0xf];
 	  a=a>>4;
 	}
 	break;

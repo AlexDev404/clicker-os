@@ -27,7 +27,7 @@ static void* memscan(const void* src,int c,int n);
 static int strlen(const char *s);
 
 #ifndef __KERNEL_API
-extern void *code32a asm("code32a");
+extern void *code32a;// asm("code32a");
 #else
 #define code32a ((void*)&code32a__5ksyms)
 extern void *code32a__5ksyms;
