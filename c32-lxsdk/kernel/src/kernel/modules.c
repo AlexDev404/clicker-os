@@ -27,6 +27,7 @@
  **  pype 7.2.3  : added services-var.sys.kds.domains.root          **
  **  pype 15.3.3 : now modLoad() transfers the result of init().    **
  **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
+ **  pype 11.8.3 : modules are typed '0' while loading ...          **
  *********************************************************************/
 //#define __NO_DEBUG__
 
