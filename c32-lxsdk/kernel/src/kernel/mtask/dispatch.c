@@ -12,7 +12,7 @@
  ** pype - 11.03.03 - events support.                            **
  ******************************************************************/
 @plugin "symbols.pl","client.pl"
-client "sys.scheduler":events as thread;
+extern client "sys.scheduler":events as thread;
 
 #include <sys/global.h>
 #include <sys/thread.h>

@@ -84,9 +84,10 @@ static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
   //  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
+  enter(DBIO|DBSYNC,"atascan::identified");
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
-  return FAIL;
+  return intleave(FAIL);
 }
 
 

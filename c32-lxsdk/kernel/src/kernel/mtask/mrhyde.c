@@ -17,7 +17,7 @@
 #include <sys/kds.h>
 #include <sys/process.h>
 
-client "sys.scheduler":events as thread;
+extern client "sys.scheduler":events as thread;
 
 #include <koLib/share.h>
 #include <mem/paging.h>

@@ -233,7 +233,7 @@ kStatus threadKill(threadID_t id,hydeContext *hc);
   #define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
   #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
 */
-#define threadSuspend() threadSuspendAny(NULL)
+#define threadSuspend() __SYS__SCHEDULER_DEFAULT_PREFIX(SuspendAny)(NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
 kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra);

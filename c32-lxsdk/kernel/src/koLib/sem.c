@@ -14,7 +14,7 @@
 #include <koLib/share.h>
 #include <sys/kds.h>
 
-client "sys.scheduler":default as thread;
+client "sys.scheduler":default as kthr;
 //#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
 //#include <api/kthread.api>
 
@@ -152,7 +152,7 @@ group "koLib.share" {
 	     s,waked->TSS_ID,waked->next);
 	s->waiters=waked->next;
 	if (s->waiters) s->waiters->prev=waked->prev;
-	threadActivate(waked);
+	kthrActivate(waked);
 	sign("%4x activated!",waked->TSS_ID);
       } else {
 	s->count++;
@@ -292,7 +292,7 @@ group "koLib.share" {
 		 s,waked->TSS_ID,waked->next);
 	    s->waiters=waked->next;
 	    if (s->waiters) s->waiters->prev=waked->prev;
-	    threadActivate(waked);
+	    kthrActivate(waked);
 	    sign("%4x activated!",waked->TSS_ID);
 	  } else s->owner=NULL;
 	}
