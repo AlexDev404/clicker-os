@@ -2403,3 +2403,12 @@ Hmm	trying to have 'io' subsystem working again. Frameviewer has been
 	extended to multi-frame (re-importing old code from PAGER1), and now
 	i'm just discovering an incoherency about 'listCellProvider' ...
 
+L8...	So, the events troubles are fixed, the IO framework works back, but
+	i'm having trouble while running the ATA detection on real hardware
+	(still my laptop) -- assuming secondary controller is present doesn't
+	looks to be a nice idea (or timeouts doesn't work properly :(
+
+	Also, under bochs, the primary master reports to have no partition
+	tables (all zeroes) while it has been provided a 'normal' image 
+	with lovely partition table there ...
+
