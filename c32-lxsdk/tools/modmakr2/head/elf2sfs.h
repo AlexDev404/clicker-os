@@ -56,4 +56,5 @@ typedef struct elfimage{
 
 #define _open elf_open
 #define _analyse elf_analyse
+#define _relocate elf_relocate
 #define _bin_SectionHeader Elf32_Shdr
