@@ -203,6 +203,7 @@ extern set_class setAvlClass,setBtreeClass;
 /**** modinit_h ****/
 kStatus vsetsKdsCheck()
 {
+  void* ret;
   kprint("registering known koLib.set classes... ");
   anykey();
   kdsRegister(NULL,"koLib.set._btree_",
@@ -214,10 +215,16 @@ kStatus vsetsKdsCheck()
 		     (kdsValue){ptr:&setAvlClass});
   kprint("testing reverse lookup");
   anykey();
-  if (kdsRLookup(NULL,"koLib.*",setAvlClass.id,NULL)!=
-	(char*)&setAvlClass) errlog(KLOG_SEVERE,0,"reverse lookup test failed\n");
-  if (kdsRLookup(NULL,"koLib.*",setBtreeClass.id,NULL)!=
-	(char*)&setBtreeClass) errlog(KLOG_SEVERE,0,"reverse lookup test failed\n");
+  ret=kdsRLookup(NULL,"koLib.*",setAvlClass.id,NULL);
+  if (ret!=&setAvlClass) 
+    errlog(KLOG_SEVERE,0,"reverse lookup failed (%i returns %x instead of %x)\n",
+	   setAvlClass.id,ret,&setAvlClass);
+
+  ret=kdsRLookup(NULL,"koLib.*",setBtreeClass.id,NULL);
+  if (ret!=&setBtreeClass) 
+    errlog(KLOG_SEVERE,0,"reverse lookup failed (%i returns %x instead of %x)\n",
+	   setBtreeClass.id,ret,&setBtreeClass);
+
   return SUCCESS;
 }
 

@@ -56,7 +56,7 @@ kStatus modTest()
     } else errlog(KLOG_ERROR,0,"cannot add client");
 
   }
-  leave();
+  sign("module test removed (ok=%i)",ok);
   return intleave(ok);
 }
 

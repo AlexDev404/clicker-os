@@ -109,6 +109,15 @@ void seterrno(kError x)
 } 
 #endif
 
+/********************************************************************
+ ** err(x), errsign(x) and errlog(x) pseudo-instruction must be
+ ** usable as a single-instruction, even as the component of an 
+ ** if-then-else instruction (which does not tolerate empty instruction
+ ** ';' between the "if" part and the "else" part. 
+ ** therefore the do { operations } while(0) structure.
+ ********************************************************************/
+
+
 //! changes "errno" then exit the function returning 'FAIL'
 /*! __FAIL_LEAVE allows type override by redefining it in a function;
  *  still need a more handsome way to do this.
@@ -116,10 +125,10 @@ void seterrno(kError x)
  *  {status_variable = x ; goto fail_label} to add fail recovery code
  *  (exception-like, but more awful ;)
  */
-#define err(x) { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
+#define err(x) do { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));} while(0)
 
 //! same as err(x), but combined with a message output
-#define errsign(x,fmt,args...) { sign(fmt, ## args); err(x);}
+#define errsign(x,fmt,args...) do { sign(fmt, ## args); err(x);} while(0)
 
 #ifndef __EXPORTS_C
 //! invoques sys.error:log.log
@@ -132,7 +141,7 @@ void logBackTrace();
 #endif
 
 //! changes "errno", and add record in kernel log, then fail the function
-#define errlog(l,c,f, args...) { log(l,c,f, ## args); err(c);}
+#define errlog(l,c,f, args...) do { log(l,c,f, ## args); err(c);} while(0)
 
 #define __ERRVAR
 

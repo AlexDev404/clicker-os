@@ -1923,3 +1923,13 @@ hmm.	now i have recognizer for ioAtaDevice, and it could also print
 	when i call io_addDevice. I guess this comes from the fact buses
 	are only created when looking at the drivers list and so far i 
 	have no ATA driver :-/
+
+13.6.3
+hush.	don't wake up the neighbors. I've been busy to make Clicker compile
+	with -Wall and now i'm trying to make it work anew. I'll also try
+	to make it GCC3-compliant, but SLANG generate code that isn't, so
+	this sounds compromised ...
+
+	Many modules still use #define __MODULE__ rather than #include
+	<kernel.api>, mainly those that use PAGER2 services. I'll have to
+	fix this so that we have a uniform access to modules in 0.8.8

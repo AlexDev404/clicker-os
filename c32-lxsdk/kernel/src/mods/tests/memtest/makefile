@@ -21,7 +21,7 @@ dis: $(module).mo
 	@ objdump -x $(module).mo >$(module).sym
 
 exports.o: exports.c
-	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
+	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ -ffreestanding
 
 clean: modclean
 	@ $(clean_backup)

@@ -77,7 +77,7 @@ _entry toAdd[]={
   {"system.modules",SET},
   {"system.uptime",PTR(uptime)},
   {"system.templates",SET},
-  {"koLib",KMKSET(0,KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS)},
+  {"koLib",KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0)},
   {"koLib.misc",SET},
   {"ksyms",SET},
   {"services-var",SET},
@@ -200,7 +200,7 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
   sign("found\nbuilding server %s...",s->id.name);
   anykey();
 #ifdef __KDS_SERVER_INSTANCE__
-  if (s->private) errlog(KLOG_WARNING,0,"server give obsolete private data!\n")
+  if (s->private) errlog(KLOG_WARNING,0,"server give obsolete private data!\n");
 #endif
   me=kdsServerCtor(svc->dom,s->id.name,mod,
 #ifndef __KDS_SERVER_INSTANCE__

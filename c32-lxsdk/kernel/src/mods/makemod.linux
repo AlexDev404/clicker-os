@@ -17,7 +17,7 @@
 
 slangsources=$(shell $(slangfilter) $(modsources))
 deps=$(modsources:.c=.d)
-cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
+cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestanding
 rulebody=$(moddir)/rule.mak
 bin=.
 

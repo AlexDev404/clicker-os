@@ -11,16 +11,21 @@
  * Last changes:
  *  25.06.02 - pype - we now need a call to procSetClass().
  */
-#define __MODULE__
+
 #define __OWN_CELL_PROVIDER__
+#include <api/kernel.api>
+#include <api/process.api>
+
 #include <sys/global.h>
+#include <api/shower.h>
+
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
-#include <usemod.h>
+
 #include <api/process.h>
 #include <mem/pager2.h>
-#include <api/paging.h>
+//#include <api/paging.h>
 #include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
@@ -45,12 +50,11 @@ method("spaceDTOR") spaceTest2(void*,void*);
 end
 end
 
-typedef int (scpyfct)(char*,char*);
 typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
 
 // get back the symbols we need out of the kernel
 symbols
-     import("koLib.string.strcpy") scpyfct* strcpy;
+//     import("koLib.string.strcpy") scpyfct* strcpy;
      import("ksyms.pgVirtualCopyTable") pgtblfct* pgVirtualCopyTable;
      import("koLib.misc.listCellProvider") struct cmControl* kolistCellProvider;
 end
@@ -340,7 +344,7 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,&bigBox);
   printhline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),

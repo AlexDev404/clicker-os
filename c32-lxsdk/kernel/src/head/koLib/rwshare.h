@@ -2,7 +2,9 @@
 #define __KOLIB_RWSHARE_H
 #include <koLib/share.h>
 #ifndef __MODULE__
+#ifndef __KERNEL_API
 void rwsInit(struct rwStatus *rws);
+#endif
 #endif
 typedef struct rwStatus kRWshare;
 #ifndef __NO_KOLIB_RWSHARE_MACROS
