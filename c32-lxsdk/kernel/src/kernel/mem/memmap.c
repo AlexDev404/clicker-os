@@ -247,7 +247,9 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
   enter(DBMEM/*|DBALLOC*/,"mm::list");
   sign("committing pages: ");
   while(frames) {
-    if (frames->from>0 && frames->to>frames->from+1) {
+    sign("%i frames in the current item [%x:%x]\n",pgListCount(frames),
+	 frames->from,frames->to);
+    if (((int)frames->from)>0 && frames->to>frames->from+1) {
       sign("[%x..%x]",frames->from, frames->to);
       mmArea(frames->from,frames->to-frames->from,used,attr);
       frames=frames->next;
@@ -262,6 +264,7 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
     }
   }
   sign("done\n");
+  leave();
 }
 
 export("mmAlloc")

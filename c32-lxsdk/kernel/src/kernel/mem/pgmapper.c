@@ -75,7 +75,7 @@ pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
   pgfList *pred,*ptr;
 
   for (pred=NULL,ptr=list;ptr;pred=ptr,ptr=ptr->next) {
-    if (ptr->from>0 && ptr->from==frame+n) {
+    if (((int)ptr->from)>0 && ptr->from==frame+n) {
       // we can extend ptr to [frames]u[ptr]
       ptr->from=frame;
       return list;
@@ -112,7 +112,7 @@ pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
   pgfListTable *ptr;
   ptr=kalloc(KMEM_KERNEL,sizeof(struct pgfList));
   *ptr=(struct pgfListTable){
-    nnb:-n,
+    nnb:n?-n:0x80000000,
     frames:data,
     next:NULL,
   };
@@ -148,7 +148,7 @@ void pgListDrop(pgfList *list)
   pgfList *item;
   while (list) {
     item=list; list=list->next;
-    if (item->from<0) {
+    if (((int)item->from)<0) {
       kfree(((pgfListTable*)item)->frames);
     }
     kfree(item);

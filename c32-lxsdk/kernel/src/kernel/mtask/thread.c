@@ -197,7 +197,7 @@ static stkObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
     sp.flags=0;
     sign("params: size=%x, ldt=%x, dpl=%x",sp.size,sp.dataseg,sp.ldt,sp.dpl);
     anykey();
-    if (!tpl) stakClass=moFindClass("SSTK");
+    if (!tpl) stakClass=moFindClass("systack");
     ustack=(stkObject*)stakClass->create(stakClass,&sp);
     sign("%x\n",ustack);
     anykey();
@@ -227,7 +227,7 @@ static stkObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo)
 {
   stkInit sp;
   stkObject *stack;
-  moClass *stakClass=moFindClass("SSTK");
+  moClass *stakClass=moFindClass("systack");
   word ss;
 
   enter(DBTSS|DBSUB,"thread::make system stack");
@@ -760,7 +760,7 @@ kStatus threadInit()
 
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
-  moClass *sysStak=moFindClass("SSTK");
+  moClass *sysStak=moFindClass("systack");
   ktInit crashInit;
 
   ia32Tss *t;
@@ -768,7 +768,7 @@ kStatus threadInit()
   enter(DBINIT,"thread::init");
 
   if (!sysStak) {
-     kprint("found no memory class for SSTK");
+     kprint("found no memory class for systack");
      return intleave(FAIL);
   }
 	  

@@ -30,24 +30,25 @@ typedef struct pgfListTable {
 //! returns the amount of frames described by pf (successors not included)
 static inline int pgListCount(pgfList* pf)
 {
-  if (!pf) return 0;
-  // || (unsigned)pf->from == 0x80000000) return 0;
-  if (pf->from < 0) return -pf->from;
+  if (!pf || pf->from == 0x80000000) return 0;
+  if (((int)pf->from) < 0) return -(int)pf->from;
   else return pf->to - pf->from;
 }
 
 //! returns the next unused frame in this frame list.
 /*! note that this modifies the current farg item, so if you planned to keep
  * it untouched, copy it first and call next() on the copy.
+ * When using a 'table' list item, the frames are returned in reverse table
+ * order so that no pointer manipulation is required.
  */
 static inline mmAddr_t pgListNext(pgfList* pg)
 {
   mmAddr_t frm;
-  if (pg->from <0) {
+  if (((int)pg->from) <0) {
     pgfListTable *pff=(pgfListTable*)pg;
-    frm=pff->frames[0];
-    pff->nnb++;
-    pff->frames++;
+    sign("extracting #%i",1-pff->nnb);
+    frm=pff->frames[-pff->nnb-1];
+    if (!++pff->nnb) pff->nnb=0x80000000; // indicates an empty table.
   } else {
     frm=pg->from++;
   }

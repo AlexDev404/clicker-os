@@ -29,22 +29,9 @@ typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
 typedef dword (pggffct)();
 
 symbols
-     import("ksyms.pgCopyTable") pgtblfct* pgCopyTable=NULL;
-     import("ksyms.pgDiscardTable") pgtblfct* pgDiscardTable=NULL;
+/*     import("ksyms.pgCopyTable") pgtblfct* pgCopyTable=NULL;
+       import("ksyms.pgDiscardTable") pgtblfct* pgDiscardTable=NULL;*/
 //     import("services-var.sys.paging.pgGetFrame") pggffct* pgGetFrame;
-end
-
-
-/*********************************************************************
- ** CLASS RESOURCES                                                 **
- **-----------------------------------------------------------------**
- ** Descriptions and methods of the memory class "SYSTACK"          **
- *********************************************************************/
-
-
-stkObject *systkCreate(stkClass* class,systkInit *params);
-kStatus systkDestroy(stkClass* class,stkObject *myMo);
-kStatus systkHandler(stkClass* class,stkObject *it, moMessage msg);
 
 stkClass systkClass=(stkClass) {
   _: {
@@ -60,6 +47,20 @@ stkClass systkClass=(stkClass) {
     },
   }
 };
+
+end
+
+
+/*********************************************************************
+ ** CLASS RESOURCES                                                 **
+ **-----------------------------------------------------------------**
+ ** Descriptions and methods of the memory class "SYSTACK"          **
+ *********************************************************************/
+
+
+stkObject *systkCreate(stkClass* class,systkInit *params);
+kStatus systkDestroy(stkClass* class,stkObject *myMo);
+kStatus systkHandler(stkClass* class,stkObject *it, moMessage msg);
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(stkObject *,x) //#
@@ -179,6 +180,7 @@ kStatus systkDestroy(stkClass *class,stkObject *me)
   sign("killing systack @ %x",me);
   sign("o deleting selector(s)...\n");
   segFree(me->ldt,me->selector);
+  ksemWait(pgCurrSpace()->lock);
 
   sign("o freeing pages...\n");
   frames=pgListPushTbl(NULL,
@@ -186,9 +188,12 @@ kStatus systkDestroy(stkClass *class,stkObject *me)
 		       me->size>>12
 		       );
   mmList(frames,MM_FREE,MM_PAGED);
+  pgSetMap(NULL,me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
+  ksemSignal(pgCurrSpace()->lock);
   pgListDrop(frames);
-
+  sign("o releasing vaddr range...\n";
   pgaSetup(NULL,me->base, me->base+me->size, NULL);
+
 
   //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
   return intleave(SUCCESS);
@@ -250,22 +255,10 @@ kStatus systkDoInit(stkClass *clss)
 {
   kStatus ok;
   enter(DBINIT,"SSTK::init");
-/* #ifdef __OBSOLETE__ */
-/*   sign("creating an objects tree...\n"); */
-/*   anykey(); */
-/*   clss->objects=(avlTree)setEmptySet(&setAvlClass,sizeof(stkObject), */
-/* 					2*sizeof(dword),moCompare); */
-/*   sign("creating a cluster for SSTK moClass...\n"); */
-/*   anykey(); */
-/* #ifndef __STATIC_VTABLE__ */
-/*   clss->vtable=(struct stkVtable*)kalloc(KMEM_USER,sizeof(struct stkVtable)); */
-/* #endif */
-/*   ((struct stkVtable*)(clss->vtable))->cluster=pgClusterNew(clss); */
-/* #endif */
   sign("registering the class...\n");
   anykey();
   ok=moRegisterClass((moClass*)clss);
-  //  sign("class SSTK registered,"), got cluster %x",stkCluster(clss));
+
   sign("all done!\n");
   return intleave(ok);
 }
