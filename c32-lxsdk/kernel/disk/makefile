@@ -1,4 +1,5 @@
-image=../misc/image.exe
+include ../../tools/config.dos
+image=$(CLICKER)/tools/misc/image$(EXE_SUFFIX)
 files=$(wildcard *.kmd) $(wildcard *.dat) $(wildcard *.prg)
 diskimg=../ramdisk.sfs
 
