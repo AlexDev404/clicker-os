@@ -41,6 +41,8 @@ group "ksyms" {
   extern struct SOSptr export("SOSptr") Sptr;
   group "core" {
     extern struct lzObject export("lzSystem") lzSystem;
+    void public farCall(unsigned, unsigned short);
+    void public farJmp(unsigned, unsigned short);
   }
 }
 

@@ -1,25 +1,18 @@
-/* Project:     OSLib
- * Description: The OS Construction Kit
- * Date:                1.6.2000
- * Idea by:             Luca Abeni & Gerardo Lamastra
- *
- * OSLib is an SO project aimed at developing a common, easy-to-use
- * low-level infrastructure for developing OS kernels and Embedded
- * Applications; it partially derives from the HARTIK project but it
- * currently is independently developed.
- *
- * OSLib is distributed under GPL License, and some of its code has
- * been derived from the Linux kernel source; also some important
- * ideas come from studying the DJGPP go32 extender.
- *
- * We acknowledge the Linux Community, Free Software Foundation,
- * D.J. Delorie and all the other developers who believe in the
- * freedom of software and ideas.
- *
- * For legalese, check out the included GPL license.
- *--------------------------------------------------------------------
- * Porting to Clicker32 by Pype on 25.02.05
- */
+/***********************************************************************
+ * VM 86 support code.                                                **
+ *--------------------------------------------------------------------**
+ * Base code for installation of VM86 task and helper function for    **
+ * BIOS invocation from protected mode .                              **
+ *                                                                    **
+ * For legalese, check out the included GPL license.                  **
+ *--------------------------------------------------------------------**
+ * Initial release : OLSlib, The OS Construction Kit, 1.6.2000        **
+ *    idea by Luca Abeni & Gerardo Lamastra.                          **
+ *    OSLib is distributed under the GPL License.                     **
+ *                                                                    **
+ * Porting to Clicker32 by Pype on 25.02.05                           **
+ * 16.03.05: pype -- Added a monitor for INT nn support and IO errors **
+ ***********************************************************************/
 
 /* File: Vm86.C
  *	   			
@@ -50,7 +43,7 @@
 static struct {
     TSS t;
     DWORD io_map[2048];
-} vm86_TSS;
+} *vm86_TSS;
 static LIN_ADDR vm86_stack=INV_VADDR;
 static LIN_ADDR vm86_iretAddress;
 
@@ -92,7 +85,7 @@ void vm86_return(DWORD *tos)
     if (c == X_VM86_TSS) {
 	GLOBesp = tos;
 
-	sign("VMReturn TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
+	sign("VMReturn TSS CS=%x IP=%x\n",vm86_TSS->t.cs,vm86_TSS->t.eip);
         sign("Switching to %x\n", backward);
 	a = (DWORD)(vm86_iretAddress);
     	cs = (a & 0xFF000) >> 4;
@@ -100,11 +93,12 @@ void vm86_return(DWORD *tos)
 	sign("Real-Mode Address is CS=%x IP=%x Linear=%x\n",cs,eip,a);
 	esp = tos;
 	sign("Stack frame: %x %x %x\n", 
-		esp, vm86_TSS.t.esp0, vm86_TSS.t.regs.esp);
+		esp, vm86_TSS->t.esp0, vm86_TSS->t.regs.esp);
 	sign("%x ",*(esp));		/* bp */
 	sign("%x ",*(esp+4));	/* eip */
 	sign("%x ",*(esp+8));	/* 0x0d */
 	sign("%x\n",*(esp+12));	/* error code */
+
 /* The error code is given by the selector causing shifted and or-ed with
    3 bits: [LDT/GDT | IDT | Ext/Int]
    If IDT == 1 -> the fault was provoked bu an interrupt (Internal if the
@@ -121,7 +115,8 @@ void vm86_return(DWORD *tos)
 	sign("%x ",*(esp+40));	/* old DS*/
 	sign("%x\n",*(esp+44));	/* old FS*/
 	leave();
-        ll_context_load(backward);
+	farJmp(0,backward);
+	// ll_context_load(backward);
     }
     //    halt();
     fatal("halting: handler called with wrong context");
@@ -135,21 +130,20 @@ void vm86_dump_TSS(void)
   BYTE acc=-1,gran=-1;
   DWORD base,lim=-1;
     sign("vm86_TSS.t dump\n");
-    sign("Flag: %x\n",vm86_TSS.t.eflags);
-    sign("SS: %4x SP:%x\n", vm86_TSS.t.ss,vm86_TSS.t.regs.esp);
-    sign("Stack0: %4x:%x\n",vm86_TSS.t.ss0,vm86_TSS.t.esp0);
-    sign("Stack1: %4x:%x\n",vm86_TSS.t.ss1,vm86_TSS.t.esp1);
-    sign("Stack2: %4x:%x\n",vm86_TSS.t.ss2,vm86_TSS.t.esp2);
-    sign("CS: %4x IP: %x",vm86_TSS.t.cs, vm86_TSS.t.eip);
-    sign("DS: %4x\n",vm86_TSS.t.ds);
-    base = GDT_read(X_VM86_TSS,&lim,&acc,&gran);
+    sign("Flag: %x\n",vm86_TSS->t.eflags);
+    sign("SS: %4x SP:%x\n", vm86_TSS->t.ss,vm86_TSS->t.regs.esp);
+    sign("Stack0: %4x:%x\n",vm86_TSS->t.ss0,vm86_TSS->t.esp0);
+    sign("Stack1: %4x:%x\n",vm86_TSS->t.ss1,vm86_TSS->t.esp1);
+    sign("Stack2: %4x:%x\n",vm86_TSS->t.ss2,vm86_TSS->t.esp2);
+    sign("CS: %4x IP: %x",vm86_TSS->t.cs, vm86_TSS->t.eip);
+    sign("DS: %4x\n",vm86_TSS->t.ds);
+    base = segGetBase(X_VM86_TSS);
     sign("Base : %x Lim : %x Acc : %x Gran %x\n",
 		    base,lim,(unsigned)(acc),(unsigned)(gran));
 }
 
 kStatus vm86_init(void)
 {
-    int register i;
     /* First of all, we need to setup a GDT entries to
      * allow vm86 task execution. We just need a free 386 TSS, which
      * will be used to store the execution context of the virtual 8086
@@ -157,8 +151,15 @@ kStatus vm86_init(void)
      */
 
     enter(DBINIT,"VM86::init()");
-    GDT_place(X_VM86_TSS,&vm86_TSS,
-              sizeof(vm86_TSS),FREE_TSS386,GRAN_16);
+    /** iirc. somewhere in intel specs, it's said that TSS doesn't like
+     *  to be over 2 different pages. let's make it apart.
+     */
+    vm86_TSS=kealloc(KMEM_KERNEL|KMEM_ALIGNED,sizeof(*vm86_TSS),4096);
+    if (!vm86_TSS) errlog(KLOG_SEVERE,0,"failed to create VM86 tss");
+    memset(vm86_TSS,0,sizeof(*vm86_TSS));
+    X_VM86_TSS=segSelect(0);
+    segSet(0,X_VM86_TSS,IATYPE_TSS,l2a(vm86_TSS), sizeof(*vm86_TSS),IAFLAG_GRAN1B);
+
     irqInstallHandler(0x38,vm86_exc,3);
     segUnlock(0,X_VM86_TSS);
     sign("GDT & IDT set up (TSS=0x%4x)\n",X_VM86_TSS);
@@ -182,15 +183,15 @@ kStatus vm86_init(void)
     sign("PM reentry linear address=%x\n",vm86_iretAddress);
 
     /* Zero the PM/Ring[1,2] ss:esp; they're unused! */
-    vm86_TSS.t.esp1 = 0;
-    vm86_TSS.t.esp2 = 0;
-    vm86_TSS.t.ss1.raw = 0;
-    vm86_TSS.t.ss2.raw = 0;
+    vm86_TSS->t.esp1 = 0;
+    vm86_TSS->t.esp2 = 0;
+    vm86_TSS->t.ss1.raw = 0;
+    vm86_TSS->t.ss2.raw = 0;
     /* Use only the GDT */
-    vm86_TSS.t.ldt.raw = 0;
+    vm86_TSS->t.ldt.raw = 0;
     /* No paging activated */
-    vm86_TSS.t.cr3 = pgGetDirectoryAddress();
-    vm86_TSS.t.T = 0;
+    vm86_TSS->t.cr3 = pgGetDirectoryAddress();
+    vm86_TSS->t.T = 0;
     /* Yeah, free access to any I/O port; we trust BIOS anyway! */
     /* Here is the explanation: we have 65536 I/O ports... each bit
      * in the io_map masks/unmasks the exception for the given I/O port
@@ -200,11 +201,10 @@ kStatus vm86_init(void)
      * to 1, according to Intel manuals
      */
 
-    sign("filling in the VM86 iomap %x\n", vm86_TSS.io_map);
-    vm86_TSS.t.iobase = (DWORD)(&(vm86_TSS.io_map)) -
-	    		(DWORD)(&(vm86_TSS));
-    for (i = 0; i < 2047; i++) vm86_TSS.io_map[i] = 0;
-    vm86_TSS.io_map[2047] = 0xFF000000;
+    sign("filling in the VM86 iomap %x\n", vm86_TSS->io_map);
+    vm86_TSS->t.iobase = sizeof(TSS);
+    //    for (i = 0; i < 2047; i++) vm86_TSS->io_map[i] = 0;
+    vm86_TSS->io_map[2047] = 0xFF000000;
 
     sign("all done ;)");
     return intleave(SUCCESS);
@@ -224,12 +224,18 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     
     if (service < 0x10 || in == NULL) 
       errsign(KERR_PARAM, "invalid service INT %xh",service);
+
+    if (vm86_TSS->t.iobase != 0x68) {
+      log(KLOG_PANIC,0,"VM86 iobase has changed to %x!\n",
+	     vm86_TSS->t.iobase);
+      fatal("memory garbage ...");
+    }
     
     sign("setup stack ... ");
     /* Setup the stack frame */
     vm86_tmpAddr = (DWORD)(vm86_stack);
-    vm86_TSS.t.ss.raw = (vm86_tmpAddr & 0xFF000) >> 4;
-    vm86_TSS.t.regs.ebp = vm86_TSS.t.regs.esp = (vm86_tmpAddr & 0x0FFF)
+    vm86_TSS->t.ss.raw = (vm86_tmpAddr & 0xFF000) >> 4;
+    vm86_TSS->t.regs.ebp = vm86_TSS->t.regs.esp = (vm86_tmpAddr & 0x0FFF)
       + VM86_STACK_SIZE - 6;
     /* Build an iret stack frame which returns to vm86_iretAddress */
     vm86_tmpAddr = (DWORD)(vm86_iretAddress);
@@ -242,52 +248,54 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     lmempokew(vm86_stackPtr-2,vm86_flags);
 
     sign("Stack: %x SS: %x SP: %x\n",
-	    vm86_tmpAddr + VM86_STACK_SIZE,(DWORD)vm86_TSS.t.ss.raw,vm86_TSS.t.regs.esp);
+	    vm86_tmpAddr + VM86_STACK_SIZE,(DWORD)vm86_TSS->t.ss.raw,vm86_TSS->t.regs.esp);
 
     /* Wanted VM86 mode + IOPL = 3! */
-    vm86_TSS.t.eflags = IA32_V86 | IA32_IOPL | IA32_INTERRUPT | IA32_INITFLAGS;
+    vm86_TSS->t.eflags = IA32_V86 | IA32_IOPL | IA32_INTERRUPT | IA32_INITFLAGS;
     /* Preload some standard values into the registers */
-    vm86_TSS.t.ss0 = getSysGlocals()->thread->ptrTss->ss0;
-    vm86_TSS.t.ldt = getSysGlocals()->thread->ptrTss->ldt;
-    vm86_TSS.t.esp0 = (DWORD)&(vm86_stack0[VM86_STACK_SIZE-1]); 
+    vm86_TSS->t.ss0 = getSysGlocals()->thread->ptrTss->ss0;
+    vm86_TSS->t.ldt = getSysGlocals()->thread->ptrTss->ldt;
+    vm86_TSS->t.esp0 = (DWORD)&(vm86_stack0[VM86_STACK_SIZE-1]); 
     
     
     sign("filling up registers with %x", in);
     /* Copy the parms from the X_*REGS structures in the vm86 TSS */
-    vm86_TSS.t.regs.eax = (DWORD)in->x.ax;
-    vm86_TSS.t.regs.ebx = (DWORD)in->x.bx;
-    vm86_TSS.t.regs.ecx = (DWORD)in->x.cx;
-    vm86_TSS.t.regs.edx = (DWORD)in->x.dx;
-    vm86_TSS.t.regs.esi = (DWORD)in->x.si;
-    vm86_TSS.t.regs.edi = (DWORD)in->x.di;
+    vm86_TSS->t.regs.eax = (DWORD)in->x.ax;
+    vm86_TSS->t.regs.ebx = (DWORD)in->x.bx;
+    vm86_TSS->t.regs.ecx = (DWORD)in->x.cx;
+    vm86_TSS->t.regs.edx = (DWORD)in->x.dx;
+    vm86_TSS->t.regs.esi = (DWORD)in->x.si;
+    vm86_TSS->t.regs.edi = (DWORD)in->x.di;
     /* IF Segment registers are required, copy them... */
     if (s != NULL) {
-        vm86_TSS.t.es.raw = (WORD)s->es;
-        vm86_TSS.t.ds.raw = (WORD)s->ds;
+        vm86_TSS->t.es.raw = (WORD)s->es;
+        vm86_TSS->t.ds.raw = (WORD)s->ds;
     } else {
-        vm86_TSS.t.ds = vm86_TSS.t.ss;
-        vm86_TSS.t.es = vm86_TSS.t.ss; 
+        vm86_TSS->t.ds = vm86_TSS->t.ss;
+        vm86_TSS->t.es = vm86_TSS->t.ss; 
     }
-    vm86_TSS.t.gs = vm86_TSS.t.ss; 
-    vm86_TSS.t.fs = vm86_TSS.t.ss; 
+    vm86_TSS->t.gs = vm86_TSS->t.ss; 
+    vm86_TSS->t.fs = vm86_TSS->t.ss; 
     /* Execute the BIOS call, fetching the CS:IP of the real interrupt
      * handler from 0:0 (DOS irq table!)
      */
     IRQTable_entry = a2l(0L);
-    vm86_TSS.t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
-    vm86_TSS.t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
+    vm86_TSS->t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
+    vm86_TSS->t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
     
-    sign("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    sign("CS:%4x IP:%x\n", vm86_TSS->t.cs, vm86_TSS->t.eip);
 
     /* Let's use the ll standard call... */
     backward = kCurrentTask();
-    ll_context_load(X_VM86_TSS);
+    //    ll_context_load(X_VM86_TSS);
+    log(KLOG_DEBUG,0,"switching to VM TSS%x",X_VM86_TSS);
+    farJmp(0,X_VM86_TSS);
 
     DbPid=kCurrentTask();
     sign("I am back...\n");
     anykey();
     asm volatile("nop":::"%eax","%ecx","%edx","%ebx","%esi","%edi");
-    sign("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    sign("TSS CS=%4x IP=%x\n", vm86_TSS->t.cs, vm86_TSS->t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);
       sign("PM reentry linear address=%x\n", vm86_iretAddress);
       sign("Executing code: %x ",(unsigned char)(*xp)); xp++;
@@ -315,8 +323,8 @@ int vm86_callBIOS(int service,X_REGS16 *in,
       out->x.cflag = (WORD)*(GLOBesp);
     }
     if (s != NULL) {
-      s->es = vm86_TSS.t.es.raw;
-      s->ds = vm86_TSS.t.ds.raw;
+      s->es = vm86_TSS->t.es.raw;
+      s->ds = vm86_TSS->t.ds.raw;
     }
 
     return 1;
@@ -342,10 +350,15 @@ int gpfMonitorHandler (int no, void* data)
   unsigned char opcode;
   
   if (cpu->flags&IA32_V86) {
+
+    if (kCurrentTask()!=X_VM86_TSS)
+      log(KLOG_SEVERE,0,"only TSS%4x should be operating from VM mode",X_VM86_TSS);
+
     log(KLOG_DEBUG,0,"exception from VM86 detected: vstack=%4x:%4x",
 	cpu->vss,cpu->vsp);
     switch (opcode=v_fetch(cpu)) {
     case 0xcd: {
+      /* this is INT nn instruction */
       unsigned char intno=v_fetch(cpu);
       DWORD *IRQTable_entry;
     
@@ -364,6 +377,19 @@ int gpfMonitorHandler (int no, void* data)
       log(KLOG_DEBUG,0,"forwarding code to %4x:%4x",cpu->cs,cpu->eip);
       return SUCCESS;
     }
+      
+    case 0xe4 ... 0xe7:
+    case 0x6C ... 0x6F:
+    case 0xEC ... 0xEF:
+      {
+	/* this is IN/OUT instructions. They should warn us, actually ... */
+	log(KLOG_SEVERE,0,"caught IN/OUT instruction for port %4x [%x]\n"
+	    "io_map(%x+%4x) [%2x %2x %2x %2x] %x",
+	    cpu->edx,vm86_TSS->io_map[cpu->edx>>5],
+	    segGetBase(X_VM86_TSS),vm86_TSS->t.iobase,
+	    opcode,v_fetch(cpu),v_fetch(cpu),v_fetch(cpu),l2a(vm86_TSS));
+	break;
+      }
     default:
       log(KLOG_SEVERE,0,"vm86 monitor doesn't know about opcode %2x",opcode);
       break;

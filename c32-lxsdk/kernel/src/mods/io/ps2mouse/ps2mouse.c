@@ -1,7 +1,7 @@
 /*************************************************************************
  ** PS/2 Mouse Driver.                                                  **
  **---------------------------------------------------------------------**
- ** write something interesting...                                      **
+ ** provide the "input:pointing" interface for PS2 mouse.               **
  **---------------------------------------------------------------------**
  ** Initial release : 15.02.05 : whyme_t importing SANiK code           **
  ** Latest release:   09.03.05 : whyme_t converting to driver + ports   **

@@ -197,5 +197,8 @@ mk_register(dword,cr2)
 mk_register(dword,cr3)
 mk_register(dword,cr4)
 
+     // actual code in core/kernel.asm
+void farCall(dword offset, word segment);
+
 
 #endif

@@ -219,7 +219,6 @@ enum kThreadError {
 };
 
 
-void farCall(dword offset, word segment);
 void threadTerminate(kThread *me);
 kThread *threadCreate(kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
