@@ -72,7 +72,7 @@ while (<>) {
     # allowed tokens are 'service <name> { ... }' and 'declare { ... } end'
 
 
-    if (/service ($reKdsName)( using ($reKdsName))? {/) {
+    if (/service ($reKdsName)( using ($reKdsName))?\s+{/) {
       # we have the start of a service definition. Enter service mode,
       # get back the policy if any (not yet supported)
       $QUIET or print STDERR "* analyzing service $1 -- policy is $2\n";

@@ -5,9 +5,9 @@ declare {
 #include <drivers.h>
 #include <buffer.h>
 #include <ioerror.h>
-} end
+}end
 
-service dev.input using device{
+service dev.input using device {
    interface pointing {
       ioError listen(ioDevID dev; kport_id port;) status ;
    }
