@@ -39,7 +39,7 @@ char* ioerrmsg[]={
   "cannot map buff.",
   "cannot lock buff",
   "no device class!",
-  
+
 };
 
 
@@ -63,6 +63,39 @@ group "services.dev" {
 
 #define TEST_CASES 4
 
+//#pragma pack(push, 2)
+typedef struct
+{
+    byte  dst[6];
+    byte  src[6];
+    int   type;
+} net_ether;
+
+typedef struct
+{
+    int   arp_hard_type;
+    int   arp_prot_type;
+    byte  arp_hard_size;
+    byte  arp_prot_size;
+    byte  arp_op;
+    byte  arp_enet_sender[6];
+    word  arp_ip_sender;
+    word  arp_enet_target[6];
+    word  arp_ip_target;
+} net_arp;
+//#pragma pack(pop)
+
+#define htons(n) ( (((n) & 0xFF00) >> 8) | (((n) & 0x00FF) << 8) )
+
+typedef struct
+{
+    net_ether ether;
+    net_arp arp;
+} arp_packet;
+
+static unsigned char bcast[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+
+
 server "showers" {
   with thread myThread="self-owned";
   with queue  myQueue ="default";
@@ -79,6 +112,9 @@ server "showers" {
       kport_id port=kpDefault();
       struct net_transmit_msg msg={} ;
       kdsNamer *eths=NULL;
+      //
+      arp_packet req ;
+      //
 
       eths=kdsLookup(NULL,"system.device.net.pci",NULL).set;
       if (!eths) {
@@ -87,11 +123,29 @@ server "showers" {
       }
 
       msg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
-      msg.data = "HELLO, WORLD!" ;
+
+      /*req.ether.type = htons(0x8035);
+      memcpy(&req.ether.src, dev->stationAddr, 6);
+      memcpy(&req.ether.dst, bcast, 6);
+      req.arp.arp_hard_type = htons(1);
+      req.arp.arp_prot_type = htons(0x0800);
+      req.arp.arp_hard_size = 6;
+      req.arp.arp_prot_size = 4;
+      req.arp.arp_op = htons(RARP_OP_REQUEST);
+      memcpy(&req.arp.arp_enet_sender, ne->station_address, 6);
+      memcpy(&req.arp.arp_ip_sender, bcast, 4);
+      memcpy(&req.arp.arp_enet_target, ne->station_address, 6);
+      memcpy(&req.arp.arp_ip_target, bcast, 4);
+
+      memcpy(msg.packet,req) ;
+      msg.length = sizeof(req) ;*/
+      msg.packet = "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789" ;
+      msg.length = sizeof("01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789") ;
+
       kpPrepare(port,0);
       kdsSend(net,"packet:transmit",&msg);
       kpDiscardAll(port) ;
-      return KERR_UNKNOWN ;
+      return /*KERR_UNKNOWN*/KDSE_OK ;
     }
 
     method timeout(void*s ,console* con) {
