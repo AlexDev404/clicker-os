@@ -92,9 +92,10 @@ void* export("userAddress") userAddress(word selector, dword target, int size, i
   enter(DBSUB|DBSTORE,"usercopy::getUserOffset");
 
   if (!selector) selector=segUser();
+  d=(struct ia32_segDescriptor*)_segGet(selector, 0);
   offset=_checkCache(selector);
   if (offset==-1) {
-    d=(struct ia32_segDescriptor*)_segGet(selector, 0);
+
     if (!d)
 	errlog(KLOG_SECURITY,KERR_DENIED,"no descriptor found for user datas");
     if (!iaSeg_isData((ia32_descriptor*)d) || (d->type&IADATA_RW)<writable)

@@ -11,6 +11,7 @@ symbols "process";
 
 client "sys.paging":space as space;
 client "sys.files":map as sfs;
+client "sys.binterpreter":program as program=KDS_DEFER_LINK;
 
 #include <sys/resource.h>
 #include <sys/thread.h>
@@ -71,8 +72,9 @@ kStatus execHelper(struct kMsg *m)
     getSysGlocals()->thread->pnfo=newProc;
     sign("done\n");
     anykey();
-    log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n");
-    kdsSend(binterpreterSvc,"program:init",msg.data[1]);
+    log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n",programClient);
+    //    kdsSend(binterpreterSvc,"program:init",msg.data[1]);
+    programInit(msg.data[1]);
     anykey();
     sfsClose(msg.data[1]);
   } else {

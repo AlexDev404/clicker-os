@@ -85,7 +85,7 @@ kStatus st1init(struct kMsg *m)
   if (newProc) {
     getSysGlocals()->thread->pnfo=newProc;
 
-    kdsInvoque(programClient,2,&fakeFile);
+    programInit(&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }

@@ -3,7 +3,7 @@ include ../../makefile.$(OSTYPE)
 modsources=$(RECODE)process.c $(RECODE)proc.c $(RECODE)resource.c $(RECODE)exec.c
 modothers=syscall.o
 module=process
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -g
 targetdir=$(disk)
 moddir=..
 
