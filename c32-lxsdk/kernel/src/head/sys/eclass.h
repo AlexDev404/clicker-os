@@ -1,6 +1,9 @@
 #include <sys/events.h>
 #include <sys/mutex.h>
 
+#ifndef __ECLASS_H
+#define __ECLASS_H
+
 #ifdef __OPTIMIZE__
 #define private static __inline__
 #else
@@ -37,7 +40,7 @@ typedef struct eMsg {
      *   dispatched by the thread. It is just used internally by the
      *   microkernel to enforce some access-rights.
      */
-    eDefinition* def; //!< handler for this message
+    struct eDefinition* def; //!< handler for this message
     /*!< once the event has been resolved, we could have to chain it
      *   and wait for the thread priority to get low enough to handle
      *   it. Therefore, we will keep track of the resolve result and
@@ -47,7 +50,7 @@ typedef struct eMsg {
 } eMsg;
 
 #define EQUEUE_EMERGENCY_SIZE 2
-
+#define EVENTS_PRIORITY_CLASSES 4
 
 typedef enum eQueueState{
   EQUEUE_ACTIVITY_MASK=0xff,
@@ -108,6 +111,8 @@ typedef enum eType {
    */
 } eType;
 
+typedef void (eFunction)(eId id, dword d1, dword d2);
+
 //! informations needed to dispatch the event
 typedef struct eHandler {
   eType type; //!< how should the event be processed ?
@@ -121,7 +126,7 @@ typedef struct eHandler {
 
 
 
-typedef void (eFunction)(eId id, dword d1, dword d2);
+
 
 
 //! Informations stored for a registered event.
@@ -186,6 +191,7 @@ eMsg* eDequeue(eQueue *q);
 typedef struct eStore {
   struct kProcess *owner;
   struct avl_object *store;
+  char *pname; //!< a small string describing why the store exists.
   eId mask;
   /*!< the mask can be used to quickly discard some events, classes, etc.
    */
@@ -203,7 +209,7 @@ typedef struct eStore {
  *  a handler that has not been activated (EVT_DROP or EVT_CHECKFLAG with the
  *  check byte left to 0), then NULL is returned.
  */
-eDefinition* eResolve(eStore *,eId);
+eDefinition* eResolve(eStore *,eMsg*);
 
 
 
@@ -232,3 +238,5 @@ typedef struct glocalEvents {
    *  the head of the list and pending[P*2+1] is for its tail ...
    */
 } glocalEvents;
+
+#endif

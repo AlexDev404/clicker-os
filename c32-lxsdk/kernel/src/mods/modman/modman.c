@@ -16,14 +16,15 @@
 //#define __MODULE__
 #include <sys/global.h>
 #include <api/kernel.api>
+#include <api/shower.h>
 #include <koLib/share.h>
 #include <sys/thread.h>
-#include <sys/display.h>
+//#include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/kds.h>
+#include <api/sfs.h>
 #include <koLib/cursor.h>
 //#include <usemod.h>
-#include <api/sfs.h>
 #include <slang.h>
 #include "modman.h"
 
@@ -51,10 +52,7 @@ extern char *loadfailmsg[];
 client("sys.kds","module",{"load","remove"}) ModulesClient;
 client("sys.files","map",{"map"}) kFilesClient;
 
-symbols group("ksyms.debug")
-import("pid") int *DbPid;
-end
-end
+extern int DbPid;
 
 int strcmp(char *s1, char* s2)
 {
@@ -250,7 +248,7 @@ init()
 {
   int level=0;
   enter(DBINIT,"modulemanager::init");
-  *DbPid=getSysGlocals()->thread->id;
+  DbPid=getSysGlocals()->thread->id;
   if (!(pannel=nfoRegister("module Manager",modmanDisplay))) goto failed;
   level++;
   sign("got pannel %i\n",pannel);
@@ -354,7 +352,7 @@ void modmanDisplay(console* con)
 
   enter(DBNFO,"modman::display");
   PannelConsole=con;
-  printbox(con,0,2,80,22,&bigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,21,80,199,182,196);
   printvline(con,40,2,19,209,193,179);
   kprintc(con,"%C Available %C Installed ",CON_GOTO(3,2),CON_GOTO(43,2));

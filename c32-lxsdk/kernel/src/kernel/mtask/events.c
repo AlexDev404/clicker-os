@@ -12,13 +12,14 @@
 #include <sys/kalloc.h>
 #include <sys/thread.h>
 #include <sys/events.h>
+#include <sys/eclass.h>
 
 #define newPending() (ePending*)kalloc(KMEM_USER,sizeof(ePending))
 #define freePending(x) kfree(x)
 #define newRequest() (eRequest*)kalloc(KMEM_KERNEL,sizeof(eRequest))
 #define freeRequest(x) kfree(x)
 
-
+#include "evtclass.c"
 
 
 
@@ -140,7 +141,7 @@ int ePreprocess(glocalEvents* events)
   }
 
   sign("decoding events");
-  for (q=th->events.queue; q; th->events.queues) {
+  for (q=th->events.queues; q; th->events.queues) {
     eMsg *m;
     eDefinition* def;
     kSysLock(&(q->lock));
@@ -175,37 +176,118 @@ int ePreprocess(glocalEvents* events)
 }
 
 
-kStatus eDispatchAll(glocalEvents *evt)
-{
-  enter(DBEVENT,"events::dispatchAll");
-
-  return intleave(SUCCESS);
-
-}
-
-
 kStatus eDoEventsProcessing()
 {
   glocalEvents* events=getSysGlocals()->events;
+  int i=0;
+  kStatus goon=SUCCESS;
+
   enter(DBEVENT,"events::main");
 
   if (!events) {
     sign("no events glocal structure. Nothing can be done.\n");
     return intleave(SUCCESS);
+  }
   // flush the queues and do the decoding job.
   ePreprocess(events);
-  eDispatchAll(events);
 
+  for (;i<EVENTS_PRIORITY_CLASSES && goon;i++) {
+    eMsg *m,*nxt;
+    sign("dispatching events from class %i:",i);
+    for (m=events->pending[i*2];m && goon;m=nxt) {
+      sign("[%x]",m->id);
+      nxt=m->next;
+      goon=eDispatch(m);
+      _disposeMsg(m);
+      events->pending_count--;
+    }
+    events->pending[i*2]=nxt;
+    if (!events->pending[i*2]) {
+      sign("done\n");
+      events->pending[i*2+1]=NULL;
+    } else sign("suspended\n");
+  }
+  if (goon) {
+    kThread *th=getSysGlocals()->thread;
+    sign("all events processed. Turning thread back in normal state\n");
+    th->stat=(th->stat&~KT_EVENTMASK)|KT_NOEVENT;
+  }
+  return intleave(SUCCESS);
+}
 
-//! supprime tout évènement en attente
-/*! aussi bien les "incoming events" que les "pending events" seront détruits
+//! remove every events related to the thread
+/*! both incoming and pending event messages are dropped.
  */
 void eDiscardAll(kThread *t)
 {
-  for (q=th->events.queue; q; th->events.queues) {
+  eQueue *q;
+  int i;
+  
+  enter(DBEVENT,"events::discardAll");
+  
+  for (q=t->events.queues; q; t->events.queues) {
     sign("flushing queue %x\n");
     eFlush(q);
   }
-
+  for (i=0;i<EVENTS_PRIORITY_CLASSES;i++) {
+    eMsg *m,*nxt;
+    sign("dropping pending events from class %i:",i);
+    for (m=events->pending[i];m && goon;m=nxt) {
+      sign("[%x]",m->id);
+      nxt=m->next;
+      _disposeMsg(m);
+      events->pending_count--;
+    }
+    events->pending[i]=nxt;
+  }
+  
+  leave();
 }
 
+
+//! get the eDefinition that matches a given message.
+/*! if a eDefinition is returned, we know that:
+ *  - a handler exists and is not of EVT_DROP type.
+ *  - either !CHECKFIRST or [active]==true.
+ *  - either !PIDFILTER or m.sender E def.senders
+ */
+eDefinition* eResolve(eStore* s,eMsg *m)
+{
+  eDefinition *def=NULL;
+  struct {
+    eId from,to;
+  } key={m->id,m->id};
+  enter(DBEVENT|DBSTORE,"event::resolve");
+
+  sign("scanning stores");
+  for (;!def && s;s=s->more) {
+    sign("[%s]",s->pname;
+    if (!(s->mask&m->id)) continue;
+    def=(eDefinition*) avlFind(s->store,&key);
+  }
+
+   
+
+  return xleave(eDefinition*,def);
+}
+
+void eDefer(eMsg** q,eMsg *m)
+{
+  fatal("eDefer not yet implemented");
+}
+
+
+//! execute the handler for a given event.
+/*! this will return SUCCESS if the handler have been called
+ *  and processed or FAIL if a call back has been set up but
+ *  no code has been called already.
+ */
+kStatus eDispatch(eMsg* m)
+{
+  enter(DBEVENT|DBSYNC,"event::dispatch");
+
+  
+
+  leave();
+  
+}

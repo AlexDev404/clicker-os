@@ -17,8 +17,8 @@ extern int pgPannel1,pgPannel2;
 kdsNamer *pannels;
 init()
 {
-  if (!enter || !sign || !leave || !kprint)
-	return FAIL;
+  /*  if (!enter || !sign || !leave || !kprint)
+      return FAIL;*/
   enter(DBINIT,"Debugger::init");
   if (!kalloc || !kfree) {
 	sign("kalloc=%x, kfree=%x",kalloc,kfree);

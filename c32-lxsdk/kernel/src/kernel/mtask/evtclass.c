@@ -159,8 +159,8 @@ kStatus eActivate(eQueue *queue)
   if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
   if (!queue->owner) errsign(KERR_PARAM,"no queue owner");
 
-  queue->next=queue->owner->events->queues;
-  queue->owner->events->queues=queue;
+  queue->next=queue->owner->events.queues;
+  queue->owner->events.queues=queue;
   queue->state|=EQUEUE_ACTIVE;
 
   return intleave(SUCCESS);
@@ -307,4 +307,8 @@ private eStore* _disposeStore(eStore *st)
     avlDtor(st->store);
   }
   return xleave(eStore*,next);
+}
+
+private void eFlush(eQueue *q) {
+  fatal("eFlush not yet implemented");
 }

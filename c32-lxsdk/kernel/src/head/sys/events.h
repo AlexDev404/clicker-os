@@ -51,7 +51,7 @@ typedef struct eRequest {
 
 //! events-related variables stored at thread level.
 typedef struct eThreadVars {
-  eQueue *queues; //!< all the active queues for that thread are here.
+  struct eQueue *queues; //!< all the active queues for that thread are here.
 } eThreadVars;
 
 
