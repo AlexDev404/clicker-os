@@ -25,3 +25,39 @@ __IN(b,"b",unsigned char);
 __IN(w,"w",unsigned short);
 __IN(l,,unsigned int);
 #endif
+
+//! describe hardware resources for IO subsystem.
+enum ioResourceClass {
+  IO_INVALID, 
+  IO_MEMORY, 
+  IO_PORTS, 
+  IO_DMACHANNEL, 
+  IO_IRQCHANNEL,
+};
+
+typedef struct ioOwner {
+  void* object;
+  kStatus (*release)(ioOwner *,struct ioResource*);
+} ioOwner;
+
+typedef unsigned short io_port;
+typedef unsigned io_addr;
+typedef unsigned char io_channel;
+typedef unsigned char io_interrupt;
+
+typedef struct ioResource {
+  enum ioResourceClass clss; //!< describes the class of resource.
+  int uid;  //!< key for the resource.
+  ioOwner owner; //!< the owner object.
+  union {
+    struct {
+      io_port lo,hi;
+    } ports;
+    struct {
+      io_addr lo,hi;
+    } mem;
+    io_channel dma;
+    io_interrupt irq;
+  } req;
+};
+  
