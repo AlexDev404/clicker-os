@@ -1,0 +1,90 @@
+ld version 2.7 (with BFD 2.7)
+  Supported emulations:
+   coff-go32
+   coff-go32-exe
+using internal linker script:
+==================================================
+OUTPUT_FORMAT("coff-go32-exe")
+ENTRY(start)
+SECTIONS
+{
+  .text  0x1000+SIZEOF_HEADERS : {
+    *(.text)
+    etext  =  . ; _etext = .;
+    . = ALIGN(0x200);
+  }
+  .data  ALIGN(0x200) : {
+    djgpp_first_ctor = . ;
+    *(.ctor)
+    djgpp_last_ctor = . ;
+    djgpp_first_dtor = . ;
+    *(.dtor)
+    djgpp_last_dtor = . ;
+    *(.data)
+     edata  =  . ; _edata = .;
+     . = ALIGN(0x200);
+  }
+  .bss  SIZEOF(.data) + ADDR(.data) :
+  {
+    *(.bss)
+    *(COMMON)
+     end = . ; _end = .;
+     . = ALIGN(0x200);
+  }
+}
+
+
+==================================================
+attempt to open ex3A.o succeeded
+ex3A.o
+attempt to open ex3b.o succeeded
+ex3b.o
+
+Memory Configuration
+
+Name             Origin             Length            
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD ex3A.o
+LOAD ex3b.o
+Address of section .bss set to 0x0
+Address of section .data set to 0x0
+Address of section .text set to 0x0
+
+.text           0x00000000      0x200
+ *(.text)
+ .text          0x00000000       0x17 ex3A.o
+                0x00000000                start
+ *fill*         0x00000017        0x1
+ .text          0x00000018        0x6 ex3b.o
+                0x00000018                it
+                0x0000001e                etext=.
+                0x0000001e                _etext=.
+ *fill*         0x0000001e      0x1e2
+                0x00000200                .=ALIGN(0x200)
+
+.data           0x00000000      0x200
+                0x00000000                djgpp_first_ctor=.
+ *(.ctor)
+                0x00000000                djgpp_last_ctor=.
+                0x00000000                djgpp_first_dtor=.
+ *(.dtor)
+                0x00000000                djgpp_last_dtor=.
+ *(.data)
+ .data          0x00000000       0x2e ex3b.o
+                0x00000004                message
+                0x00000000                pointer
+                0x0000002e                edata=.
+                0x0000002e                _edata=.
+ *fill*         0x0000002e      0x1d2
+                0x00000200                .=ALIGN(0x200)
+
+.bss            0x00000000        0x0
+ *(.bss)
+ *(COMMON)
+                0x00000000                end=.
+                0x00000000                _end=.
+                0x00000000                .=ALIGN(0x200)
+OUTPUT(ex3.o coff-go32)
