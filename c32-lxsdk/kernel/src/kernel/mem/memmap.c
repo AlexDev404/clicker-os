@@ -60,7 +60,7 @@ static int _findWithProp(mmAddr_t lo, mmAddr_t hi,mmAttribute attr)
 
   enter(DBMEM|DBALLOC|DBMISC,"mmRegion::findByAttr");
   attr = attr & MM_TYPE_MASK;
-  sign("looking for pages with attribute %i",attr);
+  sign("looking for <%x..%x> with attribute %i:\n",lo,hi,attr);
   /*
     for(i=start;i<regions.nb;i++) {
     if ((regions.datas[i].attr==attr) && (regions.datas[i].free>=pages)) break;
@@ -69,7 +69,7 @@ static int _findWithProp(mmAddr_t lo, mmAddr_t hi,mmAttribute attr)
     }
   */
   for (r=regionByAttr[attr];r;r=r->next) {
-    sign("%s (attr=%i, free=%i)",r->pname,r->attr,r->free);
+    sign("%s (attr=%i, free=%i)\n",r->pname,r->attr,r->free);
     if((r->base<=lo && r->limit>lo) && (r->base<hi && r->limit>=hi)) break;
   }
   

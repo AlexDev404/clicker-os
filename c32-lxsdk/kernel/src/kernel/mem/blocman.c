@@ -318,7 +318,7 @@ kStatus bmFind(moClass *class,void *addr, moObject **res)
 void* _new(bmObject *me,int size)
 {
   lzZone *b=NULL;
-  kMutex noints;
+
   enter(DBMEM|DBALLOC,"blocman::new");
   sign("bmObject@%x, lost@%x\n",me,me->lost);
   sign("request for a %x wide bloc,",size);
@@ -326,8 +326,6 @@ void* _new(bmObject *me,int size)
   size=(size+8);
   size=!(size&(ZONE_GRAN-1))?size:(size&~(ZONE_GRAN-1))+ZONE_GRAN;
   sign("allocating a %x wide bloc\n",size);
-
-  kSysLock(noints);
 
   {
     int i=me->lost->nbBoxes,j;
@@ -376,11 +374,10 @@ void* _new(bmObject *me,int size)
 
     sign("lo=%x, hi=%x\n",lo,hi);
     anykey();
-    if (lo!=hi)
+    if (lo<hi)
       pg_take(lo,(hi-lo)>>12,0/*,PG_SYSTEM|PG_PRESENT|PG_SYSOBJECT*/);
   }
   unlock();
-  kSysUnlock(noints);
   return xleave(void*,((void*)b)+8);
 }
 
@@ -529,7 +526,7 @@ void _free(bmObject *me,void *pos)
       vl=alnup(l2a(b)+8);
       vh=alndn(l2a(hi));
       sign("pre-virtualizing [%x .. %x]...",vl,vh);
-      if (vl!=vh) {
+      if (vl<vh) {
 	pg_give(vl,(vh-vl)>>12,PG_FREE);
       }
       sign("ok\n");
