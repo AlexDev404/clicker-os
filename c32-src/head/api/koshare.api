@@ -1,9 +1,0 @@
-#ifndef __KOSHARE_API
-#define __KOSHARE_API
-extern struct rwshare_class rwclass;
-#define readProlog(s) rwclass.readProlog(s)
-#define readEpilog(s) rwclass.readEpilog(s)
-#define writeProlog(s) rwclass.writeProlog(s)
-#define writeEpilog(s) rwclass.writeEpilog(s)
-#define rwsInit(s) rwclass.init(s)
-#endif

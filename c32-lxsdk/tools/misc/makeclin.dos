@@ -1,6 +1,0 @@
-clean:
-	@echo Cleaning . . .
-	@$(if) $(bin)\*.o $(rm) $(bin)\*.o
-	@$(if) *.exe $(rm) *.exe
-	@$(if) misc\*.?~ $(rm) misc\*.?~
-	@$(if) head\*.?~ $(rm) head\*.?~
