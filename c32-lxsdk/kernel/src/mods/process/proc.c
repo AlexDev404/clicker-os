@@ -283,6 +283,8 @@ kStatus export("lastChance") procLastChance(kProcess *tokill)
   return intleave(SUCCESS/*FAIL*/);
 
 }
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 
 //! destroys a given process.
@@ -321,5 +323,3 @@ kStatus export("kill") procKill(kProcess* proc, procKillLastChanceFct *lc)
 }
 
 }
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

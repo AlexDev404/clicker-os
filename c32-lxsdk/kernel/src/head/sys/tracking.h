@@ -126,7 +126,7 @@ static inline struct kAction* kDropAction(void)
 {
   struct sysGlocals *sg=getSysGlocals();
   struct kAction *act=sg->action;
-  sg->action=act->prev;
+  if (act) sg->action=act->prev;
   return act;
 }
 

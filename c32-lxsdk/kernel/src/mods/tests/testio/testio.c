@@ -25,7 +25,6 @@ using  "showers":iocheck as testio;
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
-#include <sys/eclass.h>
 #include <sys/ports.h>
 
 char *customerror;
@@ -43,7 +42,7 @@ char* ioerrmsg[]={
 
 
 extern int DbMsk;
-
+#ifdef __USING_EVENTS__
 kSemaphore *s=NULL;
 
 void timeUnlock(eId id, dword d1, dword d2)
@@ -67,7 +66,7 @@ void timeBurstUnlock(eId id, dword d1, dword d2)
   log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
   ksemSignal(s2);
 }
-
+#endif
 
 int pannel;
 

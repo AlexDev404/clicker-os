@@ -33,4 +33,6 @@ __scend
 #undef __scbegin
 #undef __scend
 
+void * userAddress( word selector, dword target , int size , int writable ) ;
+
 #endif

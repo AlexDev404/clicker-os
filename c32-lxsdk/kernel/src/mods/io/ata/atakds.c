@@ -18,7 +18,7 @@ client "sys.iobroker":manager as io;
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
-
+#include <koLib/arrays.h>
 #include "ata.h"
 
 

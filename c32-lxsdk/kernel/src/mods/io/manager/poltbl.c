@@ -15,6 +15,7 @@ extern client "sys.iobroker":ondemand as brk;
 #include <koLib/arrays.h>
 #include <sys/io.h>
 #include "policy.h"
+#include "noexport.h"
 
 #ifdef DEVPOL_ARRAYS
 
@@ -119,7 +120,6 @@ kdsImplement* //#!type
 _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;
-  struct ioPolicyEntry *p;
   ioMessage *m=msg;
   kStatus ok;
 

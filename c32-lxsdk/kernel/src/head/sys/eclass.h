@@ -13,8 +13,8 @@
 
 #ifndef __ECLASS_H
 #define __ECLASS_H
-
-
+#error "events are deprectade. use <sys/ports.h> instead"
+#error "see http://clicker.sourceforge.net/wiclicker/index.php/WhyWeNeedPortsForEvents"
 
 typedef struct eMsg {
   eId id; //!< the identification code for the event

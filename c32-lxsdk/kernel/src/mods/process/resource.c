@@ -333,47 +333,15 @@ kresDescriptor* _newPort(kResource* kr, kresParams* p)
 {
   enter(DBSCALL,"kres(port)::new");
   if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT)
-    return intleave(SUCCESS);
-  else return intleave(FAIL);
+    return xleave(kresDescriptor*,SUCCESS);
+  else return xleave(kresDescriptor*,FAIL);
 }
 
-kresDescriptor* _killPort(kResource *kr)
+kStatus _killPort(kResource *kr)
 {
   kpRelease(kr->extra);
+  return SUCCESS;
 }
-/*
-  int _send(kResource *res, kresParams *p)
-  {
-  dword safe=p->params[7];
-  p->params[7]=KPARAM4(p);
-  // check if calling process is allowed!
-  kpSend(res->extra, (struct _Msg*)(p->params+4));
-  p->params[7]=safe;
-  return 0;
-  }
-  
-  int _submit(kResource *res, kresParams *p)
-  {
-  dword safe=p->params[7];
-  p->params[7]=KPARAM4(p);
-  //  check if calling process is allowed
-  kpSubmit(res->extra, (struct _Msg*)(p->params+4));
-  p->params[7]=safe;
-  return 0;
-  }
-  
-  // the "replyport" will have to be stored locally 
-  
-  int _recv(kResource *res, kresParams *p)
-  {
-  dword safe=p->params[7];
-  kpReceive(res->extra, (struct _Msg*)(p->params+4));
-  KPARAM4(p)=p->params[7];
-  p->params[7]=safe;
-  return 0;
-  }
-*/
-
 
 kresClass portResourceClass={
   "port",0,_newPort, _killPort,{

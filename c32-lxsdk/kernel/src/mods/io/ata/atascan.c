@@ -289,8 +289,6 @@ extern ioAtaController ataSecondary;
 
 kStatus init()
 {
-  kdsNamer *n=kdsLookup(NULL,"system",NULL).set;
-
   enter(DBIO|DBINIT,"ATA::scan");
 
   sign("installing IRQ handlers for controller operations...\n");
@@ -307,8 +305,6 @@ kStatus init()
   sign("initializing again...\n");
   anykey();
   ataInitController(&ataSecondary);
-
-
   
   sign("all done\n");
   anykey();

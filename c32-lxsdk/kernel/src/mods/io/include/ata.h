@@ -223,7 +223,9 @@ typedef struct ioAtaController {
    */
   io_interrupt irq; //!< which interrupt is this controller related to ?
   struct kThread* requestor; //!< which thread has required the command ?
+#ifdef __USING_EVENTS__
   enum eId event; //!< what event should be raised when command completes ?
+#endif
   irqHandler *handler;
 } ioAtaController;
 
@@ -238,13 +240,17 @@ typedef struct ioAtaDataRequest {
   ioDiskCount count; //!< how many blocks left to process.
   dword offset; //!< displacement of the next sector within the buffer.
   struct ataDevice *dev; //!< information from the service instance.
+#ifdef __USING_EVENTS__
   eId completed; //!< event to be sent when the command completes
   eId failed;    //!< event to be sent if the command fails.
+#endif
 } ioAtaDataRequest;
 
 typedef struct ioAtaNoticeRequest {
   ioDiskRequest header;
+#ifdef __USING_EVENTS__
   eId event;
+#endif
   byte command;
 } ioAtaNoticeRequest;
 

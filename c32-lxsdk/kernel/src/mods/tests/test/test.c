@@ -3,6 +3,8 @@
  */
 @plugin "client.pl","symbols.pl"
 
+#include <sys/display.h>
+
 group "services-var.hello" {
   char* import("hello") oldhello;
   char* import("bye")    oldbye;

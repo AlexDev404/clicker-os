@@ -59,10 +59,10 @@ void dispatchNext(struct kDispatcher *me, int backme);
 
 // borrowed from mem/noexport ::)
 union ia32_descriptor *_segGet(word sel, word ldt);
-
+#ifdef __USING_EVENTS__
 void eDiscardAll(kThread *t);
 kStatus eDoEventsProcessing(kStatus preprocess);
-
+#endif
 
 struct glocalEvents;
 void eKickBlocked(struct glocalEvents *events);
@@ -71,6 +71,7 @@ void eKickBlocked(struct glocalEvents *events);
 #define HYDE_MAXDYNJOBS 32
 extern kQueue *mrHydeJobList;
 
+#ifdef __USING_EVENTS__
 /*!
  * \class eMsg
  * Events messages. This has code to generate and free message objects.
@@ -92,4 +93,5 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask);
 private kStatus _initEventClass();
 eDefinition* _newDefinition(int from, int to);
 kStatus _disposeDefinition(eDefinition *def);
+#endif
 #endif

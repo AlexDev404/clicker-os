@@ -20,7 +20,6 @@ void setPalette(col,r,g,b)
 
 void waitVSync()
 {
-  byte s=0;
   enter(DBINIT,"waitVSync");
   while (!(inb(0x3da)&8));
   leave();
@@ -40,6 +39,7 @@ server "test" {
 	setPalette(0,0,0,i);
 	waitVSync();
       }
+      return KDSE_OK;
     }
   }
 }

@@ -16,6 +16,9 @@ client "sys.iobroker":manager as io;
 #include <sys/io.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
+#include <sys/display.h>
+#include <koLib/arrays.h>
+#include <policy.h>
 #include <pci.h>
 
 ioFeature vendor={mode:IOF_PROVIDE,description:"Vendor ID"};

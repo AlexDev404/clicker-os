@@ -69,12 +69,14 @@ typedef struct kHolder {
 } kHolder;
 
 kport_id kpCreate(enum kpState);
+
 kStatus  kpRelease(kport_id);
 kport_id kpDefault(void);
 kStatus  kpSend   (kport_id, struct _Msg*);
 kStatus  kpSubmit (kport_id, struct _Msg*);
 kport_id kpReceive(kport_id, struct _Msg*);
 void     kpDiscardAll(kport_id);
+kport_id kpPrepare(kport_id kpid, kPid allowed);
 
 #define kpSend0(kp, _code) if (1) { struct _Msg _m={code:_code}; kpSend(kp,&_m); }
 

@@ -14,12 +14,11 @@ client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
 
 #include <sys/io.h>
+#include <sys/display.h>
 #include <pci.h>
+#include "noexport.h"
 
 ioBusNfo *pciBus ;
-
-//client("sys.iobroker","manager") ioClient;
-
 kdsNamer *ioFeatures;
 
 void pci_enum(void)
@@ -31,7 +30,7 @@ void pci_enum(void)
   kprint("enumerating PCI...\n") ;
   for(b=0, count=0; b<nbus; b++) { //8 BUSSES
     for(d=0; d<32; d++) {       //UP TO 32 DEVICES
-      byte htype=0,nfuncs=1;
+      byte nfuncs=1;
       
       for(f=0; f<nfuncs; f++) {     
 #ifdef __PARANOIA__
@@ -51,8 +50,6 @@ void pci_enum(void)
         pciReadCfgWord(&pci_nfo->pci_id, PCICFG_VENDORID, &pci_nfo->vendor) ;
 
         if(pci_nfo->vendor != 0xFFFF && pci_nfo->vendor!=0) {
-	  int i;
-
 	  if ((pci_nfo->headerType&0x80)==0x80) {
 	    kprint("detected multi-functions device\n");
 	    nfuncs=8;
@@ -117,7 +114,7 @@ void pci_enum(void)
 
           registerPciDevice(pci_nfo) ;
           count++ ;
-
+	  
 	  if ((pci_nfo->headerType&0x7f)==0x01) {
 	    if (pciReadCfgByte(&pci_nfo->pci_id, 0x1a, &nbus))
 	      nbus++;

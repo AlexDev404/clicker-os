@@ -526,7 +526,6 @@ kStatus killSpaceJob(struct kMsg *job)
 
   kProcess *proc=job->data[0];
   procKillLastChanceFct *lastchance=(procKillLastChanceFct*)job->data[1];
-  kPid pid=(kPid)job->data[2];
   bits tables[bitarray(PG_TBL_ENTRIES,1)];
   
   enter(DBPROC,"killSpaceJob");
@@ -536,6 +535,7 @@ kStatus killSpaceJob(struct kMsg *job)
   
 #ifdef __PARANOIA__
   {
+    kPid pid=(kPid)job->data[2];
     kProcess* trueproc;
 
     sign("checking process coherency:");

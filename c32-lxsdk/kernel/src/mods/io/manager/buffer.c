@@ -163,7 +163,7 @@ void export("unmap") ioBufferUnmap(ioPagesList *pl, void* at, dword size)
   void* buf=at-pl->offset;
   int n=(pl->offset+size)/PG_SIZE + ((pl->offset + size)%PG_SIZE)?1:0;
 
-  koList *pages=NULL;
+  //  koList *pages=NULL;
 
   enter(DBIO,"io::buffer::map");
   

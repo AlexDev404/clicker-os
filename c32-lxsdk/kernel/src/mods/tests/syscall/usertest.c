@@ -183,7 +183,7 @@ kStatus init()
     }
   };
   
-  if (!kresClassRegister("uts2",&testResourceClass) &&
+  if (!kresClassRegister("uts2",(kresClass*)&testResourceClass) &&
       !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
     return intleave(FAIL);
   

@@ -26,7 +26,9 @@
 #include <sys/process.h>
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
+#ifdef __USING_EVENTS__
 #include <sys/events.h>
+#endif
 #include <sys/ports.h>
 
 #define DBTSS 8192
@@ -50,12 +52,12 @@ typedef enum kThreadState {
     thread, for instance for debugging purposes
   */
   KT_STATEMASK=7, //!< mask that only keep the thread state
-
+#ifdef __USING_EVENTS__
   KT_NOEVENT=0,          //!< no event is pending
   KT_PENDINGEVENT=8,     //!< some events wait to be processed by the thread
   KT_PROCESSINGEVENT=16, //!< we're processing some events.
   KT_EVENTMASK=24,
-
+#endif
 
   KT_KILLING=128, //!< the thread should kill itself asap.
   /*!< this flag is set when a threadKill() attempt is blocked by the shield
@@ -134,12 +136,12 @@ typedef struct kThread {
   ktResumer *resume;            //!< function to unlock the thread
   int shield;			//!< protection level against threadKill()s
   struct kDispatcher *dispatch; //!< processor running the thread
-
+#ifdef __USING_EVENTS__
   struct eThreadVars events;
   //--- events -------------
   struct kThread *e_prev, *e_next;
   kMutex e_lock; //!< synchronize access to the events list
-
+#endif
   unsigned replyPort;
   struct kHolder mbox;
 
@@ -205,6 +207,7 @@ typedef struct ktInit {
 enum kThreadError {
   KTE_CODE=PERR_THREAD,  //!< code segment is not valid
   KTE_TSS,             //!< no more selectors to make a TSS.
+#ifdef __USING_EVENTS__
   KTE_EVENT_NOMEM, //!< not enough memory to create an event message :(
   /*!< internal use only */
   KTE_EVENT_EMERGENCY, //!< the event has been tagged "emergency"
@@ -212,12 +215,10 @@ enum kThreadError {
   KTE_EVENT_NOEVENT, //!< there's no event to terminate.
   KTE_EVENT_BADRANGE, //!< the event cannot be registered.
   KTE_EVENT_NOSTORE, //!< no store can be found for registration.
+#endif
 };
 
 
-#ifndef __MODULE_HELPER__
-//extern struct kdsClient* SchedulerClient;
-#ifndef __MODULE__
 void farCall(dword offset, word segment);
 void threadTerminate(kThread *me);
 kThread *threadCreate(kProcess *pnfo,void *entry,
@@ -225,18 +226,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry,
 void threadShield();
 void threadUnshield();
 kStatus threadKill(threadID_t id,hydeContext *hc);
-#endif
-#endif
-/* -- those are now defined in api/kthread.api
-  enum scheduler_methods{
-  S_ACTIVATE=1,S_SUSPEND,S_RESCHED,S_EVENT,
-  };
-  #define threadActivate(kTh) kdsInvoque(SchedulerClient,S_ACTIVATE,kTh)
-  #define threadEvent(kTh) kdsInvoque(SchedulerClient,S_EVENT,kTh)
 
-  #define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
-  #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
-*/
 #define threadSuspend() __SYS__SCHEDULER_DEFAULT_PREFIX(SuspendAny)(NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);

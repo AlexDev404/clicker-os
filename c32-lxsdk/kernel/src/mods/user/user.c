@@ -15,6 +15,7 @@ using "sys.binterpreter":program as prog;
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <syscall.h>
+#include "noexport.h"
 
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -23,14 +24,11 @@ typedef enum syscodes{
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
-void processSyscall();
-
 
 
 kStatus init()
 {
   kStatus ok=FAIL;
-  int f;
 
   enter(DBINIT,"userlevel::init");
   ok=progDoInit() && binDoInit();

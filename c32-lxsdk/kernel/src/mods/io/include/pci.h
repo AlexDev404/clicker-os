@@ -135,4 +135,11 @@ typedef enum pciRegisters {
 
 } pciRegisters_t ;
 
+
+kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val);
+kStatus pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val);
+kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val);
+kStatus pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val);
+kStatus pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val);
+kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val);
 #endif

@@ -267,13 +267,15 @@ void displayThreadsPannel(console *con)
 	     athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),max++){
 	  kprintc(con,"%C#",CON_GOTO(20+max,23));
 	  kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
-		athread->TSS_ID,athread->ptrTss->eip,athread->stack,
-		threadStatus[athread->stat&KT_STATEMASK],
-		(athread->stat&KT_PROCESSINGEVENT)?'E':(
-		  (athread->stat&KT_PENDINGEVENT)?'e':'-'
-		),
-		(athread->stat&KT_KILLING)?'k':'-'
-	     );
+		  athread->TSS_ID,athread->ptrTss->eip,athread->stack,
+		  threadStatus[athread->stat&KT_STATEMASK],
+#ifdef __USING_EVENTS__
+		  (athread->stat&KT_PROCESSINGEVENT)?'E':
+		  ((athread->stat&KT_PENDINGEVENT)?'e':'-'
+		   ),
+#endif
+		  (athread->stat&KT_KILLING)?'k':'-'
+		  );
 	}
 	if (mapping) xUnmap(thrds);
 	kprintc(con,"%C]",CON_GOTO(20+max,23));

@@ -19,7 +19,7 @@ client "sys.iobroker":ondemand as brk=KDS_LOCAL_LINK;
 #include <drivers.h>
 #include <resource.h>
 #include <koLib/arrays.h>
-#include <slang.h>
+#include "noexport.h"
 
 int ioCompare(void* k1, void* k2)
 {
@@ -49,7 +49,7 @@ int ioCompare(void* k1, void* k2)
 
 char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 {
-  int n;
+  //  int n;
   char *buf;
   kStringBuffer *sb=sCurrent();
 
@@ -77,7 +77,7 @@ char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 dword ioLookup(kdsRecognizer* oracle, kdsObject obj, 
 	       char *path, byte *type)
 {
-  dword v;
+  dword v=0;
   static char *mio_fields[]={"ID","owner","lo","hi",NULL};
   static char *irqdma_fields[]={"ID","owner","channel",NULL};
   ioResource* res=obj;

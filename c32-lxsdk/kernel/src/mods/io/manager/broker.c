@@ -19,6 +19,7 @@ client "sys.files":map as sfs;
 
 
 #include <sys/naming.h>
+#include <sys/display.h>
 #include <sys/kds.h>
 #include <file/kdrv.h>
 #include <sys/kalloc.h>
@@ -26,6 +27,7 @@ client "sys.files":map as sfs;
 #include <sys/kdsobj.h>
 #include <sys/modules.h>
 #include <ioerror.h>
+#include "noexport.h"
 
 
 #define initializor kStatus
@@ -104,7 +106,7 @@ int testUtility(ioFeature *requestor, ioFeature *provider)
  *///------------------------------------------------------------------------
 kStatus _loadDriver(ioDriverNfo *drv) 
 {
-  kStatus result;
+  //  kStatus result=FAIL;
   struct Modules_loadx_msg m={
     drv->name,
     &drv->loaded,
@@ -125,7 +127,7 @@ kStatus _loadDriver(ioDriverNfo *drv)
 	drv->name,drv->loaded->name,drv->ctrl);
     break;
   default:
-    log(KLOG_LOG,0,"failed to load driver %s (unexpected %x from mod::loadx).",drv->name,result);
+    log(KLOG_LOG,0,"failed to load driver %s (unexpected %x from mod::loadx).",drv->name,m.result);
     return intleave(FAIL);
     break;
   }

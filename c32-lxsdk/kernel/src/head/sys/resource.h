@@ -28,8 +28,8 @@ typedef int (kresMethod)(struct kResource*, kresParams*);
 typedef struct kresClass {
   char *id;
   int nbMethods;
-  kresDescriptor* (*new)(kresDescriptor*, kresParams*);
-  kStatus (*kill)(kresDescriptor* desc);
+  kresDescriptor* (*new)(struct kResource*, kresParams*);
+  kStatus (*kill)(struct kResource*);
   kresMethod *method[0];
 } kresClass;
 

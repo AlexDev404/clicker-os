@@ -7,6 +7,8 @@
  ** Initial release : Pype - 17.04.01                        **
  ** Pype - 10.06.02 - updated for XLR8 architecture.         **
  ** PYpe - 10.03.03 - added the "event" command.             **
+ ** Pype - 04.02.05 - we no longer allow "event" when thread **
+ **                    is ready.                             **
  *************************************************************/
 @plugin "client.pl"
 using "sys.scheduler":events as thread;
@@ -118,7 +120,7 @@ server "sys.scheduler" {
 	it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
 	it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
       }
-      
+#ifdef __USING_EVENTS__      
       if (it->e_prev) {
 	log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
 	    it->pnfo->pid,it->id);
@@ -127,32 +129,34 @@ server "sys.scheduler" {
       
       it->e_next=NULL;
       it->stat=(it->stat&(~KT_EVENTMASK))|KT_PENDINGEVENT;
+#endif
+
       if (sysDispatcher.urg) {
-	kThread *tail=sysDispatcher.urg->e_prev;
+	kThread *tail=sysDispatcher.urg->prev;
 	sign("queuing %x after %x",it->TSS_ID,tail->TSS_ID);
-	tail->e_next=it;
-	it->e_prev=tail;
+	tail->next=it;
+	it->prev=tail;
 	sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
-	sysDispatcher.urg->e_prev=it;
+	sysDispatcher.urg->prev=it;
       } else {
 	sign("starting a new queue for %x...",it);
-	it->e_prev=it;
+	it->prev=it;
 	sysDispatcher.urg=it;
 	sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
       }
   
-      if (it->e_next == it) {
-	log(KLOG_PANIC,0,"introduced a loop on %4x.%4x (state=%2x, active=%x)",
-	    it->pnfo->pid, it->id, it->stat, it->events.queues);
+      if (it->next == it) {
+	log(KLOG_PANIC,0,"introduced a loop on %4x.%4x (state=%2x)",
+	    it->pnfo->pid, it->id, it->stat);
 	fatal("urgent threads");
       }
       
       //#ifdef __PARANOIA__
       log(KLOG_DEBUG,0,"enqueued event thread Q[%4x] %4x<%4x>%4x",
 	  (sysDispatcher.urg?sysDispatcher.urg->id:0),
-	  ((it && it->e_prev)?it->e_prev->id:0),
+	  ((it && it->prev)?it->prev->id:0),
 	  (it?it->id:0),
-	  ((it && it->e_next)?it->e_next->id:0));
+	  ((it && it->next)?it->next->id:0));
       //#endif
       ok=SUCCESS;
     fail:

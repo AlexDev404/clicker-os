@@ -105,8 +105,10 @@ server "dev.disk" {
 	offset: m->offset,
 	count: m->sectors,
 	dev:dev,
+#ifdef __USING_EVENTS__
 	completed: m->done,
 	failed: m->done,
+#endif
       };
       
       sign("preparing queuer request\n");

@@ -25,7 +25,9 @@ typedef struct sysGlocals {
   int _DbTop;
   struct userResolver *userSegments; //!< a cache for selector->offset. [threadTerminate]
   struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer. [norelease]
+#ifdef __USING_EVENTS__
   struct glocalEvents *events; //!< [threadTerminate]
+#endif
   //  struct kTrackerInternals *tracker; //!< TrackerExperiment.
   struct kAction *action; //!< the current action.
 } sysGlocals;

@@ -86,17 +86,6 @@ kStatus st1init(struct kMsg *m)
     sign("got pid=%i",newProc->pid);
     sign("loading user program ...\n");
     anykey();
-    /** 
-     * Weird... this kdsInvoque calls a method in the void 
-     * (somewhere in this module's own addresses range, but 
-     *  within some strings).
-     */
-  sign("program local methods: %x, %x\n",programClient->methods[1],
-       programClient->methods[2]);
-  sign("interface methods: %x, %x\n",programClient->imp->methods[1],
-       programClient->imp->methods[2]);
-  anykey();
-    
     programInit(&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
