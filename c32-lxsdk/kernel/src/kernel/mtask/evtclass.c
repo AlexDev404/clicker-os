@@ -296,13 +296,14 @@ eDefinition* _newDefinition(int from, int to)
 {
   struct sysGlocals* sg=getSysGlocals();
   eDefinition* def=NULL;
-  cmControl *cm=sg->events->proc->defs_allocator;
+  cmControl *cm=NULL;
   enter(DBEALLOC,"eventDefinition::eventDefinition");
 
   sign("[ ] checking presence for sg->events...\n");
   anykey();
   if (!_checkEventGlocals(sg)) return xleave(eDefinition*,NULL);
   sign("sg->events = %x\n",sg->events);
+  cm=sg->events->proc->defs_allocator;
   if (!cm) {
     moObject *it=NULL;
 

@@ -1,5 +1,4 @@
-#ifndef __KERNEL_API
-#define __KERNEL_API
+
 #include <api/kernel.sym>
-#endif
+
 
