@@ -145,6 +145,7 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
   /*  myMo=(moObject*)(me+1);
       me->mo=myMo;*/
   me->up=up;
+  me->_class=class;
   sign("o got %x\n",me);
   if (me) {
     int box=(params->size>>16)+((params->size&0xffff)?1:0);
@@ -173,7 +174,7 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
     //    memset(myMo,0,sizeof(moObject));
     me->base=l2a(params->base);
     me->size=params->size;
-    sign("ok\n");
+    sign("(@%x, #%x)ok\n",me->base,me->size);
     anykey();
 
       /*     
@@ -211,7 +212,7 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
 	   p < 1+((int)(alndn(l2a(params->base))+ZONE_GRAN
 			-alndn(l2a(params->base)))>>12);
 	   p++)
-
+	sign("(%x)",alndn(l2a(params->base)));
 	pg_check(alndn(l2a(params->base)));
 
       sign("Ok.\n");

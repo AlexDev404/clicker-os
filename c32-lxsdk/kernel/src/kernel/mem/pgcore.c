@@ -281,8 +281,10 @@ server("k-pager","sys.paging")
 /*! modify the PTE entry (for address addr) to allocate a
  *  new "clean" physical page
  *  "ACCESSED" and "DIRTY" flags are reset.
+ *  Allocated pages will be system writable. Sue me if that
+ *  doesn't fit your need (or better: extend the service ;)
  *///-------------------------------------------------------
-      _zeroPage(void *server, register struct pgz_get_msg *m)
+     _zeroPage(void *server, register struct pgz_get_msg *m)
 {
   pgEntry *pte;
 
@@ -295,7 +297,7 @@ server("k-pager","sys.paging")
 
   if (m->page!=MM_NOTFOUND) {
     sign("setting page %x frame to %x\n",m->addr,m->page);
-    pte->raw=(pte->raw&0xfff)|(m->page<<12)|PG_PRESENT;
+    pte->raw=(pte->raw&0xfff)|(m->page<<12)|PG_PRESENT|PG_WRITABLE;
     /* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(m->addr).
      * the page is a page frame and invlpg requires a logical address!
      */

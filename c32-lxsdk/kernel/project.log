@@ -2205,3 +2205,11 @@ doh!	Lost one whole hour tracking a enter/leave balance problem in
 	kownSignal >_<. Btw, it seems like pvHeapCtor passes arguments
 	so that bmCreate wipes its blocman object right after it created
 	it and no 'class' field is available :'(
+
+18.03.04
+w8tin4	Doh! what a fool ... i just had no 'blocman->_class' initialization
+sw337	code in bmCreate 0_o~!! How can i've been such a jerk ... really !
+h34r7	fi><ed now. Hope it'll work
+
+	Hmm ... looks like zero-allocated pages were not writable by the 
+	system. Patch it for future support of system-COW.
