@@ -2180,3 +2180,11 @@ pfew	finally made the 'mobject lookup' work in pgdebugger. It was a small
 	... the advantage of pgaRelease() is that it has the 'region merge'
 	code.
 
+12.2.4
+okay    that's done. And i also made a 'owned semaphore' class that will allow
+	one thread to lock the same object recursively while another thread
+	will have to wait until all the locks have been released by the sole
+	owner ...
+	
+	pgSpace->lock and pgSpace->areas->lock are now using those 'owned'
+	semaphores...

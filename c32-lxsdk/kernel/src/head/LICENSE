@@ -1,0 +1,12 @@
+Proper licensing for these header files (including all the files in the
+sub-directory) is still to be defined.
+
+sys/args.h is released under the terms of license for
+gcc-lib/*/include/stdarg.h
+
+other files are specific to the Clicker project and should come to public
+domain when checks will be performed.
+
+Please contact pype_1999.geo@yahoo.com if you encounter something that
+couldn't be made PD.
+

@@ -124,10 +124,15 @@ byte *pgcount_tbl;
 /*! we register memory to store one byte count for each physical page frame
  *  within the FrameViewer memory region (top of logical memory).
  *  then we register the new page fault handler.
+ *
+ *  If successful, returns the amount of pages used by the counters.
+ *  Each allocated page will have 4096 bytes, which each encodes the
+ *  status of one 4K page, so we should divide the amount of memory
+ *  in slices of 16MB to know how much pages are required.
  */
-kStatus pgCountInit()
+mmPages_t pgCountInit()
 {
-  int toAlloc;
+  mmPages_t toAlloc;
   //  dword pos;
   
   enter(DBPAGING|DBINIT,"pgcount::init");
@@ -136,9 +141,9 @@ kStatus pgCountInit()
     errlog(KLOG_ERROR,KERR_NOENT,"pgCount: Cannot retrieve ksyms.SOSptr");
   toAlloc=(phys_max_size)>>24;
   if (phys_max_size & 0xffffff) toAlloc++;
-  //  pos=pgGetZone(&FrameViewer,toAlloc);
 
-  counter_area=pgaSetup(NULL,0xfffff000 - (toAlloc<<12),0xffffffff, 
+  counter_area=pgaSetup(NULL,(vaddr_t)0xffc00000 + ((0x400-toAlloc)<<12),
+			(vaddr_t)0xffffffff, 
 			&pgcounter_object);
   if (!counter_area) 
     errlog(KLOG_ERROR,0,"cannot setup %i pages from %x for pgcount",
@@ -149,7 +154,7 @@ kStatus pgCountInit()
   pgcount_tbl=a2l(pgaBase(counter_area));
 
   log(KLOG_LOG,0,"pgcount successfully initialized at %x",pgcount_tbl);
-  return intleave(SUCCESS);
+  return intleave(toAlloc);
 }
 
 /*! @} */

@@ -125,6 +125,7 @@ void _cellProviderClone(struct ppoEntry *pe)
  */
 kStatus init() 
 {
+  mmPages_t counters;
   moObject *it;
   kStatus ok;
   int level;
@@ -147,15 +148,16 @@ kStatus init()
   kprint("initialising page frame viewer...");
   anykey();
 
-  if (!(ok=pageFrameViewerInit())) goto out;
+  kprint("ok\ninitialising page frame counter...");
+  if (!(counters=pgCountInit())) goto out;
+  level++;
+
+  if (!(ok=pageFrameViewerInit(counters))) goto out;
   level++;
   kprint("testing...");
   if (!(ok=pageFrameViewerTest())) goto out;
   level++;
 
-  kprint("ok\ninitialising page frame counter...");
-  if (!(ok=pgCountInit())) goto out;
-  level++;
   kprint("ok\ninitialising address spaces support...");
   if (!(ok=spaceInit())) goto out;
   level++;

@@ -41,6 +41,7 @@ typedef enum pgAttributes {
   PGMAP_AUTOZERO, 
   //! shared pages. User writes lead to page duplication.
   PGMAP_COPYONWRITE, 
+  //! system readonly page, will trigger a COW event if accessed.
   PGMAP_SYSCOPYONWRITE,
   PGMAP_ATTRIBUTES_COUNTER,
 } pgAttributes;
@@ -97,6 +98,12 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
 
 #include <mem/memmap.h>
 #include <mem/pglist.h>
+
+//! sets page mapping.
+/*! from & to should be both page-aligned
+ *  if frames are used (depends on attr), the amount of frames provided
+ *  in the list should at least be (to-from)/PG_SIZE
+ */
 kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr);
 mmAddr_t* pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames);
 vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max);

@@ -7,7 +7,10 @@
  ** pgUnmap(phys)     : free an alias                         **
  **-----------------------------------------------------------**
  ** Initial release : pype - 11.07.01 - need it for aspace    **
+ ** Last Change : pype - 4.3.4 - moved to moclass framework   **
  ***************************************************************/
+
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
 
 //#define __NO_DEBUG__
 //#define __PAGER2__
@@ -56,33 +59,44 @@ moObject frameViewerPagesPool={
   _class:&pfvClass,
 };
 
+/*! entry number in pfvTable of the free list start.
+ *  if =PG_NIL, no free pages are left for mapping...
+ */
 unsigned firstFreePage=PG_NIL;
+
+//! points towards the last page table, used by the frameviewer & friends.
+/*! this table is located in the 'directories' area (starting at @ff800000)
+ *  in the last 4KB (thus at directories+1023*PG_SIZE).
+ */
 pgEntry *pfvTable=NULL;
 
-kStatus pfvSetupPagePool()
+/*! initializes the frameviewer table.
+ *  We assume that PFV_RESERVED pages at the start of the table
+ *  shouldn't be modified (kept for multi-pages mapper, for instance)
+ *  and that the end of the table is for page references counting.
+ *  The amount of pages used for references count is passed as argument.
+ */
+kStatus pfvSetupPagePool(mmPages_t counters)
 {
   unsigned i;
   kStatus ok=SUCCESS;
   enter(DBINIT|DBPAGING,"pfv::setupPagePool");
 
-  pfvTable=a2l((vaddr_t)0xff800000 + sizeof(pgEntry)*1023);
+  pfvTable=a2l((vaddr_t)0xff800000 + PG_SIZE*1023);
 
   sign("acquiring vaddr ...");
-  ok=ok && pgaSetup(NULL,0xffc00000,0xffffffff,&frameViewerPagesPool);
-  
-  sign("initializing directory");
-  pgLockMap();
-  pgSetMap(0xffc00000,(vaddr_t)PG_ALNDN(0xffffffff-(phys_max_size / PG_SIZE)),
-	   NULL,PGMAP_UNMAPPED);
-  pgSetMap((vaddr_t)PG_ALNDN(0xffffffff-(phys_max_size / PG_SIZE)),0xfffff000,
-	   NULL,PGMAP_AUTOZERO);
-  for (i=PFV_RESERVED;i<phys_max_size/PG_SIZE;i++) {
-    pfvTable[i]=(pgEntry) {h:{flags:0,next:firstFreePage}};
-    firstFreePage=i;
+  if (pgaSetup(NULL, 0xffc00000, (vaddr_t)-(counters*PG_SIZE),
+		  &frameViewerPagesPool)){
+    sign("initializing directory");
+    pgLockMap();
+    pgSetMap(0xffc00000, (vaddr_t)-(counters*PG_SIZE), NULL,PGMAP_UNMAPPED);
+    // pgSetMap((vaddr_t)-(counters*PG_SIZE),0xfffff000,  NULL,PGMAP_AUTOZERO);
+    for (i=PFV_RESERVED;i<1024-counters;i++) {
+      pfvTable[i]=(pgEntry) {h:{flags:0,next:firstFreePage}};
+      firstFreePage=i;
+    }
+    pgUnlockMap();
   }
-
-  pgUnlockMap();
-  
   
 
   return intleave(ok);
@@ -132,6 +146,38 @@ moClass pgFrameViewer=(moClass){
 /*! \addtogroup modpager2
  *  @{
  */
+
+//! get an alias on a physical page frame.
+/*! this implementation is limitted to single frame mapping.
+ */
+kError pfvMap(void *s, register struct pfv_map_msg *m)
+{
+  unsigned free;
+  pgfList lst={from:m->tomap, to:m->tomap, next:NULL};
+  vaddr_t mapped;
+
+
+  enter(DBPAGING,"pfv::map");
+  pgLockMap();
+  
+  free=firstFreePage;
+  firstFreePage=pfvTable[free].h.next;
+
+  sign("page[%i] removed from the free list\n",free);
+  if (free==PG_NIL) 
+    errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %x",m->tomap);
+  mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
+
+  m->mapped=mapped;
+  if (pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM))
+    return intleave(KDSE_OK);
+  
+  m->mapped=INV_VADDR;
+  pfvTable[free].h.next=firstFreePage;
+  firstFreePage=free;
+  return intleave(KDSE_OK);
+}
+
 
 #ifdef __PORTED__
 
@@ -240,14 +286,14 @@ kError pfvUnmap(void *s, register struct pgFVMsg *m)
 //! initializes frame viewer service.
 /*! gets the last page table (4G-4M .. 4G-1) for page viewer service
  */
-kStatus pageFrameViewerInit()
+kStatus pageFrameViewerInit(int counters)
 {
   //  int i;
   //  pgEntry body=pgMkEntry(PG_FREE,0,0);
 
   enter(DBINIT|DBPAGING,"pageFrameViewer::init");
   
-  pfvSetupPagePool();
+  pfvSetupPagePool(counters);
 
   //  pgMapTable(pgCurrSpace(),PG_TBL_ENTRIES-1,&FrameViewer);
   //  pgCurrSpace()->infos[PG_TBL_ENTRIES-1].moClass=&pgFrameViewer;
@@ -295,4 +341,5 @@ kStatus pageFrameViewerTest()
   } else errlog(KLOG_ERROR,0,"impossible to create the alias\n");
   return intleave(SUCCESS);
 #endif
+  return intleave(FAIL);
 }
