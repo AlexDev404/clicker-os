@@ -1,4 +1,7 @@
+# -*- makefile -*-
 # ---- Clicker 32 ----
+# kernel/
+#
 # This file determine most parameter for compiling Clicker on a given
 # machine. For more parameter or for simulation-compiling (i.e. under
 # linux, you may need to change src/makefile.xxx where xxx is the
@@ -29,3 +32,14 @@ srcpath=$(CLICKER)/kernel
 
 # where did you put the tools (slang, modmaker ...)
 toolpath=$(CLICKER)/tools
+
+objformat=elf
+objextension=elf
+
+
+main: all
+
+sos:
+	@echo "cannot build SOS.EXE from $(OSTYPE) platform."
+	@echo "please get a pre-compiled version of SOS in a binary release"
+	@echo "at sourceforge.net/projects/clicker/"

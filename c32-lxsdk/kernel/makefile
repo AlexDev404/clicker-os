@@ -1,3 +1,4 @@
+# kernel/
 include config.$(OSTYPE)
 dosflags=/v /d /c /3
 version=$(shell version.exe)
@@ -6,20 +7,9 @@ zipsrc=-ex -r -p -xzips/*.* -xtrash/*.* -xsrc/html/*.* -xinfo/*.* -xmisc/*.* -xb
 zipmisc=-ex -r -p -xmisc/*.exe misc/*.*
 zipinfo=-ex -r -p info/*.*
 sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
-RM= -rm
-#*/
-
-
-
-
-if=test
-
-#sosflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -fobj -g
-#sosflopflags=-isrc/head -isrc/head/asm/ -isrc/sosflppy/ -fobj -g
-#soscomflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -g
 
 kernelname=bin/test.o
-kernelflags=-fcoff -ltest.tst -i src/head/ -i src/init/
+kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
 # core kernel object files
 CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
 	bin/interrpt.o bin/display.o bin/mutex.o \
@@ -54,15 +44,6 @@ all:  tools sos kernel modules
 	@echo "all done"
 
 
-include makefile.sos
-
-
-#floppy: fos.exe
-#	@echo "Floppy Operating System built"
-
-#sos:  sos.exe
-#	@echo "Small Operating System build"
-
 kernel: kfiles kernel.kof
 	@echo "Kernel built"
 
@@ -72,47 +53,14 @@ modules:
 	@$(MAKE) -C disk all
 
 
-#fos.exe: bin/floader.obj
-#	@echo "cannot auto-build: use"
-#	@echo `$(doslink) init/loader,sos $(dosflags)`
-#	@echo "to finish building SOS"
-
-# building small operating system
-#sos.exe: bin/loader.obj
-#	@echo "cannot auto-build: use"
-#	@echo `$(doslink) init/loader,sos $(dosflags)`
-#	@echo "to finish building SOS"
-
-#bin/floader.obj:src/sosflppy/loader.asm src/head/asm/global.ash \
-#		src/head/asm/enhance.ash src/head/asm/debug.ash \
-#		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
-#		src/head/asm/process.ash src/head/asm/sos.ash \
-#		src/sosflppy/loader.ash src/sosflppy/sosdata.asm \
-#		src/sosflppy/gdt.inc src/sosflppy/sos32.asm \
-#		src/head/asm/sosapi.ash src/sosflppy/hosts/flat.asm 
-#	$(asm) -r
-#	$(asm) $(sosflopflags) $< -o bin/floader.obj $(sosdebugflags)
-#
-#bin/loader.obj: src/init/loader.asm src/head/asm/global.ash \
-#		src/head/asm/enhance.ash src/head/asm/debug.ash \
-#		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
-#		src/head/asm/process.ash src/head/asm/sos.ash \
-#		src/init/loader.ash src/init/sosdata.asm \
-#		src/init/gdt.inc src/init/sos32.asm \
-#		src/head/asm/sosapi.ash src/init/hosts/flat.asm \
-#		src/init/hosts/vcpi.asm
-#	$(asm) -r
-#	$(asm) $(sosflags) $< -o bin/loader.obj $(sosdebugflags)
-
-
 # construction de l'image du Kernel
-kernel.kof: bin/kernel.cof misc/coff2sfs.exe
-	@echo "coff->sfs ..."
-	@misc/coff2sfs.exe bin/kernel.cof -o kernel.kof -dblevel 1
+kernel.kof: bin/kernel.$(objextension) $(toolpath)/misc/$(objformat)2sfs$(EXE_SUFFIX)
+	@echo "$(objformat)->sfs ..."
+	@$(toolpath)/misc/$(objformat)2sfs bin/kernel.$(objextension) -o kernel.kof -dblevel 1
 
-bin/kernel.cof: kernel.ld $(kernelobjs) 
+bin/kernel.$(objextension): kern$(OSTYPE).ld $(kernelobjs) 
 	@echo "linking kernel ..."
-	@$(ld) -T kernel.ld -o bin/kernel.cof -s -n $(kernelobjs) -Map kernel.map
+	@$(ld) -T kern$(OSTYPE).ld -o bin/kernel.$(objextension) -s -n $(kernelobjs) -Map kernel.map
 
 
 bin/test.o: src/test/test.asm
@@ -136,30 +84,13 @@ kfiles:
 
 # outils de construction
 tools:
-	@echo "making tools ..."
-	@$(MAKE) -C misc all
+	@echo "deprecated target tools!"
+#	@echo "making tools ..."
+#	@$(MAKE) -C misc all
 
 
-# nettoyage
-cleaner: clean
-	@$(MAKE) -C misc clean
-	@del trash/*.*
-	@$(RM) bin/*.o
+include makeclin.$(OSTYPE)
 
-
-clean:
-	$(RM) bin/*.cof
-	$(RM) bin/*.obj
-	$(RM) kernel.map
-	$(RM) sos.exe
-	$(RM) bin\kernel.kof
-	$(RM) kernel.kof
-	$(RM) loader.lst
-#	$(MAKE) -C src/mods clean
-	$(MAKE) -C src clean
-#	$(MAKE) -C src/kernel clean
-#	$(MAKE) -C src/koLib clean
-#	$(MAKE) -C src/head clean
 
 # divers
 dep:

@@ -1,0 +1,89 @@
+<html>
+<title> files in Clicker 32 /src/head/file directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/head/file </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="kmod.h">kmod.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+kmodXReloc, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KMOD_H, 
+KMOD_VERSION_MAJOR, 
+KMOD_VERSION_MINOR, 
+KMOD_VERSION2_MAJOR, 
+KMOD_VERSION2_MINOR, 
+MODHSZ, 
+OFFSET_BITSIZE, 
+KMOD_RELOC_ENDOFLIST, 
+KMOD_RELOC_RELATIVE, 
+PACKED, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="program.h">program.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>prog_header, 
+prog_entry_type, 
+prog_entry_thread, 
+prog_entry_load, 
+prog_entry_memobj, 
+prog_entry_end, 
+prog_entry_data, 
+prog_entry, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__FILE_PROG_H, 
+SFS_PROGRAM_MAGIC, 
+PROG_VERSION_MAJOR, 
+PROG_VERSION_MINOR, 
+PRGHSZ, 
+PRGESZ, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sfs.h">sfs.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+sfs_magic, 
+sfs_ptr, 
+, 
+sfsHeader, 
+typedef, 
+typedef, 
+, 
+typedef, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__FILE_SFS_H, 
+SFS_MAGIC(str), 
+SFS_KERNEL_MAGIC, 
+SFS_MODULE_MAGIC, 
+SFS_DSKIMG_MAGIC, 
+sread(i,st,sz,to), 
+swrite(i,st,sz,from), 
+sclose(i), 
+SFSHSZ, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

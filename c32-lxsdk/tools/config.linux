@@ -1,4 +1,6 @@
+# -*- makefile -*-
 # ---- Clicker 32 ----
+# tools/
 # This file determine most parameter for compiling Clicker on a given
 # machine. For more parameter or for simulation-compiling (i.e. under
 # linux, you may need to change src/makefile.xxx where xxx is the
@@ -16,12 +18,14 @@ asm=nasm
 
 # you'll also need a DOS linker. if you don't own TLINK, try to find
 # another one :-|
-doslink=echo "No DOS linker for this environment"
+doslink=error "can't do SOS final link under $(OSTYPE)"
 
 # where is PKZIP?
 zip=zip
 
-
+DIRSEP=/
+EXE_SUFFIX=
+NOERROR=2>/dev/null
 
 # main pathes:
 # where did you put the sources ??
@@ -29,3 +33,9 @@ srcpath=$(CLICKER)/kernel
 
 # where did you put the tools (slang, modmaker ...)
 toolpath=$(CLICKER)/tools
+
+# where is global environment located ?
+envcflags= 
+RM=rm
+CLEANUP=rm *~
+

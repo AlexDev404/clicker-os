@@ -1,0 +1,33 @@
+<html>
+<title> files in Clicker 32 /src/kernel/enhanced directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel/enhanced </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="display.c">display.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+smallBox, 
+dspBoxPattern, 
+, 
+char, 
+void, 
+, 
+printarea(), 
+, 
+printhline(), 
+stx,char, 
+, 
+printvline(), 
+stx,char, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

@@ -1,7 +1,9 @@
+include ../config.$(OSTYPE)
 CC=gcc
-CFLAGS=-g -I head/
+CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 
-all: misc modmaker modview cfrename
+
+all: misc modmaker$(EXE_SUFFIX) modview$(EXE_SUFFIX) cfrename$(EXE_SUFFIX)
 	@ echo 'done'
 
 misc:
@@ -10,22 +12,22 @@ misc:
 bin/%.o:
 	@ $(MAKE) -C misc all
 
-modmaker: modmaker.o init.o coffopen.o cpp2kds.o bin/*.o
+modmaker$(EXE_SUFFIX): modmaker.o init.o coffopen.o cpp2kds.o bin/debug.o bin/clp.o
 	$(CC) -o $@ $? $(CFLAGS)
 
-modview: modinfo.o bin/*.o
+modview$(EXE_SUFFIX): modinfo.o bin/*.o
 	$(CC) $< -o $@ bin/*.o $(CFLAGS)
 
-cfrename: cfrename.o bin/*.o
+cfrename$(EXE_SUFFIX): cfrename.o bin/*.o
 	$(CC) $< -o $@ bin/*.o $(CFLAGS)
 
 %.o : %.c head/*.h
 
 clean:
+	@ echo "cleaning modmaker directory with $(RM)"
 	@ $(MAKE) -C misc clean
-	@ -$(RM) *~ 2>/dev/null
-	@ -$(RM) *.o 2>/dev/null
-	@ -$(RM) bin/*.o
-	
-distclean: clean
-	@ -$(RM) modmaker modview cfrename
+	@ -$(RM) modmaker$(EXE_SUFFIX) $(NOERROR)
+	@ -$(RM) modview$(EXE_SUFFIX) $(NOERROR)
+	@ -$(RM) cfrename$(EXE_SUFFIX) $(NOERROR)
+	@ -$(RM) *.o  $(NOERROR)
+	@ -$(RM) bin$(DIRSEP)*.o  $(NOERROR)

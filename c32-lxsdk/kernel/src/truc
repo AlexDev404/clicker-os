@@ -1,0 +1,44 @@
+head/kolib/share.h:kQueue* kmsgNew(int places, void *xbase, int size);
+head/kolib/share.h:void kmsgGet(kQueue *q,struct kMsg *target, void* xitem);
+head/kolib/share.h:void kmsgPut(kQueue *q,struct kMsg *message, void* xitem);
+head/kolib/share.h:kQueue* kmsgNew(int places);
+head/kolib/share.h:void kmsgGet(kQueue *q,struct kMsg *target);
+head/kolib/share.h:void kmsgPut(kQueue *q,struct kMsg *message);
+head/kolib/share.h~:kQueue* kmsgNew(int places);
+head/kolib/share.h~:void kmsgGet(kQueue *q,struct kMsg *target);
+head/kolib/share.h~:void kmsgPut(kQueue *q,struct kMsg *message);
+kernel/mtask/process.c:	kmsgPut(procManagerJobList,&m,NULL);
+kernel/mtask/process.c:      kmsgPut(procManagerJobList,&m,NULL);
+kernel/mtask/thread.c:     return kmsgNew(10,NULL,0);
+kernel/mtask/procman.c:  kmsgPut(procManagerJobList,&m,notifier);
+kernel/mtask/procman.c:    kmsgGet(procManagerJobList,&job,&notify);
+kernel/mtask/procman.c:  procManagerJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
+kernel/mtask/thread.c~:     return kmsgNew(10);
+kernel/mtask/process.c~:	kmsgPut(procManagerJobList,&m);
+kernel/mtask/process.c~:      kmsgPut(procManagerJobList,&m);
+kernel/mtask/procman.c~:  kmsgPut(procManagerJobList,&m,notifier);
+kernel/mtask/procman.c~:    kmsgGet(procManagerJobList,&job,&notify);
+kernel/mtask/procman.c~:  procManagerJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
+kernel/kds/service.c:	  kmsgPut(imp->messages,&m,NULL);
+kernel/kds/objects.c:     kmsgPut(me->imp->messages,&m,NULL);
+kernel/kds/objects.c:    kmsgGet(q,&m,NULL);
+kernel/kds/service.c~:	  kmsgPut(imp->messages,&m);
+kernel/kds/objects.c~:     kmsgPut(me->imp->messages,&m);
+kernel/kds/objects.c~:    kmsgGet(q,&m);
+kolib/folder.id:kmsgNew(), 
+kolib/folder.id:kmsgGet(), 
+kolib/folder.id:kmsgPut(), 
+kolib/msgq.c:kQueue* kmsgNew(int places, void *xbase, int xsize)
+kolib/msgq.c:void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
+kolib/msgq.c:void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
+kolib/msgq.c~:kQueue* kmsgNew(int places)
+kolib/msgq.c~:void kmsgGet(kQueue *q,struct kMsg *target)
+kolib/msgq.c~:void kmsgPut(kQueue *q,struct kMsg *message)
+mods/modman/modman.c:    kmsgGet(messages,&m,NULL);
+mods/modman/modman.c:  if (!(messages=kmsgNew(3,NULL,0))) goto failed;
+mods/modman/modman.c:    kmsgPut(messages,&m,NULL);
+mods/modman/modman.c:    kmsgPut(messages,&m,NULL);
+mods/process/proc.c:  //kmsgPut(procManagerJobList,&m);
+mods/process/exec.c:  kmsgGet(execQueue,&msg,NULL);
+mods/process/exec.c:  kmsgPut(execQueue,&msg,NULL);
+mods/process/exec.c:  execQueue=kmsgNew(1,NULL,0);

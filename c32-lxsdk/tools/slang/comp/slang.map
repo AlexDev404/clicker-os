@@ -733,9 +733,9 @@ LOAD /usr/lib/crtn.o
  .stab          0x0000f15c      0xe4c ./bin/ttree.o
                                0x17c4 (size before relaxing)
 
-.stabstr        0x00000000     0x992b
+.stabstr        0x00000000     0x990f
  *(.stabstr)
- .stabstr       0x00000000     0x992b /usr/lib/crt1.o
+ .stabstr       0x00000000     0x990f /usr/lib/crt1.o
                                   0x0 (size before relaxing)
 
 .stab.excl

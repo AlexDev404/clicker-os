@@ -1,0 +1,33 @@
+include ../makefile.$(OSTYPE)
+
+# make file for the whole GuIDL project
+# CC=gcc
+# RM=del
+SUBDIRS=debug memobjs pager2 tests modman user procman process
+modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
+mods-start=debug pager2 memobjs pgdebug
+mods-more=modman
+
+# re-build every module
+all: $(modsupport) $(disk)/modlist.dat $(disk)/modlist2.dat
+	@ $(makeall)
+	@ echo 'all modules made'
+
+$(disk)/modlist.dat: makefile $(modlist)
+	@ echo 'writing list'
+	@ $(modlist) -o $@ $(mods-start) -dblevel 0
+
+$(disk)/modlist2.dat: makefile $(modlist)
+	@ echo 'writing list'
+	@ $(modlist) -o $@ $(mods-more) -dblevel 0
+
+%.o: %.c ../head/*
+	@ echo 'src/mods : compiling $< ... '
+	@ gcc $< -c -I ../head/ -O2
+
+
+clean:
+	@ echo 'cleaning...'
+	@ -$(rm) *.o
+	@ $(clean_backup)
+	$(cleanall)

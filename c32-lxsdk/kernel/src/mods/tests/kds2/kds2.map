@@ -1,0 +1,57 @@
+
+Allocating common symbols
+Common symbol       size              file
+
+x                   0x4               test.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+                0x000000dc                .=SIZEOF_HEADERS
+
+.text           0x00000000      0x280
+ *(.text)
+ .text          0x00000000      0x280 namespce.o
+                0x000001b0                HelloOpen
+                0x000001e0                HelloClose
+                0x00000194                _bye
+                0x000001fc                init
+                0x00000178                _hello
+                0x00000164                useless(void)
+                0x00000280                .=ALIGN(0x10)
+
+.data           0x00000280        0x0
+ *(.data)
+                0x00000280                .=ALIGN(0x10)
+
+.bss            0x00000280        0x4
+ *(.bss)
+ *(COMMON)
+ COMMON         0x00000280        0x4 test.o
+                                  0x0 (size before relaxing)
+                0x00000280                x
+                0x00000284                .=ALIGN(0x4)
+
+.link           0x00000284      0x120
+                0x00000284                C32_MODULE_TRAILER=.
+ exports.o(.link)
+ .link          0x00000284      0x100 exports.o
+                0x00000284                moduleLinkInfos
+                0x000002b0                test_hello_implements
+                0x00000308                export_servers
+                0x000002fc                export_symbols
+                0x000002d0                define_services
+                0x000002a4                define_clients
+ exports.o(.strs)
+ .strs          0x00000384       0x20 exports.o
+                0x000003a4                .=ALIGN(0x4)
+LOAD test.o
+LOAD namespce.o
+OUTPUT(kds2.mo coff-go32)
+
+.eh_frame       0x000003a4      0x104
+ .eh_frame      0x000003a4      0x104 namespce.o

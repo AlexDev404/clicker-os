@@ -1,0 +1,256 @@
+<html>
+<title> files in Clicker 32 /src directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="autoinit.c">autoinit.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>clockInit(), 
+displayInit(), 
+hdInit(), 
+modInit(), 
+modLoadAll(), 
+modLoadMore(), 
+nfoInit(), 
+lzInit(), 
+mmInit(), 
+moInit(), 
+moKdsSetInit(), 
+pgInit(), 
+descrTblInit(), 
+esysHeapInit(), 
+sysHeapInit(), 
+sysHeapTest(), 
+pvHeapInit(), 
+pvHeapTest(), 
+dispatchTest(), 
+testEnhanced(), 
+kdsTest(), 
+modTest(), 
+pgTest(), 
+threadTest(), 
+koListInit(), 
+sharersMonitor(), 
+avlcInit(), 
+avlcTest(), 
+kdsProfileResults(), 
+kdsInit(), 
+kdsSvcInit(), 
+dispatchInit(), 
+kStatus, 
+procInit(), 
+installSchedShare(), 
+threadInit(), 
+modinitTab[], 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="backup.id">backup.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="core/FOLDER.ID"><b>core/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="dir.id">dir.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="doxygen-config">doxygen-config</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>threadCreate, 
+threadShield, 
+threadUnshield, 
+threadKill, 
+threadTerminate, 
+_defaultThreadCtor, 
+_defaultQueueCtor, 
+procRegisterJob, 
+procPostJob, 
+procUnregisterJob, 
+procNoimp, 
+procNoimp, 
+procNoimp, 
+procNoimp, 
+dispatchNext, 
+SchedulerClient, 
+_activate, 
+_defaultSuspend, 
+_defaultResched, 
+kdsSend, 
+kdsAddClient, 
+kdsUnregisterClient, 
+kdsInvoque, 
+kdsLock, 
+kdsUnlock, 
+kdsRegister, 
+kdsUnregister, 
+kdsLookup, 
+kdsRLookup, 
+kdsUpdate, 
+kdsFindPath, 
+kdsIntern, 
+kdsValidate, 
+kdsDiscard, 
+strcmp, 
+strncmp, 
+strcpy, 
+ksemWait, 
+ksemTry, 
+ksemSignal, 
+ksemNew, 
+ksemKill, 
+kmsgNew, 
+kmsgKill, 
+kmsgGet, 
+kmsgPut, 
+krt_new, 
+krt_kill, 
+krtRegister, 
+krtUnregister, 
+setIntCompare, 
+setWordCompare, 
+setByteCompare, 
+setStrCompare, 
+createLdt, 
+segTblInit, 
+segGetType, 
+segGetBase, 
+segGetSize, 
+segSelect, 
+segFree, 
+segLock, 
+segUnlock, 
+segSet, 
+ppoRegister, 
+ppoAlloc, 
+pgGetFrame, 
+pgReleaseFrame, 
+pg_check, 
+pg_give, 
+pg_take, 
+_pgGetZone, 
+_pgFreeZone, 
+_pgBigZone, 
+_pgNewTable, 
+_pgFreeTable, 
+_pgMapTable, 
+_pgUnmapTable, 
+_pgInitTable, 
+moCompare, 
+moRegisterClass, 
+moCloneClassDescriptor, 
+moFindClass, 
+mmRegionRegister, 
+mmRegionLookup, 
+mmPage, 
+mmArea, 
+mmAlloc, 
+mmChunked, 
+mmLock, 
+mmUnlock, 
+blocmanPagingClient, 
+userAddress, 
+_sfsOpen, 
+_sfsClose, 
+_sfsMap, 
+_sfsList, 
+sfs_server_start, 
+kalloc, 
+kealloc, 
+kfree, 
+kmRegister, 
+kmSetFull, 
+irqRemoveHandler, 
+irqSetHandler, 
+irqDumpState, 
+irqInstallHandler, 
+irqInstallTask, 
+_logOpen, 
+_log, 
+_bt, 
+_logSetLevel, 
+_logGetLevel, 
+logClient, 
+kprint, 
+kprintc, 
+kprints, 
+enter, 
+leave, 
+intleave, 
+sign, 
+anykey, 
+error, 
+fatal, 
+_modload, 
+_modremove, 
+_dspOpen, 
+_printbox, 
+_printarea, 
+_printhline, 
+_printvline, 
+_print, 
+_set_banner, 
+_nfoReg, 
+_nfoAction, 
+_nfoUnregister, 
+_nfoTest, 
+sys_filesClient, 
+, 
+, 
+kdefClient, 
+microKernel_sys_showinfo_implements[], 
+microkernel_display_implements[], 
+microKernel_sys_kds_implements[], 
+microKernel_sys_error_implements[], 
+sfs_boot_dir_sys_files_implements[], 
+pager1_sys_paging_implements[], 
+default_scheduler_sys_scheduler_implements[], 
+not_implemented_sys_process_implements[], 
+, 
+define_services[], 
+kdefSyms, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="head/FOLDER.ID"><b>head/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="init/FOLDER.ID"><b>init/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="kernel/FOLDER.ID"><b>kernel/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="koLib/FOLDER.ID"><b>koLib/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="makefile.dos">makefile.dos</a></td>
+<td> .dos fichier </td>
+</tr>
+<tr valign="top"><td><a href="makefile.linux">makefile.linux</a></td>
+<td> .linux fichier </td>
+</tr>
+<tr valign="top"><td><a href="makefile.vp">makefile.vp</a></td>
+<td> .vp fichier </td>
+</tr>
+<tr valign="top"><td><a href="mods/FOLDER.ID"><b>mods/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="new-doxygen-config">new-doxygen-config</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="sosflppy/FOLDER.ID"><b>sosflppy/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="test/FOLDER.ID"><b>test/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="todo">todo</a></td>
+<td>unknown format</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

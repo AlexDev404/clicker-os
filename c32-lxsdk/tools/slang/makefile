@@ -1,11 +1,10 @@
-# make file for the whole GuIDL project
+include ../config.$(OSTYPE)
+include ../makefile.$(OSTYPE)
+# tools/slang/
 CC=gcc
-RM=del
-TAR=pkzip
-TARFLAGS=-P -R
-GZIP=gzip
-GZIPFLAGS=-9
-DIRNAME=new
+CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
+
+# make file for the whole GuIDL project
 
 # making the whole project
 all:
@@ -26,29 +25,29 @@ tools:
 module: test.kmd
 
 # option de link:
-#  -T module.ld 	exploiter le fichier de script
-#  -n			empˆcher l'alignement par page
-#  -r			garder les informations de relogement
-#  -Map	$<.map		pour le debug ;)
-#  -d			allouer de l'espace pour les symboles COMMON
+#  -T module.ld 	use a script file 
+#  -n			do *not* align on page size
+#  -r			keep relocating informations
+#  -Map	$<.map		smarter for debugging
+#  -d			allocate space for COMMON symbols
 test.kmd: exports.o print.o test.o module.ld makefile
 	@ echo 'linking...'
 	@ ld -T module.ld -o test.kmd -n test.o print.o -r -Map test.map -d
 
-exports.c: test.c slang.exe
+exports.c: test.c slang$(EXE_SUFFIX)
 	@ echo 'slang converting'
-	@ slang -i test.c -o exports.c -m
-	
+	@ slang -i test.c -o exports.c -m	
 
-%.o: %.c /C32nasm/src/head/*
+%.o: %.c $(srcpath)/src/head/*
 	@ echo 'compiling $< ... '
-	@ gcc $< -c -I /C32nasm/src/head/
+	@ gcc $< -c -I $(srcpath)/src/head
 
 
 clean:
 	@ echo 'cleaning compiler'
 	@ $(MAKE) -C comp clean
-	@ -$(RM) *~ 2>/dev/null
+	@ -$(CLEANUP) $(NOERROR)
+	@ -$(RM) slang$(EXE_SUFFIX) $(NOERROR)
 
 tarball:
 	@ echo 'Making archive ...'
