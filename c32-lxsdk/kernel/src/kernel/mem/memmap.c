@@ -407,10 +407,10 @@ struct bitmemState mmKXstate;
 dword mmKmap[1024*1024/(32*4096)];
 dword mmKXmap[3*1024*1024/(32*4096)];
 #endif
-kStatus _setup(mmRegion *r, mmManager *m, void *from, void *to, int allfree)
+kStatus _setup(mmRegion *r, mmManager *m, vaddr_t from, vaddr_t to, int allfree)
 {
    kStatus ok=SUCCESS;
-   if (from!=NULL || to!=NULL) {
+   if (from || to) {
 	r->base=mm_abs2mm(from);
 	r->limit=mm_abs2mm(to);
    }
@@ -464,26 +464,30 @@ kStatus mmInit()
   sign("mmKXstate.lock=[%ac]\n",sizeof(kSemaphore),&(mmKXstate.lock));
 
   sign("reading config file ...\n");
-  _setup(&mmKernelRegion,&bitMemMan,sos->kernelbase,
-	sos->kernelbase + (dword)sos->lomemtop,MM_USED);
+  _setup(&mmKernelRegion,&bitMemMan,
+	 (vaddr_t)sos->kernelbase,
+	 (vaddr_t)sos->kernelbase + (dword)sos->lomemtop,
+	 MM_USED);
   {
-    mmAddr_t start=mm_abs2mm(sos->kernelbase + (dword)sos->lomembase)+
-	((((dword)sos->lomembase)%4096)?1:0);
+    mmAddr_t start=mm_abs2mm((vaddr_t)sos->kernelbase + (dword)sos->lomembase)+
+      ((((dword)sos->lomembase)%4096)?1:0);
     sign("defining free area [%x .. %x]: ",start,mmKernelRegion.limit);
     anykey();
-
+    
     mmArea(start,mmKernelRegion.limit-start,MM_FREE,MM_MICROKERNEL);
     sign("ok\n");
   }
 
 
-  _setup(&mmKextRegion,&bitMemMan,sos->kernelbase+(dword)sos->himembase,
+  _setup(&mmKextRegion,&bitMemMan,
+	 (vaddr_t)sos->kernelbase+(dword)sos->himembase,
 	 ((dword)sos->kernelbase+(dword)sos->himemtop > 0x00400000)?
-	 (void*)0x400000:sos->kernelbase+(dword)sos->himemtop,MM_FREE);
+	 (vaddr_t)0x400000:(vaddr_t)sos->kernelbase+(dword)sos->himemtop,MM_FREE);
 
-  _setup(&mmBiosRegion,NULL,(void*)0,sos->kernelbase,MM_USED);
+  _setup(&mmBiosRegion,NULL,(vaddr_t)0,
+	 (vaddr_t)sos->kernelbase,MM_USED);
 
-  _setup(&mmRomRegion,NULL,NULL,NULL,MM_USED);
+  _setup(&mmRomRegion,NULL,(vaddr_t)0,(vaddr_t)0,MM_USED);
 
 
   return intleave(SUCCESS);

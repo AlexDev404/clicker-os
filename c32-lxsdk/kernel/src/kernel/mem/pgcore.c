@@ -114,6 +114,8 @@ int irqPageHandler (int no, void *data)
 
 #define paging (SOS_env()->flags & KFLG_PAGING)
 
+client("sys.paging","zero") pgzClient;
+
 symbols
 group("services-var.sys.paging")
 export("FirstTable") pgEntry *FirstTable=NULL;
@@ -172,6 +174,10 @@ kStatus pgCoreInit()
 ******************/
 
 server("k-pager","sys.paging") 
+     /** the k-pager server provide the basic pgZero interface, but does not
+      *  cache nor pre-wipe pages. It just does all the job on demand.
+      *  Kernel Is Simple and Stupid :)
+      */
   implements("zero") 
     method("get")
       
@@ -182,12 +188,13 @@ server("k-pager","sys.paging")
  *///-------------------------------------------------------
       _zeroPage(void *server, register struct pgz_get_msg *m)
 {
-  
+  pgEntry *pte;
 
   enter(DBALLOC|DBPAGING,"paging::zero");
   m->page=0;
   sign("allocating a m->page.\n");
-  m->addr=(void*)((m->addr)&0xfffff000);
+  m->addr=(m->addr)&0xfffff000;
+  pte=pgMapEntry(m->addr);
   m->page=mmAlloc(MM_PAGED);
 
   if (m->page!=MM_NOTFOUND) {
@@ -201,7 +208,7 @@ server("k-pager","sys.paging")
     memset(a2l(m->addr),0,PG_SIZE);
     pte->raw=(pte->raw&~(PG_ACCESSED|PG_DIRTY));
     sign("done\n");
-    return intleave(KDS_OK);
+    return intleave(KDSE_OK);
   } else {
     dword ebp;
     log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",m->addr);
@@ -212,29 +219,30 @@ server("k-pager","sys.paging")
 }
 
 method("release")
+     _zeroRelease(void *server, register struct pgz_release_msg *msg) {
+  pgEntry *pte=pgMapEntry(msg->addr);
+  mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
+  return KDSE_OK;
+}
+end // done with sys.paging:zero  
   
-  
-
-  
-  implements("blocman")
+implements("blocman")
      method("check")
      //----------------------------------------------------------
      //! checks the page m->pos is present
      /*! If it was in AUTO-ZERO mode, we allocate it
       *  Checking a free (non-allocated) page is an error
       *///-------------------------------------------------------
-pg_check(void *s, register pgCheckMessage *m)
+pg_check(void *s, register struct pgb_check_msg *m)
 {
-  pgEntry *pte=pgMapEntryNo(m->pos);
+  pgEntry *pte=pgMapEntry(m->pos);
 
   enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.check");
   sign("checking %x...",m->pos);
   if (pgIsPresent(*pte)) return intleave(KDSE_OK);
   sign("zero-check (raw=%x)...",pte->raw);
   if (pgIsZero(*pte)) {
-    fatal("pgZero not yet available");
-//    pgZeroPage(pte,mm_mm2abs(m->pos));
-#warning "pgZero is not yet available"
+    pgz_get(m->pos);
   }
   leave();
 }
@@ -247,7 +255,7 @@ method("give")
       *  Physical pages will go back in mmUSERFREE or mmSYSFREE
       *  according to the PGBLOC_SYSTEM bit of m->attr
       *///--------------------------------------------------------
-pg_give(void *s, register pgGiveMessage *m)
+pg_give(void *s, register struct pgb_give_msg *m)
 {
   pgEntry *pte;
   int size=m->size;
@@ -260,7 +268,7 @@ pg_give(void *s, register pgGiveMessage *m)
   }
   sign("releasing");
 
-  for (pte=pgMapEntryNo(m->pos);size;size--,pte++){
+  for (pte=pgMapEntry(m->pos);size;size--,pte++){
     if (pgIsPresent(*pte)) {
       sign("(%x)",pgAddress(*pte));
       mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
@@ -273,10 +281,9 @@ pg_give(void *s, register pgGiveMessage *m)
 }
 
 method("take")
-pg_take(void *s,register pgTakeMessage *m)
+pg_take(void *s,register struct pgb_take_msg *m)
 {
   pgEntry *pte;
-  pgTable pt;
 
   int size=m->size;
   enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.take");
@@ -291,11 +298,11 @@ pg_take(void *s,register pgTakeMessage *m)
   {
     int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
     int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
-    for (pte=pgMapEntryNo(m->pos);size;size--,pte++){
-      pgZeroPage(pte,mm_mm2abs(m->pos));
+    for (pte=pgMapEntry(m->pos);size;size--,pte++){
+      pgz_get(m->pos);
       pte->ia.flags|=ia_flags;
       pte->ia.avl|=ia_avl;
-      m->pos++;
+      m->pos+=PG_SIZE;
     }
   }
   leave();

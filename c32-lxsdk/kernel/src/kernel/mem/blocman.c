@@ -74,6 +74,16 @@ struct bmImport _kernelImports={
 
 extern bmObject *esysHeap;
 
+static inline vaddr_t alnup(vaddr_t x) {
+  return ((x)&~(PG_SIZE-1));
+}
+
+static inline vaddr_t alndn(vaddr_t x) {
+  if (!(x&(PG_SIZE-1)))
+    return x;
+  else return alndn(x)+PG_SIZE;
+}
+
 
 /*********************************************************************
  ** CLASS RESOURCES                                                 **
@@ -103,15 +113,6 @@ bmClass bmCoreClass={
   alnew:_alnew,
 };
 
-static inline vaddr_t alnup(vaddr_t x) {
-  return ((x)&~(PG_SIZE-1));
-}
-
-static inline vaddr_t alndn(vaddr_t x) {
-  if (!(x&(PG_SIZE-1)))
-    return x;
-  else return alndn(x)+PG_SIZE;
-}
 
 
 /*! \addtogroup einstein 

@@ -91,7 +91,7 @@ static void _pg_unlock() {
  *  and that's what it is in blocman's code.
  */
 static void _pg_check(vaddr_t pos) {
-  pgb_check_(blocmanPagingClient,mm_abs2mm(pos));
+  pgb_check_(blocmanPagingClient,pos);
   //  pgCheckMessage m={mm_abs2mm(pos)};
   //  blocmanPagingClient->methods[CHECK](blocmanPagingClient->methods[0], &m);
 }
@@ -104,13 +104,13 @@ static void _pg_give(vaddr_t pos,int size, int attr) {
   //  sign("_pg_give(%x)",blocmanPagingClient->methods[GIVE]);
   if (size > 0)
     //    blocmanPagingClient->methods[GIVE](blocmanPagingClient->methods[0], &m);
-    pgb_give_(blocmanPagingClient,mm_abs2mm(pos),size,attr);
+    pgb_give_(blocmanPagingClient,pos,size,attr);
 }
 
 static void _pg_take(vaddr_t pos,int size, int attr) {
   //  pgTakeMessage m={mm_abs2mm(pos),size,attr};
   if (size >=0)
-    pgb_take_(blocmanPagingClient,mm_abs2mm(pos),size,attr);
+    pgb_take_(blocmanPagingClient,pos,size,attr);
     //    blocmanPagingClient->methods[TAKE](blocmanPagingClient->methods[0], &m);
 }
 
