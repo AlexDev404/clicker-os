@@ -7,6 +7,7 @@
 //#define __VERBOSE__
 
 #include <stdio.h>         // gestion des fichiers, E/S
+#include <stdlib.h>
 #include <strings.h>
 #include "debug.h"         // gestion des messages de mise au point
 #include "clp.h"           // gestion de la ligne de commandes.
@@ -41,8 +42,10 @@ struct appParams {
 };
 
 extern struct appParams App;
+#ifndef _SYS_TYPES_H
 typedef unsigned short int ushort;
 typedef unsigned long ulong;
+#endif
 typedef unsigned char byte;
 
 

@@ -28,7 +28,7 @@ int elfCheckHeader(Elf32_Ehdr *h)
   enter(DBSUB,"elf::check Header");
   sign("header : [%ac]",sizeof(Elf32_Ehdr),h);
   if (strncmp(h->e_ident, ELFMAG,4)) err=ER_MAGIC;
-  if (h->e_type!= ET_EXEC) err=ER_BADCLASS;
+  if (h->e_type!= ET_REL) err=ER_BADCLASS;
   if (h->e_machine != EM_386) err=ER_BADMACHINE;
   if (h->e_version != EV_CURRENT) err=ER_VERSION;
   leave();
@@ -78,6 +78,7 @@ static char *elf_symbolname(FILE* f,SYMENT *s)
   return t;
 #else
   return "WARNING! symbol name reader not yet implemented";
+#endif
 }
 
 //! extract the adress of a symbol
@@ -107,6 +108,7 @@ static SymTable* elf_loadsymbols(FILE *f,ulong offset, ulong nb,
 			       ulong base[], int nscn, 
 			       koList **externs)
 {
+#ifdef PORTED
   SymTable *tgt;
   koList *unresolved=NULL;
   SYMENT temp;
@@ -161,17 +163,20 @@ static SymTable* elf_loadsymbols(FILE *f,ulong offset, ulong nb,
   }
   leave();
   return tgt;
+#else
+  return NULL;
+#endif
 }
 
 /**
  * load a whole section (data bits) plus header in memory.
  */
-static SectionInfo *elf_loadsection(FILE *f,SCNHDR *s)
+static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s)
 {
   SectionInfo *me=(SectionInfo*)calloc(sizeof(SectionInfo),1);
   void* data;
   long currPos;
-
+#ifdef PORTED
   enter(DBFILE,"coff::loadSection");
   sign("keeping old position\n");
   currPos=ftell(f);
@@ -190,6 +195,7 @@ static SectionInfo *elf_loadsection(FILE *f,SCNHDR *s)
     sign("no datas in BSS section\n");
     data=NULL;
   }
+
   me->data=data;
   sign("keeping a copy of the whole information.\n");
     
@@ -198,6 +204,7 @@ static SectionInfo *elf_loadsection(FILE *f,SCNHDR *s)
   sign("moving back to sections\n");
   fseek(f,currPos,SEEK_SET);
   leave();
+#endif
   return me;
 }
 
@@ -210,13 +217,15 @@ static SectionInfo *elf_loadsection(FILE *f,SCNHDR *s)
  *  - loads (and create) the symbol table
  *  - find the symbols _reset and _init (if they exist) and store their address
  */
-summary *coff_analyse(FILE *f)
+summary *elf_analyse(FILE *f)
 {
   ushort nbs;          // how much SECTIONS do we have (?)
   ulong symp,symn;     // where are symbols and how many are they ?
   summary *sum;
-  struct external_scnhdr sect;
   int i;
+
+  Elf32_Shdr *elfsections=NULL;
+  char *secnames=NULL;
 
   enter(DBSUB,"analyse input elf file");
 
@@ -226,65 +235,67 @@ summary *coff_analyse(FILE *f)
   sum->reset=INVALID_ADDR;
 
   sign("------ ANALYSING HEADER --------\n");
-  nbs=elfhead.e_phnum;
+  nbs=elfhead.e_shnum;
   sum->nbSections=nbs;
   sum->sectionsBase=(ulong*)calloc(sizeof(ulong),nbs);
 
-  sign("%i sections\n",nbs);  
+  sign("loading %i sections from address %x\n",nbs,elfhead.e_shoff);  
   if (nbs<2) error("invalid number of sections");
-  
-  symp=coffhead.f_symptr;
-  symn=coffhead.f_nsyms;
-  if (symn) sign("%i symbols located @ %x\n",symn,symp);
-  else error("no symbol table found");
 
-  {
-    ushort f=coffhead.f_flags;
-    
-    sign("analysing flags:\n");
-    sign ("%s\n",(f & F_RELFLG)?"- Relocations stripped":
-	  "+ Relocations present");
-    sign("%s\n",(f & F_EXEC)?"+ executable":
-	 "- not executable (unresolved references remains)") ;
-    sign("%s\n",(f & F_LNNO)?"- Line numbers stripped":
-	 "+ Line numbers present");
-    sign("%s\n", (f & F_LSYMS)?"- Local symbols stripped\n":
-	 "+ Local symbols present");
-    
-    if (f&F_RELFLG) error("Relocation needed!");
-#ifdef __NEEDS_EXECUTABLE_FILE__
-    if (!(f&F_EXEC)) error("File should be executable");
-#endif
-  }
+  elfsections=calloc(sizeof(Elf32_Shdr),nbs);
+  fseek(f,elfhead.e_shoff,SEEK_SET);
+  if (!elfhead.e_shoff || fread(elfsections,sizeof(Elf32_Shdr),nbs,f)!=nbs) 
+    error("cannot read sections table");
   
+  sign("loading section names...\n");
+  {
+    Elf32_Shdr *scnstr=elfsections+elfhead.e_shstrndx;
+    sign("strtab = [%ac]\n",sizeof(Elf32_Shdr),scnstr);
+    if (scnstr->sh_type!=SHT_STRTAB) 
+      error("sections names not in a string table.");
+    secnames=calloc(scnstr->sh_size,1);
+    fseek(f,scnstr->sh_offset,SEEK_SET);
+    if (fread(secnames,1,scnstr->sh_size,f)!=scnstr->sh_size) readError();
+  }
+
+  if (elfhead.e_type!=ET_REL) 
+    error("module input should be a relocatable non-shared object");
+  
+  /**/
   sign("--- INSPECTING SECTIONS HEADERS ---\n");
   for (i=0;i<nbs;i++) {
-    sign("section %i :\n");
-    if(fread(&sect,SCNHSZ,1,f)!=1)
-      readError();
-    sum->sectionsBase[i]=sect.s_paddr;
-    sign("name = %s, flags=%x ",sect.s_name,sect.s_flags);
-    if (!strcmp(sect.s_name,".data")) {
-      sign("-- DATA SECTION FOUND\n");
-      sum->data=coff_loadsection(f,&sect);
-    }
-    else if (!strcmp(sect.s_name,".text")) {
-      sign("-- TEXT SECTION FOUND\n");
-      sum->text=coff_loadsection(f,&sect);
-    }
-    else if (!strcmp(sect.s_name,".bss")) {
-      sign("-- BSS SECTION FOUND\n");
-      sum->bss=coff_loadsection(f,&sect);
-    }
-    else if (!strcmp(sect.s_name,".link")) {
-      sign("-- LINK SECTION FOUND\n");
-      sum->link=coff_loadsection(f,&sect);
-    }
-    else sign("-- SKIPPING UNKNOWN SECTION\n");
-  }
-  sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
-				&(sum->unresolved));
+    Elf32_Shdr *sect=elfsections+i;
+    sign("\nsection %i :",i);
 
+    sum->sectionsBase[i]=sect->sh_addr;
+    sign("name = %s, flags=%x ",secnames+sect->sh_name,sect->sh_flags);
+    if (sect->sh_type==SHT_PROGBITS) {
+      char *name=secnames+sect->sh_name;
+      if (!strcmp(name,".data")) {
+	sign("-- DATA SECTION FOUND\n");
+	sum->data=elf_loadsection(f,sect);
+      }
+      else if (!strcmp(name,".text")) {
+	sign("-- TEXT SECTION FOUND\n");
+	sum->text=elf_loadsection(f,sect);
+      }
+      else if (!strcmp(name,".bss")) {
+	sign("-- BSS SECTION FOUND\n");
+	sum->bss=elf_loadsection(f,sect);
+      }
+      else if (!strcmp(name,".link")) {
+	sign("-- LINK SECTION FOUND\n");
+	sum->link=elf_loadsection(f,sect);
+      }
+      else sign("-- SKIPPING UNKNOWN SECTION\n");
+    }
+
+  }
+  /*sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
+    &(sum->unresolved));
+  */
+
+  
   sign("looking for init/reset");
   for (i=0;i<symn;i++) {
     sign("(%s)\n",sum->symbols[i].name);
@@ -320,6 +331,7 @@ summary *coff_analyse(FILE *f)
   return sum;
 }  
 
+#ifndef __PORTED__
 //! do what has to be done in order to add a relocation entry to the symbol
 /*! - checks that the offset is not too big for 'next' encoding
  *  - checks that 'next' is not too big too.
@@ -387,15 +399,19 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
   }
   leave();
 }
+#endif
+
+
 //! relocates a section
 /*! Symbols belonging to section 0 (extern) will of course not be relocated.
  *  Instead, relocation addresses will be reported to the symbol's description
  *  structure
  */
-void coff_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
+void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
   RELOC temp;
   enter(DBSUB,"coff::relocate");
+#ifdef PORTED
   sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
   fseek(f,s->header->s_relptr,SEEK_SET);
   for (i=0;i<s->header->s_nreloc;i++) {
@@ -427,8 +443,10 @@ void coff_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
       }
     }
   }
+#endif
   sign("%i relocations kept\n",s->nbreloc);
   leave();
 }
 
 #endif
+

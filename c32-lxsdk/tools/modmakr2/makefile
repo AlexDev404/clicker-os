@@ -15,7 +15,7 @@ misc:
 bin/%.o:
 	@ $(MAKE) -C misc all
 
-modmaker$(EXE_SUFFIX): modmaker.o init.o coffopen.o cpp2kds.o bin/debug.o bin/clp.o
+modmaker$(EXE_SUFFIX): modmaker.o init.o $(objformat)open.o cpp2kds.o bin/debug.o bin/clp.o
 	$(CC) -o $@ $? $(CFLAGS)
 
 modview$(EXE_SUFFIX): modinfo.o bin/*.o

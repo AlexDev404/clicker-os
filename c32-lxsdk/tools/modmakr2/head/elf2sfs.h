@@ -53,6 +53,9 @@ typedef struct elfimage{
 #define ER_MAGIC  1
 #define ER_NO_SECTIONS   2
 #define ER_UNKNOWN_FLAGS 3
+#define ER_BADMACHINE 4
+#define ER_BADCLASS 5
+#define ER_VERSION 6
 
 #define _open elf_open
 #define _analyse elf_analyse
