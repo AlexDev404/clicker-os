@@ -29,6 +29,79 @@ moObject* moLookup(char *classname)
   return pa?pa->owner:NULL;
 }
 
+@resource kdsStub as "KSRV" {
+
+  private {
+    kdsClient *client;
+    kdsService *svc;
+  };
+
+  //! prepare the resource slot for the system.
+  create(@user(char*) svcpath, unsigned preferences) {
+    kdsNamer *services = kdsLookup(NULL,"services",NULL).set;
+    
+    char *itfname=svcpath;
+
+    DbPid=kCurrentTask();
+
+    enter(DBINIT|DBSCALL,"ksrv::ksrv");
+    sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
+    anykey();
+    while (itfname-svcpath<svcpath.length && *itfname!=':')
+      itfname++;
+    if (itfname-svcpath<svcpath.length) itfname++;
+    svc=kdsLookup(services,svcpath,NULL).ptr;
+    
+    sign("resolved to service %x, interface '%s'\n",svc,itfname);
+    anykey();
+    DbMsk|=DBKDS;
+    client=kdsAddClient(svc,itfname,NULL,NULL);
+    if (!client) fatal("couldn't get a client for user request");
+    sign("setting preferences for client %x on itf %x to %i...\n",
+	 client, client?client->itf:-1, preferences);
+    anykey();
+    client->preferences=(void*)preferences;
+    sign("refreshing client (policy = %x, select= %x)\n",
+	 client->itf?client->itf->svc->policy:-1, 
+	 client->itf&&client->itf->svc->policy?client->itf->svc->policy->select:-1);
+    skiplevel=-1;
+    anykey();
+    kdsClientRefresh(client);
+    sign("client %x ready ^_^\n",client);
+
+    /* hack: we don't know the number of methods at compile-time so we create a new
+     *   class at ctor-time which will have all methods pointing towards the stub ;)
+     */
+    {
+      kresClass* newclass=kalloc(KMEM_USER,sizeof(kresClass)+
+				 (client->itf->nbmethods+1)*sizeof(void*));
+      int i;
+      sign("preparing new class in %x with %i methods\n",
+	   newclass, client->itf->nbmethods);
+      anykey();
+      *newclass=(kresClass) {
+	id:        svcpath,
+	nbMethods: client->itf->nbmethods+1,
+	new:       NULL,
+	kill:      __resource->_class->kill,
+      };
+      newclass->method[0]=NULL;
+      for (i=1;i<client->itf->nbmethods;i++)
+	newclass->method[i]=__resource->_class->method[0];
+      __resource->_class=newclass;
+      
+    }
+    sign("all done ^-^\n");
+  }
+
+  destroy() {
+    kfree(__resource->_class);
+    kdsUnregisterClient(client);
+  }
+
+}
+
+
 @resource kdsName as "KNAM" {
   private {
     //! store the namer where we are
@@ -58,7 +131,6 @@ moObject* moLookup(char *classname)
       moClass *_class=moFindClass("import");
       import=(moImportObject*)_class->create(_class,&params);
     }
-    //    assert(import);
   }
   
   destroy() {

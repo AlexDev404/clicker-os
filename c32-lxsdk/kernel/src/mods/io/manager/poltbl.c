@@ -90,8 +90,8 @@ ioPolicyInfo* //#!type
 newPolInfo()
 {
    ioPolicyInfo *pol=kalloc(KMEM_KERNEL,sizeof(struct ioPolicyInfo));
-   if (!pol) errsign(KERR_NOMEM,"cannot create policy");
    enter(DBIOSTORE,"policy.device::<ctor>");
+   if (!pol) errsign(KERR_NOMEM,"cannot create policy");
    *pol=(ioPolicyInfo) {
       implst:NULL,
       lock: ksemNew(1),
@@ -173,10 +173,13 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   enter(DBIOSTORE,"policy.device::select");
 
   sign("device %i:", clnt->preferences);
+  if (!clnt->preferences) {
+    log(KLOG_DEBUG,0,"no preference set. defer linking");
+    return xleave(kdsImplement*, KDS_DEFER_LINK);
+  }
+  
   if (pol) {
     struct ioPolicyEntry* p;
-    if (!clnt->preferences) return xleave(kdsImplement*, KDS_DEFER_LINK);
-
     p=krtLookup(&(pol->tbl),(ioDevID)clnt->preferences);
     if (p) {
       sign("selected implementation %x",p->imp);
@@ -188,6 +191,18 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   errlog(KLOG_WARNING,KDSE_NOSERVER,
 	 "select: no driver to handle request to device %i",(ioDevID)clnt->preferences
 	 );
+  
+  {
+    kStatus ok=brkLoad(itf->svc->name,clnt->preferences)!=NULL;
+  
+    kAccessRead(&itf->sharer);
+    if (ok) {
+      log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
+      anykey();
+      return xleave(kdsImplement*, _devSelect(itf,clnt));
+    }
+    
+  }
 }
 //#!!
 #undef __FAIL_LEAVE(x)  //#

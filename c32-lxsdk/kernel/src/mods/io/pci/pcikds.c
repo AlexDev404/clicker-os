@@ -21,8 +21,12 @@ client "sys.iobroker":manager as io;
 #include <policy.h>
 #include <pci.h>
 
-ioFeature vendor={mode:IOF_PROVIDE,description:"Vendor ID"};
-ioFeature device={mode:IOF_PROVIDE,description:"Device ID"};
+/* templates for features listing.
+ * the 'extra:5' will give preference to drivers from the 'right' vendor
+ * among generic drivers and from device-specific drivers against vendor-generic drivers.
+ */
+ioFeature vendor={mode:IOF_PROVIDE,description:"Vendor ID",extra:5};
+ioFeature device={mode:IOF_PROVIDE,description:"Device ID",extra:5};
 
 extern kdsNamer *ioFeatures ;
 

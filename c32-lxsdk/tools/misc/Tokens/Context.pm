@@ -62,7 +62,7 @@ sub disable {
 
   foreach my $keyword(@keywords) {
     exists $main::context->{hooks}->{$keyword} and 
-      die "$self->{CALLER}: keyword $keyword cannot be disabled";
+      die "$self->{CALLER}: keyword $keyword cannot be disabled (bound to @{$main::context->{hooks}->{$keyword}}";
     $main::context->{hooks}->{$keyword}=[];
   }
   return;

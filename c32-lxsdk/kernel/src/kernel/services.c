@@ -82,7 +82,8 @@ group "ksyms" {
     (kdsProcPtr*)kdsRegister,(kdsProcPtr*) kdsUnregister,
     (kdsProcPtr*)kdsLookup,(kdsProcPtr*)kdsRLookup,
     (kdsProcPtr*)kdsUpdate,(kdsProcPtr*) kdsFindPath,
-    (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard
+    (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard,
+    (kdsProcPtr*)kdsClientRefresh,
   };
 }
 

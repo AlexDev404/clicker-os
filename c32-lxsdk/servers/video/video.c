@@ -16,7 +16,7 @@
 void init()
 {
   unsigned video=
-    syscall3(0,OPEN,WORD("KSRV"),STR("services.dev.display:modes"));
+    syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
   unsigned char *vram;
   unsigned row,col;
 

@@ -13,12 +13,14 @@
 @plugin "client.pl"
 using "sys.binterpreter":program as prog;
 
+
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <syscall.h>
 #include "noexport.h"
 
 extern struct kresClass __kr_kdsName_class;
+extern struct kresClass __kr_kdsStub_class;
 
 kStatus init()
 {
@@ -28,6 +30,7 @@ kStatus init()
   ok=progDoInit() && binDoInit();
 
   kresClassRegister("KNAM", &__kr_kdsName_class);
+  kresClassRegister("KSRV", &__kr_kdsStub_class);
 
   return intleave(ok);
 

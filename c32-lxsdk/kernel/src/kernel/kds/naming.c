@@ -245,9 +245,9 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
  *///------------------------------------------------------------------
 kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
 {
-  kdsBinding b;      // re,Ag(Boit la liaison.
-  char *key;         // cl,Ai(B terminale
-  kdsNamer *target;  // namer terminal
+  kdsBinding b;      // target for the binding
+  char *key;         // terminal key
+  kdsNamer *target;  // terminal namer
   dword val=0;
   byte tp=KDS_INVALID;
   

@@ -31,5 +31,6 @@ group "ksyms.kds"  {
   char* export("validate") kdsValidate(char *i);
   void export("discard") kdsDiscard(char*i);
   void* export("doCheck") kdsDoCheck(char *path);
+  kStatus export("refresh") kdsClientRefresh(kdsClient *me);
 }
 

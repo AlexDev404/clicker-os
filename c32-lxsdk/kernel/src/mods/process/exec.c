@@ -85,6 +85,7 @@ kStatus execHelper(struct kMsg *m)
   }
 
   sign("all done\n");
+  anykey();
   return intleave(newProc?newProc->pid:FAIL);
 }
 

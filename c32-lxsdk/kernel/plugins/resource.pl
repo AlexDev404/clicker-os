@@ -86,6 +86,15 @@ sub rewrite_symbol {
   return 1;
 }
 
+# just ensure that <param>.length is translated as appropriate.
+sub user_param_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  return 1 if !$code->match(0,qw(THIS OPER:. WORD:length));
+  $code->content(0,$tagname,'','');
+  return 1;
+}
+
 my $method_context;
 
 #perform method rewriting rules. This include 
@@ -100,7 +109,7 @@ sub resource_method {
   my $args=$code->subset(2);
   my $mth= $code->content(1);
   $ctx->wrfini(0,"return __kr_retval;");
-  my ($inregs,$outregs) = &scan_args($args);
+  my ($inregs,$outregs) = &scan_args($args,1,1);
   $code->content(0,"int"," __kr_$resource->{resource_name}__$mth",
 		 "(kResource* __resource, kresParams* __params)");
   $ctx->wrinit(0,"struct __kr_$resource->{resource_name}_private* this=",
@@ -151,7 +160,7 @@ sub resource_ctor {
   }
 
 
-  my ($inregs,$outregs) = &scan_args($args);
+  my ($inregs,$outregs) = &scan_args($args,2,1);
   
   $code->content(0,"kresDescriptor* __kr_$resource->{resource_name}_create",
 		 "(kResource* __resource, kresParams* __params)");
@@ -195,8 +204,8 @@ sub write_resource_structure {
 
 sub scan_args {
   my $args=shift;
-  my $inregs=1;
-  my $outregs=1;
+  my $inregs=shift;
+  my $outregs=shift;
 
   # process all the arguments. If '@user' magic word is found, insert
   # an extra argument for passing it. Perform registers allocation and stuff.
@@ -215,7 +224,11 @@ sub scan_args {
       $ctx->wrinit(0,"$basetype ".$args->content(2).
 		   "=userAddress(0,KPARAM$inregs(__params),KPARAM".
 		   ($inregs+1)."(__params),0);");
+      $ctx->setxhook($args->content(2),"KPARAM".($inregs+1)."(__params)",\&user_param_hook);
+
       $inregs+=2;
+
+
     } elsif ($args->match(0,qw(FUNC:@uout LIST WORD))) {
       my $basetype=$args->content(1);
 
@@ -225,6 +238,7 @@ sub scan_args {
 		   "=userAddress(0,KPARAM$outregs(__params),KPARAM".
 		   ($outregs+1)."(__params),0);");
       $inregs+=2;
+
     } elsif ($args->match(0,qw(WORD:@out WORD WORD))) {
       # we have an atomic argument ... 
       die "not enough registers to assume parameters list" if $outregs>5;
@@ -243,7 +257,7 @@ sub scan_args {
       push @defs, $args->content(0)." ".$args->content(1);
       $inregs++;
       # just in case an argument covers a private or something else ;>
-      $ctx->discard($args->content(2));
+      $ctx->disable($args->content(1));
     } else {
       die "cannot understand argument in ".$args->show();
     }
