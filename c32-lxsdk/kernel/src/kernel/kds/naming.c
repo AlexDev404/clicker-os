@@ -378,7 +378,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 //-------------------------------------------------------------------
 //! removes a key from a set
 /*! When the key identifies an object, we will try to call the object
- *  destructor by executing "x" on it (with no parameter).
+ *  destructor by executing "~" on it (with no parameter).
  *///----------------------------------------------------------------
 kStatus kdsUnregister(kdsNamer *n, char *path)
 {
@@ -398,12 +398,12 @@ kStatus kdsUnregister(kdsNamer *n, char *path)
     byte type;
     kdsObject obj;
 
-    if ((obj=kdsLookup(target,key,&type)) &&
+    if ((obj=kdsLookup(target,key,&type).ptr) &&
 	(type==KDS_OBJECT && obj && 
 	 target->oracle && target->oracle->execute)) {
       sign("calling %s::~%s(%x) first.\n",target->oracle->_class,
 	   target->oracle->_class,obj);
-      target->oracle->execute(oracle,obj,"x",NULL);
+      target->oracle->execute(target->oracle,obj,"~",NULL);
     }	
   }
   return intleave(vsetDel(target->store,&b));

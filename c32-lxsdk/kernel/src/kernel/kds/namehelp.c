@@ -257,7 +257,7 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
 	  target,serializer,target->flags);
     if (serializer->serial!=serializer->max_serial)
 	v=serializer->serial++;
-    else errlog(KLOG_WARNING,0,"serial: counter overflow on <%x>",target);
+    else errlog(KLOG_WARNING,0,"KDSserial: counter overflow on <%x>",target);
 
     sign("UID=%x\n",v);
   } else {
@@ -275,13 +275,19 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
   else
     kdsMakeBinding(key,v,KDS_SERIAL,&b);
 
-  sign("try to add it...");
-  if (!vsetAdd(target->store,&b)) errsign(KDSE_SYMDUP,"cannot add");
 
   if  (f==(KDS_SERIAL_REQUEST|KDS_OBJECT)) {
-      if (target->oracle && target->oracle->setid)
-	target->oracle->setid(target->oracle, val.ptr, v);
+    if (target->oracle && target->oracle->setid) {
+      sign("checking object validity with %s",target->oracle->_class);
+      if (!target->oracle->setid(target->oracle, val.ptr, v)) 
+	errlog(KLOG_WARNING,0,"KDSserial: registration of %x rejected by %s",
+	       v,target->oracle->_class);
+    }
   }
+
+
+  sign("try to add it...");
+  if (!vsetAdd(target->store,&b)) errsign(KDSE_SYMDUP,"cannot add");
 
 
   if (serializer->reverse) {

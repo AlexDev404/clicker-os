@@ -8,10 +8,9 @@ moddir=../..
 
 modname=IO-manager
 modtarget=0x200000
-modtype=kernal --x-auto -dblevel 15
+modtype=kernal --x-auto
 
-#slang-extra=-dblevel 0
-slang-extra=-dbfile debug.out
+slang-extra=-dblevel 0
 
 include ../../makemod.$(OSTYPE)
 

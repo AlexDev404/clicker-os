@@ -102,21 +102,43 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
   return v;
 }
 
+//! internal resource-checking tree.
+/*! this will allow the io manager to check whether a given resource
+ *  has already been allocated or not.
+ */
+avlTree *check[IO_MAXCLASSES];
+
+//! method execution framework
+/*! only the destructor ('~') operation is implemented, and will remove
+ *  the resource from the internal "check" set, so that the resource
+ *  become free for use again ...
+ */
 int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
 {
   ioResource* res=obj;
   struct ioHolder *hldr=NULL;
   enter(DBSTORE|DBIO,"io::execute");
 
-  if (*action=='k' && *(action+1)==0) {
-    hldr=avlDelete(check[res->clss],&res,
+  if (*action=='~' && *(action+1)==0) {
+    hldr=(struct ioHolder*) avlDel(check[res->clss],&res);
+    if (hldr) {
+      sign("releasing holder entry");
+      kfree(hldr);
+      return intleave(SUCCESS);
+    }
+  }
   log(KLOG_ERROR,KDSE_NOIMP,"operation %s not implemented on system.io.*");
   return intleave(FAIL);
 }
 
-avlTree *check[IO_MAXCLASSES];
-
-
+//! serial registration framework
+/*! any new key registered under "system.io.*" will result in calling this
+ *  method. It will then check the internal trees to see whether this resource
+ *  has been allocated or not. If the resource is still free, the serial 
+ *  number for the resource is stored in the request and the method returns
+ *  SUCCESS. In case of resource conflict, the registration is cancelled
+ *  by the return of FAIL.
+ */
 kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 {
   struct ioHolder* hldr;
@@ -131,10 +153,10 @@ kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 }
 
 
+char *classes[]={ "mem", "port", "dma", "irq", NULL };
+
 kStatus init()
 {
-  static char *classes[]={ "mem", "port", "dma", "irq", NULL };
-
   static kdsRecognizer recognizer = kdsRecognizerInit(io);
 
   kdsNamer *system=kdsLookup(NULL,"system",NULL).set;
@@ -149,18 +171,41 @@ kStatus init()
     
     for (i=0; classes[i]; i++) {
       if (!(store=(kdsNamer*)kdsRegister(io,classes[i],KMKSET(KDS_HAS_REVERSE_INDEX,32))))
-	errsign(0,"cannot create system.io.%s",classes[i]);
+	errlog(KLOG_LOG,0,"cannot create system.io.%s",classes[i]);
       if (!(kdsRegister(store,"?",KPTR(&recognizer))))
-	errsign(0,"cannot register recognizer for system.io.%s",classes[i]);
+	errlog(KLOG_LOG,0,"cannot register recognizer for system.io.%s",classes[i]);
     }
     
     for (i=IO_INVALID+1; i<IO_MAXCLASSES; i++) {
       if (!(check[i]=avlCtor(sizeof(struct ioHolder),sizeof(ioResource*),
 			     ioCompare)))
-	errsign(0,"cannot create resources checker for system.io");
+	errlog(KLOG_LOG,0,"cannot create resources checker for system.io");
     }
   }
 
   return intleave(SUCCESS);
 }
   
+
+//! module uninstaller. 
+/*! leaves the resource in kds:// but removes check[] and the recognizers.
+ */
+kStatus reset()
+{
+  kdsNamer* io=kdsLookup(NULL,"system.io",NULL).set;
+  kdsNamer* store;
+  int i;
+
+  for (i=IO_INVALID+1; i<IO_MAXCLASSES; i++) {
+    avlDtor(check[i]);
+  }
+  
+  for (i=0; classes[i]; i++) {
+    if (!(store=(kdsNamer*)kdsLookup(io,classes[i],NULL).set))
+      errlog(KLOG_LOG,0,"cannot find back system.io.%s",classes[i]);
+    if (!(kdsRegister(store,"?",KPTR(NULL))))
+      errlog(KLOG_LOG,0,"cannot unregister recognizer for system.io.%s",classes[i]);
+  }
+
+  return intleave(SUCCESS);
+}

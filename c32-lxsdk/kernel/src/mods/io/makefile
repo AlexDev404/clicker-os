@@ -3,7 +3,7 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-SUBDIRS=manager
+SUBDIRS=manager basics
 
 
 # re-build every module
