@@ -1875,3 +1875,7 @@ ATA     first test of ATA scanning on real hardware ... mobius
         identify_drive looks empty (??)
 
         okay. i just made my "memset()" too late :)
+2.5.3
+err..	Seems that events delivery doesn't work fine when the target
+	thread is active "urgent thread selected" occurs, but not
+	"noticed of event %X reception" ...

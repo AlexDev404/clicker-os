@@ -152,9 +152,11 @@ void _printable_status(byte status, char *target)
   char *decoder="EICDSWRB";
   char *t;
   target[8]=0;
+  enter(DBIO,"ata::printable_status");
   for (t=target;t<target+8;t++,status=status>>1,decoder++) 
     if (status&1) *t=*decoder;
     else *t='-';
+  leave();
 }
 
 
@@ -177,9 +179,9 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
   *timeout=0;
   if ((inb(ctrl->base+REG_STATUS)& mask)==value) return intleave(SUCCESS);
 
-  sign("programming the time-out: ");
+  sign("programming the time-out (store value @%x): ",timeout);
   anykey();
-  notifier=timing_notify_setAfter(500,&(ctrl->timeout));
+  notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
   sign("5000 ticks to go for %x",notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
