@@ -1,0 +1,13 @@
+include $(CLICKER)/tools/config.$(OSTYPE)
+target=$(CLICKER)/kernel/disk
+
+all: $(target)/video.prg
+
+video.o: video.c Makefile
+	$(cc) -o $@ $< -I $(CLICKER)/include -I $(CLICKER)/kernel/src/head/ -ffreestanding -g -c -fwritable-strings -O2
+
+video.lo:video.o modlx.ld
+	 ld -T modlx.ld -o video.lo -n -s video.o -r
+
+$(target)/video.prg: video.lo $(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX)
+	$(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX) -i $< -o $@ -dblevel 15 -dbmask 255
