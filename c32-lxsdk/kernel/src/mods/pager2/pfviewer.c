@@ -47,7 +47,7 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
 
 
 moClass pgFrameViewer=(moClass){
-	id:{name:"PFV!"},
+	id:{name:"PFV-"},
 	ver:mkVersion(0,1),
 	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_SHARE|MO_HANDLETERMINATE,
 	handler:pfvHandler,

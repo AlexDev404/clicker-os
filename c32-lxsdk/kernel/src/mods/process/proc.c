@@ -279,13 +279,11 @@ export("kill")
 //! destroys a given process.
 void procKill(kProcess* proc, procKillLastChanceFct *lc)
 {
-  // struct kMsg m={PROC_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid};
 
   enter(DBPROC,"proc::kill");
   proc->stat=KPROC_KILLED;
   proc->lastchance=lc?:procLastChance;
   sign("sending PROC_KILLPROCESS back\n");
-  //kmsgPut(procManagerJobList,&m);
   procPostJob(PROC_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid);
   leave();
 }

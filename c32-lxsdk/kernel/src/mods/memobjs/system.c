@@ -54,7 +54,7 @@ kStatus directoryHandler(moClass *class,moObject *it, moMessage msg)
       sign("on-the-fly initializing a page table to zero");
       s->infos[i].free=0;
       s->infos[i].single=PG_NIL;
-      pgCheck(msg.io); // mise à 0
+      pgCheck(msg.io); // mise ,A`(B 0
       pgInitTable(i);
       if (s->infos[i].moClass && !(s->infos[i].moClass->flags&MO_KERNEL))
 	s->directory[i].ia.flags|=PG_USER|PG_WRITABLE;
@@ -77,14 +77,14 @@ kStatus directoryHandler(moClass *class,moObject *it, moMessage msg)
 
 //! parameters for microkernel area (0..4MB)
 moClass systemClass=(moClass){
-  id:{name:"SYS!"}, ver:mkVersion(0,1),
+  id:{name:"SYS-"}, ver:mkVersion(0,1),
   flags: MO_NORMAL|MO_KERNEL|MO_HANDLECOPY|MO_CLONE_SHARE|MO_HANDLETERMINATE,
   new:NULL,kill:NULL,find:NULL,handler:systemHandler,
 };
 
 //! parameters for page tables mapping (4G-8M .. 4G-4M)
 moClass directoryClass=(moClass){
-  id:{name:"DIR!"}, ver:mkVersion(0,1),
+  id:{name:"DIR-"}, ver:mkVersion(0,1),
   flags: MO_NORMAL|MO_KERNEL|MO_HANDLEZERO|MO_CLONE_CUSTOM|MO_HANDLETERMINATE,
   new:NULL,kill:NULL,find:NULL,handler:directoryHandler,
 };

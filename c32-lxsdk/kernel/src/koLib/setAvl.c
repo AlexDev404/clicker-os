@@ -208,6 +208,8 @@ avlNode* avlDel(avlTree *tree,void *rec)
   avlNode *balStart; // node from which balancing should start
   int lastdir;    // last direction took on last seek
   enter(DBSTORE,"avl::del()");
+  
+  if (!tree->root) errsign(KERR_NOENT,"empty tree");
   tree->root->up=&ghostNode;
 
   sign("searching in the tree...");

@@ -1961,3 +1961,22 @@ pfeew.	The ATA works sometimes, but there's something that looks like being
 
 	task 38 sends event in response to ATA interrupt (enqueued as80050002),
 	 but it looks like an empty message (0-0-0) is received instead :-/
+
+17.7.3
+woow	Now the ATA works fine. i can read bootsectors of the 2 virtual drives
+	without problems. I've been adding a "NULL Pointer" protection for the
+	microkernel (now if you try to follow it, you'll catch a GPF for sure)
+
+	still a few things need to be done before 0.8.8 is released, including
+	making sure that process & address space still work.
+	For now, i have a small problem with it: the KDS2 framework doens't
+	like memory classes like PHP! or SYS! because the '!' character is
+	reserved for method invocation.
+
+hmmm.	system.moclass.* has objects registered, but no (or wrong) recognizer
+	weird weird weird ...
+
+	just a bug when deleting from empty AVL tree ::)
+
+	okay, now spaceCTOR test works back, but demonstration threads have
+	*very* weird quota ... just as if the quota increased continuously.

@@ -30,6 +30,9 @@ void _defaultPushBack(kThread *it)
   enter(DBSCHED|DBINT/*|DBSYNC*/,"dispatcher::defaultPushBack");
   kSysLock(&schedulerLock);
 
+  /* we do not allow time accumulation even for nice threads */
+  it->quantum=0;
+
   /** XLR8: select the TSS for that thread 
    **/
   if (!(it->stat & KT_TSSOWNER)) {
