@@ -164,7 +164,11 @@ __inline__ kInitHeader *SOS_env()
 
 __inline__ void SOS_exit()
 {
+#ifndef __PARANOIA__
   asm volatile("jmp *%0" :: "m" (Sapi.exit));
+#else
+  while(1) asm volatile("sti; hlt");
+#endif
 }
 
 extern int SystemCrash;

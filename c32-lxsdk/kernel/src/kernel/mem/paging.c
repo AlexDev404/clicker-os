@@ -431,7 +431,7 @@ dword pgGetZone(pgTable* tbl, int size)
     int e_magn;
     int sz;
 
-    sign("got %x.",t);
+	  sign("got %x (= [%x %x]).",t,*e,size>1?*((int*)(e+1)):-1);
     sign("preparing allocation.\n");
     anykey();
     e_size=extra(*e).size;

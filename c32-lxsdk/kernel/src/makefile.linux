@@ -23,6 +23,7 @@ slangfilter=$(toolpath)/misc/slangflt
 modmaker=$(toolpath)/modmakr2/modmaker
 slangflags=
 modmaker=$(toolpath)/modmakr2/modmaker
+modlist=$(toolpath)/misc/modlist
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
 cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
 versionId=$(CLICKER)/kernel/version.id

@@ -760,6 +760,11 @@ kStatus threadInit()
   sysGlocals *sg;
   enter(DBINIT,"thread::init");
 
+  if (!sysStak) {
+     kprint("found no memory class for SSTK");
+     return intleave(FAIL);
+  }
+	  
   t=a2l(segGetBase(kCurrentTask()));
   sign("system TSS located @ %x",t);
   t->cr3=pgGetDirectoryAddress();
