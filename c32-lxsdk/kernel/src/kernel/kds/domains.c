@@ -81,6 +81,9 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 {
   char *kpath;
   kdsValue ret;
+
+  enter(DBKDS,"domain::lookup");
+
   if ((void*)path<a2l(0x400000)) {
     kpath=kalloc(KMEM_KERNEL,strlen(path)+1);
     memcpy(kpath,path,strlen(path)+1);
@@ -94,7 +97,10 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
       data: {(unsigned)kpath,(unsigned)target},
     }, reply;
 
+    sign("sending request to port %i\n",to->xchg);
+    anykey();
     kpSwap(to->xchg,&query, NIL_KPORT, &reply);
+    sign("replied with %x %x %x",reply.code, reply.data[0],reply.data[1]);
     switch(reply.code&0xfff) {
     case REMOTE_NO_VALUE:
       *type=KDS_INVALID|KDS_REMOTE;
@@ -113,6 +119,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     }
   }
   if (kpath!=path) kfree(kpath);
+  leave();
   return ret;
 }
 
@@ -202,6 +209,8 @@ group "ksyms.kds" {
     log(KLOG_WARNING,0,"failed to register new domain '%s'",pname);
   }
 
+  me->interner=kdsNamerNew(me,0,0);
+
   me->owner=threadCreate(NULL,kdsDomainThread,0,NULL);
   me->owner->waitItem=me;
   threadActivate(me->owner);
@@ -219,7 +228,7 @@ group "ksyms.kds" {
    *
    *  Only namers under the domain's root can be altered this way.
    */
-  kdsNamer* mountDomain(kdsDomain *dom,
+  kdsNamer* public mountDomain(kdsDomain *dom,
 			char* lname, kdsNamer* target, char* tname) {
     byte type;
     kdsNamer *from=kdsLookup(dom->root,lname,&type).set;

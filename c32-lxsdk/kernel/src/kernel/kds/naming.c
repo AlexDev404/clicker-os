@@ -263,6 +263,10 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
   sign("target namer is %x, final key is %x(%s)\n",
 	target,key,target?key:"<invalid>");
 
+  if (!kdsCheckDomain(target)) {
+    kdsRemoteLookup(target->dom, target,key,type));
+  goto getout;
+  }
   if (!target) goto getout;
 
   if (*key=='*') {

@@ -195,10 +195,17 @@ kStatus init()
 
   enter(DBINIT,"iomanager::init");
 
-  if (!(ioDomain=buildDomain("io",KDOMAIN_CREATEHEAP,NULL,0x100000)))
+  if (!(ioDomain=buildDomain("ioman",KDOMAIN_CREATEHEAP,NULL,0x100000)))
     errlog(KLOG_ERROR,0,"failed to create IO domain");
 
-
+  if (((io=kdsLookup(system,"io",&type).set) && type==KDS_SET)) {
+    log(KLOG_DEBUG,0,"system.io already exists :(");
+  } else {
+    if (!(io=kdsRegister(ioDomain->root,"io",KSET(NULL)))
+	|| !(io=mountDomain(ioDomain,"io",system,"io")))
+      errlog(KLOG_ERROR,0,"cannot mount ioman://io as kds://system.io");
+  }
+  
   if (!kdsRegister(NULL,"services.dev",KSET(NULL))) 
     errlog(KLOG_ERROR,0,"cannot create services.dev.*");
 
@@ -206,8 +213,7 @@ kStatus init()
       !(dev=(kdsNamer*)kdsRegister(system,"device",KSET(NULL))))
     errsign(0,"cannot register system.device");
   
-  if (((io=kdsLookup(system,"io",&type).set) && type==KDS_SET) ||
-      (io=(kdsNamer*)kdsRegister(system,"io",KSET(NULL)))) {
+  {
     int i;
     kdsNamer *store;
 

@@ -212,12 +212,12 @@ vset_class _kdsReverseClass={
 dword kdsHash(char *name) {
   int i;
   dword h=0;
-  sign("hashed value for [%s](%i):",name,strlen(name));
+  //  sign("hashed value for [%s](%i):",name,strlen(name));
   for(i=0; !isStop(*name); i++, name++) {
     h+=(*name)<<(4*(i%5));
-    sign("%c",*name);
+    //    sign("%c",*name);
   }
-  sign(" is %x\n",h);
+  //  sign(" is %x\n",h);
   return h & 0xffffff;
 }
 

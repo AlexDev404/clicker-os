@@ -51,7 +51,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   char *target=NULL;
   int len;
 
-  enter(DBKDS,"Intern::Intern");
+  enter(DBKDS|DBSTORE,"Intern::Intern");
   anykey();
   sign("first looking up for %s...",str);
   if ((target=kdsLookup(dom->interner,str,NULL).str)) {
@@ -83,12 +83,14 @@ char *kdsIntern(kdsDomain* dom,char *str)
 char* kdsValidate(kdsDomain* dom,char *i)
 {
   
-  enter(DBKDS,"Intern::Validate");
+  enter(DBKDS|DBSTORE,"Intern::Validate");
   if (kdsLookup(dom->interner,i,NULL).ptr) {
     sign("old symbol validation aborted\n");
   } else {
+    kdsBinding b;
+    kdsMakeBinding(i,i,KDS_ATOMIC|KDSA_POINTER,&b);
     sign("recording association between %s and %x",i,i);
-    kdsRegister(dom->interner,i,KDS_ATOMIC|KDSA_POINTER,(kdsValue){str:i});
+    vsetAdd(dom->interner->store,&b);
   }
   leave();
   return i;
@@ -97,7 +99,7 @@ char* kdsValidate(kdsDomain* dom,char *i)
 //! cancel a symbol registration.
 void kdsDiscard(kdsDomain* dom,char *i)
 {
-  enter(DBKDS,"Intern::Discard");
+  enter(DBKDS|DBSTORE,"Intern::Discard");
   if (kdsLookup(dom->interner,i,NULL).ptr) {
     sign("old symbol discard aborted\n");
   } else {
