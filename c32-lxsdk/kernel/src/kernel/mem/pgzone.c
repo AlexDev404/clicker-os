@@ -401,44 +401,44 @@ dword export("getzone") pgGetZone(pgTable* tbl, mmPages_t size)
  *  physical memory got lost :(
  *///---------------------------------------------------------------
 kStatus export("freezone") pgFreeZone(pgTable *tbl, dword idx, mmPages_t size)
-{
-  int i;
-  pgEntry wiper={h:{PG_FREE}};
-  pgEntry *e;
-  enter(DBPAGING|DBALLOC,"paging::freezone");
-  sign("table index is %i",tbl->idx);
-  anykey();
-  if (idx+size-1<PG_TBL_ENTRIES) {
-    //    int sz,mag;
-
-    sign("freeing physical memory used in %i..%i\n",idx,idx+size);
+  {
+    int i;
+    pgEntry wiper={h:{PG_FREE}};
+    pgEntry *e;
+    enter(DBPAGING|DBALLOC,"paging::freezone");
+    sign("table index is %i",tbl->idx);
     anykey();
-    _giveBack(tbl->datas,idx,idx+size);
-
-    sign("wiping zone...");
-    anykey();
-    for (i=idx;i<idx+size;i++) {
-      if (!pgIsFree(tbl->datas[i]))
-	tbl->datas[i]=wiper;
-      else return intleave(FAIL);
+    if (idx+size-1<PG_TBL_ENTRIES) {
+      //    int sz,mag;
+      
+      sign("freeing physical memory used in %i..%i\n",idx,idx+size);
+      anykey();
+      _giveBack(tbl->datas,idx,idx+size);
+      
+      sign("wiping zone...");
+      anykey();
+      for (i=idx;i<idx+size;i++) {
+	if (!pgIsFree(tbl->datas[i]))
+	  tbl->datas[i]=wiper;
+	else return intleave(FAIL);
+      }
+      sign("ok\n");
+      e=&(tbl->datas[idx]);
+      sign("merging check (%x,%x)",e,e+size);
+      anykey();
+      e=_checkAround(tbl,e,size);
+      sign("->%x\n",e);
+      sign("inserting...");
+      anykey();
+      _insert_in_list(tbl,e);
+    } else {
+      errlog(KLOG_ERROR,KERR_PARAM,"pgFreeZone: boundary fault (%4x .. %4x)\n",
+	     idx,idx+size-1);
     }
-    sign("ok\n");
-    e=&(tbl->datas[idx]);
-    sign("merging check (%x,%x)",e,e+size);
+    sign("done\n");
     anykey();
-    e=_checkAround(tbl,e,size);
-    sign("->%x\n",e);
-    sign("inserting...");
-    anykey();
-    _insert_in_list(tbl,e);
-  } else {
-    errlog(KLOG_ERROR,KERR_PARAM,"pgFreeZone: boundary fault (%4x .. %4x)\n",
-		idx,idx+size-1);
+    return intleave(SUCCESS);
   }
-  sign("done\n");
-  anykey();
-  return intleave(SUCCESS);
-}
 }
 
 
