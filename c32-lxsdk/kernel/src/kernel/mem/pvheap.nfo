@@ -1,0 +1,57 @@
+-------------------
+ What is pvheap ?
+-------------------
+
+	The private heap memory class is a derivate of the blocman
+	kernel-heap that provides per-process storage. Each Clicker
+	process will have one and can store/release dynamic memory
+	through the KMEM_USER option passed to kalloc() (ok, this
+	one is poorly named ... sue me)
+
+	The initial core process will build a private heap during
+	the microkernel initialisation stage (and will usually try
+	to locate it in the 4MB-8MB range). Everytime you create
+	a new address space, a new private heap (flushed of any
+	data the old one has) is created for that process.
+
+	The private heap may be handy to store system variables that
+	need not to be known by other processes like Local Descriptor
+	Tables, resources lists, event handlers descriptors, etc.
+
+--------------------------------
+About Persistent Private Objects
+--------------------------------
+
+	Sometimes, it's necessary to have objects that are located at
+	the same virtual address in every process, but which content
+	may be different in each process (if not, KMEM_KERNEL memory
+	would have been enough). 
+
+	For such objects, the pvheap framework provides the abstraction
+	of Persistent Private storage. Through ksyms.ppoAlloc and
+	ksyms.ppoRegister, the kernel programmer has the option of 
+	registering objects which address will be preserved during
+	private heap flush. Each of this objects is described by an 
+	entry in the ppoTable[] that tells:
+	- the object's location in the private heap,
+	- the object's size,
+	- the object's "clone()" method,
+
+	# TODO:
+	# replace the single 'clone()' method with a 'backup()' & 
+	# 'restore()' pair, so that non-flat objects still can be
+	# kept in PPO storage (only the root of that compound is PPO,
+	# the rest is reallocated freely in reallocated in the private
+	# heap by restore().
+
+	When the process is duplicated, all the objects are moved in the
+	KMEM_KERNEL storage before the flush occurs. We then sweep the
+	ppoTable[i], reallocating ppo storage, checking the new address
+	is the same as the former reference address and calling clone()
+	on the new object.
+
+	# NOTE:
+	# it's conceptually possible to store the temporary instance of
+	# the cloned item somewhere else than in KMEM_KERNEL, but at the
+	# time the object is cloned, nothing guarantees an allocator will
+	# be available for KMEM_USER.
