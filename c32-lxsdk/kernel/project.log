@@ -2382,3 +2382,10 @@ fine.	Looks like i finally can destroy 'cleanly' address spaces and processes
 	all it lacks is a destructor for the private heap that would release
 	all the page frames over there. i'm not sure whether it's easy or not
 	in the current paging architecture.
+
+16.06.04
+yup.	Fixing a problem with events memory management. The cellman provider
+	for EventMessages now use a pre-allocated pool of blocks and the
+	authentifier has been set to 'no resize' so that event message can
+	be allocated/freed without ever attemping to do a kalloc().
+

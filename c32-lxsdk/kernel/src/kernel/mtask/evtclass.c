@@ -38,6 +38,7 @@ private void _msgBlockGive(cmObject *cm, cmBlocHead *bloc)
   enter(DBMEM|DBALLOC,"eMessage::pool.give()");
 
   cmUnlinkBloc(cm,bloc);
+  krtUnregister(&(cm->auth),&(bloc->id));
   bloc->next=cm->bloc.pool;
   cm->bloc.pool=bloc->next;
 
@@ -59,6 +60,7 @@ _msgBlockGet(cmObject *cm)
   cm->bloc.pool=bloc->next;
 
   cmPrepareBloc(cm,bloc);
+  krtRegister(&(cm->auth),&(bloc->id));
 
   return xleave(cmBlocHead*,bloc);
 }
