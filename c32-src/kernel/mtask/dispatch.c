@@ -17,34 +17,36 @@
 #include <slang.h>
 
 #define __NO_DEFER__
-
+#define __PARANOIA__
 extern int interrupting;
 extern int unlocked;
 extern int DbPid;
+extern int skiplevel;
 extern kProcess sysProcess;
 extern kDispatchParams _defaultScheduler;
 
 farptr toswitch;
 
-word haltTask;
+kThread* haltTask;
 symbols group("services-var.sys.scheduler")
 group("dispatchers")
 export("CPU0") kDispatcher sysDispatcher;
 end
+export("cpuCount") int cpuCount=1;
 end
 end
 
 static void dumpDispatcher()
 {
   kprintc(&(banners[1]),"%CCPU0:> c=%4x q=%4x, u=%4x, t=%4x",CON_GOTO(6,0),
-	  (sysDispatcher.curr)?sysDispatcher.curr->tss:0,
-	  (sysDispatcher.queue)?sysDispatcher.queue->tss:0,
-	  (sysDispatcher.urg)?sysDispatcher.urg->tss:0,
+	  (sysDispatcher.curr)?sysDispatcher.curr->TSS_ID:0,
+	  (sysDispatcher.queue)?sysDispatcher.queue->TSS_ID:0,
+	  (sysDispatcher.urg)?sysDispatcher.urg->TSS_ID:0,
 	  sysDispatcher.quantum);
 }
 
 
-
+int switching;
 
 //-------------------------------------------------------------------
 //! Performs the switch to a given task
@@ -59,28 +61,33 @@ static void dumpDispatcher()
  *     priority of the PIC clearance code, so that we're sure there
  *     can be no trouble and that no special deferring code is needed.
  *///----------------------------------------------------------------
-static void do_switch(word tss)
+static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 {
   dumpDispatcher();
-  if (tss!=kCurrentTask()) {
+  if (from!=to && to!=NULL) {
 #ifndef __NO_DEFER__
-    if (interrupting && !unlocked) {
-      sign("deferred switch to %x",tss);
-      toswitch.segment=tss;
-    } else
+    fatal("deferred switches not yet re-implemented");
 #endif
-    if (tss) {
-      kThread *me;
-      sign("switching to %x",tss);
-      toswitch.segment=tss;
-      farJmp(0,tss);
-#ifdef __USE_EVENTS__
-      me=getSysGlocals()->thread;
-      if (me->e_incoming) ePreprocess();
-#endif
-    } else asm volatile("hlt");
+      if (from->TSS_ID != to->TSS_ID) {
+	sign("task-switch to %x.%x\n",to->pid,to->id);
+	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
+	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
+	switching++;
+	task_switch(0,to->TSS_ID);
+//	farJmp(0,to->TSS_ID);
+	switching--;
+      } else {
+	fatal("stack-switch attempt");
+	sign("stack-switch to %x.%x\n",to->pid,to->id);
+	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
+	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
+	switching++;
+	stack_switch(&(from->cpuState),&(to->cpuState));
+	switching--;
+      }
   }
 }
+
 
 symbols group("ksyms.thread")
      export("dispatchNext")
@@ -94,16 +101,16 @@ symbols group("ksyms.thread")
 void dispatchNext(kDispatcher *me, int backme)
 {
   kThread *old=me->curr;
-  enter(DBSYNC|DBPROC|DBINT,"dispatch::next");
+  enter(/*DBSYNC|DBPROC|*/DBINT,"dispatch::next");
   if (old && backme) {
-    sign("pushing back thread %x",old->tss);
+    sign("pushing back thread %x ",old->TSS_ID);
     me->curr->quantum=me->quantum;
     me->sched->pushBack(old);
   }
   if (me->urg) {
 #ifdef __USE_EVENTS__
     me->curr=me->urg;
-    sign("urgent thread %x selected\n",me->curr->tss);
+    sign("urgent thread %x selected\n",me->curr->TSS_ID);
     if ((me->urg=me->curr->e_next))
       me->urg->e_prev=me->curr->e_prev;
     me->quantum=me->sched->urg_quantum;
@@ -111,7 +118,7 @@ void dispatchNext(kDispatcher *me, int backme)
   } else {
     if (me->queue) {
       me->curr=me->queue;
-      sign("normal thread %x selected\n",me->curr->tss);
+      sign("normal thread %x selected\n",me->curr->TSS_ID);
       if (me->queue=me->curr->next)
 	me->queue->prev=me->curr->prev;
       sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
@@ -122,7 +129,7 @@ void dispatchNext(kDispatcher *me, int backme)
       me->curr=NULL;
       sign("oops. no successor !?\n");
       DbPid=8;
-      do_switch(haltTask);
+      do_switch(me,old,haltTask);
       leave();
       return;
     }
@@ -130,14 +137,14 @@ void dispatchNext(kDispatcher *me, int backme)
   me->quantum+=me->curr->quantum;
 #ifdef __PARANOIA__
 /*  if (me->curr->stat & KT_STATEMASK == KT_ZOMBIE) {
-    log(KLOG_ERROR,0,"Skipping zombie task %4x (will be dropped)",me->curr->tss);
+    log(KLOG_ERROR,0,"Skipping zombie task %4x (will be dropped)",me->curr->TSS_ID);
     dispatchNext(me,0);
   }*/
 #endif
   me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
   me->curr->dispatch=me;
 
-  do_switch(me->curr->tss);
+  do_switch(me,old,me->curr);
   leave();
 }
 end
@@ -158,7 +165,10 @@ kStatus dispatchHandlerClock(int no,void* d)
   enter(/*DBSYNC|DBPROC|*/DBINT,"dispatcher::clock");
   dumpDispatcher();
   sign("stack=%x, dispatcher=%x, thread=%x, timeleft=%x\n",
-       &disp,disp,(disp->curr)?disp->curr->tss:0,disp->quantum);
+       &disp,disp,(disp->curr)?disp->curr->TSS_ID:0,disp->quantum);
+#ifdef __PARANOIA__
+  if (!disp->curr) fatal("no current thread ??");
+#endif
   if ((--disp->quantum)==0) {
     sign("switching\n");
     dispatchNext(disp,1);
@@ -234,13 +244,22 @@ static void _haltTask()
 kStatus dispatchInit()
 {
   enter(DBINIT,"dispatcher::init");
+  sign("initialising dispatcher");
+  sysDispatcher.cpuId=0;
+  cpuCount=1;
   sysDispatcher.sched=&_defaultScheduler;
   sysDispatcher.quantum=sysDispatcher.sched->quantum;
-  _defaultPushBack(getSysGlocals()->thread);
+  sign("pushing current thread (%x)...",getSysGlocals()->thread);
+  skiplevel=-1;
+  anykey();
+//  _defaultPushBack(getSysGlocals()->thread);
+  sysDispatcher.curr=getSysGlocals()->thread;
+  sign("done\n");
+  anykey();
 
   sign("setting clock handler\n");
-  haltTask=threadCreate(&sysProcess,_haltTask,0,NULL)->tss;
-  log(KLOG_LOG,0,"halt task is %4x",haltTask);
+  haltTask=threadCreate(&sysProcess,_haltTask,KT_MAKECPUSTATE,NULL);
+  log(KLOG_LOG,0,"halt task is %4x",haltTask->TSS_ID);
   irqSetHandler(irq(0),&dispatch_handler,
 		dispatchHandlerClock,&sysDispatcher,
 		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-1);
@@ -257,5 +276,5 @@ kStatus dispatchInit()
 client("sys.scheduler","default") SchedulerClient;
 
 /**** modinit ****
-	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},
+	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit,dispatchTest},
 *****************/

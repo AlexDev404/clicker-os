@@ -36,7 +36,7 @@ rwReadResume(struct rwStatus *rws, struct kThread *th)
   enter(DBSYNC,"readwait suspended!");
   monEnter(rws->mon);
   if (ksemResume(&(rws->okread.sem),th)) {
-	log(KLOG_LOG,0,"a reader (%4x) has been killed!",th->tss);
+	log(KLOG_LOG,0,"a reader (%4x) has been killed!",th->TSS_ID);
 	rws->okread.cnt--;
 	ok=SUCCESS;
   }
@@ -54,7 +54,7 @@ rwActiveReaderResume(struct rwStatus *rws, struct kThread *th)
   kStatus ok=FAIL;
   enter(DBSYNC,"readwait suspended!");
   if (ksemResume(&(rws->okread.sem),th)) {
-	log(KLOG_LOG,0,"an active reader (%4x) has been killed!",th->tss);
+	log(KLOG_LOG,0,"an active reader (%4x) has been killed!",th->TSS_ID);
   readEpilog(rws);
 
   ok=SUCCESS;
@@ -70,7 +70,7 @@ rwWriteResume(struct rwStatus *rws, struct kThread *th)
   enter(DBSYNC,"writewait suspended!");
   monEnter(rws->mon);
   if (ksemResume(&(rws->okwrite.sem),th)) {
-	log(KLOG_LOG,0,"a writer (%4x) has been killed!",th->tss);
+	log(KLOG_LOG,0,"a writer (%4x) has been killed!",th->TSS_ID);
 	rws->okwrite.cnt--;
 	ok=SUCCESS;
   }
@@ -146,7 +146,7 @@ void writeProlog(struct rwStatus *rws)
     condWait(rws->mon,&(rws->okwrite));
   }
   sign("GOT IT!");
-  rws->writing=getSysGlocals()->thread->tss;
+  rws->writing=getSysGlocals()->thread->TSS_ID;
   monLeave(rws->mon);
   }
   leave();

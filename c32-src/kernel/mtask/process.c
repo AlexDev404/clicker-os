@@ -78,19 +78,19 @@ void procNewThread(kProcess *proc ,kThread *thread)
  *  the thread (among others, event handlers)
  *  
  *  \param proc: process that owns the thread
- *  \param tss:  dying thread identifier
+ *  \param id:  dying thread identifier
  *  \param self: 1 if the thread to be killed is the current thread
  *
  *  Note that if the process is currently KPROC_KILLED, the last
  *  thread will trigger a PROC_KILLPROCESS message to ProcMan
  *///-------------------------------------------------------------
-kStatus procRemoveThread(kProcess *proc, word tss, byte self)
+kStatus procRemoveThread(kProcess *proc, word id, byte self)
 {
   kThread *th;
   enter(DBPROC,"process::removeThread");
   kSysLock(&proc->lock);
-  sign("removing thread %x...",tss);
-  if (th=(kThread*)avlDel(proc->threads,&tss)) {
+  sign("removing thread %x...",id);
+  if (th=(kThread*)avlDel(proc->threads,&id)) {
     sign("done\n");
     proc->nbthreads--;
     /* insert here thread resources management */
@@ -101,7 +101,7 @@ kStatus procRemoveThread(kProcess *proc, word tss, byte self)
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
 	struct kMsg m={PROC_KILLTHREAD,pgCurrSpace(),th};
-	sign("delegating thread %4x termination to process manager.",th->tss);
+	sign("delegating thread %4x termination to process manager.",th->id);
 	kmsgPut(procManagerJobList,&m);
       }
       else threadTerminate(th);
@@ -123,10 +123,10 @@ kStatus procRemoveThread(kProcess *proc, word tss, byte self)
 }
 
 
-kThread *procFindThread(kProcess *proc, word tss)
+kThread *procFindThread(kProcess *proc, word id)
 {
   enter(DBPROC,"process::findThread");
-  return xleave(kThread*,avlFind((proc)->threads,&tss));
+  return xleave(kThread*,avlFind((proc)->threads,&id));
 }
 
 //client("sys.process","pidTable") pidClient;

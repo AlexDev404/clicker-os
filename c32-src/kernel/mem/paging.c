@@ -73,6 +73,7 @@ int irqPageHandler (int no, void *data)
     DbMsk=0;
     log(KLOG_PANIC,0,"non-present table %x!",pde);
     irqDumpState((void*)no);
+//    logBackTrace(((excCpuState*)no)->ebp);
     fatal("invalid page table reference");
     return intleave(FAIL);
   }

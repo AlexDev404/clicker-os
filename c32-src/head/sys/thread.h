@@ -7,6 +7,7 @@
 #define __THREAD_H
 
 #define __USE_EVENTS__
+#define __XLR8__
 
 #ifdef __IA32__
 #include <x86/tss.h>
@@ -45,6 +46,8 @@ typedef enum kThreadState {
    */
 } kThreadState;
 
+typedef word threadID_t;
+
 //! structure of the thread "lastchance" function.
 /*! the resumer is a function that is invoqued by a killer thread to remove
  *  the killed thread from some wait item properly. It allows clean destruction
@@ -58,24 +61,38 @@ typedef struct kThread {
   /*! this _MUST_ be the first field due to AVL organisation.
    */
   struct avlNode _avl_pointers; 
-  word tss;      //!< TSS selector.
+#ifndef __XLR8__
+  word id;      //!< TSS selector.
+#else
+  threadID_t id; //!< thread identifier.
+#endif
   /*!< it's used as a key in the process' set (and thus offers a TSS-to-kThread
-    mapping).
+    mapping). Complete thread identifier will be <pid>.<tid>. This offers us
+    up to 65536 threads per process.
   */
   word stack;    //!< segment selector for the "main" stack.
 #ifdef __USE_EVENTS__
-  //--- NE PAS DEPLACER SANS MODIFIER CONTROL.ASM ---
   struct eRequest *e_incoming; //!< events waiting for decoding.
 #endif
   //--- identification ---------
-  int pid;       //!< PID of the owner process
-  kProcess *pnfo; //!< informations structure for the owner process.
-  struct kGlocals *glocals;  //!< localize user-level glocals, USS-relative
-  struct sysGlocals *sg; //!< localize system glocals.
-  //--- ressources -------------
+  int pid;                     //!< PID of the owner process
+  kProcess *pnfo;              //!< infos structure for the owner process.
+  struct kGlocals *glocals;    //!< localize user-level glocals, USS-relative
+  struct sysGlocals *sg;       //!< localize system glocals.
+  //--- resources -------------
   struct moObject *ustack;   //!< memory object controlling the main stack
   struct moObject *sstack;   //!< memory object controlling the system stack
-  ia32Tss *ptrTss; //!< pointer to the TSS structure.
+  ia32Tss *ptrTss;           //!< pointer to the actual TSS structure.
+
+#ifdef __XLR8__
+  /*!< watch out: the TSS of a thread is likely to be changed everytime a 
+   *   stack or task switch occurs, so that it reflects the effective TSS that
+   *   actually runs the thread.
+   */
+  kCpuCtx cpuState;           //!< stored cpu state.
+
+  word TSS_ID;               //!< identifier of the actual TSS.
+#endif
 
   //--- dispatching ------------
   int quantum;    		//!< remaining time for the thread
@@ -87,7 +104,7 @@ typedef struct kThread {
   struct kDispatcher *dispatch; //!< processor running the thread
 
 #ifdef __USE_EVENTS__
-  //--- évènements -------------
+  //--- events -------------
   struct kThread *e_prev, *e_next;
   struct ePending *e_pending; //!< events waiting for processing
   byte e_level; //!< current level of events handling (kind of priorities)
@@ -102,13 +119,14 @@ typedef struct kThread {
  */
 typedef enum ktFlags {
   KT_NONE,
-  KT_DATA=1,       //!< we give the data segment
-  KT_CODE=2,       //!< we give the code segment 
-  KT_STACK=4,     //!< we give the stack segment
-  KT_STACKSIZE=8,  //!< we give the size of stack
-  KT_GLOCALSIZE=16, //!< we give the size of addition user-level glocals
-  KT_LEVEL=32,      //!< we give the running level of the thread
+  KT_DATA=1,          //!< we give the data segment
+  KT_CODE=2,          //!< we give the code segment 
+  KT_STACK=4,         //!< we give the stack segment
+  KT_STACKSIZE=8,     //!< we give the size of stack
+  KT_GLOCALSIZE=16,   //!< we give the size of addition user-level glocals
+  KT_LEVEL=32,        //!< we give the running level of the thread
   KT_STACKMINSIZE=64, //!< we give the amount of physical memory to be allocated.
+  KT_MAKECPUSTATE=128,//!< request threadCreate to build a separated TSS for the thread.
 } ktFlags;
 
 //! structure used for extra parameters.

@@ -413,11 +413,11 @@ int _consoleSwap(int no, void *data)
   int ret=FAIL;
   int fkeys;
  
-  enter(DBINT|DBMISC|DBSUB,"swapConsole");
   if (shft) {
     for (fkeys=0;fkeys<4;fkeys++)
       if (setGetBits((dword*)data,F1_SCANCODE+fkeys,1)) break;
     if (fkeys!=4) {
+      enter(DBINT|DBMISC|DBSUB,"swapConsole");
       sign("swapping to console %i",fkeys);
       SOS_show(fkeys);
       return intleave(SUCCESS);
@@ -427,8 +427,6 @@ int _consoleSwap(int no, void *data)
     kprintc(&debugCon,"%C",CON_CLEAR);
     ret=SUCCESS;
   }
-
-  return intleave(ret);
 }
 
 #include "tests/display.c"

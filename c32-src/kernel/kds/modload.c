@@ -5,6 +5,7 @@
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
  *****************************************************************************/
 
+#include <sys/thread.h>
 #define __KDS2__
 
 //--------------------------------------------------------------
@@ -128,6 +129,101 @@ void static _dump_mod(kdsModule *mod)
 #define dump_def(x)
 #define dump_mod(x)
 #endif
+//---------------------------------------------------------------------------
+//! removes the symbols exported by this module.
+/*! sorry, folks: if you planned to use KDS for TSR informations, you'll
+ *  have to do it with manual kdsRegister commands: any KDSA_POINTER entry
+ *  that stands in the symbols list and that has a value that falls in the
+ *  module's memory region will just be unregistered by this function when
+ *  the module's gone.
+ **----------
+ *  WATCH OUT! this is potentially a problem if the module is modified while
+ *  being loaded! something in the file system will have to prevent this !...
+ *///------------------------------------------------------------------------
+kStatus modUnload(kdsModule *mod)
+{
+  void *mapped;
+  enter(DBFILE|DBKDS,"mod::unload");
+  
+  sign("mapping file %s...",mod->filename);
+  mapped=sfsMap(mod->filename,NULL);
+  sign("mapped @ %x\n",mapped);
+  if (!mapped) {
+	errlog(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
+  } else {
+    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
+    kdefModule *link=NULL;
+    void *placed=modPlace(mapped);
+
+    if (!placed) fail("cannot place for unload");
+    link=(kdefModule*)(placed+((sfsHeader*)mapped)->entry);
+
+    modExportSymbols(mod,link->syms,KMOD_STAGE_UNLOAD);
+
+    kfree(placed);
+  }
+
+
+  leave();
+}
+
+
+#define KOLIST_ITEM_TYPE void*
+
+//! reverse the linking process: destroy clients and servers.
+/*! threads and queues are killed, lists are dropped. etc.
+ */
+kStatus modUnlink(kdsModule *mod)
+{
+  koList *item;
+  enter(DBFILE|DBKDS,"mod::unlink");
+
+  sign("closing servers");
+  for (item=mod->servers;item;item=lCdr(item)) {
+    kdsServer *s;
+    s=(kdsServer*)lCar(item);
+    sign("(%s@%x)",s->name,s);
+    sign("close function @ %x",s->close);
+    if (s->close) s->close();
+    anykey();
+    kdsRemoveServer(s->svc,s->name);
+  }
+  sign("done\n");
+  /** added @ 26.05.02 */
+  lDiscard(mod->servers);
+
+  sign("releasing asynchronous resources (if any)");
+  for (item=mod->threads;item;item=lCdr(item)) {
+    kThread* t;
+    t=(kThread*)lCar(item);
+    sign("t@%x ",t);
+    threadKill(t->id);
+  }
+  lDiscard(mod->threads);
+  for (item=mod->queues;item;item=lCdr(item)) {
+    struct kQueue* q;
+    q=(struct kQueue*) lCar(item);
+    sign("q@%x",q);
+    kmsgKill(q);
+  }
+  lDiscard(mod->queues);
+
+  sign("done\n");
+  sign("unregistering clients");
+  for (item=mod->clients;item;item=lCdr(item)) {
+    kdsClient *c;
+    c=(kdsClient*)lCar(item);
+    sign("(%x on %s:%x)",c,c->itf->svc->name,c->itf);
+    anykey();
+    kdsUnregisterClient(c);
+  }
+  sign("done\n");
+  /* added @ 26.05.02 */
+  lDiscard(mod->clients);
+
+  return intleave(SUCCESS);
+}
+#undef KOLIST_ITEM_TYPE
 
 //------------------------------------------------------------------
 //! Links the modules with the rest of the running kernel
@@ -229,7 +325,7 @@ modAsyncServer(kdsModule *mod, kdefServer *srv)
     return intleave(SUCCESS);
   } else {
     sign("failed!\n");
-    if (thread) threadKill(thread->tss);
+    if (thread) threadKill(thread->id);
     if (queue) kmsgKill(queue);
     return intleave(FAIL);
   }

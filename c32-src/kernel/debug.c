@@ -38,7 +38,9 @@
 #include <x86/scancode.h>
 
 extern int initLevel;
+extern int interrupting;
 
+#define __PARANOIA__
 
 
 //====== VARIABLES ===========================================================
@@ -88,6 +90,12 @@ void unindent()
     kprintc(&debugCon,"\b\b");
 }
 
+#ifdef __PARANOIA__
+extern int pgActivated;
+#include <mem/paging.h>
+#include <einstein.h>
+#endif
+
 
 //===========================================================================
 //   SIGN sub-function, displays an array of NB items, located from POS 
@@ -95,6 +103,17 @@ void unindent()
 //===========================================================================
 void dump_array(int nb,void *pos,char type)
 {  int j;
+#ifdef __PARANOIA__
+   if (pgActivated) {
+     int pde=(dword)(l2a((void*)pos))>>22;
+     pgSpace *sp=pgCurrSpace();
+     if (!(pgIsPresent(sp->directory[pde]))) {
+       logBackTrace(NULL);
+       kprintc(&debugCon,"<ARY@%x>",pos);
+       fatal("invalid argument to kprint(%%a?)");
+     }
+   }
+#endif
 
    switch(type) {
    case 'i': {
@@ -467,12 +486,12 @@ void fatal(char *cause)
   if (cause) {
     if (DbNam[l]) location=DbNam[l];
     else location=NOTRACE;
-    SOS_show(1);
+//    SOS_show(1);
     kprintc(&debugCon,"\nFatal Error in %s : %s\n",
 	    location,cause);
 
   }
-  {
+  if (!interrupting) {
     int i;
 
     kprintc(&debugCon,"BackTrace:\n");

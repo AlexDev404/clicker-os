@@ -131,11 +131,11 @@ void ksemSignal(kSemaphore *s)
   if(s->waiters) {
     kThread *waked=s->waiters;
     sign("semaphore %x waking up thread %4x (next=%x)",
-	s,waked->tss,waked->next);
+	s,waked->TSS_ID,waked->next);
     s->waiters=waked->next;
     if (s->waiters) s->waiters->prev=waked->prev;
     threadActivate(waked);
-    sign("%4x activated!",waked->tss);
+    sign("%4x activated!",waked->TSS_ID);
   } else {
     s->count++;
   }

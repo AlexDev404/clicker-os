@@ -9,7 +9,7 @@
 
 #ifndef __PROCESS_H
 #define __PROCESS_H
-
+#define __XLR8__
 #include <sys/mutex.h>
 #include <koLib/share.h>
 
@@ -46,6 +46,10 @@ typedef enum kProcState {
  */
 typedef kStatus (procKillLastChanceFct)(struct kProcess *proc);
 
+typedef struct arch_CpuState {
+  struct ia32Tss *ptr;
+  word sel;
+} arch_CpuState;
 
 struct kProcess {
   int pid;          //!< process identifier
@@ -56,7 +60,16 @@ struct kProcess {
   struct pgSpace *space; //!< address space descriptor for this process
   word defData,defCode; //!< default code & data segments
   word ldt;             //!< selector for related local descriptor table
+#ifdef __XLR8__
+  word tid_counter; //!< serial number generator for threads.
+  struct arch_CpuState* cpuState; //!< cpu states array.
+  /*! in order to reduce the cost for cross-process switching, we will use
+   *  one TSS for each CPUxProcess. How such TSS are allocated is left to
+   *  process implementation. 
+   */
+#endif
   int nbthreads; //!< how much threads in this process?
+  
   struct avl_object *threads; //!< threads set of this process
   /*!< WARNING, even if the threads objects are lying in the microkernel
    *   area, the tree itself is allocated in KMEM_USER memory !

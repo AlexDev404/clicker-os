@@ -35,6 +35,7 @@ symbols
 import("ksyms.sysProcess") kProcess *sysProcess=NULL;
 import("koLib.compare.word") comparer* setWordCompare=NULL;
 import("ksyms.procPostJob") postjobType *procPostJob;
+import("services-var.sys.scheduler.cpuCount") int* cpuCount;
 end
 
 /*! \addtogroup modprocess
@@ -154,7 +155,19 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   newProc->ldt=newProc->parent->ldt;
   newProc->defCode=newProc->parent->defCode;
   newProc->defData=newProc->parent->defData;
-
+#ifdef __XLR8__
+  /**
+   * Actually, we'll leave the job of TSS creation to the thread (it'll
+   * see that there's no TSS bound to the process and allocate one :)
+   */
+  newProc->cpuState=kalloc(KMEM_KERNEL,*(*cpuCount));
+  { 
+    int cpu;
+    for (cpu=0;cpu<*cpuCount;cpu++) {
+      newProc->cpuState[cpu]=(arch_CpuState){NULL,0};
+    }
+  }
+#endif
   sign("creating threads tree");
   newProc->threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
   memcpy(newProc->progname,name,namelen>16?16:namelen);

@@ -10,16 +10,13 @@
 
 typedef void* kdsObject;
 
-typedef char *(kdsToStringFct)(struct kdsRecognizer*, kdsObject);
+typedef char* (kdsToStringFct)(struct kdsRecognizer*, kdsObject);
 typedef void (kdsSetIdFct)(struct kdsRecognizer*, kdsObject, int serial);
+typedef dword (kdsLookupFct)(struct kdsRecognizer*,kdsObject, char* , byte *);
 
-
-/*! Teh object recognizer can be bound to a struct kdsNamer and allow
+/*! The object recognizer can be bound to a struct kdsNamer and allow
  *  operations on the entries having KDS_OBJECT type flag.
  */
-
-
-
 
 typedef struct kdsRecognizer {
   char *_class; //<! a symbolic name for this class
@@ -54,14 +51,16 @@ typedef struct kdsRecognizer {
 
 //! structure for the generic recognizer framework
 /*! this is an extension of kdsRecognizer structure.
+ * The generic recognizer uses a KDS namespace for storing informations
+ * about object structure and looks up that set at each lookup/execute command
  */
 typedef struct kdsStdRecognizer {
   char *_class;
-  char *(*tostring)(struct kdsStdRecognizer*, kdsObject); //<! shortcut string
+  char *(*tostring)(struct kdsRecognizer*, kdsObject); //<! shortcut string
   //! accessor.
-  dword (*lookup)(struct kdsStdRecognizer*, kdsObject, char* field, byte *type ); 
+  dword (*lookup)(struct kdsRecognizer*, kdsObject, char* field, byte *type ); 
   //! Not Yet Supported
-  int (*execute)(struct kdsStdRecognizer*, kdsObject, char* action, void *args);
+  int (*execute)(struct kdsRecognizer*, kdsObject, char* action, void *args);
   //! set up the ID field of a newly registered object.
   void (*setid)(struct kdsRecognizer*, kdsObject, int serial);
 

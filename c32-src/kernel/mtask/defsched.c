@@ -26,20 +26,22 @@ kMutex schedulerLock;
  *///-------------------------------------------------------------
 void _defaultPushBack(kThread *it)
 {
-  enter(DBSCHED|DBINT|DBSYNC,"dispatcher::defaultPushBack");
+  enter(DBSCHED|DBINT/*|DBSYNC*/,"dispatcher::defaultPushBack");
   kSysLock(&schedulerLock);
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
   if (sysDispatcher.queue) {
     kThread *tail=sysDispatcher.queue->prev;
-    sign("queuing %x after %x",it->tss,tail->tss);
+    sign("queuing %x after %x",it->TSS_ID,tail->TSS_ID);
     tail->next=it;
     it->prev=tail;
+    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.queue);
     sysDispatcher.queue->prev=it;
   } else {
     sign("starting a new queue for %x...",it);
     it->prev=it;
     sysDispatcher.queue=it;
+    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.queue);
   }
   kSysUnlock(&schedulerLock);
   leave();

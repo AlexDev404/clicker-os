@@ -106,7 +106,7 @@ void procManager()
 	  job.data[1],job.data[0]);
       pgSwitchSpace((pgSpace*)(job.data[0]));
 
-      log(KLOG_LOG,0,"terminating thread %x",((kThread*)(job.data[1]))->tss);
+      log(KLOG_LOG,0,"terminating thread %x",((kThread*)(job.data[1]))->TSS_ID);
       threadTerminate((kThread*)(job.data[1]));
       break;
     default: {
@@ -169,11 +169,12 @@ kStatus procInit()
   if (managerInit.stack=sysStak->new(sysStak,&stakInit)) {
     sign("got %x\n",managerInit.stack);
     sign("creating manager Thread");
-    if (manager=threadCreate(NULL,procManager,KT_STACK,&managerInit)) {
+    if (manager=threadCreate(NULL,procManager,
+			     KT_STACK|KT_MAKECPUSTATE,&managerInit)) {
       manager->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
       threadActivate(manager);
     }
-    log(KLOG_LOG,0,"Process manager task is %4x",manager->tss);
+    log(KLOG_LOG,0,"Process manager task is %4x",manager->TSS_ID);
   }
   kdsRegister(NULL,"system.procman.queue",KDS_ATOMIC|KDSA_POINTER,
 	      (kdsValue){ptr:procManagerJobList});

@@ -14,8 +14,8 @@ typedef struct kDispatchParams {
   void (*pushBack)(kThread *t); //!< what to do with a done thread ?
 } kDispatchParams;
 
-
 typedef struct kDispatcher {
+  int cpuId;        //!< identifies the CPU we're running on. 0=boot processor
   kThread *curr;    //!< the current running thread
   int quantum;      //!< the remaining time-quantum
   kThread *urg;     //!< the urgent-queue

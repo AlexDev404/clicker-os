@@ -18,36 +18,6 @@
 #define MISSING_FINAL "free"
 extern int DbMsk;
 extern int skiplevel;
-
-#ifdef __PARANOIA__
-int saw_missing=0;
-checkKalloc()
-{
-   int missing_present;
-
-   missing_present=kdsLookup(NULL,MISSING,NULL).i;
-   if (saw_missing && !missing_present)
-	error(MISSING "HAS DISAPPEARED");
-}
-
-void showKdsBinding(struct kdsBinding* b)
-{
-   sign("  [%s#%x] = %x\n",b->key.full,b->key.hash,b->value.i);
-}
-
-static inline registering_test(kdefSyms *def)
-{
-  if (strcmp(def->name,MISSING_FINAL)==0) {
-	DbMsk|=DBSTORE;
-	saw_missing=1;
-	log(KLOG_LOG,0,"saw" MISSING_FINAL ", def->name: %s",
-		def->name);
-	skiplevel=-1;
-	anykey();
-	btShow(lCar(modNamers)->store->set,showKdsBinding);
-  }
-}
-#endif
 //======[ Utility functions ]==================================================
 /* These functions are used by module loader for boring actions
  */
@@ -65,12 +35,7 @@ kStatus modExportOneSymbol(kdefSyms *def)
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("interning ...");
-
   interned=kdsIntern(def->name);
-#ifdef __PARANOIA__
-  registering_test(def);
-  kprint("%s ",interned);
-#endif
   sign("registering ...");
   anykey();
   if(!kdsRegister(lCar(modNamers),interned,kdsExportType(def->type),
@@ -87,14 +52,30 @@ kStatus modExportOneSymbol(kdefSyms *def)
     anykey();
     kdsValidate(interned);
   }
-#ifdef __PARANOIA__
-  registering_test(def);
-  checkKalloc();
-#endif
   sign("all done\n");
   return intleave(SUCCESS);
 }
 
+//! remove unneeded symbols from KDS on module removal.
+/*! Note that all exported symbols won't necessarily be removed:
+ *  only pointers to region within the address range of the module (which
+ *  are likely to become invalid when the module is gone) are prone to 
+ *  removing.
+ */
+kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer)
+{
+  void *ptr;
+  byte type;
+  enter(DBINIT|DBKDS|DBSUB,"mod::removeOneSymbol");
+  
+  ptr=kdsLookup(lCar(modNamers),def->name,&type).ptr;
+  if (type==KDS_ATOMIC|KDSA_POINTER && ptr>=referrer->base &&
+      ptr<referrer->base+referrer->size) {
+    sign("symbol is about to be unregistered");
+    return intleave(kdsUnregister(lCar(modNamers),def->name));
+  }
+  return intleave(SUCCESS); // << we weren't supposed to removed it :)
+}
 
 kStatus modCreateGroup(kdefSyms *def)
 {
@@ -103,9 +84,6 @@ kStatus modCreateGroup(kdefSyms *def)
   char *c;
 
   enter(DBKDS|DBINIT|DBSUB,"mod::createGroup");
-#ifdef __PARANOIA__
-  kprint("%s:(",def->name);
-#endif
   sign("checking existence ...\n");
   n=kdsLookup(lCar(modNamers),def->name,&type).set;
   sign("type=%i",type);
@@ -132,7 +110,6 @@ kStatus modCreateGroup(kdefSyms *def)
    kdsNamer* newNamer=(kdsNamer*)kdsWrapObject(lCar(modNamers),n);
    modNamers=lCons(newNamer,lCons((void*)-1,modNamers));
    return intleave(newNamer!=NULL);
-//   fatal("unsupported access to objects in modload");
    break;
  }
  default:
@@ -240,15 +217,16 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
     switch(def->type) {
     case KDSX_SYMBOL:
       sign("regular symbol for exports\n");
-      if (!modExportOneSymbol(def))
-	fail("Cannot export!\n");
+      if (stg!=KMOD_STAGE_UNLOAD) {
+	if (!modExportOneSymbol(def)) fail("Cannot export!\n");
+      }	else 
+	modRemoveOneSymbol(def,mod);
       break;
     case KDSX_GROUP:
       sign("symbols set\n");
       if (stg==KMOD_STAGE_AUTO)
 	modTranslate(mod,(dword*)&(def->name));
-      if (!modCreateGroup(def))
-	fail("cannot create group!\n");
+      if (!modCreateGroup(def)) fail("cannot create group!\n");
       anykey();
 
       break;
@@ -257,28 +235,26 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       sign("end of group\n");
       if (!(modNamers=lCdr(modNamers)))
 	log(KLOG_ERROR,KERR_MODSTRUCT,"unbalanced group lines");
-#ifdef __PARANOIA__
-      kprint(")");
-#endif
       anykey();
       if (lCar(modNamers)==(void*)-1) {
 	sign("wrapper destruction");
 	kdsNamerDtor(previous);
 	if (!(modNamers=lCdr(modNamers)))
 	  log(KLOG_SEVERE,KERR_MODSTRUCT,
-		"unbalanced group lines after wrapper deletion");
+	      "unbalanced group lines after wrapper deletion");
       }
       break;
-      }
+    }
     case KDSX_IMPORT:
-      sign("imported symbol");
-      modImportOneSymbol(mod,def);
+      if (stg!=KMOD_STAGE_UNLOAD) {
+	sign("imported symbol");
+	modImportOneSymbol(mod,def);
+      }
       break;
     case KDSX_SYMPORT:
       if (stg==KMOD_STAGE_AUTO) {
 	sign("automatic import");
 	modTranslate(mod,(dword*)&(def->name));
-//	modTranslate(mod,(dword*)&(def->value));
 	if (!modAutoImportOne(mod,def)) 
 	  fail("missing mandatory symbol");
       } else fail("automatic importation out of automatic list");
@@ -496,7 +472,7 @@ kStatus rmodDel(kdsModule *mod)
   anykey();
 #endif
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
-  obj=avlDel(allMods,&mod);
+  obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {
     koList *m;
     sign("received handler@%x",obj);
@@ -555,7 +531,7 @@ kStatus rmodInit()
   allMods=avlCtor(sizeof(rmod_object),
 		  sizeof(kdsModule*),
 		  rmodCompare);
-  return allMods;
+  return allMods!=NULL;
 }
 #endif
 #undef __PARANOIA__

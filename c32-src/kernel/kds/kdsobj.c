@@ -109,10 +109,10 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
   kalloc(KMEM_KDS,sizeof(kdsStdRecognizer));
   *me=(kdsStdRecognizer){
     _class:classpath,
-    tostring:/*tostring?:*/kdsStdToString,
-    lookup:kdsStdLookup,
+    tostring:(tostring)?tostring:(kdsToStringFct*)kdsStdToString,
+    lookup:(kdsLookupFct*)kdsStdLookup,
     execute:NULL,
-    setid:/*setid?:*/kdsStdSetId,
+    setid:(setid)?setid:(kdsSetIdFct*)kdsStdSetId,
     descr:namer,
   };
 
@@ -180,14 +180,14 @@ kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
 
 xset_class xsetKdsObjectWrapperClass = {
   flag:SET_COPY,
-  ctor: kdsOWunimplemented,
-  dtor: kdsOWdtor,
-  add: kdsOWunimplemented,
-  del: kdsOWunimplemented,
+  ctor: (set_constructor*)kdsOWunimplemented,
+  dtor: (set_destructor*) kdsOWdtor,
+  add:  (xset_addMethod*)  kdsOWunimplemented,
+  del:  (xset_delMethod*)  kdsOWunimplemented,
   find: (xset_findMethod*) kdsOWfind,
-  map:  (xset_mapMethod*) kdsOWmap,
-  xctor: kdsOWunimplemented,
-  update:  kdsOWunimplemented,
+  map:  (xset_mapMethod*)  kdsOWmap,
+  xctor: (xset_constructor*) kdsOWunimplemented,
+  update:  (xset_updateMethod*) kdsOWunimplemented,
 };
 
 

@@ -249,7 +249,7 @@ void kdsAsyncServerLoop()
   struct kQueue *q;
   q=(struct kQueue*)getGlocals()->__errno;
   log(KLOG_LOG,0,"starting asyncserver loop on thread %4x (gloc=%x), queue=%x",
-	getSysGlocals()->thread->tss,getGlocals(),q);
+	getSysGlocals()->thread->id,getGlocals(),q);
   seterrno(0);
   for(;;) {
     kdsProcPtr *f;

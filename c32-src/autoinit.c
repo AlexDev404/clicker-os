@@ -41,7 +41,6 @@ kStatus threadInit();
 kInitSlot modinitTab[]={
  {"lostZone",INIT_STAGE1|INIT_CORE,lzInit},
  {"display",2,displayInit,testEnhanced},
-      {"i386 Debug",INIT_STAGE1|INIT_CORE,hdInit},
 	{"kernel internal modules",INIT_STAGE3|INIT_USES,modInit,modTest},
 	{"external modules",INIT_STAGE3|INIT_MODS,modLoadAll},
         {"multitasking modules",INIT_STAGE5|INIT_MODS,modLoadMore},
@@ -62,7 +61,7 @@ kInitSlot modinitTab[]={
       {"KDS:Naming",INIT_STAGE3|INIT_CORE,kdsInit,kdsTest},
       {"KDS:Naming (profiling)",INIT_STAGE4|INIT_MISC,kdsProfileResults},
       {"KDS:Services",INIT_STAGE3|INIT_MEM,kdsSvcInit},
-	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},
+	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit,dispatchTest},
  {"process manager jobs",INIT_STAGE3|INIT_USES,procInitJobs},
  {"process manager",INIT_STAGE4|INIT_MISC,procInit},
 	{"scheduler sharer",INIT_STAGE3|INIT_USES+1,installSchedShare},

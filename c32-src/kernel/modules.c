@@ -1,6 +1,9 @@
 /*********************************************************************
  ** Modules management (load and remove)                            **
  **-----------------------------------------------------------------**
+ ** - prepares the use of KDS by registering the base namespaces like*
+ **   system.*, koLib.*, ksyms.*, services.* and services-var.*     **
+ **-----------------------------------------------------------------**
  ** Initial Release: pype 9.2.1                                     **
  ** Last Debug:    pype 18.3.1: open call in modInit missing        **
  ** Last Changes : pype 21.2.1: pinned memory support               **
@@ -362,8 +365,24 @@ kStatus modLoad(char *name)
     sign("creating module descriptor");
     anykey();
     mod=(kdsModule*)kalloc(KMEM_KDS,sizeof(kdsModule));
-    mod->name=kdsIntern(head->name);
-    mod->type=modtype;
+    *mod=(kdsModule){
+      name:kdsIntern(head->name),
+      base:placed,
+      size:head->runsize,
+      level:initLevel,
+      type:modtype,
+      reset:link->reset,
+    };
+#ifdef __MOD_DEPENDENCIES__
+    mod->filename=(char*) kalloc(KMEM_KDS,strlen(name)+1);
+    strcpy(mod->filename,name);
+#endif
+    
+    /*
+      mod->servers=NULL; mod->clients=NULL; mod->threads=NULL;
+      mod->queues=NULL; automatically set by compiler.
+    */
+
     sign("module %x = %s\n",mod,mod->name);
     sign("registering...\n");
     anykey();
@@ -374,15 +393,6 @@ kStatus modLoad(char *name)
     //---[4]---> Installation & linking <---------------------
     sign("installing... ");
     anykey();
-    mod->base=placed;
-    mod->size=head->runsize;
-    mod->level=initLevel;
-    mod->servers=NULL;
-    mod->clients=NULL;
-    mod->threads=NULL;
-    mod->queues=NULL;
-    mod->reset=link->reset;
-
     rmodAdd(mod);
 
     if (!modLink(link,mod)) {
@@ -420,6 +430,7 @@ kStatus modLoad(char *name)
   sign("something went wrong : recovering ...");
   if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
   if (mod && mod->name) kdsDiscard(mod->name);
+  /* we should have a rmodDel() too ... */
   if (mod) kfree(mod);
   if (placed) kfree(placed);
   ksemSignal(moduleSemaphore);
@@ -459,42 +470,8 @@ kStatus modRemove(char *modname)
   ksemWait(moduleSemaphore);
   rmodDel(mod);
   if (!mod->reset || mod->reset()) {
-    sign("closing servers");
-    for (item=mod->servers;item;item=lCdr(item)) {
-      kdsServer *s;
-      s=(kdsServer*)lCar(item);
-      sign("(%s@%x)",s->name,s);
-      sign("close function @ %x",s->close);
-      if (s->close) s->close();
-      anykey();
-      kdsRemoveServer(s->svc,s->name);
-    }
-    sign("done\n");
-    sign("releasing asynchronous resources (if any)");
-    for (item=mod->threads;item;item=lCdr(item)) {
-      kThread* t;
-      t=(kThread*)lCar(item);
-      sign("t@%x ",t);
-      threadKill(t->tss);
-    }
-    lDiscard(mod->threads);
-    for (item=mod->queues;item;item=lCdr(item)) {
-      kQueue* q;
-      q=(kQueue*) lCar(item);
-      sign("q@%x",q);
-      kmsgKill(q);
-    }
-    lDiscard(mod->queues);
-    sign("done\n");
-    sign("unregistering clients");
-    for (item=mod->clients;item;item=lCdr(item)) {
-      kdsClient *c;
-      c=(kdsClient*)lCar(item);
-      sign("(%x on %s:%x)",c,c->itf->svc->name,c->itf);
-      anykey();
-      kdsUnregisterClient(c);
-    }
-    sign("done\n");
+    modUnlink(mod);
+    modUnload(mod);
     
     sign("releasing module body memory\n"); anykey();
     kfree(mod->base);

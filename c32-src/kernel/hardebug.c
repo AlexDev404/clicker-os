@@ -72,9 +72,10 @@ kStatus hdInit()
    irqSetHandler(exc(1),&debugIrqHandler,
 		debugHandler,NULL,
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+   anykey();
 //   setBreakPoints();
    leave();
 }
-/**** modinit ****
+/**** mod init ****
       {"i386 Debug",INIT_STAGE1|INIT_CORE,hdInit},
 ******************/

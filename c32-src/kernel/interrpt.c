@@ -28,6 +28,7 @@
 #endif
 
 extern console logCon;
+extern int switching;
 
 kMutex irqLock;
 
@@ -52,15 +53,16 @@ int SystemCrash=0;
  *  We then retrieve the list of handlers associated to that irq
  *  and then process each handler until we find a "Block" or the
  *  end of the queue.
+ * \param no: the number of the IRQ: 0=clock, 1=kb (fr08 :), ...
  *///-----------------------------------------------------------
 
 void processIrqList(int no)
 {
   irqHandler *p;
   interrupting++;
+  unlocked=0;
 
-
-  enter(no?DBINT|DBMISC:-1,"processIrqList");
+  enter((no>2)?DBINT|DBMISC:-1,"processIrqList");
   sign("interrupt %i",no);
   for(p=irqListHead(irq(no));p;p=p->next) {
     int r=0;
@@ -68,7 +70,7 @@ void processIrqList(int no)
     sign("handler @%x:",p);
 
     if (p->info.priority <= IRQ_UNLOCK_PRIORITY) {
-	sign("ready to receive more IRQs");
+	sign("\nunlock IRQs\n");
 	irqUnlock(no);
 	unlocked=1;
     }
@@ -96,9 +98,8 @@ void processIrqList(int no)
 
   }
 
-//  if (p && p->info.priority > IRQ_UNLOCK_PRIORITY)
   if (!unlocked) {
-    sign("late unlock of IRQs");
+    sign("\nlate unlock of IRQs\n");
     irqUnlock(no);
   }
   interrupting--;
@@ -210,7 +211,7 @@ void irqSetHandler(int intno, irqHandler *toset,
   irqHandler **prev;
   irqHandler *curr;
 
-  enter(DBINT,"irq::setHandler");
+  enter(DBINIT,"irq::setHandler");
   kSysLock(&irqLock);
 
   sign("checking intno (%2x): ",intno);
@@ -239,7 +240,7 @@ void irqSetHandler(int intno, irqHandler *toset,
   sign("| code = %x | data = %x | flag = %x | pos  = %x |\n",
 	toset->code,toset->data, toset->info,toset);
   sign("+-----------------+-----------------+-----------------+-----------------+\n");
-
+  anykey();
 
   for (curr=*prev;curr && curr->info.priority>priority;curr=curr->next)
     prev=&(curr->next);
@@ -249,8 +250,9 @@ void irqSetHandler(int intno, irqHandler *toset,
 
   sign("prev=%x , *prev=%x\ntoset= %x , toset->next = %x\n",
 	prev,*prev,toset,toset->next);
-
+  anykey();
   kSysUnlock(&irqLock);
+  anykey();
   leave();
 }
 
@@ -262,6 +264,9 @@ void irqDumpState(excCpuState *st)
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
 //  asm volatile("mov %%cr3,%0":"=r"(cr3));
+
+  if (switching)
+    kprintc(&logCon,"current switch level = %i\n",switching);
 
   kprintc(&logCon,"cs=%4x eip=%x eflags=%x\n",
 	st->cs,st->eip,st->flags);
@@ -361,5 +366,6 @@ irqCheckEnabled(int no)
 
 static push(int d,...)
 {
+  SOS_exit();
   SOS_crash();
 }

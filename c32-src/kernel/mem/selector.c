@@ -46,7 +46,9 @@ int irqGpfHandler (int no, void *data)
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);
   log(KLOG_PANIC,0,"General Protection Failure");
-  leave();
+  irqDumpState((struct excCpuState*) no);
+  fatal("GPF");
+  return intleave(FAIL);
 }
 #endif
 
@@ -79,7 +81,7 @@ kStatus descrTblInit()
   sign("installing GPF handler\n");
   irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&gpfHandler,
 		irqGpfHandler,NULL,
-		IRQ_ACTIVE|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,7);
   log(KLOG_LOG,0,"GPF handler installed");
 #endif
   sign("creating a LDT.\n");

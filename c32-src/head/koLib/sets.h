@@ -42,14 +42,16 @@ typedef struct setBinding{
 // "SET" class definition
 //======================================================================
 
+typedef int (comparer)(void*,void*);
 
-
+typedef struct set_object* (set_constructor)(set_object *, int , comparer*);
+typedef void (set_destructor)(set_object*);
 typedef kStatus (set_addMethod)(set_object *me,void *item,void *key);
 typedef kStatus (set_delMethod)(set_object *me,void *key);
 typedef void* (set_findMethod)(set_object *me,void *key);
 typedef struct setcursor_object* (set_mapMethod)(set_object *me);
 
-typedef int (comparer)(void*,void*);
+
 
 //----------------------------------------------------------------------
 //! Array of classes defining an abstract set
@@ -137,7 +139,7 @@ struct set_object{
 
 #define xset_object set_object
 #define xsetcursor_object setcursor_object
-
+typedef struct xset_object* (xset_constructor)(int, int, comparer*, void*);
 typedef kStatus (xset_addMethod)(xset_object *me,void *item);
 typedef kStatus (xset_delMethod)(xset_object *me,void *key);
 typedef kStatus (xset_findMethod)(xset_object *me,void *key,void* target);

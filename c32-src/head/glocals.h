@@ -19,12 +19,13 @@ struct userResolver {
  *  \see ../cake/threads.html cake about threads.
  */
 typedef struct sysGlocals {
-  struct kThread *thread; //!< thread-structure pointer.
-  struct pgSpace *space;  //!< related address space.
-  char *dsp_buffer; //!< kprint buffer.
-  int dsp_ptr;    //!< offset in kprint buffer
+  struct kThread *thread;       //!< thread-structure pointer.
+  struct kDispatcher *dispatch; //!< current thread dispatcher.
+  struct pgSpace *space;        //!< related address space.
+  char *dsp_buffer;             //!< kprint buffer.
+  int dsp_ptr;                  //!< offset in kprint buffer
   int _DbTop;
-  struct userResolver *userSegments;
+  struct userResolver *userSegments; //!< a cache for selector->offset.
   struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer.
 } sysGlocals;
 

@@ -248,14 +248,15 @@ init()
 {
   int level=0;
   enter(DBINIT,"modulemanager::init");
-  *DbPid=getSysGlocals()->thread->tss;
+  *DbPid=getSysGlocals()->thread->id;
   if (!(pannel=nfoRegister("module Manager",modmanDisplay))) goto failed;
   level++;
   sign("got pannel %i\n",pannel);
   sign("starting a new thread for event loop...");
-  if (!(backEnd=threadCreate(NULL,modmanEventLoop,0,NULL))) goto failed;
+  if (!(backEnd=threadCreate(NULL,modmanEventLoop,KT_MAKECPUSTATE,NULL)))
+	goto failed;
   level++;
-  sign("got %x\n ",backEnd->tss);
+  sign("got %x\n ",backEnd->id);
   sign("creating a messages queue...");
   if (!(messages=kmsgNew(3))) goto failed;
   level++;
@@ -285,7 +286,7 @@ init()
   log(KLOG_ERROR,0,"Unable to initialize Module Manager: %s",
       failmessages[level]);
   if (messages) kmsgKill(messages);
-  if (backEnd) threadKill(backEnd->tss);
+  if (backEnd) threadKill(backEnd->id);
   return intleave(FAIL);
 }
 
@@ -295,7 +296,7 @@ reset()
   if (namestank) kfree(namestank);
   if (filenames) kfree(filenames);
   if (modnames) kfree(modnames);
-  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->tss);
+  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id);
   if (pannel) nfoUnregister("module Manager",pannel);
   log(KLOG_LOG,0,"module manager successfully removed\n");
   if (getSysGlocals()->thread==backEnd) threadKill(0);
