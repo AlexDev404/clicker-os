@@ -223,7 +223,7 @@ void killer() {
 
 kThread *t1,*t2;
 
-irqHandler dispatchDebug_handler;
+irqHandler dispatchDebug_handler={pname:"dispatcher's debugger"};
 extern char dsp_buffer[];
 
 //! Handler pour la commutation preemtpive.

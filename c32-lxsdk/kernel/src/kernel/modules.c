@@ -17,6 +17,7 @@
  **  pype 15.6.1 : semaphore for multiple access control            **
  **  pype 10.7.1 : support asynchronous servers.                    **
  **  pype 5.9.1  : module init() function result checked            **
+ **  pype 7.2.3  : added services-var.sys.kds.domains.root          **
  *********************************************************************/
 //#define __NO_DEBUG__
 
@@ -67,6 +68,7 @@ _entry toAdd[]={
   {"services-var",SET},
   {"services-var.sys",SET},
   {"services-var.sys.kds",SET},
+  {"services-var.sys.kds.domains",SET},
   {""}
 };
 
@@ -102,7 +104,7 @@ void modCreateDefaultSets()
   kdsRegister(NULL,"koLib.misc.listCellProvider",
 	      KPTR(kolistCellProvider));
   kdsRegister(NULL,"services-var.sys.kds.root",KPTR(kdsMain.root));
-  
+  kdsRegister(NULL,"services-var.sys.kds.domains.root",KPTR(&kdsMain));
   anykey();
   leave();
 }

@@ -46,6 +46,22 @@ static int _minLevel(int thr)
   return l;
 }
 
+struct sysGlocals systemGlocals={thread:NULL};
+struct {
+  struct kGlocals glocs;
+  dword tag;
+} kernelGlocals={glocs:(struct kGlocals){__errno:0}};
+
+void* kinit_dsp_buffer()
+{
+  return &(systemGlocals.dsp_buffer);
+}
+
+void* kinit_glocal_tag()
+{
+  return &(kernelGlocals.tag);
+}
+
 extern char dsp_buffer[];
 int initLevel=0;
 
@@ -58,8 +74,20 @@ void kinit()
   int stage=1;
   int i;
 
+  if (getSysGlocals()!=&systemGlocals) {
+    SOS_print(KERROR "invalid glocals pointer");
+    SOS_exit();
+  }
+
   (getSysGlocals()->dsp_buffer)=dsp_buffer;
   (getSysGlocals()->dsp_ptr)=1;
+
+  if (initLevel) {
+    SOS_print(KERROR "recursive call to kinit!");
+    SOS_exit();
+  }
+
+  SOS_print("\n--- kernel initialization ---\n");
 
   while (initLevel<INIT_STAGE1) {
     for (i=0;modinitTab[i].modname;i++) {
@@ -77,7 +105,10 @@ void kinit()
   // WARNING: do NOT use kprint or any of its childs  (log, enter ...)
   // before this point is met.
 
-  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS/*|DBALLOC*/);
+
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS/*|DBALLOC*/);
+
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
 

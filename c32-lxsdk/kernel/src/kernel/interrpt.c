@@ -50,6 +50,10 @@ void irqDumpState(excCpuState *st);
 int SystemCrash=0;
 
 
+#ifdef __PARANOIA__
+void* backup_list[48];
+#endif
+
 //--------------------------------------------------------------
 /*! This function is called when an interrupt (irq-type) occurs.
  *  We then retrieve the list of handlers associated to that irq
@@ -109,6 +113,8 @@ void processIrqList(int no)
 }
 
 
+extern char HexTable[16];
+
 //---------------------------------------------------------------
 /*! This function is called when an interrupt (exc-type) occurs.
  *  We then retrieve the list of handlers associated to that irq
@@ -133,19 +139,41 @@ void processExcList(excCpuState *state)
   }
 
 #ifdef __PARANOIA__
-  SOS_print("Exception occured");
+  SOS_print("Exception occured<");
+  {
+    char number[2]=".";
+    number[0]=HexTable[state->number];
+    SOS_print(number);
+  }
 #endif
   if (nestedexc>NESTED_EXCEPTIONS_THRESHOLD) {
 	SOS_print("KERNEL PANIC: too much exceptions\n");
 	SOS_crash();
   }
   nestedexc++;
-
+#ifdef __PARANOIA__
+  if ((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]){
+    SOS_print("KERNEL PANIC : exceptions handlers modified without kernel permission!");
+    log(KLOG_PANIC,0,"exception handler %i = %x (should be %x)",
+	exc(state->number),irqListHead(exc(state->number)),
+	backup_list[exc(state->number)]);
+    SOS_crash();
+  }
+#endif
   for(p=irqListHead(exc(state->number));p;p=p->next) {
     int r=0;
-    irqFlags f=p->info.flags;
+    irqFlags f;
+#ifdef __PARANOIA__
+    if (p) {
+      if (p->pname) {
+	kprint("handler@%x:%s",p,p->pname);
+	kprint("(code = %x, info=%x)",p->code,p->info);
+      }
+      else kprint("unnamed handler @ %x",p);
+    } else kprint("<invalid handler %x>",p);
+#endif
 
-    kprint("%x",p);
+    f=p->info.flags;
 
     if (f & IRQ_ACTIVE) {
       if (f & IRQ_EXCEPTION)
@@ -163,7 +191,9 @@ void processExcList(excCpuState *state)
       p=prev;
     }
   }
-
+#ifdef __PARANOIA__
+  SOS_print(">Exception resolved--");
+#endif
   nestedexc--;
 }   
 
@@ -217,6 +247,10 @@ void irqSetHandler(int intno, irqHandler *toset,
   irqHandler *curr;
 
   enter(DBINIT,"irq::setHandler");
+
+  log(KLOG_LOG,0,"adding handler %x, code=%x, info=%x for irq %i",
+      toset,code,flags,intno);
+
   kSysLock(&irqLock);
 
   sign("checking intno (%2x): ",intno);
@@ -245,7 +279,6 @@ void irqSetHandler(int intno, irqHandler *toset,
   sign("| code = %x | data = %x | flag = %x | pos  = %x |\n",
 	toset->code,toset->data, toset->info,toset);
   sign("+-----------------+-----------------+-----------------+-----------------+\n");
-  anykey();
 
   for (curr=*prev;curr && curr->info.priority>priority;curr=curr->next)
     prev=&(curr->next);
@@ -255,11 +288,15 @@ void irqSetHandler(int intno, irqHandler *toset,
 
   sign("prev=%x , *prev=%x\ntoset= %x , toset->next = %x\n",
 	prev,*prev,toset,toset->next);
-  anykey();
   kSysUnlock(&irqLock);
   anykey();
+#ifdef __PARANOIA__
+  backup_list[intno]=irqListHead(intno);
+#endif  
+
   leave();
 }
+
 
 export("irqDumpState")
 void irqDumpState(excCpuState *st)

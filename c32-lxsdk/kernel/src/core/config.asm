@@ -167,20 +167,22 @@ _prepare:
 	call CreateIdt
 
 	mov dword [DbCd],'iMem'	;Debug Code:	Memory initialisation
+	sign 'IDT code ready.',SOSCODE_WAITKEY
 	ret
 
 
-global _setBreakPoints
-extern _modNamers
-_setBreakPoints:
-;	mov eax,_modNamers
-;	mov eax,0x7add98
-;	add eax,[code32a]
-;	mov dr0,eax
-;	mov eax,0x7aa4ac
-;	add eax,[code32a]
-;	mov dr1,eax
-;	mov eax,0x00dD0105 ;// surveiller l'‚criture d'un dword
-;	mov eax,0x000d0101
-;	mov dr7,eax
+Cglobal setBreakPoints
+setBreakPoints:
+	push ebp
+	mov ebp,esp
+	mov eax,[ebp+8]
+	add eax,[code32a]
+	mov dr0,eax
+	mov eax,[ebp+12]
+	add eax,[code32a]
+	mov dr1,eax
+	mov eax,0x00dD0105 ;// check for dword writing.
+;; 	mov eax,0x000d0101
+	mov dr7,eax
+	pop ebp
 	ret

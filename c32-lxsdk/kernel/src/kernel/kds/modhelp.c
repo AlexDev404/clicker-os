@@ -385,7 +385,11 @@ kStatus modRegisterOneClient(kdefClient *c)
  ********************************************************************/
 
 char *modToString(kdsRecognizer*, kdsModule* mod);
-
+//! system.modules.* recognizer.
+/*! this recognizer will give modules a 'toString' function. Future
+ *  extensions should allow it to read base, limit, dependencies, etc.
+ *  as well ...
+ */
 kdsRecognizer kModRecognizer={
    _class:"system.modules.?",
    tostring:(kdsToStringFct*)modToString,
@@ -394,6 +398,7 @@ kdsRecognizer kModRecognizer={
 
 char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
 {
+
 #ifdef __NO_STRING_BUFFERS__
    static char buffer[80];
    enter(DBKDS|DBMISC,"system.modules.?");
@@ -401,6 +406,7 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
 	   mod->base,mod->base+mod->size-1,mod->type);
    return xleave(char *,buffer);
 #else
+
    char *m;
    kStringBuffer *sb=sCurrent();
    if (!sb || !sb->cbuffer) return "<string buffer needed>";
@@ -412,8 +418,15 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
    return xleave(char*, m);
 #endif
 }
+
+
 #ifdef __MOD_DEPENDENCIES__
 #include <koLib/setavl.h>
+
+/*! modules dependencies support. 
+ *  the rmod_object is stored in allMods.
+ *  comparison is made based on a keypair (just like memory objects :(
+ */
 
 typedef struct rmod_object {
   avlNode pointers;

@@ -63,19 +63,26 @@ kStatus debugHandler(int code, void* data)
 
 irqHandler debugIrqHandler={pname:"kernel DEBUG exception"};
 
+extern irqHandler* excHandlers[];
+
 
 /**** modinit_h ****/
 kStatus hdInit()
 {
    enter(DBINIT,"i386 Debugger");
-   sign("installing a DEBUG TRAP handler\n");
+   sign("setting breakpoints for write at %x and %x",excHandlers+0x0e,NULL);
+
    irqSetHandler(exc(1),&debugIrqHandler,
-		debugHandler,NULL,
-		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+		 debugHandler,NULL,
+		 IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+   sign("installing a DEBUG TRAP handler\n");
    anykey();
-//   setBreakPoints();
-   leave();
+
+   //   setBreakPoints(excHandlers+0x0e,NULL);
+
+
+   return intleave(SUCCESS);
 }
-/**** mod init ****
+/**** modinit ****
       {"i386 Debug",INIT_STAGE1|INIT_CORE,hdInit},
 ******************/

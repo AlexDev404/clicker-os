@@ -12,6 +12,7 @@
  **---------------------------------------------------------------------**
  ** Last changes: pype - 09.07.01 - kdsInvoque queueing support         **
  **     currently, the caller of async service is not suspended at all. **
+ ** pype -- 07.02.03 - using kdsDomain for allocation.                  **
  *************************************************************************/
 
 //#define __NO_DEBUG__
@@ -20,13 +21,7 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
-/*
-#define newserver() (kdsServer*)kalloc(KMEM_KDS,sizeof(kdsServer))
-#define deleteserver(x) kfree(x)
 
-#define newclient() (kdsClient*)kalloc(KMEM_KDS,sizeof(kdsClient))
-#define deleteclient(x) kfree(x)
-*/
 /*******************************************************
  **  SERVEURS                                         **
  *******************************************************/

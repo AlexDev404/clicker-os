@@ -52,18 +52,21 @@ gdtr:	uninit IAtblreg
 DbCd:	resd 1
 ConfigFlags:  resd 1
 
-Cglobal kernelGlocals
-Cglobal systemGlocals
-kernelGlocals:	
-_errno:	      resd 1	
-_tag:	      resd 1
-
-systemGlocals:
-_thread:      resd 1
-_space:	      resd 1
-_dspbuf:      resd 1
-_dbtop:       resd 1
-
+Cextern kernelGlocals
+Cextern systemGlocals
+	;; Cglobal systemGlocals
+	;; Cglobal systemGlocalsEnd
+	;; kernelGlocals:
+	;; _errno:	      resd 1
+	;; _tag:	      resd 1
+	
+;; systemGlocals:
+;; 	_thread:      resd 1
+;; _space:	      resd 1
+;; _dspbuf:      resd 1
+;; _dbtop:       resd 1
+;;	systemGlocalsEnd:
+	
 section .data
 align 16
 
@@ -107,9 +110,13 @@ kernelinit:
 	mov [byte ss:eax-4],eax
 	mov dword [byte ss:eax-8],kernelGlocals
 	mov dword [byte ss:eax-0xC],systemGlocals
-	mov dword [_tag],'GLOC'
+Cextern kinit_glocal_tag
+	call kinit_glocal_tag
+	mov dword [eax],'GLOC'
+Cextern kinit_dsp_buffer
 Cextern dsp_buffer
-	mov dword [_dspbuf],dsp_buffer
+	call kinit_dsp_buffer
+	mov dword [eax],dsp_buffer
 
 Cextern toswitch
 	str ax
@@ -127,6 +134,7 @@ Cextern toswitch
 %else
 	mov dword [start],0xffffffff
 %endif
+	sign 'transferring control to C kernel',SOSCODE_WAITKEY
 
 Cextern kinit			; the kernel components initializer.
 	call kinit

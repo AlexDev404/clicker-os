@@ -33,8 +33,8 @@ typedef enum syscodes{
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
-extern char prog_end[];
-extern char prog_data[];
+extern char prog_end[] asm("_prog_end");
+extern char prog_data[] asm("_prog_data");
 
 int fakeFail()
 {

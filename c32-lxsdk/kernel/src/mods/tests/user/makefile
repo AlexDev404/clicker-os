@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=usertest.c #../../process.c ../../threads.c ../../memory.c
+modsources=./usertest.c #../../process.c ../../threads.c ../../memory.c
 modothers=embed.o
 module=usertest
 modcflags = -O3 -fno-builtin
@@ -52,7 +52,7 @@ program.bin: program.o
 	$(progmk) -i $< -o $@
 
 embed.o: embed.asm test.prg
-	@ $(asm) -fcoff $< -o $@
+	@ $(asm) -f$(objformat) $< -o $@
 
 clean: modclean
 	@ $(clean_backup)

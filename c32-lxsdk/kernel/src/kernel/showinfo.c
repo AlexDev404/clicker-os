@@ -58,7 +58,7 @@ kStatus nfoInit()
 	);
 
   kprintc(banners+3,"Info shower console -"
-	"use ALT+Fx to switch between infos pannels");
+	"use CTRL+Fx to switch between infos pannels");
   leave();
   return SUCCESS;
 }
@@ -142,22 +142,22 @@ void nfoSetAction(char k,void (*action)(console *con,char k))
 //===========================================================
 //! multi-console handler.
 /*! Will select one of the informations provider from a 
- *  ALT+Fx key combo.
+ *  CTRL+Fx key combo.
  *///========================================================
 int _swapper(int no, void *data)
 {
   struct nfoStatus *d=(struct nfoStatus*)data;
 #ifdef __PARANOIA__
-  int alt=1;
+  int ctrl=1;
 #else
-  int alt=dspTestKey(sc(ALT));
+  int ctrl=dspTestKey(sc(CTRL));
 #endif
   int fkeys;
 
   enter(DBINT|DBNFO,"nfo::swap");
 
-  if (alt) {
-  sign("ALT is pressed...\n");
+  if (ctrl) {
+  sign("CTRL is pressed...\n");
     for (fkeys=0;fkeys<NFO_MAX_SHOWERS;fkeys++)
       if (dspTestKey(sc(F1)+fkeys)) break;
     sign("F%i",fkeys);

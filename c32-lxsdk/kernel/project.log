@@ -1705,3 +1705,9 @@ Hmm...	I'm adding the "kdsDomain" stuff. A bug has just been patched in
 	
 	The basic behaviour of KDS naming system has been restored except
 	for the KDS debugging module, which actually displays nothing ...
+	
+10.02.03
+ ?????	Now the mystic pgGetZone bug that was troublin' me during the week
+@ 0 o @ end disappeared ? ... if anyone has a rationale explaination on this
+  ( )-  other than 'your computer wanted you to watch "the ring" with your
+    	sweetheart' i would be pleased to hear it ...

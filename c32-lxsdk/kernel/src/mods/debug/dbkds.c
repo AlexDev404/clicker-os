@@ -28,15 +28,15 @@
 //#include <usemod.h>
 #include <slang.h>
 
-/*
+
 // Some external declarations needed  to manipulate structures
 symbols group("services-var")
-import("sys.kds.root") kdsNamer **_Main=NULL;
+import("sys.kds.root") kdsNamer *_Main=NULL;
 end
 end
-*/
-//#define kdsMain (*_Main)
-extern kdsNamer* kdsMain;
+
+#define kdsMain _Main
+//extern kdsNamer* kdsMain;
 
 #ifdef __KALLOC_BUFFERS__
 char *path=NULL;		// current full path
