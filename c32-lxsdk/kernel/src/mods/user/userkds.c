@@ -4,7 +4,7 @@
  **--------------------------------------------------------------**
  ** Initial release: pype, not released yet.                     **
  *****************************************************************/
-
+@plugin "resource.pl","list.pl"
 #include <syscall.h>
 #include <sys/resource.h>
 
@@ -14,7 +14,8 @@ typedef enum kdscodes {
 };
 
 
-@sysresource kdsName as 'KNAM' {
+@resource kdsName as 'KNAM' {
+  private {
    //! store the namer where we are
    kdsNamer *namer;
    //! the memory object used for local imports mapping
@@ -25,11 +26,12 @@ typedef enum kdscodes {
    kdsNamer *child;
    //! the mappings local to this namer
    @list(struct local_import*) mappings; 
-   
-   //! prepare the resource slot for the naming.
+  }
+  
+  //! prepare the resource slot for the naming.
   /*! params 1 and 2 define the user-string containing the requested path.
    */
-  create(@user upath) {
+  create(@user(char*) upath) {
     byte type;
     namer=kdsLookup(NULL,upath,&type);
     assert(type==KDS_SET;
@@ -49,12 +51,12 @@ typedef enum kdscodes {
   }
 
   //! tells how many entries exists in the set.
-  public unsigned count()  {
+  method unsigned count()  {
      return namer->store->items;
   }
 
-     public kdsBindingFlag lookup(@user(char*) key, @out(kdsValue) target, @out(unsigned)len) 
-       {
+  method kdsBindingFlag lookup(@user(char*) key, @out(kdsValue) target, 
+			       @out(unsigned)len) {
 	  
      byte type;
      // set up the local KDS domain.
