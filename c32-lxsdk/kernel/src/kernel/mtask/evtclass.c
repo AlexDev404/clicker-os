@@ -354,6 +354,9 @@ kStatus _disposeDefinition(eDefinition *def)
  *  if no name is given, "kernel" will be the store's name.
  *  a mask can be used to filter some events. The default mask accepts
  *  every event.
+ *
+ *  NOTE: this is not the responsibility of _newStore to add the store
+ *   in a chain, it is yours :)
  */
 private eStore* _newStore(struct kProcess *owner, char* pname, eId mask) 
 {
@@ -361,8 +364,6 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
   eStore* store=NULL;
   enter(DBEVENT|DBALLOC,"eventStore::eventStore");
   if ((store=kalloc(KMEM_USER,sizeof(eStore))) && _checkEventGlocals(sg)) {
-
-    struct eStore *prev;
 
     sign(" - memory allocated. Now building AVL tree.\n");
     anykey();

@@ -5,6 +5,7 @@
  ** Initial release : pype, feb.2003                                  **
  ** Last change: added eWait() and eCancel().                         **
  ** Last debug: target=_newStore(...) in eRegister(EOPT_CREATE)       **
+ ** pype@27.3.3:   adding _newStore(...) to the stores chain for proc.**
  ***********************************************************************/
 #include <api/process.h>
 
@@ -18,8 +19,9 @@ void _notifier(eId id, dword d1, dword d2)
     *sg->events->waitNotified=id;
     *(sg->events->waitNotified+1)=d1;
     *(sg->events->waitNotified+2)=d2;
+    log(KLOG_DEBUG,0,"notified reception of %x at %x",id,sg->events->waitNotified);
     sg->events->waitNotified=NULL;
-  }
+  } else log(KLOG_WARNING,0,"cannot notify event reception: no target");
   threadActivate(sg->thread);
 }
 
@@ -118,23 +120,27 @@ export("wait")
       *
       *  if data isn't null, it should point to a 2-dwords array where
       *  the arguments of the event are stored.
+      *
+      *  Note: we must set the WaitNotifier after Register() to make sure
+      *   there is an glocal event structure to receive it :)
       */
 eId eWait(eId from, eId to,dword *data)
 {
   volatile dword res[3];
   eHandler h={EVT_KERNEL,_notifier};
-  
+  seterrno(0);
   enter(DBEVENT,"event::wait");
-  getSysGlocals()->events->waitNotified=res;
   if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
-    return intleave(0);
+    errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);
+  getSysGlocals()->events->waitNotified=res;
+  log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
   threadSuspend();
   
   if (data) {
     *data=res[1];
     *(data+1)=res[2];
   }
-  eCancel(from);
+  eCancel(from,"wait");
   return intleave(res[0]);
 
 }
@@ -221,8 +227,11 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
        key && target && strcmp(target->pname,key);target=target->more)
     sign(".");
   sign("%s\n",target?"<found>":"<not found>");
-  if (!target && (prio&EOPT_CREATE))
+  if (!target && (prio&EOPT_CREATE)) {
     target=_newStore(sg->thread->pnfo,key,0);
+    target->more=sg->events->proc->store;
+    sg->events->proc->store=target;
+  }
 
   if (!target) errlog(KLOG_ERROR,KTE_EVENT_NOSTORE,
     "evtapi.c: cannot get a target store to register [%x..%x]",from,to);

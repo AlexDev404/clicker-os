@@ -181,6 +181,7 @@ typedef struct ioAtaController {
    */
   io_interrupt irq; //!< which interrupt is this controller related to ?
   struct kThread* requestor; //!< which thread has required the command ?
+  enum eId event; //!< what event should be raised when command completes ?
   irqHandler *handler;
 } ioAtaController;
 

@@ -60,11 +60,6 @@ end
  */
 char *drive_name[]={"master","slave"};
 
-eId ataTimeOutEvent;
-eId ataCtrlCompleteEvent;
-
-
-
 /*! waits for a given amount of microsecond, assuming the amount of cycles
  *  needed for one microsecond has been stored in cpuspeed.
  */
@@ -86,7 +81,7 @@ _nanosleep(unsigned count)
 
 }
 
-ioAtaDeviceNfo* _createDeviceNfo() 
+ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info) 
 {
   ioAtaDeviceNfo* nfo=NULL;
   enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
@@ -111,6 +106,10 @@ ioAtaDeviceNfo* _createDeviceNfo()
   };
   sign("device info created (empty) @ %x",nfo);
   memset(nfo,0,sizeof(ioAtaDeviceNfo));
+  memcpy(nfo->info.physical.serial,info->serial,ATA_NFO_SERIAL_SIZE);
+  memcpy(nfo->info.physical.model,info->model,ATA_NFO_MODEL_SIZE);
+  memcpy(nfo->info.physical.firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
+  
   anykey();
   return xleave(ioAtaDeviceNfo*, nfo);
 }
@@ -187,14 +186,25 @@ void ataReset(ioAtaController *ctrl)
   leave();
 }
 
-
-
+//! Performs drive identification and fills in the ataIdentify structure.
+/*! Note that the ataIdentify structure is transient: it will only be used
+ *  to fill in the ataDeviceNfo structure. It's still mandatory as it has
+ *  the exact format of what the ATA drive will send us :)
+ *
+ *  1. Waits for the drive to be ready and send it the 'drive select' 
+ *     instruction (on Drive & Head port)
+ *  2. Set up events for timeout and for command complete. Note that these
+ *     events will be re-usable when the function exits.
+ *  3. Send the command byte to the drive and wait for one event to occur
+ */
 kStatus ataIdentifyDrive(ioAtaController *ctrl, 
 			 int drive, struct ataIdentify *info)
 {
   timeID notifier;
-  eId e;
-  volatile byte *timeout=&(ctrl->timeout);
+  kThread *tthis=getSysGlocals()->thread;
+  enum eId e,restore=tthis->events.UID;
+  enum eId TimeOut=eCUSTOM(tthis->id,restore+1);
+  enum eId CtrlComplete=eCUSTOM(tthis->id,restore+2);
 
   enter(DBIO,"ataCtrl::identify");
 
@@ -207,32 +217,34 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   outb(ldh_init(drive),ctrl->base+REG_LDH);
   if (!_waitFor(ctrl, STATUS_BSY,0))
     errsign(KERR_HARDWARE,"drive not ready");
+
   sign("sending the command byte.\n");
   anykey();
   kSysLock(&(ctrl->lock));
   ctrl->command=ATA_IDENTIFY;
   ctrl->status=STATUS_BSY;
-  ctrl->requestor=getSysGlocals()->thread;
+  ctrl->requestor=tthis;
+  ctrl->event=CtrlComplete;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
-  notifier=ti_setAfter(5000,ataTimeOutEvent);
+  notifier=ti_setAfter(5000,TimeOut);
   
   sign("waiting for event");
-  e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent,NULL);
+  e=eWait(TimeOut,CtrlComplete,NULL);
   kSysUnlock(&(ctrl->lock));
-  if (e==ataTimeOutEvent) {
-    log(KLOG_LOG,0,"operation timed out");
-    return intleave(FAIL);
+  ti_cancel(notifier);
+
+  if (e==TimeOut) {
+    errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
   }
-  else if(e==ataCtrlCompleteEvent) {
+  else if(e==CtrlComplete) {
     short *ptr=(short*) info;
     int i;
     
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
-    ti_cancel(notifier);
     sign("extracting data from disk ...");
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
     log(KLOG_LOG,0,"found %s - %s - %s",info->model, info->firmware, 
@@ -240,12 +252,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
-  }
+  } else 
+    log(KLOG_WARNING,0,"ATA_IDENTIFY interrupted by unexpected event %x (err=%i)",e,errno);
   return intleave(FAIL);
 }
-  
-
-
 
 
 
@@ -303,7 +313,7 @@ kStatus ataInitController(ioAtaController *ctrl)
       continue;
     sign("- creating device info ...\n");
     anykey();
-    if (!(nfo=_createDeviceNfo())) 
+    if (!(nfo=_createDeviceNfo(&info))) 
       errsign(0,"can't create info structure");
     kdsRegister(kdset,drive_name[i],KPTR(nfo));
   }
@@ -320,7 +330,7 @@ kStatus _controllerISR(int no, void *c)
   enter(DBINT,"ata::isr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
-  eSend(ctrl->requestor->pnfo, ataCtrlCompleteEvent, 
+  eSend(ctrl->requestor->pnfo, ctrl->event, 
 	ctrl->command, ctrl->status);
   return intleave(SUCCESS);
 }
@@ -358,11 +368,11 @@ kStatus init()
   sign("- creating namespace");
   anykey();
   kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(NULL));
-  n=(kdsNamer*)kdsRegister(n,"events.io-ata",KSET(NULL));
-
-  ataTimeOutEvent=kdsRegister(n,"timeout",KSERIAL());
-  ataCtrlCompleteEvent=kdsRegister(n,"ctrl-complete",KSERIAL());
-
+  /*
+    n=(kdsNamer*)kdsRegister(n,"events.io-ata",KSET(NULL));
+    ataTimeOutEvent=kdsRegister(n,"timeout",KSERIAL());
+    ataCtrlCompleteEvent=kdsRegister(n,"ctrl-complete",KSERIAL());
+  */
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,

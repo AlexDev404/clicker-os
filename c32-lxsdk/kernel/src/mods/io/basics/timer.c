@@ -6,6 +6,7 @@
  ** Initial release : Pype - 10.02.03                            **
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
+ ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
 
 #include <sys/global.h>
@@ -188,19 +189,23 @@ kStatus init()
 int _cancel(void *nul, register struct ti_cancel_msg* m)
 {
   timeRequest *rq=NULL,*prev=NULL;
-  enter(DBIO|DBSTORE,"timer::cancel");
+  enter(DBIO,"timer::cancel");
   ksemWait(uid_sync);
   
   sign("sweeping");
-  for (rq=queue;rq->id!=m->id;prev=rq,rq=rq->next) sign(".");
+  for (rq=queue;rq && rq->id!=m->id;prev=rq,rq=rq->next) sign(".");
   
-  if (!rq) return intleave(KERR_NOENT);
+  if (!rq) {
+    ksemSignal(uid_sync);
+    return intleave(KERR_NOENT);
+  }
 
   if (rq->next) {
     rq->next->deadline+=rq->deadline;
   }
   if (prev) prev->next=rq->next;
   else queue=rq->next;
+  ksemSignal(uid_sync);
   return intleave(KDSE_OK);
 }
 
