@@ -1,4 +1,5 @@
 _infos:
+	make -C tools/bootools all
 	@echo "------------------------------- infos ----------------"
 	@echo "To Run Clicker kernel from a DOS session (no Windows!),"
 	@echo "just go to $(CLICKER)/kernel and type tl [ENTER] then "
