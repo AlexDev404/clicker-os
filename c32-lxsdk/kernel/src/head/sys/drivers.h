@@ -10,15 +10,11 @@ typedef enum ioFeatureMode {
   IOF_SUPPORT, //!< the device will have added value if the driver provides it.
 } ioFeatureMode;
 
-//! the feature information as read out of the drivers header.
-/*! This structure will be processed and the name of the feature will be
- *  translated into a ioFeature structure.
- */ 
-typedef struct ioKdrvFeature {
-  unsigned int size:6; //!< length of the feature
-  unsigned int mode:2; //!< \see ioFeatureMode
-  char name[0]; //!< name of the feature follows (see size).
-} ioKdrvFeature;
+
+//! internal representation of a device or driver feature.
+/*! feature names are resolved using system.io.features.*
+ *  see also ioKdrvFeature structure for the file version
+ */
 
 typedef struct ioFeature {
   enum ioFeatureMode mode; //!< the kind of feature operation

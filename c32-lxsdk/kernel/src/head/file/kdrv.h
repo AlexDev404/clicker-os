@@ -18,4 +18,13 @@ struct kdrv_header {
   char data[0];
 };
 
+//! the feature information as read out of the drivers header.
+/*! This structure will be processed and the name of the feature will be
+ *  translated into a ioFeature structure.
+ */ 
+typedef struct ioKdrvFeature {
+  unsigned int size:6; //!< length of the feature
+  unsigned int mode:2; //!< \see ioFeatureMode
+  char name[0]; //!< name of the feature follows (see size).
+} ioKdrvFeature;
 #endif
