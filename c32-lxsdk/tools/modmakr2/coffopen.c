@@ -14,7 +14,11 @@
 #include "modmaker.h"
 
 
+#ifdef __USING_COFF__
+
 #define readError() error("error reading input file")
+
+typedef struct external_filehdr CFhead;
 
 CFhead coffhead;
 AOUTHDR aouthead;
@@ -180,7 +184,7 @@ static SectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
   me->data=data;
   sign("keeping a copy of the whole information.\n");
     
-  me->header=(SCNHDR*)calloc(SCNHSZ,1);
+  me->header=(void*)calloc(SCNHSZ,1);
   memcpy(me->header,s,SCNHSZ);
   sign("moving back to sections\n");
   fseek(f,currPos,SEEK_SET);
@@ -282,7 +286,7 @@ summary *coff_analyse(FILE *f)
         sign("modifying moduleLinkInfos (init = %x, location = %x",
 	    sum->init,sum->location);
         ((struct kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
-  	->init=sum->init+App.target;
+	  ->init=sum->init+App.target;
         sign("adding a relocation in list");
 	sum->link->relocs=lCons(sum->entry+MOD_INIT_OFFSET,sum->link->relocs);
 	sum->link->nbreloc++;
@@ -417,3 +421,5 @@ void coff_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   sign("%i relocations kept\n",s->nbreloc);
   leave();
 }
+
+#endif
