@@ -33,7 +33,7 @@ DebugObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 MemObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
 	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o\
-	bin/pgmapper.o bin/pvheap.o bin/pgzone.o)
+	bin/pgmapper.o bin/pvheap.o bin/pgzone.o bin/kimport.o)
 
 KoLibObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/setAvl.o bin/saCursor.o bin/sbCursor.o\

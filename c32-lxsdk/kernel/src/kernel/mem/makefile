@@ -10,7 +10,7 @@ objects=$(bin)/$(RECODE)blocman.o $(bin)/$(RECODE)cellman.o $(bin)/$(RECODE)sele
 	$(bin)/$(RECODE)pgareas.o $(bin)/$(RECODE)pgcore.o $(bin)/$(RECODE)pgmapper.o\
 	$(bin)/$(RECODE)moclass.o $(bin)/$(RECODE)moroot.o $(bin)/$(RECODE)memmap.o \
 	$(bin)/$(RECODE)bitmem.o $(bin)/$(RECODE)bufmem.o $(bin)/$(RECODE)lostzone.o $(bin)/$(RECODE)usercopy.o \
-	$(bin)/$(RECODE)pvheap.o $(bin)/$(RECODE)pgzone.o
+	$(bin)/$(RECODE)pvheap.o $(bin)/$(RECODE)pgzone.o $(bin)/$(RECODE)kimport.o
 
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)

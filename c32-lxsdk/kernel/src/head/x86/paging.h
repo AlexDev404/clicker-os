@@ -217,6 +217,6 @@ void pgSetDirectoryAddress(dword pdbr)
 #define pgWriteEnable(x) (x).raw|=PG_WRITABLE
 #define pgWriteProtect(x) (x).raw=((x).raw & (~PG_WRITABLE))|PG_MIRROR
 #define pgZoneSize(x) (extra(x).size)
-#define pgZoneHead(x) (x).t.head;
+#define pgZoneHead(x) (x).t.head
 #define extra(x) (x).h.extra[0]
 #endif

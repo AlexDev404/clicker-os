@@ -1,3 +1,13 @@
+@plugin "symbols.pl"
+
+#include <sys/global.h>
+#include <mem/moclass.h>
+#include <mem/paging.h>
+#include <mem/pgareas.h>
+
+#include "noexport.h"
+#define EMPTY_SLOT 0xFFFF
+
 struct pgTablesCacheEntry {
   mmAddr_t key;
   pgEntry *tbl;
@@ -10,20 +20,22 @@ struct pgTablesCache {
 
   unsigned size;
 
-  struct pgTableCacheEntry cache[0];
+  struct pgTablesCacheEntry cache[0];
 };
 
 //! returns the mapping for a given page table.
 /*! the page table's physical address will be used as a key within the
  *  cache. If the key cannot be found, a new entry is inserted. 
  */
-pgEntry* pgcacheMap(struct pgTableCache *pgc, mmAddr_t table)
+pgEntry* pgcacheMap(struct pgTablesCache *pgc, mmAddr_t table)
 {
   int idx=(table/PG_SIZE)%pgc->size;
   
   if (pgc->cache[idx].key==table) return pgc->cache[idx].tbl;
 
-  pgc->cache[idx]={table,pgc->externs+idx*PG_TBL_ENTRIES};
+  pgc->cache[idx]=(struct pgTablesCacheEntry){
+    table,pgc->externs+idx*PG_TBL_ENTRIES
+  };
   {
     pgfList lst={table, table, NULL};
     vaddr_t vad=l2a(pgc->externs)+idx*PG_SIZE;
@@ -35,8 +47,8 @@ pgEntry* pgcacheMap(struct pgTableCache *pgc, mmAddr_t table)
 
 
 //! releases resources of a pgTableCache.
-void pgcacheDestroy(struct pgTableCache* pgc, moObject *owner) {
-  vaddr_t vad=l2a(pgc->externs+idx*PG_TBL_ENTRIES);
+void pgcacheDestroy(struct pgTablesCache* pgc, moObject *owner) {
+  vaddr_t vad=l2a(pgc->externs);
   
   pgSetMap(vad, vad+pgc->size*PG_SIZE, NULL, PGMAP_UNMAPPED);
 
@@ -50,19 +62,21 @@ void pgcacheDestroy(struct pgTableCache* pgc, moObject *owner) {
  *  page tables from external content providers. The cache is initially 
  *  empty
  */
-struct pgTableCache* pgcacheCreate(mmPages_t size, moObject *owner) {
-
-  struct pgTableCache *pgc = 
-    kalloc(KMEM_USER, sizeof(pgTablesCache)+size*sizeof(pgTablesCacheEntry));
+struct pgTablesCache* pgcacheCreate(mmPages_t size, moObject *owner) 
+{
+  unsigned i;
+  struct pgTablesCache *pgc = 
+    kalloc(KMEM_USER, sizeof(struct pgTablesCache)+
+	   size*sizeof(struct pgTablesCacheEntry));
 
   pgAreaInfo *area=NULL;
 
   if (!pgc) goto fail;
   
   pgc->size=size;
-  pgc->nextfree=0;
+  //  pgc->nextfree=0;
   for (i=0; i<size; i++) {
-    pgc->cache[i]={MM_NOTFOUND,NULL};
+    pgc->cache[i]=(struct pgTablesCacheEntry){MM_NOTFOUND,NULL};
   }
   
   if (!(area=pgaAlloc(NULL,size*PG_SIZE,NULL, owner))) goto fail;
@@ -76,29 +90,10 @@ struct pgTableCache* pgcacheCreate(mmPages_t size, moObject *owner) {
   return NULL;
 }
 
-
-struct moImportObject {
-  moObject obj;
-
-  struct pgTablesCache *cache;
-  
-  //! where are the page table for the mapper ? (do we really need it ?)
-  pgEntry *entries;
-
-  //! this is our "zone" control object.
-  pgTable table;
-
-  //! the base address of the area we allocated.
-  vaddr_t base;
-
-  //! the mapping attributes for the pages we insert this way.
-  pgAttributes attr;
-};
-
 struct pagerefentry {
   word slot; // index in the page table for the entry
   word next; // chain to the next hash - match.
-}
+};
 
 struct pagerefs {
   word size;
@@ -106,7 +101,39 @@ struct pagerefs {
   struct pagerefentry *tbl;
 };
 
-#define EMPTY_SLOT 0xFFFF
+
+
+
+typedef struct moImportInit {
+  mmPages_t size;
+  moObject *pool;
+  pgAttributes attr;
+  unsigned hashsize;
+  unsigned cachesize;
+} moImportInit;
+
+typedef struct moImportObject {
+  moObject obj;
+
+  struct pgTablesCache *cache;
+
+  //! where are the page table for the mapper ? (do we really need it ?)
+  pgEntry *entries;
+
+  //! the mapping attributes for the pages we insert this way.
+  pgAttributes attr;
+
+  struct pagerefs hash;
+
+  //! this is our "zone" control object.
+  pgTable table;
+
+  //! the base address of the area we allocated.
+  vaddr_t base;
+  mmPages_t size;
+  moObject *pool;
+} moImportObject;
+
 
 
 
@@ -118,12 +145,12 @@ static void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
   if (hash->tbl[index].slot == EMPTY_SLOT) {
     hash->tbl[index].slot=slot;
     hash->tbl[index].next=EMPTY_SLOT;
-  } else {
+  } else if (hash->free!=EMPTY_SLOT){
     unsigned free=hash->free;
     for (; hash->tbl[index].next!=EMPTY_SLOT; index=hash->tbl[index].next);
     hash->tbl[index].next=free;
     hash->free=hash->tbl[free].next;
-    hash->tbl[free]={slot,EMPTY_SLOT};
+    hash->tbl[free]=(struct pagerefentry){slot,EMPTY_SLOT};
   }
 #endif
 }
@@ -134,25 +161,31 @@ void _unref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
   unsigned prev=EMPTY_SLOT;
   unsigned index=frame%hash->size;
   
-  for (;hash->tbl[index].slot != slot; 
+  for (;index != EMPTY_SLOT && hash->tbl[index].slot != slot; 
        index=hash->tbl[index].next) prev=index;
-  if (prev != EMPTY_SLOT) {
-    // the entry we found is in the "open area"
-    hash->tbl[prev].next=hash->tbl[index].next;
-    hash->tbl[index].next=hash->free;
-    hash->free=index;
-  } else {
-    // the entry we found is in the "hash" area ...
-    unsigned next=hash->tbl[index].next;
-    if (next != EMPTY_SLOT) {
-      hash->tbl[index]=hash->tbl[next];
-    } else hash->tbl[index].slot=EMPTY_SLOT;
-    hash->tbl[next].next=hash->free;
-    hash->free=hash->tbl[next];
+  if (index!=EMPTY_SLOT) {
+    if (prev != EMPTY_SLOT) {
+      // the entry we found is in the "open area"
+      hash->tbl[prev].next=hash->tbl[index].next;
+      hash->tbl[index].next=hash->free;
+      hash->free=index;
+    } else {
+      // the entry we found is in the "hash" area ...
+      unsigned next=hash->tbl[index].next;
+      if (next != EMPTY_SLOT) {
+	hash->tbl[index]=hash->tbl[next];
+      } else hash->tbl[index].slot=EMPTY_SLOT;
+      hash->tbl[next].next=hash->free;
+      hash->free=next;
+    }
   }
 #endif
 }
 
+//! try to locate the index within the "page table" of a page mapping "frame"
+/*! 'mappings' is the 'import->entries' and 'frame' is the reference page frame
+ *  to be searched.
+ */
 unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
 #ifndef __KISS__
   unsigned index=frame%hash->size;
@@ -165,17 +198,46 @@ unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
   return EMPTY_SLOT;
 #endif
 }
+//! simply allocates a new region and map a 'message' on it.
+/*! \todo: write frames to a hash table as they're inserted so that 
+ *  later maps can check if a mapping for that page is alredy available.
+
+ if you want to alloc-and-map, just use 
+ zone=pgGetZone(import->table, nbpages);
+ if (zone!=-1) _map (import, remote, nbpages, from, zone);
+ 
+*/
+static void _map(moImportObject *import, pgEntry *remote, 
+		 mmPages_t nbpages, unsigned from, unsigned zone)
+{
+  mmAddr_t frames[nbpages];
+  pgfList *lst;
+  int i; 
+
+  for (i=0;i<nbpages;i++) {
+    frames[i]=pgFrameNo(remote[from+i]);
+    _addref(&import->hash, frames[i],from+i);
+  }
+  
+  lst=pgListPushTbl(NULL,frames,nbpages);
+  
+  pgSetMap(import->base+zone*PG_SIZE,
+	   import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
+  
+  pgListDrop(lst);
+}
 
 
 static unsigned _findmatch(moImportObject *import, pgEntry *remote,
-		 mmPages_t nbpages, unsigned from)
+			   mmPages_t nbpages, unsigned from)
 {
 #ifndef __KISS__
   dword start, any, end;
 
   /*************************/
   /** FIND A BOTTOM MATCH **/
-  if ((start=_findref(import,pgFrameNo(remote[from])))!=EMPTY_SLOT
+  if ((start=_findref(&import->hash,import->entries,
+		      pgFrameNo(remote[from])))!=EMPTY_SLOT
       && start+nbpages < PG_TBL_ENTRIES) {
     int i=0;
     pgEntry *ps=&import->entries[start];
@@ -194,14 +256,15 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       // we should try to "steal" pages from the contiguous zone 
       _unlink_zone(import->table,ps+i,(void*) -1);
       _map(import, remote, nbpages-i, from+i, start+i);
-      pgFreeZone(import->table, start+nbpages, nbpages);
+      pgFreeZone(&import->table, start+nbpages, nbpages);
       return start;
     }
   }
 
   /**********************/
   /** FIND A TOP-MATCH **/
-  if ((end = _findref(import,pgFrameNo(remote[from+nbpages-1]))) != EMPTY_SLOT
+  if ((end = _findref(&import->hash, import->entries,
+		      pgFrameNo(remote[from+nbpages-1]))) != EMPTY_SLOT
       && end >= nbpages) {
     int i=0;
     pgEntry *pe=&import->entries[end];
@@ -215,12 +278,12 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       return end-nbpages;
     } else if (pgIsFree(pe[-i]) && 
 	       pgZoneFlags(pe[-i])==PG_TAIL &&
-	       pgZoneSize(pgZoneHead(pe[-i])) >= (nbpages-i)) {
+	       pgZoneSize(pe[pgZoneHead(pe[-i])]) >= (nbpages-i)) {
       unsigned host=pgZoneHead(pe[-i]);
       // we should try to "steal" pages from the previous zone.
-      _unlink_zone(import->table, &import->entries[host], (void*)-1);
+      _unlink_zone(&import->table, &import->entries[host], (void*)-1);
       _map(import, remote, nbpages-i, from, end-nbpages);
-      pgFreeZone(import->table,host,(end-nbpages)-host);
+      pgFreeZone(&import->table,host,(end-nbpages)-host);
       return end-nbpages;
     }
   }
@@ -230,65 +293,123 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
 
 
 
-//! simply allocates a new region and map a 'message' on it.
-/*! \todo: write frames to a hash table as they're inserted so that 
- *  later maps can check if a mapping for that page is alredy available.
-
- if you want to alloc-and-map, just use 
- zone=pgGetZone(import->table, nbpages);
- if (zone!=-1) _map (import, remote, nbpages, from, zone);
- 
- */
-static void _map(moImportObject *import, pgEntry *remote, 
-		 mmPages_t nbpages, unsigned from, unsigned zone)
-{
-  mmAddr_t frames[nbpages];
-  pgfList *lst;
-  int i; 
-
-  for (i=0;i<nbpages;i++) {
-    frames[i]=pgFrameNo(remote[from+i]);
-    _add_ref(import, frames[i],from+i);
-  }
-  
-  lst=pgListPushTbl(NULL,frames,nbpages);
-  
-  pgSetMap(import->base+zone*PG_SIZE,
-	   import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
-  
-  pgListDrop(lst);
-}
 
 group "ksyms.kds" {
-//! undo a mapping.
-void public kimportRelease(moImportObject *import, void* mapping, int nbpages)
-{
-  mmAddr_t frames[nbpages];
-  vaddr_t from=l2a(mapping), to=l2a(mapping)+nbpages*PG_SIZE;
-  int i;
-  dword zone=(from-import->base)/PG_SIZE;
+  //! undo a mapping.
+  void public kimportRelease(moImportObject *it, void* mapping, 
+			     mmPages_t nbpages)
+    {
+      mmAddr_t frames[nbpages];
+      vaddr_t from=l2a(mapping), to=l2a(mapping)+nbpages*PG_SIZE;
+      int i;
+      dword zone=(from-it->base)/PG_SIZE;
 
-  pgGetMap(from, to, frames);
-  pgSetMap(from, to, NULL, PGMAP_UNMAPPED);
+      pgGetMap(from, to, frames);
+      pgSetMap(from, to, NULL, PGMAP_UNMAPPED);
 
-  pgFreeZone(import->table,zone,nbpages);
-  for (i=0; i<nbpages; i++) {
-    _unref(import, frames[i], zone+i); 
-  }
+      pgFreeZone(&it->table,zone,nbpages);
+      for (i=0; i<nbpages; i++) {
+	_unref(&it->hash, frames[i], zone+i); 
+      }
+    }
+
+  //! do a mapping.
+  void* public kimportMap(moImportObject *it, mmAddr_t remote, 
+			  unsigned from, mmPages_t nbpages) 
+    {
+      pgEntry *remote_mapped=pgcacheMap(it->cache,remote);
+      unsigned zone=_findmatch(it, remote_mapped, nbpages, from);
+  
+      if (zone==-1) {
+	zone=pgGetZone(&it->table, nbpages);
+	if (zone==-1) return NULL;
+	_map(it, remote_mapped, nbpages, from, zone);
+      }
+  
+      return a2l(it->base+PG_SIZE*zone);
+    }
 }
 
-//! do a mapping.
-void* public kimportMap(moImportObject *import, mmAddr_t remote, 
-		       unsigned from, mmPages_t nbpages) 
+
+
+moImportObject *moImportCreate(moClass* _class, moImportInit *params)
 {
-  pgEntry *remote_mapped=pgcacheMap(import->cache,remote);
-  unsigned zone=_findmatch(import, remote_mapped, nbpages, from);
-  
-  if (zone==-1) {
-    zone=pgGetZone(import->table, nbpages);
-    if (zone==-1) return NULL;
-    _map(import, remote_mapped, nbpages, from, zone);
+  moImportObject *me=NULL;
+  pgAreaInfo *area=NULL;
+
+  enter(DBMEM,"kimport::kimport");
+  if (!(me=kalloc(KMEM_USER,sizeof(moImportObject)))) goto fail;
+  me->obj._class=_class;
+
+  if (!(me->cache=pgcacheCreate(params->cachesize, (moObject*)me))) goto fail;
+
+  if (!(area=pgaAlloc(NULL,params->size*PG_SIZE,params->pool, (moObject*) me)))
+    goto fail;
+
+  me->base=pgaBase(area);
+  me->attr=params->attr;
+  me->size=params->size;
+  me->table=(pgTable) {
+    datas:  pgMapEntry(me->base),
+    free:   PG_NIL,
+    single: PG_NIL,
+    
+  };
+  me->hash=(struct pagerefs) {
+    size: params->hashsize?params->hashsize:231,
+    tbl:  kalloc(KMEM_USER, sizeof(struct pagerefentry)*params->size),
+  };
+  if (!me->hash.tbl) goto fail;
+  {
+    unsigned i;
+
+    for (i=me->hash.size; i<params->size; i++) {
+      me->hash.tbl[i].next=i+1;
+    }
   }
+  me->hash.tbl[params->size-1].next=EMPTY_SLOT;
+  me->hash.free=me->hash.size;
   
-  return a2l(import->base+PG_SIZE*zone);
+  me->entries=pgMapEntry(me->base);
+  return xleave(moImportObject*,me);
+
+ fail:
+  if (area) pgaRelease(NULL, pgaBase(area), pgaLimit(area), 
+		       (moObject*)me, params->pool);
+  if (me) {
+    if (me->cache) pgcacheDestroy(me->cache, (moObject*)me);
+  }
+  if (me) kfree(me);
+  return xleave(moImportObject *,NULL);
+}
+
+kStatus moImportDestroy(moClass* _class, moImportObject *it)
+{
+  pgcacheDestroy(it->cache, (moObject*)it);
+  pgSetMap(it->base, it->base+PG_SIZE*it->size, NULL, PGMAP_UNMAPPED);
+  pgaRelease(NULL, it->base, it->base+PG_SIZE*it->size, 
+	     (moObject*)it, it->pool);
+  kfree(it->hash.tbl);
+  kfree(it);
+}
+
+
+moClass moImportCoreClass={
+  pname:"kimport",
+  size:sizeof(moImportCoreClass),
+  ipsize:sizeof(moImportInit),
+  mode: MOCLASS_KREFERENCE,
+  super: &moDefaultClass,
+  create: (moCreate*) moImportCreate,
+  destroy: (moDestroy*) moImportDestroy,
+};
+
+/**** modinit ****
+      {"kds kommunikator (import)",INIT_STAGE6|INIT_MEM, moImportSetup},
+******************/
+
+/**** modinit_h ****/
+kStatus moImportSetup()
+{
+  return moRegisterClass(&moImportCoreClass);
 }
