@@ -41,7 +41,14 @@ sub write_back_exports {
 
   $exports{"clients-$context->{name}"}=join ',', keys %kdefClient;
   $exports{"servers-$context->{name}"}=join ',', keys %kdefServer;
-  $exports{"service-$context->{name}"}=join ',', keys %kdefService;
+
+  my @svc_list=();
+  foreach my $s (keys %kdefService) {
+    foreach (keys %{$kdefService{$s}}) {
+      push @svc_list, "$s:$_";
+    }
+  }
+  $exports{"service-$context->{name}"}=join ',', @svc_list;
 
   foreach (keys %kdefClient) {
     $exports{$_}=$kdefClient{$_};
@@ -157,7 +164,7 @@ sub server_implements_hook {
     print STDERR "processing '$servername'\n";
 
     push @{$kdefServer{$servername}->{interface}},
-      $context->{interface};
+      "$context->{servicename}:$context->{interface}";
     push @{$kdefServer{$servername}->{prefix}},
       $context->{prefix};
 
