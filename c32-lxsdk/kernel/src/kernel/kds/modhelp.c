@@ -20,6 +20,7 @@
 #include <sys/kvars.h>
 #include <sys/modules.h>
 #include <sys/domains.h>
+#include <sys/display.h>
 #include "noexport.h"
 //#define __PARANOIA__
 
@@ -85,8 +86,7 @@ kStatus modCreateGroup(kdefSyms *def)
 {
   kdsNamer *n;
   byte type=0;
-  char *c;
-
+  
   enter(DBKDS|DBINIT|DBSUB,"mod::createGroup");
   sign("checking existence ...\n");
   n=kdsLookup(modNamers[0],def->name,&type).set;
@@ -95,15 +95,10 @@ kStatus modCreateGroup(kdefSyms *def)
   case  KDS_INVALID:
     sign("creating...\n");
     if(!(n=(kdsNamer*)kdsRegister(modNamers[0],
-				  /** register handles internment
-				   *  c=kdsIntern(lCar(modNamers)->dom,def->name),
-				   */
 				  def->name,
 				  KDS_SET,(kdsValue){i:0}))) {
-      //      kdsDiscard(lCar(modNamers)->dom,c);
       fail("cannot create group [%s]\n",def->name);
     }
-    //    kdsValidate(lCar(modNamers)->dom,c);
     type=KDS_SET;
     /* continues as a KDS_SET */
  case  KDS_SET:

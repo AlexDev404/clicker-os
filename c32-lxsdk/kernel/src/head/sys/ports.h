@@ -74,6 +74,8 @@ kStatus  kpRelease(kPort);
 kPort kpDefault(void);
 kStatus  kpSend   (kPort, struct _Msg*);
 kStatus  kpSubmit (kPort, struct _Msg*);
+kPort kpSwap(kPort sendto, struct _Msg* q, kPort recvfrom, struct _Msg* r);
+
 kPort kpReceive(kPort, struct _Msg*);
 void     kpDiscardAll(kPort);
 kPort kpPrepare(kPort kpid, kPid allowed);

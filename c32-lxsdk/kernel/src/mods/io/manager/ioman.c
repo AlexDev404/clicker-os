@@ -177,6 +177,8 @@ kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 char *classes[]={ "mem", "port", "dma", "irq", NULL };
 
 
+#include <sys/domains.h>
+
 /*! do the initialisation of the classes.
  *  the system.io.* namespace and every sub-space (.mem.*, .port.*, .dma.* ...)
  *  are registered and the appropriated recognizer is set to the sub-spaces.
@@ -188,7 +190,14 @@ kStatus init()
   byte type;
   kdsNamer *system=kdsLookup(NULL,"system",NULL).set;
   kdsNamer *io=NULL,*dev=NULL;
+
+  kdsDomain *ioDomain;
+
   enter(DBINIT,"iomanager::init");
+
+  if (!(ioDomain=buildDomain("io",KDOMAIN_CREATEHEAP,NULL,0x100000)))
+    errlog(KLOG_ERROR,0,"failed to create IO domain");
+
 
   if (!kdsRegister(NULL,"services.dev",KSET(NULL))) 
     errlog(KLOG_ERROR,0,"cannot create services.dev.*");

@@ -483,6 +483,7 @@ kStatus kdsInit()
   for(c=KDS_VALIDCHARS;*c;c++)
     bitSet(kdsValidChars,*c,1);
   sign("ok\n");
+
   sign("starting the kdsVsetClass\n");
   vset_addClass(&(kdsMain.vset),&_kdsDefaultClass);
   vset_addClass(&(kdsMain.reverse),&_kdsReverseClass);

@@ -132,7 +132,8 @@ bmObject* export("Create") bmCreate(bmClass *class,bmInit *params)
   if (!up) up=esysHeap;
   if (!up) fatal("no memory provider");
 
-  sign("o allocating memory for descriptor\n");
+  sign("o allocating memory for descriptor (%s@%x)\n",
+       up->_class?up->_class->_.pname:"<noclass>",up);
   me=(bmObject*) up->_class->new(up,sizeof(bmObject));
 
   me->up=up;

@@ -131,10 +131,10 @@ kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode)
     case KDSS_GETREAD: kAccessRead(&(itf->sharer)); break;
     case KDSS_RELEASEREAD: kReleaseRead(&(itf->sharer)); break;
     case KDSS_GETWRITE: 
-      log(KLOG_DEBUG,0,"(wr)itf: {okread=%i, okwrite=%i, reading=%i, writing=%i}",
+      /*      log(KLOG_DEBUG,0,"(wr)itf: {okread=%i, okwrite=%i, reading=%i, writing=%i}",
 	  itf->sharer.okread.cnt, itf->sharer.okwrite.cnt,
 	  itf->sharer.readers, itf->sharer.writing);
-      
+      */
       kAccessWrite(&(itf->sharer)); break;
     case KDSS_RELEASEWRITE: kReleaseWrite(&(itf->sharer)); break;
     default: 
