@@ -299,6 +299,13 @@ pfv_Replace(void *s, register struct pfv_replace_msg *m)
 
 /*! @} */
 
+pgTable pfvAlloc={
+  idx:0x3FF,
+  free:PG_NIL,
+  single:PG_NIL,
+  datas:NULL,
+};
+
 //! initializes frame viewer service.
 /*! gets the last page table (4G-4M .. 4G-1) for page viewer service
  */
@@ -307,6 +314,10 @@ kStatus pageFrameViewerInit(int counters)
   enter(DBINIT|DBPAGING,"pageFrameViewer::init");
   
   pfvSetupPagePool(counters);
+
+  pfvAlloc.datas=pfvTable;
+
+  pgFreeZone(&pfvAlloc,0,PG_TBL_ENTRIES-counters-PFV_RESERVED);
 
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
   moRegisterClass((moClass*)&pfvClass);

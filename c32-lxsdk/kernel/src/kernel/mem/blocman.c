@@ -572,6 +572,7 @@ void _size(bmObject *me,int *total,int *max)
 
 #include "sysheap.c"
 
+#ifdef __OBSOLETE__
 // paranoia checking function ...
 int lzCheck(lzObject *me,dword size,dword* ret)
 {
@@ -582,3 +583,4 @@ int lzCheck(lzObject *me,dword size,dword* ret)
     fatal("big bug in lost");
   }
 }
+#endif
