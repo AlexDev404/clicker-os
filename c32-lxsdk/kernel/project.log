@@ -2455,3 +2455,16 @@ TR@K	New feature: the Kernel Action Tracking. We should be able to attach
 
 	The 'error strings buffer' would be returned to a pool when the action is
 	completed.
+	
+05.10.04
+hehe	The 'code monkey' starts doing great job. It already works with IDL and
+	symbols constructs. Concerning the 'secondary files', the solution i found
+	consist of collecting what has to be collected in a "DBM" hash which
+	is then re-parsed by a tool after the translation has been done. This has
+	the advantage to work *even if not all the files have been translated at
+	in a single command...
+	
+	I still need a small adjustment so that 'extended' interfaces get
+	back the methods from base interfaces aswell ;)
+
+Hmm.	Fixed, but now the binterpreter cannot find "program" thread template...

@@ -13,7 +13,11 @@ open OUT,">exports.c" or die "cannot create exports.c";
 
 my @files=@ARGV;
 
+
 %all_services=();
+
+
+
 foreach(@files) {
   &collect_services($_)
 }
@@ -75,8 +79,11 @@ foreach(@files) {
 }
 print OUT "\n   {}\n};\n\n";
 
+foreach (@files) {
+  print OUT $exports{"decls-$_"};
+}
 
-print OUT "kdefSyms export_symbols[]={\n";
+print OUT "\n\nkdefSyms export_symbols[]={\n";
 foreach (@files) {
   &write_symbols($_);
 }
@@ -139,6 +146,9 @@ sub write_clients {
   }
 }
 
+# First, we will scan data for each input file, collecting service
+# name into one single hash. That hash knows the interface requested
+# for each service.
 sub collect_services {
   my $filename=shift;
   my @services=split /,/, $exports{"service-$filename"};
@@ -151,7 +161,9 @@ sub collect_services {
   }
 }
 
-
+# now that we have all the service names, we can proceed.
+# we retrieve policy (if any) and interfaces descriptions for the
+# service.
 sub write_services {
   my $filename=shift;
   my @services=keys %all_services;
@@ -166,12 +178,20 @@ sub write_services {
     $policy='default' if !$policy;
     push @structure, "   kdefService h$svc;";
     push @values,    "   h$svc\: { name:\"$s\", policy:\"$policy\", ".(keys %{$all_services{$s}})."},";
+
     foreach $i (keys %{$all_services{$s}}) {
       my $base=$kdsidl{"base-$s:$i"};
 
       push @structure, "    kdefInterface i$svc\_$itf;";
       push @values,    "    i$svc\_$itf : {\"$i\", ".($base?"\"$base\"":'NULL')." },";
       my @methods=split /,/,$kdsidl{"$s:$i"};
+
+      # recurse through the description of base interfaces
+      # and arranges the methods list so that top-level interface appears first.
+      while ($base) {
+	unshift @methods,split /,/,$kdsidl{"$s:$base"};
+	$base=$kdsidl{"base-$s:$base"};
+      }
       push @structure, "    char* m$svc\_$itf\[".(2+$#methods)."];";
       
       my $methods= join "\",\"", @methods;
