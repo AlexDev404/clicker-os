@@ -66,4 +66,8 @@ struct glocalEvents;
 void eKickBlocked(struct glocalEvents *events);
 
 
+#define HYDE_MAXDYNJOBS 32
+extern kQueue *mrHydeJobList;
+
+
 #endif

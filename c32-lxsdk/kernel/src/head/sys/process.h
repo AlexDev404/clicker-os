@@ -120,22 +120,25 @@ struct kProcessClass {
   int tss_extension; //!< amount of extra memory allocated in each TSS.
 };
 
-//! well-known messages that can be sent to the Process Manager (through procPostJob)
-enum procManagerMessages{
-  PROC_NEWPROCESS=1,  //!< create a new address space
-  PROC_KILLPROCESS, //!< destroys an address space
-  PROC_KILLTHREAD,  //!< terminate a thread
-  PROC_MESSAGE=255, //!< only 255 available message: bits 15..8 are for options
-  PROC_SIGNALWHENDONE=256, //!< Should we signal on the semaphore when done ?
-  PROC_EXTRAFLAGS=0xffff0000,
+//! well-known messages that can be sent to the Mr Hyde (through hydePostJob)
+enum hydeManagerMessages{
+  HYDE_NEWPROCESS=1,  //!< create a new address space
+  HYDE_KILLPROCESS, //!< destroys an address space
+  HYDE_KILLTHREAD,  //!< terminate a thread
+  HYDE_MESSAGE=255, //!< only 255 available message: bits 15..8 are for options
+  HYDE_SIGNALWHENDONE=256, //!< Should we signal on the semaphore when done ?
+  HYDE_EXTRAFLAGS=0xffff0000,
 };
 
-#define PROC_EXTRA(x) (x<<16)
+#define HYDE_EXTRA(x) (x<<16)
 
-#define PROC_MAXDYNJOBS 32
-typedef kStatus (pmJob)(struct kMsg *job);
+typedef kStatus (hydeJob)(struct kMsg *job);
 
-extern kQueue *procManagerJobList;
+int hydeRegisterJob(char *name,hydeJob *job);
+void hydePostJob(int code, void* d0, void* d1, void* d2);
+void hydeWaitJobs();
+void hydeUnregisterJob(char *name);
+
 
 #define MAXPID 64
 

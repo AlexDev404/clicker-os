@@ -1,8 +1,8 @@
 /* -- slang -- */
 /**************************************************************
- ** Process Manager                                          **
+ ** Mr Hyde -- the background executor ...                   **
  **----------------------------------------------------------**
- ** The so-called "process manager" is a system thread that  **
+ ** The so-called "Mr Hyde" is a system thread that  **
  ** can move in any address space to perform some actions .  **
  ** You ask it to do some actions by putting some messages in**
  ** its messages queue and it'll process them asap.          **
@@ -23,33 +23,33 @@
 #include "noexport.h"
 #include <slang.h>
 
-kQueue *procManagerJobList;
-kdsNamer *procManagerJobs;
+kQueue *mrHydeJobList;
+kdsNamer *mrHydeJobs;
 
-pmJob* procManagerDynamicRegistered[PROC_MAXDYNJOBS];
+hydeJob* mrHydeDynamicRegistered[HYDE_MAXDYNJOBS];
 
 symbols group("ksyms")
-     export("procRegisterJob")
-int procRegisterJob(char *name,pmJob *job)
+     export("hydeRegisterJob")
+int hydeRegisterJob(char *name,hydeJob *job)
 {
   int i=0;
-  enter(DBPROC,"procManager::registerJob");
-  sign("system.procman.jobs = %x\n",procManagerJobs);
-  if (!procManagerJobs) {
-    log(KLOG_ERROR,KERR_NOENT,"Registering a procman job %s too early!",name);
+  enter(DBPROC,"mrHyde::registerJob");
+  sign("system.mrhyde.jobs = %x\n",mrHydeJobs);
+  if (!mrHydeJobs) {
+    log(KLOG_ERROR,KERR_NOENT,"Registering a mrhyde job %s too early!",name);
   } else {
-    i=kdsRegister(procManagerJobs,name,KDS_SERIAL,kdsNil);
-    if (!i) i=kdsLookup(procManagerJobs,name,NULL).i;
+    i=kdsRegister(mrHydeJobs,name,KDS_SERIAL,kdsNil);
+    if (!i) i=kdsLookup(mrHydeJobs,name,NULL).i;
     log(KLOG_LOG,0,"%s registered as job %i\n",name,i);
-    if (i && i<PROC_MAXDYNJOBS) procManagerDynamicRegistered[i]=job;
+    if (i && i<HYDE_MAXDYNJOBS) mrHydeDynamicRegistered[i]=job;
     else i=0;
   }
   return intleave(i);
 }
 
-export("procPostJob")
-     //! post a job for PROCMAN. 
-     /*! The operation defined by this job will be performed once procman
+export("hydePostJob")
+     //! post a job for MRHYDE. 
+     /*! The operation defined by this job will be performed once mrhyde
       *  will be done with its previous tasks. If the caller set the
       *  notify bit for the called code, then the notify semaphore of the
       *  calling thread is added in the external data queue.
@@ -57,14 +57,14 @@ export("procPostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-void procPostJob(int code, void* d0, void* d1, void* d2)
+void hydePostJob(int code, void* d0, void* d1, void* d2)
 {
   struct kMsg m={code,{d0,d1,d2}};
   sysGlocals *sg=getSysGlocals();
-  int notify=bitGet(sg->pending_ops_mask,code&PROC_MESSAGE);
+  int notify=bitGet(sg->pending_ops_mask,code&HYDE_MESSAGE);
   kSemaphore *notifier=NULL;
   if (notify) {
-    m.code|=PROC_SIGNALWHENDONE;
+    m.code|=HYDE_SIGNALWHENDONE;
     notifier = sg->pending_ops;
     if (!notifier) { 
       notifier=ksemNew(0);
@@ -72,15 +72,15 @@ void procPostJob(int code, void* d0, void* d1, void* d2)
       sg->pending_ops_count++;
     }
   }
-  kmsgPut(procManagerJobList,&m,notifier);
+  kmsgPut(mrHydeJobList,&m,notifier);
 }
 
-export("procWaitJobs")
+export("hydeWaitJobs")
      //! wait for asynchronous jobs to complete.
-void procWaitJobs()
+void hydeWaitJobs()
 {
   sysGlocals *sg=getSysGlocals();
-  enter(DBSYNC,"procman::waitJobs");
+  enter(DBSYNC,"mrhyde::waitJobs");
   while(sg->pending_ops_count) {
     log(KLOG_DEBUG,0,"%i pending operations on %x...",
 	sg->pending_ops_count, sg->pending_ops);
@@ -90,26 +90,26 @@ void procWaitJobs()
   leave();
 }
 
-export("procUnregisterJob")
-void procUnregisterJob(char *name)
+export("hydeUnregisterJob")
+void hydeUnregisterJob(char *name)
 {
   int i;
-  i=kdsLookup(procManagerJobs,name,NULL).i;
+  i=kdsLookup(mrHydeJobs,name,NULL).i;
   if (i) {
-    procManagerDynamicRegistered[i]=NULL;
-    kdsUnregister(procManagerJobs,name);
+    mrHydeDynamicRegistered[i]=NULL;
+    kdsUnregister(mrHydeJobs,name);
   }
 }
 end
 end
 
-void procSaveContext(struct pcontext *pctx)
+void hydeSaveContext(struct pcontext *pctx)
 {
    pctx->pnfoptr=getSysGlocals()->thread->pnfo;
    pctx->pnfo=*(getSysGlocals()->thread->pnfo);
 }
 
-void procRestoreContext(struct pcontext *pctx)
+void hydeRestoreContext(struct pcontext *pctx)
 {
    getSysGlocals()->thread->pnfo=pctx->pnfoptr;
    *(getSysGlocals()->thread->pnfo)=pctx->pnfo;
@@ -120,42 +120,48 @@ void procRestoreContext(struct pcontext *pctx)
 
 
 //---------------------------------------------------------------------------
-//! process manager main loop
-/*! The process manager is a microkernel thread that can move to any
+//! hydeess manager main loop
+/*! The Mr Hyde is a microkernel thread that can move to any
  *  address space to execute specific operations
  *///------------------------------------------------------------------------
-void procManager()
+void mrHyde()
 {
   struct kMsg job;
   kSemaphore *notify;
-  log(KLOG_LOG,0,"Process Manager %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
+  log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
-    kmsgGet(procManagerJobList,&job,&notify);
-    enter(DBPROC,"procman::loop");
-    sign("procman received job %x\n",job.code);
-    switch(job.code&PROC_MESSAGE) {
-    case PROC_KILLTHREAD:
-      sign("procManager: killing thread %x in space %x",
+    kmsgGet(mrHydeJobList,&job,&notify);
+
+    enter(DBPROC,"mrhyde::loop");
+    sign("mrhyde received job %x\n",job.code);
+    switch(job.code&HYDE_MESSAGE) {
+    case HYDE_KILLTHREAD:
+      sign("mrHyde: killing thread %x in space %x",
 	  job.data[1],job.data[0]);
       pgSwitchSpace((pgSpace*)(job.data[0]));
 
       log(KLOG_LOG,0,"terminating thread %x",((kThread*)(job.data[1]))->TSS_ID);
       threadTerminate((kThread*)(job.data[1]));
       break;
+
     default: {
       struct pcontext pctx;
-      procSaveContext(&pctx);
-      if (procManagerDynamicRegistered[job.code&PROC_MESSAGE]) {
+
+      hydeSaveContext(&pctx);
+
+      if (mrHydeDynamicRegistered[job.code&HYDE_MESSAGE]) {
 	sign("transmitting request to dynamic register handler %x\n",
-		procManagerDynamicRegistered[job.code&PROC_MESSAGE]);
-	procManagerDynamicRegistered[job.code&PROC_MESSAGE](&job);
+		mrHydeDynamicRegistered[job.code&HYDE_MESSAGE]);
+	mrHydeDynamicRegistered[job.code&HYDE_MESSAGE](&job);
       } else {
-	log(KLOG_WARNING,0,"unknown command %x to proc manager",job.code);
+	log(KLOG_WARNING,0,"unknown command %x to hyde manager",job.code);
       }
-      procRestoreContext(&pctx);
+
+      hydeRestoreContext(&pctx);
+
       break;
     }
-      if (job.code&PROC_SIGNALWHENDONE) {
+      if (job.code&HYDE_SIGNALWHENDONE) {
 	log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
 	ksemSignal(notify);
       }
@@ -166,26 +172,26 @@ void procManager()
 
 /**** modinit_h ****/
 
-kStatus procInitJobs()
+kStatus hydeInitJobs()
 {
-  enter(DBINIT,"process manager::init(jobs)");
+  enter(DBINIT,"Mr Hyde::init(jobs)");
 
   sign("registering well-known jobs...");
-  kdsRegister(NULL,"system.procman",KDS_SET,kdsNil);
-  kdsRegister(_kds("system.procman").set,"job-codes", KDS_SET, kdsNil);
-  procManagerJobs=kdsLookup(NULL,"system.procman.job-codes",NULL).set;
-  if (!procManagerJobs) {
-    log(KLOG_SEVERE,0,"Cannot create system.procman.job-codes");
-    error("process manager initialisation failure!");
+  kdsRegister(NULL,"system.mrhyde",KDS_SET,kdsNil);
+  kdsRegister(_kds("system.mrhyde").set,"job-codes", KDS_SET, kdsNil);
+  mrHydeJobs=kdsLookup(NULL,"system.mrhyde.job-codes",NULL).set;
+  if (!mrHydeJobs) {
+    log(KLOG_SEVERE,0,"Cannot create system.mrhyde.job-codes");
+    error("Mr Hyde initialisation failure!");
   }
   
   
-  if (kdsRegister(procManagerJobs,"newProcess",KDS_SERIAL,kdsNil)
-      !=PROC_NEWPROCESS ||
-      kdsRegister(procManagerJobs,"killProcess",KDS_SERIAL,kdsNil)
-      !=PROC_KILLPROCESS
-      || kdsRegister(procManagerJobs,"killThread",KDS_SERIAL,kdsNil)
-      !=PROC_KILLTHREAD)
+  if (kdsRegister(mrHydeJobs,"newProcess",KDS_SERIAL,kdsNil)
+      !=HYDE_NEWPROCESS ||
+      kdsRegister(mrHydeJobs,"killProcess",KDS_SERIAL,kdsNil)
+      !=HYDE_KILLPROCESS
+      || kdsRegister(mrHydeJobs,"killThread",KDS_SERIAL,kdsNil)
+      !=HYDE_KILLTHREAD)
     return intleave(FAIL);
   else return intleave(SUCCESS);
 }
@@ -194,7 +200,7 @@ kStatus procInitJobs()
 kSemaphore* notifiers[16];
 
 /**** modinit_h ****/
-kStatus procInit()
+kStatus hydeInit()
 {
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
@@ -203,24 +209,24 @@ kStatus procInit()
   kThread *manager;
 
   enter(DBINIT,"process::init");
-  sign("joblist for process manager :");
+  sign("joblist for Mr Hyde :");
   
-  procManagerJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
-  sign("got %x\n",procManagerJobList);
+  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
+  sign("got %x\n",mrHydeJobList);
 
-  sign("stack for process manager...");
+  sign("stack for Mr Hyde...");
   if (( managerInit.stack=sysStak->create(sysStak,&stakInit) )) {
     sign("got %x\n",managerInit.stack);
     sign("creating manager Thread");
-    if (( manager=threadCreate(NULL,procManager,
+    if (( manager=threadCreate(NULL,mrHyde,
 			       KT_STACK|KT_MAKECPUSTATE,&managerInit) )) {
       manager->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
       threadActivate(manager);
     }
-    log(KLOG_LOG,0,"Process manager task is %4x",manager->TSS_ID);
+    log(KLOG_LOG,0,"Mr Hyde task is %4x",manager->TSS_ID);
   }
-  kdsRegister(NULL,"system.procman.queue",KDS_ATOMIC|KDSA_POINTER,
-	      (kdsValue){ptr:procManagerJobList});
+  kdsRegister(NULL,"system.mrhyde.queue",KDS_ATOMIC|KDSA_POINTER,
+	      (kdsValue){ptr:mrHydeJobList});
   
   return intleave(SUCCESS);
 }
@@ -228,7 +234,7 @@ kStatus procInit()
 
 
 /**** modinit ****
- {"process manager jobs",INIT_STAGE3|INIT_USES,procInitJobs},
- {"process manager",INIT_STAGE4|INIT_MISC,procInit},
+ {"Mr Hyde jobs",INIT_STAGE3|INIT_USES,hydeInitJobs},
+ {"Mr Hyde",INIT_STAGE4|INIT_MISC,hydeInit},
 *****************/
 

@@ -119,9 +119,9 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
     th->stat=KT_ZOMBIE|(th->stat&KT_TSSOWNER);
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
-	struct kMsg m={PROC_KILLTHREAD,{pgCurrSpace(),th}};
+	struct kMsg m={HYDE_KILLTHREAD,{pgCurrSpace(),th}};
 	sign("delegating thread %4x termination to process manager.",th->id);
-	kmsgPut(procManagerJobList,&m,NULL);
+	kmsgPut(mrHydeJobList,&m,NULL);
       }
       else threadTerminate(th);
     } else {
@@ -131,10 +131,10 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
       /* insert the emission of a "ZOMBIE" event to the process */
     }
     if (proc->stat==KPROC_KILLED && proc->nbthreads==0) {
-      struct kMsg m={PROC_KILLPROCESS,
+      struct kMsg m={HYDE_KILLPROCESS,
 		     {proc,proc->lastchance,(void*)proc->pid}};
-      sign("sending PROC_KILLPROCESS back\n");
-      kmsgPut(procManagerJobList,&m,NULL);
+      sign("sending HYDE_KILLPROCESS back\n");
+      kmsgPut(mrHydeJobList,&m,NULL);
     }
 
   } else errsign(KERR_NOENT,"No such thread !");
