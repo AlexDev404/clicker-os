@@ -64,7 +64,7 @@ kport_id free;
 
 group "ksyms.events" {
 
-  kport_id public createPort(void) 
+  kport_id public kpCreate(void) 
     {
       kport_id id;
       kSysLock(&kpMutex);
@@ -83,7 +83,7 @@ group "ksyms.events" {
       return id;
     }
 
-  kStatus public releasePort(kport_id id) 
+  kStatus public kpRelease(kport_id id) 
     {
       if (kpPorts[id].owner!=getSysGlocals()->thread)
 	return FAIL; // NOT OWNER
@@ -276,7 +276,7 @@ group "ksyms.events" {
 	  }
 	} else {
 	  // we should wait until a message comes.
-	  kp->state=KPORT_LISTENING;
+	  kp->state|=KPORT_LISTENING;
 	  threadSuspend();
 	  // port state is updated by the sender.
 	  *msg=getSysGlocals()->thread->mbox.msg;
@@ -315,5 +315,15 @@ group "ksyms.events" {
 	}
 	// we're done: kp->pending==NULL and noone can enqueue.    
       }
+    }
+
+  //! makes sure the default port is allocated in the thread structure.
+  kport_id public kpDefault(void)
+    {
+      kThread *th=getSysGlocals()->thread;
+      if (th->replyPort!=NIL_KPORT)
+	return th->replyPort;
+      th->replyPort=kpCreate();
+      return th->replyPort;
     }
 }

@@ -11,14 +11,13 @@
 @plugin "client.pl","symbols.pl"
 client "timing":wakeup as tiw;
 client "sys.iobroker":manager as io;
+using "dev.disk":block as hdd;
 
-#include <api/ioman.sym>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <drivers.h>
 #include <resource.h>
 
 #include "noexport.h"
@@ -113,10 +112,16 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 			 int drive, struct ataIdentify *info)
 {
   timeID notifier;
+
+#ifdef __USIHG_EVENTS__
   kThread *tthis=getSysGlocals()->thread;
   enum eId e,restore=tthis->events.UID;
   enum eId TimeOut=eCUSTOM(tthis->id,restore+1);
   enum eId CtrlComplete=eCUSTOM(tthis->id,restore+2);
+#else
+  kport_id port=kpDefault();
+  struct _Msg msg;
+#endif
   ioAtaNoticeRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaNoticeRequest));
 
   enter(DBIO,"ataCtrl::identify");
@@ -143,11 +148,15 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
       handle:_identified, 
 #ifdef __USING_EVENTS__
       requestor:tthis, 
+#else
+      replyport:port,
 #endif
 
     },
     command:ATA_IDENTIFY,
+#ifdef __USING_EVENTS__
     event:CtrlComplete,
+#endif
   };
   ctrl->status=STATUS_BSY;
   
@@ -159,18 +168,30 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
+#ifdef __USING_EVENTS__
   notifier=tiwSetAfter(ATA_STATUS_WAITTIME,TimeOut);
 
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
   ctrl->pending.request=NULL;
+#else
+  notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
+  sign("waiting for a message");
+  kpReceive(port,&msg);
+#endif  
   kSysUnlock(&ctrl->lock);
   tiwCancel(notifier);
-
+#ifdef __USING_EVENTS__
   if (e==TimeOut) {
     errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
   }
-  else if(e==CtrlComplete) {
+  else if(e==CtrlComplete)
+#else
+  if (!msg.code) {
+    errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
+  } else if(msg.code==HDD_COMPLETED)
+#endif
+  {
     short *ptr=(short*) info;
     int i;
 
@@ -187,8 +208,14 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
-  } else 
+  } else {
+#ifdef __USING_EVENTS__
     log(KLOG_WARNING,0,"ATA_IDENTIFY interrupted by unexpected event %x (err=%i)",e,errno);
+#else
+    log(KLOG_WARNING,0,"ATA_IDENTIFY FAILED with message %i (err=%i)",
+	msg.code, errno);
+#endif
+  }
   return intleave(FAIL);
 }
 

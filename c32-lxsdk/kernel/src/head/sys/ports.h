@@ -76,4 +76,14 @@ kStatus  kpSend   (kport_id, struct _Msg*);
 kStatus  kpSubmit (kport_id, struct _Msg*);
 kport_id kpReceive(kport_id, struct _Msg*);
 void     kpDiscardAll(kport_id);
+
+#define kpSend0(kp, _code) if (1) { struct _Msg _m={code:_code}; kpSend(kp,&_m); }
+
+#define kpSend1(kp, _code, _x1) if (1) { struct _Msg _m={code:_code, data:{_x1}}; kpSend(kp,&_m); }
+
+#define kpSend2(kp, _code, _x1, _x2) if (1) { struct _Msg _m={code:_code, data:{_x1,_x2}}; kpSend(kp,&_m); }
+
+#define kpSend3(kp, _code, _x1, _x2, _x3) if (1) { struct _Msg _m={code:_code, data:{_x1,_x2,_x3}}; kpSend(kp,&_m); }
+
+
 #endif

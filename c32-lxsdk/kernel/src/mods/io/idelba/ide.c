@@ -212,11 +212,8 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   eSend(request->header.requestor->pnfo, 
 	request->failed, ctrl->status+request->count*256, request->header.block);
 #else
-  {
-    struct _Msg m={code: HDD_FAILED, 
-		   {ctrl->status+request->count*256, request->header.block}};
-    kpSend(request->header.replyport, &m);
-  }
+  kpSend2(request->header.replyport,HDD_FAILED,
+	  ctrl->status+request->count*256, request->header.block);
 #endif
   return SUCCESS;
 }
@@ -244,11 +241,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
     eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
 	  rq->header.block);
 #else
-  {
-    struct _Msg m={code: HDD_FAILED, 
-		   {stat+rq->count*256, rq->header.block}};
-    kpSend(rq->header.replyport, &m);
-  }
+    kpSend2(rq->header.replyport, HDD_FAILED, stat+rq->count*256, rq->header.block);
 #endif
     return intleave(IO_DISK_ERROR);
 
@@ -265,11 +258,8 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
     eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
 	  rq->header.block);
 #else
-  {
-    struct _Msg m={code: HDD_COMPLETED, 
-		   {stat+rq->count*256, rq->header.block}};
-    kpSend(rq->header.replyport, &m);
-  }
+    kpSend2(rq->header.replyport, HDD_COMPLETED,
+	    stat+rq->count*256, rq->header.block);
 #endif
     return intleave(IO_DISK_DONE);
   }
@@ -330,11 +320,8 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
   eSend(request->header.requestor->pnfo, 
 	request->failed, ctrl->status+request->count*256, request->header.block);
 #else
-  { 
-    struct _Msg m={code: HDD_FAILED,
-		   {ctrl->status+request->count*256, request->header.block}};
-    kpSend(request->header.replyport,&m);
-  }
+  kpSend2(request->header.replyport,HDD_FAILED,
+	    ctrl->status+request->count*256, request->header.block);
 #endif
   return SUCCESS;
 }
@@ -365,11 +352,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
     eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
 	  rq->header.block);
 #else
-    { 
-      struct _Msg m={code: HDD_FAILED,
-		     {stat+rq->count*256, rq->header.block}};
-      kpSend(rq->header.replyport,&m);
-    }
+    kpSend2(rq->header.replyport, HDD_FAILED, 
+	    stat+rq->count*256, rq->header.block);
 #endif
 
     return intleave(IO_DISK_ERROR);
@@ -387,11 +371,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
     eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
 	  rq->header.block);
 #else
-  { 
-    struct _Msg m={code: HDD_FAILED,
-		   {stat+rq->count*256, rq->header.block}};
-    kpSend(rq->header.replyport,&m);
-  }
+    kpSend2(rq->header.replyport, HDD_FAILED, 
+	    stat+rq->count*256, rq->header.block);
 #endif
     return intleave(IO_DISK_DONE);
   }

@@ -92,7 +92,7 @@ void free(timeRequest* rq)
  *  and inserts the request descriptor at its proper location in the 
  *  request list.
  */
-static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
+static timeID _setup(kport_id port, kProcess *proc, delay_t when, enum timeMode mode)
 {
   timeRequest* req, *prev, *ptr;
   enter(DBIO|DBSTORE,"timer::setup");
@@ -100,13 +100,13 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   if (!(req=alloc())) {
     ksemSignal(uid_sync);
     errlog(KLOG_PANIC,KERR_NOMEM,"dropped timer request: %x!%x (ERRNOMEM)",
-	   proc->pid,id);
+	   proc->pid,port);
   }
   sign("setting up request");
   *req=(timeRequest){
     deadline:when,
     mode: mode,
-    signal: {event: id},
+    signal: {port:port},
     id: uid++,
     proc:proc,
   };
@@ -149,7 +149,8 @@ static int _handler(int no, void *data)
       sign("deadline occured for %x",queue->id);
       switch(queue->mode) {
       case TIME_SINGLE_EVENT:
-	eSend(queue->proc,queue->signal.event,queue->id,0);
+	//	eSend(queue->proc,queue->signal.event,queue->id,0);
+	kpSend1(queue->signal.port,0,queue->id);
 	rq=queue; queue=queue->next;
 	free(rq);
 	break;
@@ -217,13 +218,13 @@ server "timing" {
       return _cancel(nul,m);
     }
     method setAfter (void *nul, message m) {
-      m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
+      m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
 		   m->delay,TIME_SINGLE_EVENT);
       return KDSE_OK;
     }
 
     method setAt(void *nul, message m) {
-      m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
+      m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
 		   m->when - *uptime,TIME_SINGLE_EVENT);
       return KDSE_OK;
     }

@@ -16,6 +16,7 @@ typedef struct timeRequest {
   delay_t deadline;
   enum timeMode mode;
   union {
+    kport_id port;
     eId event;
     byte* byte;
   } signal;

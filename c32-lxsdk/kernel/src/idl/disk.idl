@@ -9,7 +9,8 @@ declare {
 #include <ioerror.h>
 
 enum msgcodes {
-  HDD_FAILED, HDD_COMPLETED,
+  // timeout comes with ID=0.
+  HDD_FAILED=1, HDD_COMPLETED,
 };
 
 } end 

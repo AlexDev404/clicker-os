@@ -4,7 +4,8 @@
  */
 declare {
 #include <sys/time.h>
-#include <sys/events.h>
+  //#include <sys/events.h>
+#include <sys/ports.h>
 } end
 
 service timing {
@@ -16,11 +17,11 @@ service timing {
     /** ask the system to be waken up after a given time offset.
      *  The delay will be expressed in system ticks.
      */
-    timeID setAfter(delay_t delay; eId event) id;
+    timeID setAfter(delay_t delay; kport_id port) id;
     /** ask the system to be waken at a given moment
      *  if the moment is already gone, then we will send the event immediately
      */
-    timeID setAt(time_t when; eId event) id;
+    timeID setAt(time_t when; kport_id port) id;
   }
 
 

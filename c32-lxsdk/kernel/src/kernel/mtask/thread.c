@@ -497,6 +497,7 @@ kThread* export("create") threadCreate(kProcess *pnfo,void *entry, ktFlags prese
     ustack:(moObject*)ustack,
     sstack:(moObject*)sstack,
     pnfo:pnfo,
+    replyPort:NIL_KPORT,
   };
 
   sign("preparing stacks...");
