@@ -64,4 +64,8 @@
 #define import(x)
 #define objexp(x)
 #define client(x,y...) kdsClient*
+
+#endif
+#ifndef LOCAL
+#define LOCAL (void*)0x5e1f5e1f
 #endif

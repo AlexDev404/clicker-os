@@ -41,6 +41,10 @@
 #endif
 #include <sys/kdsobj.h>
 
+#define __NO_SLANG__
+#include <slang.h>
+
+
 //! structure of entries in the core KDS tree definition
 typedef struct _entry {
   char *name;
@@ -218,7 +222,7 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
  *  All already registered clients are withdrawn
  *  If this routine fails, the module loading should be aborted
  *///----------------------------------------------------------------------
-kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
+kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 {
   koList *registered=NULL;
   char **nextptr;
@@ -226,28 +230,33 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
 
   enter(DBKDS|DBINIT,"mod::registerClients");
   while (clnt->service) {
-    sign("service   = (%x) '%s'\n",clnt->service,clnt->service);
-    sign("interface = (%x) '%s'\n",clnt->interface,clnt->interface);
-    sign("registering %s:%s(@%x)...\n",clnt->service,clnt->interface,clnt);
-    anykey();
-    if (!modRegisterOneClient(clnt)) {
-      koList *w;
-      sign("failed! removing existing clients");
-      log(KLOG_ERROR,0,"Failed to register client \"%s:%s\" for module %s",
-	clnt->service, clnt->interface, mod->name);
-
+    if (((*clnt->target==LOCAL)?1:0)==locals) {
+      sign("service   = (%x) '%s'\n",clnt->service,clnt->service);
+      sign("interface = (%x) '%s'\n",clnt->interface,clnt->interface);
+      sign("registering %s:%s(@%x)...\n",clnt->service,clnt->interface,clnt);
       anykey();
-      for (w=registered;w;w=lCdr(w)) {
-	kdsService *svc=lCar(w)->itf->svc;
-	kdsUnregisterClient(lCar(w));
-	kdsClientDtor(svc->dom,lCar(w));
-	sign(".");
+      if (!modRegisterOneClient(clnt)) {
+	koList *w;
+	sign("failed! removing existing clients");
+	log(KLOG_ERROR,0,"Failed to register client \"%s:%s\" for module %s%s",
+	    clnt->service, clnt->interface, mod->name, 
+	    locals?"(self)":"(extern)");
+	
+	anykey();
+	for (w=registered;w;w=lCdr(w)) {
+	  kdsService *svc=lCar(w)->itf->svc;
+	  kdsUnregisterClient(lCar(w));
+	  kdsClientDtor(svc->dom,lCar(w));
+	  sign(".");
+	}
+	fail("impossible to register :(\n");
       }
-      fail("impossible to register :(\n");
-    }
-    sign("ok\n");
-    anykey();
-    registered=lCons(*(clnt->target),registered);
+      sign("ok\n");
+      anykey();
+      registered=lCons(*(clnt->target),registered);
+    } else if (clnt->target==LOCAL) 
+      log(KLOG_DEBUG,0,"delaying LOCAL client %s:%s",clnt->service, 
+	  clnt->interface);
     sign("advancing to next definition");
     for (nextptr=clnt->names;*nextptr;nextptr++)
       sign(".");
@@ -326,7 +335,7 @@ kStatus modInit()
   sign("registering clients...\n");
   anykey();
   if (ok)
-    ok&=modRegisterClients(&microKernel,define_clients);
+    ok&=modRegisterClients(&microKernel,define_clients,0);
   if (ok)
     ok&=kdsRegister(kdsModules,"microKernel",
 		    KDS_OBJECT,(kdsValue){ptr:&microKernel});

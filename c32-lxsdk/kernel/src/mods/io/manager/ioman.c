@@ -270,5 +270,5 @@ end
 
 
 service("sys.iobroker","default")
-     interface("manager",{"addDevice"});
+     interface("manager",{"addDevice","createBus"});
 end

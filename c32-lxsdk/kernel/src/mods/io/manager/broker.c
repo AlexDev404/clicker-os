@@ -36,6 +36,7 @@ kdsNamer *ioFeatures;
 
 client("sys.kds","module-x",{"load-x"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
+client("sys.iobroker","manager") ioClient=LOCAL;
 
 
 #define KOLIST_ITEM_TYPE ioFeature*
@@ -79,6 +80,25 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
   
   return intleave(KDSE_OK);
 }
+method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
+{
+  enter(DBIO|DBSTORE,"broker::createBus");
+  
+  m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
+  if (!m->bus) {
+    sign("bus %s doesn't exist already. Creating ...\n");
+    if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
+      errsign(KERR_NOMEM,"!bus");
+    *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
+    if (!kdsRegister(ioBuses,m->busname,KOBJ(m->bus))) {
+      kdsDiscard(ioBuses->dom,m->bus->name);
+      errsign(0,"can't register");
+    }
+    kdsValidate(ioBuses->dom,m->bus->name);
+  }
+  return intleave(KDSE_OK);
+}
+
 end
 end
 
@@ -112,17 +132,9 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 
   enter(DBIO,"ioBroker::addDriver");
   if (len>8) len=8;
-  bus=kdsLookup(ioBuses,busname,NULL).ptr;
-  if (!bus) {
-    sign("bus %s doesn't exist already. Creating ...\n");
-    if (!(bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) errsign(KERR_NOMEM,"!bus");
-    *bus=(ioBusNfo){kdsIntern(ioBuses->dom,busname)};
-    if (!kdsRegister(ioBuses,busname,KOBJ(bus))) {
-      kdsDiscard(ioBuses->dom,bus->name);
-      errsign(0,"can't register");
-    }
-    kdsValidate(ioBuses->dom,bus->name);
-  }
+  if (!(bus=io_createBus(busname)))
+    errlog(KLOG_ERROR,0,"addDriver: bus creation (%s) failed :(",busname);
+
   log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
 
   if (!(drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo))))

@@ -182,8 +182,9 @@ struct kdsImplement {
 //! client structure states
 typedef enum kdsClientStatus {
   KDSC_BUILDING,    //!< the client has not yet registered
-  KDSC_OK,          //!< the client is ready
-  KDSC_UPDATE,      //!< the client should update its infos
+    KDSC_OK,          //!< the client is ready
+    KDSC_UPDATE,      //!< the client should update its infos
+    KDSC_SELF,        //!< special flag telling the server is in this module.
   /*!< this state is set by the policer when the client's current 
    *   implementation is made unavailable (for instance, due to server
    *   removed) or simply changed by a new server incoming.
@@ -236,7 +237,7 @@ typedef enum kdsError {
 } kdsError;
 
 struct kdsExchange{}; //pour plus tard, quand le message devra traverser
-// différents espaces d'adressage.
+// diff,Ai(Brents espaces d'adressage.
 
 struct kdsMessage {
   byte len;  //!< message length

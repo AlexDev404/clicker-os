@@ -9,6 +9,7 @@ declare {
 service sys.iobroker {
   interface manager {
     ioDeviceNfo* addDevice(char* busname; char* devname; void* data; koList* features) dev;
+    ioBusNfo* createBus(char* busname) bus;
   }
 
   interface resolver {

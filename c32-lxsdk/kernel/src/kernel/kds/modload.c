@@ -259,7 +259,7 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
   sign("registering clients (starting @ %x...)\n",def->clients);
   dump_def(def);
   anykey();
-  ok=ok && modRegisterClients(mod,def->clients);
+  ok=ok && modRegisterClients(mod,def->clients,0);
 
   sign("exporting symbols...\n");
   anykey();
@@ -276,6 +276,8 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
     ok=modLoadServer(mod,srv);
     sign("%b\n",ok,"done","fail");
   }
+  sign("processing self-referencing clients");
+  ok=ok&&modRegisterClients(mod, def->clients,1);
   if (ok) dump_mod(mod);
   anykey();
 
