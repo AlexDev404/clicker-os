@@ -47,19 +47,27 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
    const byte *data ;
    byte s ;
    int i = 0 ;
+   int pad = 0 ;
    length = (length+1)&~1 ;
+
+   if(length<64){
+     pad = 64 - length ;
+   }
+
+   log(KLOG_LOG,0,"ne2k-toNic: Packet Length %i With %i Byte(s) Of Padding",length,pad) ;
 
    dontClearDMABit = 1 ;
 
    log(KLOG_LOG,0,"ne2k-toNic: Preparing For Remote Transfer") ;
-   out(d->ioport + REMOTEBYTECOUNT0, (length>>0)&0x00ff) ;
-   out(d->ioport + REMOTEBYTECOUNT1, (length>>8)&0x00ff) ;
+   out(d->ioport + REMOTEBYTECOUNT0, ((length+pad)>>0)&0x00ff) ;
+   out(d->ioport + REMOTEBYTECOUNT1, ((length+pad)>>8)&0x00ff) ;
    out(d->ioport + REMOTESTARTADDRESS0, (page>>0)&0x00ff) ;
    out(d->ioport + REMOTESTARTADDRESS1, (page>>8)&0x00ff) ;
    out(d->ioport + COMMAND, CR_STA | CR_RD1) ;
    data=packet ;
    log(KLOG_LOG,0,"ne2k-toNic: Transferring Packet Data To Nic") ;
-   kprint("Packet\n") ;
+   kprint("-------------------------------------------------\n") ;
+   kprint("Packet [Length %i + %i Bytes Of Pad]\n",length,pad) ;
    kprint("-------------------------------------------------\n") ;
    kprint("|00|01|02|03|04|05|06|07|08|09|0A|0B|0C|0D|0E|0F|\n") ;
    kprint("-------------------------------------------------\n") ;
@@ -74,6 +82,16 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
      }
      data++ ;
      length-- ;
+   }
+   while(pad>0){
+     out(d->ioport + IOPORT, length) ; /* will be 0 */
+     kprint(" --",length) ;
+     i++ ;
+     if(i>0xF){
+       i=0 ;
+       kprint("\n") ;
+     }
+     pad-- ;
    }
    kprint("\n-------------------------------------------------\n",length) ;
    /* Confirm in log if ne2k-isr recieved end of remote DMA
@@ -97,7 +115,7 @@ server "dev.net" {
         while ((s=inb(dev->ioport + COMMAND)) & CR_TXP) {
           log(KLOG_LOG,0,"ne2k-transmit: Transmit in progress, waiting...") ;
         }
-        log(KLOG_LOG,0,"ne2k-transmit: Nic Ready To Transmit Packet Length %i",m->length) ;
+        log(KLOG_LOG,0,"ne2k-transmit: Nic Ready To Transmit Packet") ;
         toNic(dev, m->packet, m->length, TRANSMITBUFFER<<8) ;
         log(KLOG_LOG,0,"ne2k-transmit: Preparing To Notify Nic To Transmit") ;
         out(dev->ioport + TRANSMITPAGE, TRANSMITBUFFER) ;
@@ -178,6 +196,13 @@ int _ne2kHandler(int no, void *data)
 					  txStatus&0x20?"FIFO Underrun ":"",
 					  txStatus&0x40?"CD Heardbeat ":"",
 					  txStatus&0x80?"Out Of Window Collision ":"") ;
+    /* possible qEmu bug?? */
+    {
+      byte s ;
+      if((s=inb(ioport + COMMAND)) & CR_TXP){
+        log(KLOG_LOG,0,"ne2k-isr: CR_TXP Still Set Even After Packet Transmitted") ;
+      }
+    }
   }
   out(ioport + INTERRUPTMASK, imr);
   return SUCCESS;
