@@ -4,7 +4,7 @@
  ** Produces a Clicker module out of a "special" DjGpp COFF file       **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
  ***********************************************************************/
-
+#define __TOOLS__
 #include "global.h"
 #include "coff.h"
 #include "coffinfo.h"

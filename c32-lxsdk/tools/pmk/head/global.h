@@ -5,7 +5,7 @@
 #define __GLOBAL_H
 #define __DEBUG__
 //#define __VERBOSE__
-
+#define __TOOLS__
 #define __COFF_NEED_RELOCS__
 
 #include <stdio.h>         // gestion des fichiers, E/S

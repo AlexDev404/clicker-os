@@ -18,6 +18,9 @@ all: $(modsupport) $(disk)/modlist.dat $(disk)/modlist2.dat
 	@ $(makeall)
 	@ echo 'all modules made'
 
+lists: makefile $(disk)/modlist.dat $(disk)/modlist2.dat
+	@ echo "creating lists."
+
 $(disk)/modlist.dat: makefile $(modlist)
 	@ echo 'writing list'
 	@ $(modlist) -o $@ $(mods-start) -dblevel 0

@@ -144,6 +144,11 @@ enum modInitPriority {
 //! a virtual address as the Areas use them.
 typedef dword vaddr_t;
 
+/**
+ * Kernel-generation tools may be including ktypes, but they certainly do
+ * *not* want to worry about vaddr_t-to-void* conversion.
+ */
+#ifndef __TOOLS__
 //! a2l(INV_VADDR) == NULL
 #define INV_VADDR (-(vaddr_t)code32a)
 
@@ -162,6 +167,6 @@ __inline__ void *a2l(vaddr_t p)
 {
   return (void *)(p - (dword)code32a);
 }
-
+#endif
 
 #endif /* ktypes.h */
