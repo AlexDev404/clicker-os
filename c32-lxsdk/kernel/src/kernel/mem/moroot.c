@@ -35,9 +35,9 @@ static moObject *_rootCreate(moClass* clss, void *params)
 
 static kStatus _rootDestroy(moClass* clss, moObject *it)
 {
-  log(KLOG_ERROR,KERR_PARAM,"cannot destroy object with singleton class %s",
+  log(KLOG_DEBUG,KERR_PARAM,"silently ignoring destruction of singleton class %s",
       clss->pname);
-  return FAIL;
+  return SUCCESS;
 }
 
 /**
@@ -153,7 +153,7 @@ kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
     break;
 
   case MOCMD_TERMINATE:
-      log(KLOG_LOG,0,"cowardly refusing to delete system area");
+      log(KLOG_DEBUG,0,"silently ignoring 'delete system area' cmd");
       return SUCCESS;
       break;
   }
@@ -178,7 +178,7 @@ kStatus directoryHandler(moClass *class, moObject *it, moMessage msg)
       break;
 
     case MOCMD_TERMINATE:
-      log(KLOG_LOG,0,"cowardly refusing to delete system area");
+      log(KLOG_DEBUG,0,"silently ignoring 'delete directory' request");
       return SUCCESS;
       break;
     }

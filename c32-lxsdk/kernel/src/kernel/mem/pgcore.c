@@ -263,6 +263,9 @@ kStatus pgMoreInit()
 
   sign("giving [01000000..FF7FFFFF] as free vaddr_t...");
   anykey();
+  
+  moPackVtable(&moPoolClass);
+
   pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
 
   sign("done\nproviding a pool of physical memory for page frames\n");

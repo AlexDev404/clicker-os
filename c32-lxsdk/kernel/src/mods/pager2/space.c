@@ -516,10 +516,9 @@ kStatus killSpaceJob(struct kMsg *job)
   bits tables[bitarray(PG_TBL_ENTRIES,1)];
   
   enter(DBPROC,"killSpaceJob");
+
+  //! bits sets indicates tables that should be released.
   memset(tables,0,bitarray(PG_TBL_ENTRIES,1)*sizeof(bits));
-  /* protect system areas */
-  bitSet(tables,0,1);
-  bitSet(tables,PG_TBL_ENTRIES-2,1);
   
 #ifdef __PARANOIA__
   {
@@ -548,7 +547,9 @@ kStatus killSpaceJob(struct kMsg *job)
     setcursor_move *move=NULL;
     struct pga_internal_ad *area=NULL;
     int i;
-    
+    int singletons=0;
+    moObject **singletab=NULL;
+
     sign("cleaning up address space:\n");
     anykey();
     
@@ -569,6 +570,9 @@ kStatus killSpaceJob(struct kMsg *job)
 	errsign(0,"invalid object %x for area [%x..%x]\n",
 		owner, area->k.base, area->k.limit);
       
+      if (owner->_class->mode==MOCLASS_POOL) continue;
+      if (owner->_class->mode==MOCLASS_SINGLETON) singletons++;
+
       sign("terminating %s@%x [%x..%x]",owner->_class->pname,owner,
 	   area->k.base,area->k.limit);
       anykey();
@@ -578,10 +582,14 @@ kStatus killSpaceJob(struct kMsg *job)
       //
     }
 
+    sign("%i singleton objects identified.\n", singletons);
+    singletab=kalloc(KMEM_KERNEL,sizeof(moObject*)*singletons);
+    singletons=0;
+ 
     /** PASS TWO:
      *  destroy every non-singleton memory object
      */
-
+    
     for (i=0, area=move(cur,SET_SEEKBOF);area;
 	 area=move(cur,SET_SEEKNEXT),i++) {
       moObject *owner=area->k.uid->owner;
@@ -590,13 +598,47 @@ kStatus killSpaceJob(struct kMsg *job)
 	sign("destroying %s@%x [%x..%x]",owner->_class->pname,owner,
 	     area->k.base,area->k.limit);
 	anykey();
-	owner->_class->destroy(owner->_class, owner);
+	if (owner->_class->destroy)
+	  owner->_class->destroy(owner->_class, owner);
 	setRangeBits(tables, PG_DIRIDX(area->k.base), 
 		     PG_DIRIDX(area->k.limit), 1);
-      } else sign("ignoring singleton %s\n",owner->_class->pname);
+      } else {
+	/** we cannot simply sweep the area tree to free singletons
+	 *  since that tree is held *by* a singleton object :)
+	 */
+	sign("recording singleton %s\n",owner->_class->pname);
+	singletab[singletons++]=owner;
+      }
     }
+    sign("%i singleton objects remaining\n", singletons);
+    cur->_class->kill(cur);
+    proc->space->areas=NULL;
     
-    /** PASS THREE: 
+    /** PASS THREE:
+     *  now destroy destroyable singletons.
+     */
+
+    for (i=0; i<singletons; i++) {
+      moObject *owner=singletab[i];
+      
+      if (owner->_class->mode!=MOCLASS_SINGLETON) {
+	log(KLOG_WARNING,0,"unexpected %s@%x [%x..%x] while killing singletons",
+	    owner->_class->pname,owner, area->k.base,area->k.limit);
+      } else {
+	if (owner->_class->destroy) {
+	  sign("destroying singleton %s@%x", owner->_class->pname, owner);
+	  owner->_class->destroy(owner->_class, owner);
+	  setRangeBits(tables, PG_DIRIDX(area->k.base), 
+		       PG_DIRIDX(area->k.limit), 1);
+	}
+      }
+    }
+
+    sign("done. releasing table of singletons\n");
+    kfree(singletab);
+
+
+    /** PASS FOUR: 
      *  destroy remaining pages tables.
      */
     
@@ -605,6 +647,7 @@ kStatus killSpaceJob(struct kMsg *job)
     for (i=0; i<PG_TBL_ENTRIES; i++) {
       if (bitGet(tables,i)) {
 	mmAddr_t frame;
+	if (!pgIsPresent(space->directory[i])) continue;
 	sign("[%i]",i);
 	anykey();
 	frame=pgFrameNo(space->directory[i]);

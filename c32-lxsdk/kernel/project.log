@@ -2377,3 +2377,8 @@ hm	Sounds like the weird value was due to a mistake while printing the
 	Now i'd like the pool to reply 'success' on 'terminate' command, but
 	it is an objexp, so i guess i need to establish a recognizer feature
 	that would unpack auto-inserted memory classes :)
+
+fine.	Looks like i finally can destroy 'cleanly' address spaces and processes
+	all it lacks is a destructor for the private heap that would release
+	all the page frames over there. i'm not sure whether it's easy or not
+	in the current paging architecture.
