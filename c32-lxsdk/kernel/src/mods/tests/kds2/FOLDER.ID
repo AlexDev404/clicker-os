@@ -1,0 +1,76 @@
+<html>
+<title> files in Clicker 32 /src/mods/tests/kds2 directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/tests/kds2 </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="&1.bat">&1.bat</a></td>
+<td> .bat fichier </td>
+</tr>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>HelloOpen, 
+HelloClose, 
+_hello, 
+_bye, 
+, 
+, 
+moduleLinkInfos, 
+, 
+kdefClient, 
+test_hello_implements[], 
+, 
+define_services[], 
+kdefSyms, 
+kdefServer, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kds2.dis">kds2.dis</a></td>
+<td> .dis fichier </td>
+</tr>
+<tr valign="top"><td><a href="kds2.map">kds2.map</a></td>
+<td> .map fichier </td>
+</tr>
+<tr valign="top"><td><a href="kds2.mo">kds2.mo</a></td>
+<td> .mo fichier </td>
+</tr>
+<tr valign="top"><td><a href="kds2test.kmd">kds2test.kmd</a></td>
+<td> .kmd fichier </td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="namespce.cpp">namespce.cpp</a></td>
+<td> .cpp fichier </td>
+</tr>
+<tr valign="top"><td><a href="namespce.dis">namespce.dis</a></td>
+<td> .dis fichier </td>
+</tr>
+<tr valign="top"><td><a href="ok.mod">ok.mod</a></td>
+<td> .mod fichier </td>
+</tr>
+<tr valign="top"><td><a href="oldkds2.kmd">oldkds2.kmd</a></td>
+<td> .kmd fichier </td>
+</tr>
+<tr valign="top"><td><a href="test.c">test.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>server(), 
+int, 
+HelloOpen(), 
+HelloClose(), 
+implements(), 
+method(), 
+method(), 
+end, 
+service(), 
+interface(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>
