@@ -30,7 +30,7 @@ moClass kommCoreClass={
 };
 
 //! this is a kommObject, somehow..
-struct kommShare{
+typedef struct kommShare{
   moClass *_class;
    void* base; 
    void* limit;
@@ -42,8 +42,10 @@ struct kommShare{
    *  probably will prefer to be able to cache some mappings that
    *  are frequently used ...
    */
+  
+  pgTable tbl;
 
-};
+} kommObject;
 
 struct kommShared {
    references count;
@@ -56,8 +58,6 @@ struct kommShared {
 struct kommInit {
   mmPages_t size;
 };
-
-typeded struct kommShare kommObject;
 
 
 moObject *kommCreate(moClass *_class, kommInit *params)

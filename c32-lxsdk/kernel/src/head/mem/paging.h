@@ -125,10 +125,11 @@ static __inline__ void pgUnlockMap()
 
 typedef struct pgTable {
   //  pgSpace *space; -- no longer used
-  ushort idx;     // for printing purpose only
-  ushort free;    // massively used
-  ushort single;  // mainly used in _*_single() helper functions.
   pgEntry *datas; // massively used.
+  ushort free;    // massively used
+  ushort idx;     // for printing purpose only
+  ushort single;  // mainly used in _*_single() helper functions.
+
 } pgTable;
 
 
