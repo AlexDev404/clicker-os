@@ -1,6 +1,3 @@
-
-@plugin "moclass.pl"
-
 struct pgTablesCacheEntry {
   mmAddr_t key;
   pgEntry *tbl;
@@ -114,8 +111,9 @@ struct pagerefs {
 
 
 
-void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
+static void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
 {
+#ifndef __KISS__
   unsigned index=frame%hash->size;
   if (hash->tbl[index].slot == EMPTY_SLOT) {
     hash->tbl[index].slot=slot;
@@ -127,10 +125,12 @@ void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
     hash->free=hash->tbl[free].next;
     hash->tbl[free]={slot,EMPTY_SLOT};
   }
+#endif
 }
 
 void _unref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
 {
+#ifndef __KISS__
   unsigned prev=EMPTY_SLOT;
   unsigned index=frame%hash->size;
   
@@ -150,22 +150,27 @@ void _unref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
     hash->tbl[next].next=hash->free;
     hash->free=hash->tbl[next];
   }
+#endif
 }
 
 unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
-  
+#ifndef __KISS__
   unsigned index=frame%hash->size;
   
   if (hash->tbl[index].slot==EMPTY_SLOT) index=EMPTY_SLOT;
   for (;index!=EMPTY_SLOT && 
 	 pgFrameNo(mappings[index]) != frame; index=hash->tbl[index].next);
   return index;
+#else
+  return EMPTY_SLOT;
+#endif
 }
 
 
 static unsigned _findmatch(moImportObject *import, pgEntry *remote,
 		 mmPages_t nbpages, unsigned from)
 {
+#ifndef __KISS__
   dword start, any, end;
 
   /*************************/
@@ -219,9 +224,8 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       return end-nbpages;
     }
   }
-
+#endif
   return -1;
-  
 }
 
 
