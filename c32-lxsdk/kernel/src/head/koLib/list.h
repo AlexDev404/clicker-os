@@ -1,6 +1,16 @@
 #ifndef __KOLIB_LIST_H
 #define __KOLIB_LIST_H
 
+/*************************************************************
+ ** LISP-Like list manipulation macros.                     **
+ ** These macro use the 'cellman' memory class to handle a  **
+ ** pool of free koList structures.                         **
+ **---------------------------------------------------------**
+ ** Initial release : Pype -- somewhere in '2001            **
+ ** Last change: Pype -- 26.11.03 -- new moclass.h          **
+ *************************************************************/
+
+
 #include <mem/cellman.h>
 
 typedef struct koList{
@@ -9,14 +19,14 @@ typedef struct koList{
 } koList;
 
 #ifndef __EXPORTS_C
-extern struct cmControl *kolistCellProvider;
+extern struct cmObject *kolistCellProvider;
 
 
 //! add an item at the head of a list and returns the new list
 static __inline__
 koList *lCons(void *item, koList* l)
 {
-  koList *me=kolistCellProvider->new(kolistCellProvider);
+  koList *me=cmNew(kolistCellProvider);
   me->next=l;
   me->data=item;
   return me;
@@ -29,7 +39,7 @@ void lDiscard(koList *l)
   koList *t;
   for (;l;l=t) {
     t=l->next;
-    kolistCellProvider->free(kolistCellProvider,l);
+    cmFree(kolistCellProvider,l);
   }
 }
 

@@ -33,7 +33,8 @@
 #include <sys/global.h>
 #include <sys/display.h>
 #include <slang.h>
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <mem/blocman.h>
 #include <einstein.h>
 #include <api/paging.h>

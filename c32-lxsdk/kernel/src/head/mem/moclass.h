@@ -19,6 +19,9 @@ typedef enum moClassMode {
 } moClassMode;
 
 
+typedef struct moObject moObject;
+typedef struct moClass moClass;
+
 //! constructor
 /*! call this method with the appropriated [params] to create new objects.
  *  the framework suggest the real structure of your params get called
@@ -28,7 +31,7 @@ typedef enum moClassMode {
  *  the object (for instance, do not use KREFERENCE if KCLONED should be
  *  used instead).
  */
-typedef moObject* (moNew)(moClass* _class, void *params);    
+typedef moObject* (moCreate)(moClass* _class, void *params);    
 
 //! destructor
 /*! destroys one object. resources should be returned to the system, etc.
@@ -51,7 +54,7 @@ typedef kStatus (moHandler)(moClass *_class, moObject *it,moMessage msg);
 struct moImplemented {
   dword* bits;
   int max;
-}
+};
 
 //--------------------------------------------------------------------
 //! a memory class, defining how events should be handled, etc.
@@ -66,7 +69,7 @@ struct moImplemented {
  *  as the area owners are now memory objects, we no longer need a 
  *  'set of every created instance' for a memory class.
  *///-----------------------------------------------------------------
-typedef struct moClass {
+struct moClass {
   char *pname; //!< the class' name.
   int size;    //!< the length of the moClass descriptor (0 =>sizeof(moClass))
   enum moClassMode mode; //!< gives info on how to clone the class.
@@ -77,7 +80,7 @@ typedef struct moClass {
    */
 
   moHandler *handler;
-  moNew *new;
+  moCreate *create;
   moKill *kill;
 
   struct moImplemented implements[3]; // (MOMSG_xxx >> 30) -1
@@ -94,13 +97,14 @@ typedef struct moClass {
  *  An external program that want to list regions of a moObject should
  *  use the MOQRY(VMAP) message to get a cursor on it.
  *///-----------------------------------------------------------------
-typedef struct moObject {
+struct moObject {
   struct moClass *_class; //!< this is the class pointer
-  union {
-    koList *lst;
-    pgArea **ary;
-    pgArea *one;
+  /*  union {
+      koList *lst;
+      pgArea **ary;
+      pgArea *one;
   } regions;
+  */
 };
 
 

@@ -26,17 +26,21 @@
 #include <sys/kalloc.h>
 
 //! identifier strings
+#ifdef __OBSOLETE__
 #define BLOC_MAGIC id('B','L','O','C')
 #define HOST_MAGIC id('H','O','S','T')
+#else
+#define BLOC_MAGIC "BLOC"
+#endif
 
 typedef struct bmController bmControl;
 //!< imported methods of a bloc controller (paging HAL)
 struct bmImport {
-    void (*lock)();    //!< locks the paging controller
-    void (*unlock)();  //!< unlock it
-    void (*give)(void *pos,int size,int attr);  //!< gives pages back
-    void (*take)(void *pos,int size,int attr);  //!< obtain pages
-    void (*chck)(void *pos);  //!< check if a page is present or not
+  void (*lock)();    //!< locks the paging controller
+  void (*unlock)();  //!< unlock it
+  void (*give)(void *pos,int size,int attr);  //!< gives pages back
+  void (*take)(void *pos,int size,int attr);  //!< obtain pages
+  void (*chck)(void *pos);  //!< check if a page is present or not
 }; 
 
 

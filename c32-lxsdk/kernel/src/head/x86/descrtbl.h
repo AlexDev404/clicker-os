@@ -16,7 +16,7 @@
 #endif
 
 #include <sys/thread.h>
-#include <mem/paging.h>
+//#include <mem/paging.h>
 #define PACKED __attribute__((packed))
 
 #define GENERAL_PROTECTION_FAILURE 0xD
@@ -178,6 +178,7 @@ dword iaSeg_offset(ia32_descriptor *d)
   return (iaSeg_isGate(d)?(d->gate.offset_lo+(d->gate.offset_hi<<16)):0);
 }
 
+#ifdef __OBSOLETE__
 //! more infos about a descriptor table
 /*! thing this is deprecated.*/
 typedef union segInfo{
@@ -185,6 +186,8 @@ typedef union segInfo{
   pgSpace *ldtSpace; //!< for an LDT entry, get it's address space
   kThread *tid; //!< for a tss, get it's thread structure
 } segInfo;
+#endif
+
 
 #ifndef __MODULE__
 kStatus segSet(word ldt,word sel, enum ia32_descrtype type,...);
@@ -208,7 +211,7 @@ kStatus segSetSegment(word ldt,word sel, void* base, dword size,
 
 //! builds an LDT entry.
 static __inline__
-kStatus segSetLdt(word ldt, word sel, void* base, int nbentries, pgSpace *s)
+kStatus segSetLdt(word ldt, word sel, void* base, int nbentries, struct pgSpace *s)
 {
   return segSet(ldt,sel,IATYPE_LDT,base,(nbentries*8)-1,s);
 }

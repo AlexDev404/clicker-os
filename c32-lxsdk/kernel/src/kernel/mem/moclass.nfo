@@ -1,0 +1,73 @@
+--------------------------------
+The New Memory Classes interface
+--------------------------------
+
+	The new memory classes/objects API is described in <mem/moclass.h>
+	It is now closer to a ordinary object-oriented design.
+
+	Memory objects are normally controllers of how memory will behave.
+	As there can exist many instance of the same 'class' of object,
+	the moObject structures will not hold behaviour informations, but
+	only the state of the current area/set of area that define a logical
+	memory region.
+
+	The virtual memory manager (pgArea) will use moObjects in order to
+	locate how some system events should be responded. Those system
+	events and their meaning are described in <mem/momsg.h>
+
+
+	<mo>Class :
+		this structure holds the virtual methods pointers and the
+		class-wide variables. In addition, its first member should
+		be a struct moClass which will be used to access the 
+		generic informations common to every memory class. The 
+		name of this field will be '_'.
+
+	<mo>Object:
+		this structure will hold the information specific to one
+		object. Its first field should be a pointer to the 
+		<mo>Class.
+
+	<mo>Init:
+		this structure holds every parameters required in order
+		to instanciate a new object for this class.
+	
+	<mo>Object *<mo>Create(<mo>Class, <mo>Init):
+		this function will allow creation of new object for this
+		class. It is also available through <mo>Class._.create()
+		so that the system can easily clone any memory object.
+
+	void *<mo>Destroy(<mo>Class,<mo>Object):
+		this function will destroy one instance of the class.
+		It is also available through <mo>Class._.destroy().
+
+	<MEMO>_MAGIC
+		this is a token that you can pass to moFindClass to locate
+		the class.
+
+
+------------------
+Retrieving classes
+------------------
+	
+	KDS is now the place where memory classes information are stored.
+	All the "common" functions are located in kds://ksyms.mo.*
+	
+	Class pointers are stored in kds://system.moclass.*, 
+	kds://exec.moclass.* and kds://local.moclass.* respectively.
+
+	The moFindClass("name") function will allow to look up for the
+	class structure of a given name and will handle local forking
+	of the class if required.
+
+	There's no longer something like "pgSpace->classes" tree, as the
+	area directly include the informations about *objects*
+
+	
+	moFindClass("name") will lookup in local, exec and then system
+	directories for a matching name. If a _LOCAL, _SINGLETON or a 
+	_?CLONED class can be located (see moClassMode in <mem/moclass.h>),
+	it will be returned.
+
+	If we only find a _?REFERENCE, a local clone of the class will be
+	generated and used instead.

@@ -18,7 +18,8 @@
 #include <x86/paging.h>
 #endif
 
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <glocals.h>
 #include <sys/thread.h>
 #include <koLib/avlnode.h>
@@ -28,6 +29,7 @@ typedef struct pgSpace pgSpace;
 //! force "copy on write" mode for a page
 #define PG_MIRROR PG_AVL0
 
+#ifdef __OBSOLETE__
 //! auxiliary information held about page tables
 /*! \deprecated */
 typedef struct pgTableNfo {
@@ -45,7 +47,7 @@ typedef struct pgTable {
   ushort single;  //!< entry point to single free pages list
   pgEntry *datas; //!< mapping of the page table's datas
 } pgTable;
-  
+#endif
 
 //! informations about an address space.
 /*! the current space is a glocal that can be obtained with pgCurrSpace macro.
@@ -66,7 +68,9 @@ struct pgSpace {
    */
 
   struct kProcess *owner; //!< which process is responsible for this address spce.
+#ifdef __OBSOLETE__
   struct avl_object *moClasses; //!< all the classes of this space ?
+#endif
   struct pgAreaSet *areas; //!< lists virtual regions.
 };
 
@@ -96,7 +100,7 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
   sg->thread->ptrTss->cr3=news->pdbr_copy;
 }
 
-// potentially obsolete.
+#ifdef __OBSOLETE__
 static __inline__ 
 void pgCopyZone(pgTable *dst, int didx, pgTable *src, int sidx, int nb)
 {
@@ -118,7 +122,7 @@ void pgSwapFlags(pgTable *tbl, pgSwapNfo *nfo)
       tbl->datas[i].raw=(tbl->datas[i].raw & nfo->outmask) | nfo->outflags;
   }
 }
-
+#endif
 
 #ifdef __OBSOLETE_MO__
 static __inline__
