@@ -88,10 +88,7 @@ static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
 #else
-  {
-    struct _Msg m={r->event, {r->command, stat}};
-    kpSend(r->header.replyport, &m);
-  }
+  kpSend2(r->header.replyport,HDD_COMPLETED,r->command, stat);
 #endif
   return intleave(FAIL);
 }

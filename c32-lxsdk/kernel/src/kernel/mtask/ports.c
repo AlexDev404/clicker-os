@@ -163,6 +163,7 @@ static kStatus _sender_deposit(kPort *kp, struct _Msg *msg)
 static kStatus _temp_deposit(kPort* kp, struct _Msg *msg)
 {
   kHolder *hdr=_allocateHolder();
+  sign("temp holder %x allocated",hdr);
   if (hdr) {
     *hdr=(kHolder) {
       msg:*msg,
@@ -179,13 +180,19 @@ group "ksyms.events" {
     {
       kStatus ok=FAIL;
       kPort* kp=kpPorts+kpid;
+      enter(DBEVENT,"kp::send");
+
       kSysLock(&kpMutex);
+
+
       switch (kp->state) {
       case KPORT_ONLYONE:
       case KPORT_LISTENING:
+	sign("port %i status = %x: direct deposit ",kpid, kp->state);
 	ok=_direct_deposit(kp,msg);
 	break;
       case KPORT_GROUPLISTEN:
+	sign("port %i status = %x: checking group ",kpid, kp->state);
 	if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
 	  // we actually can post our message. Let's notify further
 	  // emitters that a message has been posted already.
@@ -200,6 +207,7 @@ group "ksyms.events" {
 	// continuing.
       case KPORT_GROUPBUSY:
       case KPORT_BUSY:
+	sign("port %i status = %x: tempbox deposit ",kpid, kp->state);
 	ok=_temp_deposit(kp, msg);
 	break;
       default:
@@ -208,7 +216,7 @@ group "ksyms.events" {
 	break;
       }
       kSysUnlock(&kpMutex);    
-      return ok;
+      return intleave(ok);
     }
  
  
@@ -252,11 +260,12 @@ group "ksyms.events" {
       kPort* kp=kpPorts+kpid;
       kport_id replyto=NIL_KPORT;
 
+      enter(DBEVENT,"kp::receive");
       kSysLock(&kpMutex);
       if (kp->state!=KPORT_INVALID)   {
 	if (kp->pending) {
 	  kHolder *h=kp->pending;
-	  // there is a message available. Just pick it :)
+	  sign("there is a message available on %i. Just pick it",kpid);
 	  *msg=h->msg;
 	  kp->pending=h->next;
 	  switch(h->type) {
@@ -275,16 +284,16 @@ group "ksyms.events" {
 		h->type,h);
 	  }
 	} else {
-	  // we should wait until a message comes.
+	  sign("waiting for a message on port %i ...",kpid);
 	  kp->state|=KPORT_LISTENING;
 	  threadSuspend();
-	  // port state is updated by the sender.
+	  sign("retrieving message.");
 	  *msg=getSysGlocals()->thread->mbox.msg;
 	  replyto=getSysGlocals()->thread->replyPort;
 	}
       } 
       kSysUnlock(&kpMutex);
-      return replyto;
+      return intleave(replyto);
     }
 
   //! sorry folks, we're no longer listen on that port :(
@@ -324,6 +333,7 @@ group "ksyms.events" {
       if (th->replyPort!=NIL_KPORT)
 	return th->replyPort;
       th->replyPort=kpCreate();
+      sign("default port allocated: %i",th->replyPort);
       return th->replyPort;
     }
 }
