@@ -2542,3 +2542,15 @@ okay	The new message passing subsystem is ready. IO subsystem already
 	
 	-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 	
+15.03.05
+Gr8	Thanks to OSLib devers, DasCandy, Whyme_t and SANiK, we now have
+	the very basis of a GUI based system. Moreover, KDS calls can be
+	issued from userlevel and sytem resources have much evolved.
+	
+	- we need to find a way to dump the log to a user process and get
+	  it displayed in a frame
+	- we need to check the kds namespace access from userlevel
+	- allow display and control of E.s.s.U.I from the graphic display
+	- start something that looks like a file system (we're gonna need
+	  data for fonts, etc.)
+	  
