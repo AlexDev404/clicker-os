@@ -2524,3 +2524,21 @@ Hmm	Investigating the 'procCreate' trouble. It appears that interrupts
 25.01.05
 okay	The new message passing subsystem is ready. IO subsystem already
 	uses it ;)
+	
+	
+27.01.05
+><LNT	User process can now exchange messages ... Haven't tried to do
+	anything with those messages, but here they are.
+	
+	-=-=-=-=-=-=-=-=-=-=- this is 0.9.0 -=-=-=-=-=-=-=-=-=-=-=-=-=-
+	
+	Okay, what's next ?
+	
+	- continue cleaning up the code (get rid of FAIL_LEAVE etc)
+	- use ports in/atop of mrHyde so that it can leave responses, 
+	  including the PID of newly-created process etc.
+	- build kResources for KDS access from userland
+	- build (memory objects?) for swapping larger messages.
+	
+	-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+	

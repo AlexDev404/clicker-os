@@ -86,7 +86,7 @@ void *xMapPage(pgSpace *space, dword linear)
   if (!pagetable) goto fail;
 
   sign("mapping page %i...\n",PG_TBLIDX(linear));
-  page=pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
+  page=(void*)pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
 
 fail:
   if (pagetable) pfvUnmap(l2a(pagetable), tf);

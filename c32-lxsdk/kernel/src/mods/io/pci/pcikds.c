@@ -258,7 +258,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 
 #define pciExecute NULL
 
-#define _(x...) ((char*[]){ ##x })
+#define _(x...) (char**)(&(char*[]){ x })
 void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
 {
   static struct {

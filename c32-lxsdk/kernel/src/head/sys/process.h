@@ -10,10 +10,29 @@
 #ifndef __PROCESS_H
 #define __PROCESS_H
 
+typedef struct kProcess kProcess;
+
+//! a process identifier
+/*! This can actually identify either a single process or a group of
+ *  processes according to the value of KPID_MODEMASK.
+ */
+typedef enum kPid{
+  KPID_EMPTY=    0x00000000, //!< pid 0 is reserved for void group.
+  KPID_PIDMASK = 0x0fffffff,
+  KPID_MODEMASK= 0xf0000000, //!< what kind of group is this ?
+  KPID_SINGLE  = 0x00000000, //!< mode0 : single proces
+  KPID_GROUP   = 0x10000000, //!< legacy group (a set of pid)
+  KPID_EXCLUDE = 0x20000000, //!< include all processes but PIDMASK&x
+  KPID_FAMILY  = 0x30000000, //!< include PIDMASK&x and all its childs
+  KPID_CURSED  = 0x40000000, //!< all but PIDMASK&x and all its childs
+} kPid;
+
+
 #include <sys/mutex.h>
 #include <koLib/share.h>
+#include <sys/ports.h>
 
-typedef struct kProcess kProcess;
+
 
 //! Privilege level granted to a process.
 /*! The privilege level may be useful in parameters selection when 
@@ -58,23 +77,6 @@ typedef struct arch_CpuState {
   struct ia32Tss *ptr;
   word sel;
 } arch_CpuState;
-
-//! a process identifier
-/*! This can actually identify either a single process or a group of
- *  processes according to the value of KPID_MODEMASK.
- */
-typedef enum kPid{
-  KPID_EMPTY=    0x00000000, //!< pid 0 is reserved for void group.
-  KPID_PIDMASK = 0x0fffffff,
-  KPID_MODEMASK= 0xf0000000, //!< what kind of group is this ?
-  KPID_SINGLE  = 0x00000000, //!< mode0 : single proces
-  KPID_GROUP   = 0x10000000, //!< legacy group (a set of pid)
-  KPID_EXCLUDE = 0x20000000, //!< include all processes but PIDMASK&x
-  KPID_FAMILY  = 0x30000000, //!< include PIDMASK&x and all its childs
-  KPID_CURSED  = 0x40000000, //!< all but PIDMASK&x and all its childs
-} kPid;
-
-
 
 //! Here comes the process structure!
 /*! The process is an descriptor of the execution context for the threads.
@@ -172,17 +174,17 @@ enum hydeManagerMessages{
  *  transaction is done or not ...
  */
 typedef struct hydeContext {
-  kSemaphore *notifier;
+  kport_id notifier;
   int pending_ops;
 } hydeContext;
 
 static inline struct hydeContext hydeContextInit(void) { 
-  return (struct hydeContext) {notifier:ksemNew(0), pending_ops:0};
+  return (struct hydeContext) {notifier:kpCreate(KPORT_BUSY), pending_ops:0};
 }
 static inline void hydeContextRelease(struct hydeContext *hc)
 {
-  if (hc && hc->notifier) ksemKill(hc->notifier);
-  hc->notifier=NULL;
+  if (hc && hc->notifier!=NIL_KPORT) kpRelease(hc->notifier);
+  hc->notifier=NIL_KPORT;
 }
 
 typedef kStatus (hydeJob)(struct kMsg *job);

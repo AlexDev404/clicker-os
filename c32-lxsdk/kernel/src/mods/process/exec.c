@@ -45,7 +45,7 @@ void* userAddress(word selector, dword target, int size, int writable);
  */
 kQueue *execQueue;
 
-kdsService *binterpreterSvc=NULL;
+//kdsService *binterpreterSvc=NULL;
 
 
 
@@ -73,7 +73,7 @@ kStatus execHelper(struct kMsg *m)
     sign("done\n");
     anykey();
     log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n",programClient);
-    //    kdsSend(binterpreterSvc,"program:init",msg.data[1]);
+
     programInit(msg.data[1]);
     anykey();
     sfsClose(msg.data[1]);
@@ -117,14 +117,14 @@ int _execCall(kResource *res, kresParams *p)
   *kimg=*img;
   kfree(img);
 
-  sign("looking for a binterpreter service...\n");
-  if (!binterpreterSvc)
-    binterpreterSvc=(kdsService*)
+  /*  sign("looking for a binterpreter service...\n");
+      if (!binterpreterSvc)
+      binterpreterSvc=(kdsService*)
       (kdsLookup(NULL,"services.sys.binterpreter",NULL).ptr);
-  if (!binterpreterSvc)
-    errlog(KLOG_ERROR,KERR_NOENT,
-	   "No binary interpreter service provider");
-  
+      if (!binterpreterSvc)
+      errlog(KLOG_ERROR,KERR_NOENT,
+      "No binary interpreter service provider");
+  */
   sign("preparing EXECUTOR message");
   msg.data[0]=kalloc(KMEM_KERNEL,KPARAM2(p));
   memcpy(msg.data[0],name,KPARAM2(p));

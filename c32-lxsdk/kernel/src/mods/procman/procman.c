@@ -75,7 +75,7 @@ void *xMapPage(pgSpace *space, dword linear)
   if (!pagetable) goto fail;
 
   sign("mapping page %i...\n",PG_TBLIDX(linear));
-  page=pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
+  page=(void*)pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
 
 fail:
   if (pagetable) pfvUnmap(l2a(pagetable), tf);
@@ -288,8 +288,8 @@ void displayThreadsPannel(console *con)
 
 kStatus displayResourcesPannel(console *con)
 {
-  kresSegment *res=NULL;
-  int mapping=0;
+  //  kresSegment *res=NULL;
+  //  int mapping=0;
   int i;
 
   enter(DBNFO|DBPROC,"procpannel::resources");
@@ -298,7 +298,7 @@ kStatus displayResourcesPannel(console *con)
     kprintc(con,"%C                                     ",CON_GOTO(42,i));
 
   if (showed[viewed].proc && showed[viewed].proc->resources) {
-     int max;
+    //     int max;
 #ifdef __PORTED__
      res=showed[viewed].proc->resources;
      if (showed[viewed].proc->space!=pgCurrSpace()) {

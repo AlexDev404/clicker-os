@@ -75,10 +75,10 @@ kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
   //  kThread *t;
-  
-  skiplevel=-1;
-  DbPid=kCurrentTask();
-
+  /*
+    skiplevel=-1;
+    DbPid=kCurrentTask();
+  */
   enter(DBMISC,"newspace test init");
   anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());

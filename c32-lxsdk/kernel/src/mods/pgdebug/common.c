@@ -12,6 +12,8 @@ client "sys.showinfo":basic as nfo;
 
 extern int pgPannel1,pgPannel2;
 kdsNamer *pannels;
+kStatus dbpgInit(void);
+
 kStatus init()
 {
   enter(DBINIT,"Debugger::init");

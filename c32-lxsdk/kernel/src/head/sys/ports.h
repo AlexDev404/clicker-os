@@ -70,8 +70,9 @@ typedef struct kHolder {
     struct _Msg msg;
 } kHolder;
 
-kport_id createPort(void);
-kStatus  releasePort(kport_id);
+kport_id kpCreate(enum kpState);
+kStatus  kpRelease(kport_id);
+kport_id kpDefault(void);
 kStatus  kpSend   (kport_id, struct _Msg*);
 kStatus  kpSubmit (kport_id, struct _Msg*);
 kport_id kpReceive(kport_id, struct _Msg*);
