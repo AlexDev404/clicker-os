@@ -162,6 +162,7 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos,
 		     mos[i].classname);
 	    sign("marking table [%i] refreshed\n",t);
 	    bitSet(tables,t,1);
+	    pgFlushTlbs();
 	  }
 	}
 	
@@ -408,6 +409,15 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
+static inline pgEntry *pgMapEntry(register vaddr_t apos)
+{
+  return (pgEntry*)a2l((vaddr_t)0xff800000+(apos>>12)*sizeof(pgEntry));
+}
+
+#define chck_mapping(why)   log(KLOG_LOG,0, why " PDE[1]=%x, PTE[1023]=%x, %x", newSpace->directory[1], pgMapEntry(0x7FF000)->raw, *((dword*)a2l(0x7FF000)))
+
+#define check_mapping(why) chck_mapping(why); pgFlushTlbs(); chck_mapping("-" why)
+
 
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
@@ -459,11 +469,21 @@ kStatus newSpaceJob(struct kMsg *job)
     
     ok=_restoreSingleton(mos,newSpace,nbmos,tables);
     sign("creating new area set for the new address space");
+    pgFlushTlbs();
+    //check_mapping("(before)");
+    //    kalloc(KMEM_USER,4000);
+    //check_mapping("(after) ");
+
     if (ok)
       ok=(newSpace->areas=pgAreaSetCreate()) && (newSpace->areas->lock) && 
 	(newSpace->areas->byAddr) && (newSpace->areas->bySize);
+    //    check_mapping("(areas) ");
+
+
     if (ok)
       ok=_restoreOthers(mos,newSpace,nbmos,tables);
+    //    check_mapping("(others)");
+
     if (ok) {
       sign("now releasing unneeded page tables:");
       anykey();
@@ -477,7 +497,8 @@ kStatus newSpaceJob(struct kMsg *job)
 	}
       }
     }
-
+    pgFlushTlbs();
+    //    check_mapping("(final) ");
     if (!ok) errlog(KLOG_ERROR,0,"failed to build restore space (early)");
   }
 
@@ -489,6 +510,8 @@ kStatus newSpaceJob(struct kMsg *job)
   log(KLOG_DEBUG,0,"pgspace created. returning to space %x",
       parent->space->pdbr_copy);
   
+  //  check_mapping("(init)   ");
+
   pgSwitchSpace(parent->space);
   
   return intleave(SUCCESS);

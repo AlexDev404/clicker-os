@@ -87,24 +87,6 @@ struct bmObject {
 };
 
 
-#ifdef __OBSOLETE__
-//! Bloc memory object Controller
-struct bmController {
-  moObject *mo;    //!< controlled memory object
-  lzObject *lost;  //!< LostZone controller used for blocs
-  struct bmImport import; //!< imported methods
-  void(*size)(bmControl *me,int *total,int *max); 
-  void*(*new)(bmControl *me,int size);
-  void(*free)(bmControl *me,void *pos);
-  void*(*alnew)(bmControl *me,int size,...);
-  bmControl *up;  //!< super-object
-  /*!< the super-allocator is used to get system zones of the current 
-   * memory object (i.e. its *LOST* controller, etc.) it must be known
-   * in order to release such memory blocs when the current object is 
-   * destroyed.
-   */
-};
-#endif
 #define BMI_REGISTER KMEM_USED
 
 //! parameters used for BLOCMAN objects creation
