@@ -473,6 +473,7 @@ kStatus kdsInit()
 
   sign("building main namer\n");
   kdsMain.root=kdsNamerNew(&kdsMain,KDS_USRNONE,0);
+  kdsMain.root->parent=kdsMain.root;
   leave();
   return  (int)kdsMain.root;
 }
@@ -542,7 +543,7 @@ kStatus kdsLocalInit()
 
 
 /**** modinit ****
-      {"KDS:Naming",INIT_STAGE3|INIT_CORE,kdsInit,kdsTest},
+      {"KDS:Naming",INIT_STAGE3|INIT_CORE,kdsInit},
       {"KDS:Naming (profiling)",INIT_STAGE4|INIT_MISC,kdsProfileResults},
       {"kds://local",INIT_STAGE4|INIT_MEM,kdsLocalInit},
 ******************/

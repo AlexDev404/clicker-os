@@ -128,8 +128,7 @@ sub symbols_export_hook {
       
       push @decls,"void $cname(void);";
       push @{$export_symbols{$context->{upper}->{kdspath}}}, "{$tagname, $name, $cname}";
-#      print STDERR "$name->$cname registered in $context->{upper}->{kdspath}\n";
-#      print STDERR "@{$export_symbols{$context->{upper}->{kdspath}}}\n";
+
   } else {
       die "invalid construct with 'export' in context $context->{name}: ".$code->show();
   }

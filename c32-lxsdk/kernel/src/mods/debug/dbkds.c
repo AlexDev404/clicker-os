@@ -73,7 +73,7 @@ void dbKdsNaming(console *con);
 
 
 //! reads the current item again and refreshs currBinding
-void dbknRefreshCurrent()
+void dbknRefreshCurrent(console *con)
 {
   byte b;
   static char request[512];
@@ -99,11 +99,17 @@ void dbknRefreshCurrent()
     memcpy(request+l-1, displayedNames[currIndex],
 	   strlen(displayedNames[currIndex])+1);
       
-    currBinding.value=kdsLookup(currNamer,/*displayedNames[currIndex]*/
-				request,&b);
+    currBinding.value=kdsLookup(currNamer, request, &b);
     sign("returns [%i]",b);
     currBinding.key.full=maxIndex?displayedNames[currIndex]:NULL;
     currBinding.key.kdsFlags=b;
+    kprintc(con,"%C%C%s%C",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
+	    CON_COLOR(((currBinding.key.kdsFlags&KDS_TYPEMASK)==KDS_SET)?WHITE:
+		      ((currBinding.key.kdsFlags&KDS_TYPEMASK)==KDS_OBJECT)?
+		      (currNamer->oracle?LCEYLAN:CEYLAN):YELLOW,BLACK), 
+	    displayedNames[currIndex],
+	    CON_COLOR(LGREY,BLACK));
+    
   }
   sDismiss();
   leave();
@@ -122,7 +128,6 @@ void dbknRefreshCurrent()
 void dbknRefreshAll()
 {
   int i;
-  //  char *n;
   enter(DBSUB|DBNFO|DBMISC,"dbkn::refresh");
   sign("wiping all names...\n");
   for (i=0;i<16*3;i++)
@@ -169,6 +174,7 @@ void dbknSidePannel(console *con)
     kprintc(con,"%Cset@%x",CON_GOTO(67,12),currNamer->store->set);
   }
   kprintc(con,"%Croot@%x",CON_GOTO(67,20),kdsMain);
+  kprintc(con,"%Cup@%x",CON_GOTO(67,13),currNamer->parent);
   leave();
 }
 
@@ -287,8 +293,13 @@ void dbknNamesList(console *con) {
 static void _moveUp(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::moveUp");
-  currIndex--;
-  dbknRefreshCurrent();
+  kprintc(con,"%C%C%s",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
+	  CON_COLOR(LGREY,BLACK), displayedNames[currIndex]);
+  currIndex--; 
+  dbknRefreshCurrent(con);
+  /*  kprintc(con,"%C%C%s",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
+      CON_COLOR(YELLOW,BLACK), displayedNames[currIndex]);
+  */
   dbknBottomPannel(con);
   leave();
 }
@@ -297,8 +308,10 @@ static void _moveUp(console *con, char k)
 static void _moveDn(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::moveDn");
+  kprintc(con,"%C%C%s",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
+	  CON_COLOR(LGREY,BLACK), displayedNames[currIndex]);
   currIndex++;
-  dbknRefreshCurrent();
+  dbknRefreshCurrent(con);
   dbknBottomPannel(con);
   leave();
 }
@@ -359,7 +372,24 @@ static void _enter(console *con, char k)
 }
 
 
-
+static void _parent(console *con, char k)
+{
+  int l=strlen(suffix);
+  enter(DBMISC|DBSUB|DBNFO,"dbkn::parent");
+  
+  if (l>1) {
+    while (l>0 && suffix[l]!='.') l--;
+    suffix[l]='*';
+  } else {
+    l=strlen(path);
+    while (l>0 && path[l]!='.') l--;
+    path[l]=0;
+  }
+  currNamer=currNamer->parent;
+  currIndex=0;
+  dbKdsNaming(con);
+  leave();
+}
 
 static void _refresh(console *con, char k)
 {
@@ -384,21 +414,21 @@ void dbKdsNaming(console *con)
   printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CKDS Naming%CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
   dbknRefreshAll();
-  dbknRefreshCurrent();
-  kprintc(con,"%CPath:%s",CON_GOTO(2,3),path);
+  kprintc(con,"%Ckds://%s",CON_GOTO(2,3),path);
+  dbknNamesList(con);
+  dbknRefreshCurrent(con);
+
   dbknBottomPannel(con);
   dbknSidePannel(con);
-  dbknNamesList(con);
   sign("registering actions\n");
-    nfoSetAction(PGUP_SCANCODE,_moveUp);
-    nfoSetAction(PGDN_SCANCODE,_moveDn);
+    nfoSetAction(MVUP_SCANCODE,_moveUp);
+    nfoSetAction(MVDN_SCANCODE,_moveDn);
     nfoSetAction(ENTER_SCANCODE,_enter);
-    nfoSetAction(HOME_SCANCODE,_refresh);
+    nfoSetAction(END_SCANCODE,_refresh);
+    nfoSetAction(HOME_SCANCODE,_parent);
 
   leave();
 }  
-
-//extern struct nfoStatus nfoState;
 
 //------------------------------------------------------------------
 //    Sub-Module Initialisation

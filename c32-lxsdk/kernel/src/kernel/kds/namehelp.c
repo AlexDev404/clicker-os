@@ -349,13 +349,14 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   sign("try to add it...");
   if (vsetAdd(target->store,&b)) {
     sign("built subset %x\n");
+    built->parent=target;
   } else {
     sign("killing namer %x\n",built);
     kdsNamerKill(built);
     seterrno(KDSE_SYMDUP);
     built=NULL;
   }
-
+  
   return intleave((dword)built);
 }
  

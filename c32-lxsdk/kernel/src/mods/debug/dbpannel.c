@@ -29,19 +29,6 @@ int logLevel;
 extern int skiplevel;
 
 #define DbTop getSysGlocals()->_DbTop
-/*
-//extern dspBoxPattern *pSmallBox,*pBigBox;
-symbols group("ksyms.debug")
-//import("top")   int *DbTop;
-import("level") int *DbLvl;
-import("mask")  int *DbMsk;
-import("stack") int *DbStk;
-import("names") void **_DbNam;
-import("pid") int *DbPid;
-end
-end
-#define DbNam ((char**)(_DbNam))
-*/
 
 //! symbolic print names for debug classes
 char * debugClasses[DEBUG_NBCLASSES]={
@@ -161,15 +148,9 @@ static void _levelDn(console *con, char k)
 //! [<-] less loggin
 static void _lesslog(console *con,char k)
 {
-  //  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::lesslog");
-
   if (logLevel>0) logLevel--;
-  //  m.lvl=logLevel;
-  //  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
-  
   logSetLevel(logLevel);
-
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -178,16 +159,9 @@ static void _lesslog(console *con,char k)
 //! [->] more loggin
 static void _morelog(console *con,char k)
 {
-  //  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::morelog");
-
   if (logLevel<KLOG_DEBUG) logLevel++;
-  /*  m.lvl=logLevel;
-      kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
-  */
-
   logSetLevel(logLevel);
-
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -198,18 +172,12 @@ static void _morelog(console *con,char k)
 //========================================================
 void dbDebug(console *con)
 {
-  //  logLogMsg m;
-
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
   printBox(con,0,2,80,22,bigBox);
   printHline(con,0,20,80,199,182,196);
   printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
-  /*
-    kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
-    logLevel=m.lvl;
-  */
 
   logLevel=logGetLevel();
 
