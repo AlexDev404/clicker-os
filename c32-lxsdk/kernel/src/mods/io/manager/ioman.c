@@ -70,14 +70,24 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
 	       char *path, byte *type)
 {
   dword v;
-  static char *fields[]={"lo","hi","channel",NULL};
+  static char *mio_fields[]={"ID","owner","lo","hi",NULL};
+  static char *irqdma_fields[]={"ID","owner","channel",NULL};
   ioResource* res=obj;
   byte tp=KDS_INVALID;
 
+  enter(DBKDS|DBSTORE,"ioRecognizer::lookup");
+  sign("requested %s on %x",path,obj);
   switch(*path) {
   case '*':
-    v=(dword) acCtor(fields);
+    sign("building field enumerator");
+    v=(dword) acCtor((res->clss<IO_DMACHANNEL)?mio_fields:irqdma_fields);
     tp=KDS_ATOMIC|KDSA_POINTER;
+    break;
+  case 'I':
+    v=res->uid; tp=KDS_ATOMIC|KDSA_INT;
+    break;
+  case 'o':
+    v=res->owner; tp=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'l':
     if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {

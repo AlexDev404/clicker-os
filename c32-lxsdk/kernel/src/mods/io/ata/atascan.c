@@ -81,6 +81,12 @@ _nanosleep(unsigned count)
 
 }
 
+//! creates the device information structure for the ata drive.
+/*! We allocate the structure and fills it from what we read at
+ *  the drive during the IDENTIFY command.
+ *  note that all the strings and the geometry structure are
+ *  allocated together with the deviceNfo memory.
+ */
 ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info) 
 {
   ioAtaDeviceNfo* nfo=NULL;
@@ -95,29 +101,28 @@ ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info)
   anykey();
   *nfo=(ioAtaDeviceNfo){
     ID:0, mode:ATA_PHYSICAL_DEVICE,
-    info:{
-      physical:{
-	serial:(char*)(nfo+1),
-	firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
-	model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
-      }
-    },
+    serial:(char*)(nfo+1),
+    firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
+    model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
     geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
 			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
   };
   sign("- device info created (empty) @ %x\n",nfo);
   memset(nfo,0,sizeof(ioAtaDeviceNfo));
-  memcpy(nfo->info.physical.serial,info->serial,ATA_NFO_SERIAL_SIZE);
-  memcpy(nfo->info.physical.model,info->model,ATA_NFO_MODEL_SIZE);
+  memcpy(nfo->serial,info->serial,ATA_NFO_SERIAL_SIZE);
+  memcpy(nfo->model,info->model,ATA_NFO_MODEL_SIZE);
   sign("- characters of the model name needs swapping\n");
-  for (p=nfo->info.physical.model;
-       p<nfo->info.physical.model+ATA_NFO_MODEL_SIZE-1; p+=2) {
-    char t=p[i];
-    p[i]=p[i+1]; p[i+1]=t;
+  for (p=nfo->model;
+       p<nfo->model+ATA_NFO_MODEL_SIZE-1; p+=2) {
+    char t=p[0]; p[0]=p[1]; p[1]=t;
   }
-  memcpy(nfo->info.physical.firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
+  memcpy(nfo->firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
   
-  sign("- copying geometry CHS=(%i, %i, %i)\n");
+  sign("- copying geometry CHS=(%i, %i, %i)\n",info->cylinders,info->heads, info->sectors);
+  nfo->geo->pcylinders=info->cylinders;
+  nfo->geo->psectors=info->sectors;
+  nfo->geo->pheads=info->heads;
+
   
 
   anykey();

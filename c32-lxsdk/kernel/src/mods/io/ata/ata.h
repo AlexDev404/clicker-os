@@ -146,10 +146,10 @@ struct ataIdentify
  *   schedule IO accesses and group close requests.
  */
 typedef struct ioAtaGeometry {
-  unsigned lcylinders;  // logical cylinders ?
+  unsigned lcylinders;  // logical cylinders (to be used for translation)
   unsigned lsectors;
   unsigned lheads;
-  unsigned pcylinders;  // physical amount of cylinders ?
+  unsigned pcylinders;  // physical amount of cylinders (informative only)
   unsigned psectors;
   unsigned pheads;
   byte ldhprefs; //!< preferences for LDH flags.
@@ -196,13 +196,8 @@ typedef enum ioAtaMode {
 typedef struct ioAtaDeviceNfo {
   unsigned ID;
   enum ioAtaMode mode;
-  union {
-    struct {
-      char *serial; 
-      char *firmware;
-      char *model;
-    } physical;
-    void *unknown;
-  } info;
+  char *serial; 
+  char *firmware;
+  char *model;
   ioAtaGeometry *geo;
 } ioAtaDeviceNfo;
