@@ -201,7 +201,7 @@ kStatus dispatchEmergencies(kDispatcher *me)
       me->urg=NULL;
       fatal("urgent threads");
     }
-
+    me->curr->e_prev=NULL;
     me->quantum=me->sched->urg_quantum;
     return intleave(SUCCESS);
   } else sign("no urgent task detected.\n"); 

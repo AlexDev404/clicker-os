@@ -112,13 +112,15 @@ method("event")
   log(KLOG_DEBUG,0,"scheduler.event: event request for thread %4x.%4x",
       it->pnfo->pid,it->id);
 #endif    
+
   /** XLR8: select the TSS for that thread 
    **/
   if (!(it->stat & KT_TSSOWNER)) {
     it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
-  if (it->stat&KT_EVENTMASK) {
+
+  if (it->e_prev) {
     log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
 	it->pnfo->pid,it->id);
     goto fail;

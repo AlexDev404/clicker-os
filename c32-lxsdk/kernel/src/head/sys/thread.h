@@ -31,11 +31,12 @@
 //! tells the state in which the thread is, i.e. if it's eligible for CPU.
 /*! in addition to the "pure state" information (through KT_STATEMASK),
  *  we also have events information and a few extra flags
- *
+ *<pre>
  *           8   7   6   5   4   3   2   1   0
- *  +--//--+---+---+---.---+---v---+---v---v---+
+ *  +--//--+---+---+---.---v---v---+---v---v---+
  *  |XX  XX|own|KIL|XXX XXX| events|  state    |
  *  +--//--+---+---+-------+-------+-----------+
+ *</pre>
  */
 typedef enum kThreadState {
   KT_BUILDING, //!< the thread is under construction, it cannot be activated
@@ -47,10 +48,13 @@ typedef enum kThreadState {
     thread, for instance for debugging purposes
   */
   KT_STATEMASK=7, //!< mask that only keep the thread state
-  KT_NOEVENT=0,  //!< no event is pending
-  KT_PENDINGEVENT=8, //!< some events wait to be processed by the thread
+
+  KT_NOEVENT=0,          //!< no event is pending
+  KT_PENDINGEVENT=8,     //!< some events wait to be processed by the thread
   KT_PROCESSINGEVENT=16, //!< we're processing some events.
   KT_EVENTMASK=24,
+
+
   KT_KILLING=128, //!< the thread should kill itself asap.
   /*!< this flag is set when a threadKill() attempt is blocked by the shield
    * mechanism. It's read at each threadUnshield() to re-trigger the kill 
