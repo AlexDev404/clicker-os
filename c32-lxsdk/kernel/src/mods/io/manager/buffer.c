@@ -1,36 +1,19 @@
-/* -- slang -- */
 /*********************************************************
  ** Manage memory                                       **
  **-----------------------------------------------------**
  ** Needs to be ported to the new Paging infrastructure **
  *********************************************************/
-#include <api/kernel.api>
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl"
+symbols "ioman";
+client "sys.paging":multiFrameViewer as pfv;
 
-#define __SYS__PAGING_MULTIFRAMEVIEWER_PREFIX(x) pfv##x
-#include <api/kpaging.api>
 #include <sys/kds.h>
 #include <buffer.h>
 #include <ioerror.h>
 #include <slang.h>
 
 
-/*symbols
-  import("koLib.cellProvider")
-  struct cmObject *kolistCellProvider=NULL;
-  end
-*/
-//client("sys.paging","table") pgTableClient;
-// hum. actually, table access needs a zone client ... hum hum. just for locking.
-//client("sys.paging","zone") pgZoneClient;
-client("sys.paging","multiFrameViewer") pfvClient;
-
-
-
-symbols
-group ("ksyms.io")
-     group("buffer")
-     export("lock")
+group "ksyms.io.buffer" {
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(ioPagesList*,x) //#
 ioPagesList* //#!type
@@ -46,7 +29,7 @@ ioPagesList* //#!type
  *  \param logical : the memory address to be locked.
  *  \param size: the byte size of the target memory
  */
-ioBufferLock(void *logical, dword size)
+export ("lock") ioBufferLock(void *logical, dword size)
 {
   ioPagesList *pl=NULL;
   vaddr_t absolute=l2a(logical);
@@ -112,43 +95,12 @@ ioBufferLock(void *logical, dword size)
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
-export("unlock")
-kStatus ioBufferUnlock(ioPagesList* pl, void* logical, dword size)
-{
-  //  dword lo,hi,i,n;
-  vaddr_t absolute = l2a(logical);
-  //  pgSpace *space=pgCurrSpace();
 
+kStatus export("unlock") ioBufferUnlock(ioPagesList* pl, void* logical, dword size)
+{
+  vaddr_t absolute = l2a(logical);
   enter(DBIO,"io::buffer::unlock");
 
-#ifdef __OBSOLETE__
-  /**
-   * here, we sweep the page table and mark pages as "PG_IO".
-   * 'lo' and 'hi' will be on the *same* page table.
-   */
-  for (lo=absolute,n=0;n<pl->npages;lo=(lo & 0xFFC00000)+0x00400000) {
-    pgTable tbl;
-    hi=MIN(absolute+size-1,(absolute & 0xFFC00000)|0x003FF000);
-    sign("[%x:%x]",lo,hi);
-
-    if (!pgMapTable(space,PG_DIRIDX(lo),&tbl)) 
-      errlog(KLOG_WARNING,KERR_IO_MAPPING,"cannot map table for locking");
-    
-    sign("mapped:(");
-    for (i=PG_TBLIDX(lo);i<=PG_TBLIDX(hi);i++,n++) {
-      if (!pgIsPresent(tbl.datas[i]) || tbl.datas[i].ia.avl!=PG_IO) {
-	pgUnmapTable(&tbl);
-	errlog(KLOG_WARNING,KERR_IO_MAPPING,"page is already locked by another"
-	       "operation.");
-      }
-	
-      tbl.datas[i].ia.avl=PG_ORDINARY;
-      sign("-");
-    }
-    pgUnmapTable(&tbl);
-    sign(")\n");
-  }
-#endif
   pgLockMap();
   
   {
@@ -169,14 +121,14 @@ kStatus ioBufferUnlock(ioPagesList* pl, void* logical, dword size)
 }
 
 
-export("map")
+
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(void*,x) //#
 void* //#!type
 //! creates a temporary buffer to access pages of PagesList.
 /*! only pages between between [offset .. offset+size-1] are actually mapped.
  */
-ioBufferMap(ioPagesList *pl, dword offset, dword size)
+export("map") ioBufferMap(ioPagesList *pl, dword offset, dword size)
 {
   dword strt=offset+pl->offset;
   dword stop=offset+pl->offset+size-1;
@@ -197,23 +149,16 @@ ioBufferMap(ioPagesList *pl, dword offset, dword size)
     sign("(%x)",pl->frames[eframe]);
     pages=lCons((void*)pl->frames[eframe],pages);
   }
-#ifdef __OBSOLETE__
-  buf=(void*)pgMapList(pages);
-  if (buf) buf+=offset+pl->offset;
-  lDiscard(pages);
-#else
   frames=pgListPackTbl(NULL,pages);
   buf=a2l(pfvListMap(frames));
   sign("->%x\n",buf);
   if (buf) buf+=offset+pl->offset;
-  
-#endif
   return xleave(void*, buf);
 }
 //#!!
 
-export("unmap")
-void ioBufferUnmap(ioPagesList *pl, void* at, dword size)
+
+void export("unmap") ioBufferUnmap(ioPagesList *pl, void* at, dword size)
 {
   void* buf=at-pl->offset;
   int n=(pl->offset+size)/PG_SIZE + ((pl->offset + size)%PG_SIZE)?1:0;
@@ -228,6 +173,4 @@ void ioBufferUnmap(ioPagesList *pl, void* at, dword size)
 }
 
 
-end
-end
-end
+}

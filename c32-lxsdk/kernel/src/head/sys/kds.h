@@ -176,7 +176,7 @@ typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
 
 //! interface implementation
 struct kdsImplement {
-  kdsServer *server;        //!< server that provides this implementation
+  kdsServer *srvr;        //!< server that provides this implementation
   kdsInterface *itf;        //!< implemented interface.
   kdsClient *clients;       //!< registered clients list
 #ifndef __NO_ASYNC_SERVERS__

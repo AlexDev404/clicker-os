@@ -507,7 +507,7 @@ static koList* _defInsert(koList *ilist, kdsImplement *item)
     kdsImplement *imp=(kdsImplement*)ilist->data;
     sign("sleeping old server\n");
     anykey();
-    imp->server->sleep(imp);
+    imp->srvr->sleep(imp);
     sign("sending update to clients");
     for (c=imp->clients;c;c=c->next) {
 
@@ -533,9 +533,9 @@ static koList* _defRemove(koList *ilist, kdsImplement *item)
   if (p) {
     kdsImplement *i=(kdsImplement*)p->data;
     kdsClient *x;
-    sign("making server \"%s\"asleep\n",i->server->name);
+    sign("making server \"%s\"asleep\n",i->srvr->name);
     anykey();
-    i->server->sleep(i);
+    i->srvr->sleep(i);
     sign("sending update message to clients");
     for (x=i->clients; x; x=x->next) {
       x->stat=KDSC_UPDATE;
@@ -546,7 +546,7 @@ static koList* _defRemove(koList *ilist, kdsImplement *item)
       ilist=p->next;
       if (p->next) {
 	i=(kdsImplement*) p->next->data;
-	i->server->wakeup(i);
+	i->srvr->wakeup(i);
       }
     }
   }
@@ -581,10 +581,10 @@ static koList* _updInsert(koList *ilist, kdsImplement *item)
     kdsImplement *imp=(kdsImplement*)ilist->data;
     sign("sleeping old server\n");
     anykey();
-    if (!((kdsUpdateWakeup*)(item->server->wakeup))(item,imp)) 
+    if (!((kdsUpdateWakeup*)(item->srvr->wakeup))(item,imp)) 
       return xleave(koList*, ilist);
 
-    imp->server->sleep(imp);
+    imp->srvr->sleep(imp);
 
     sign("sending update to clients");
     for (c=imp->clients;c;c=c->next) {
@@ -595,7 +595,7 @@ static koList* _updInsert(koList *ilist, kdsImplement *item)
     ((kdsImplement*)ilist->data)->clients=NULL;
     sign("done\n");
   } else {
-    if (!((kdsUpdateWakeup*)item->server->wakeup)(item,NULL))
+    if (!((kdsUpdateWakeup*)item->srvr->wakeup)(item,NULL))
       return xleave(koList*, ilist);
   }
   return xleave(koList*,lCons(item,ilist));
@@ -614,9 +614,9 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
   if (p) {
     kdsImplement *i=(kdsImplement*)p->data;
     kdsClient *x;
-    sign("making server \"%s\"asleep\n",i->server->name);
+    sign("making server \"%s\"asleep\n",i->srvr->name);
     anykey();
-    i->server->sleep(i);
+    i->srvr->sleep(i);
     sign("sending update message to clients");
     for (x=i->clients; x; x=x->next) {
       x->stat=KDSC_UPDATE;
@@ -627,7 +627,7 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
       ilist=p->next;
       if (p->next) {
 	i=(kdsImplement*) p->next->data;
-	i->server->wakeup(i,(p->next->next)?p->next->next->data:NULL);
+	i->srvr->wakeup(i,(p->next->next)?p->next->next->data:NULL);
       }
     }
   }

@@ -2491,3 +2491,11 @@ Okay.	Finally found it.
 	  method #0 (which is invalid)
 	  
 	Now, it appears that procman has problems ...
+Yeekz!  Yet another bug ??
+
+	Something was wrong in the makemod.any : mkexports was called with
+	no input file as parameters, which means nothing at all was produced
+	in the .exports.c file :'(
+	
+	now fixed ;)
+      

@@ -79,7 +79,7 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
 {
   enter(DBKDS,"server::provide()");
   svr->implements=lCons(imp,svr->implements);
-  imp->server=svr;
+  imp->srvr=svr;
 #ifndef __KDS_SERVER_INSTANCE__
   imp->methods[0]=(kdsProcPtr*)svr->sdata;
 #endif
@@ -232,7 +232,7 @@ kStatus kdsClientRefresh(kdsClient *me)
   }
   if(me->imp) {
     sign("got implementation %x from server %s\n",
-	 me->imp,me->imp->server->name);
+	 me->imp,me->imp->srvr->name);
     if (me->names && me->names[0]) {
       sign("building local table from %x:",me->names);
       for(i=0;me->names[i];i++) {

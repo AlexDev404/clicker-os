@@ -16,6 +16,7 @@ client "dev.disk":block as io;
 client "dev.disk":schedule as ioq;
 
 #include <api/atacore.sym>
+#include <api/ioman.sym>
 #include <sys/io.h>
 #include <sys/thread.h>
 #include <drivers.h>
@@ -28,6 +29,20 @@ int buffer_unlock_event;
 ioDiskIssueRequestFct _issueRead;
 ioDiskProcessIrqFct _handleRead;
 
+/**
+ *  This pointer remembers the location of the "policy info structure"
+ *  of the service, which is necessary to add/delete instances.
+ */
+ioPolicyInfo *policy_ptr;
+
+/**
+ *  This pointer remembers the location of our own implementation 
+ *  structure, which is necessary to add/delete instaces.
+ */
+kdsImplement *server_ptr;
+
+server "dev.disk" {
+  implements block {
 
 //! performs a "read block" 
 /*! a new request is constructed from the message parameters.
@@ -54,97 +69,77 @@ ioDiskProcessIrqFct _handleRead;
  *  \exception
  *    KERR_IO_LOCKING if two request are issued for the same pages.
  */
-int doRead(ataDevice *dev, register struct io_read_msg *m)
-{
-  struct ioq_submit_msg mm;
-  ioAtaDataRequest *rq=NULL;
-  //  int count;
-
-
-  enter(DBIO,"ide::read");
-
-  if (!m->target) {
-    sign("creating a buffer (none provided)");
-    m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
-    if (!m->target) {
-
-      /** ?? what is this good for ? **/
-      ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
-      m->offset=0;
-      goto fail;
+    method read(ataDevice *dev, message m) {
+      struct ioq_submit_msg mm;
+      ioAtaDataRequest *rq=NULL;
+      //  int count;
+      
+      
+      enter(DBIO,"ide::read");
+      
+      if (!m->target) {
+	sign("creating a buffer (none provided)");
+	m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
+	if (!m->target) {
+	  
+	  /** ?? what is this good for ? **/
+	  ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
+	  m->offset=0;
+	  goto fail;
+	}
+      }
+      
+      sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
+	   m->dev,m->id,m->id+m->sectors, m->target);
+      
+      if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
+      sign("pages list@%x. initializing request@%x\n",m->target,rq);
+      *rq=(ioAtaDataRequest) {
+	header: {
+	  block:m->id,
+	  requestor: getSysGlocals()->thread,
+	  issue: _issueRead,
+	  handle: _handleRead,
+	},
+	pages: m->target,
+	offset: m->offset,
+	count: m->sectors,
+	dev:dev,
+	completed: m->done,
+	failed: m->done,
+      };
+      
+      sign("preparing queuer request\n");
+      mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
+      sign("submitting request to %x\n",dev->queue);
+      m->status=geterrno();
+      return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
+      
+    fail:
+      log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
+      if (rq) kfree(rq);
+      m->status=geterrno();
+      return intleave(KDSE_OK);
     }
+    
+
+    //! perform a write access.
+    /*! \todo  not implemented 
+     */
+    method write(ataDevice *dev, message m) {
+      return KERR_IO_UNKNOWN;
+    }
+
+
+    //! perform a synchronization request
+    /*! \todo not implemented 
+     */
+    method sync(ataDevice* dev, message m) {
+      return KERR_IO_UNKNOWN;
+    }
+
   }
 
-  sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
-       m->dev,m->id,m->id+m->sectors, m->target);
-
-  if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
-  sign("pages list@%x. initializing request@%x\n",m->target,rq);
-  *rq=(ioAtaDataRequest) {
-    header: {
-      block:m->id,
-      requestor: getSysGlocals()->thread,
-      issue: _issueRead,
-      handle: _handleRead,
-    },
-    pages: m->target,
-    offset: m->offset,
-    count: m->sectors,
-    dev:dev,
-    completed: m->done,
-    failed: m->done,
-  };
-  
-  sign("preparing queuer request\n");
-  mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
-  sign("submitting request to %x\n",dev->queue);
-  m->status=geterrno();
-  return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
-
- fail:
-  log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
-  if (rq) kfree(rq);
-  m->status=geterrno();
-  return intleave(KDSE_OK);
-}
-
-
-//! perform a write access.
-/*! \todo  not implemented 
- */
-int doWrite(ataDevice *dev, register struct io_write_msg *m)
-{
-  return KERR_IO_UNKNOWN;
-}
-
-
-//! perform a synchronization request
-/*! \todo not implemented 
- */
-int doSync(ataDevice* dev, register struct io_sync_msg *m)
-{
-  return KERR_IO_UNKNOWN;
-}
-
-
-/**
- *  This pointer remembers the location of the "policy info structure"
- *  of the service, which is necessary to add/delete instances.
- */
-ioPolicyInfo *policy_ptr;
-
-/**
- *  This pointer remembers the location of our own implementation 
- *  structure, which is necessary to add/delete instaces.
- */
-kdsImplement *server_ptr;
-
-server "dev.disk" {
-  implements block {
-     method("read") doRead(ataDevice* dev, register struct io_read_msg* m);
-     method("write") doWrite(ataDevice* dev, register struct io_write_msg* m);
-     method("sync") doSync(ataDevice* dev, register struct io_sync_msg* m);
-  }
 
 
   /*! conforming to system.policy.device, our driver catch the policy and
@@ -401,7 +396,3 @@ kStatus init()
 }
 
  
-service("disk","device")
-  interface("block",{"read","write","sync"});
- interface("schedule",{"submit","cancel"});
-end

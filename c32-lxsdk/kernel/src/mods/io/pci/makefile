@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 RECODE=.
 CFLAGS=-g 
-modsources=./$(RECODE)pciscan.c ./$(RECODE)pcicore.c ./$(RECODE)pcikds.c
+modsources=$(RECODE)pciscan.c $(RECODE)pcicore.c $(RECODE)pcikds.c
 module=pci
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include $(C32TARGET)
 targetdir=$(disk)

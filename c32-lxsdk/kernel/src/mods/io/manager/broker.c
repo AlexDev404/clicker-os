@@ -1,4 +1,3 @@
-
 /**************************************************************************
  ** Broker for I/O drivers.                                              **
  **                                                                      **
@@ -121,7 +120,7 @@ kStatus _loadDriver(ioDriverNfo *drv)
 	drv->name,drv->loaded->name,drv->ctrl);
     break;
   default:
-    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
+    log(KLOG_LOG,0,"failed to load driver %s (unexpected %x from mod::loadx).",drv->name,result);
     return intleave(FAIL);
     break;
   }
@@ -288,7 +287,7 @@ server "sys.iobroker" {
 	if (bestdrv->ctrl) {
 	  sign("adding device\n");
 	  if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
-	} else errlog(KLOG_ERROR,0,"failed to load driver");
+	} else errlog(KLOG_ERROR,0,"failed to load driver (on demand)");
       } else 
 	errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
 	       m->device);

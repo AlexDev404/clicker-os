@@ -17,7 +17,7 @@ $(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
 
 .exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
 	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
-	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o))
+	perl $(toolpath)/misc/mkexports.pl $(patsubst .%.c,%.c,$(modsources))
 
 #exports.c: $(slangsources) $(slang)
 #	@ echo 'slang analyzing'

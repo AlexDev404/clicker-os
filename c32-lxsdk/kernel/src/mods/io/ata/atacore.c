@@ -26,6 +26,7 @@ client "sys.iobroker":manager as io;
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
+#include <api/ioman.sym>
 #include <buffer.h>
 #include <drivers.h>
 #include <resource.h>
