@@ -13,15 +13,29 @@
  */
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
+#define __DEV__DISK_BLOCK_PREFIX(x) hdd##x
 #include <sys/global.h>
 #include <api/kernel.api>
 #include <api/shower.h>
 #include <api/iobasics.api>
+#include <api/disk.api>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
 #include <sys/eclass.h>
 #include <slang.h>
+
+char *customerror;
+
+
+char* ioerrmsg[]={
+  "device not found",
+  "driver not found",
+  "remaining device",
+  "cannot map buff.",
+  "cannot lock buff",
+};
+
 
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
@@ -40,6 +54,7 @@ _queue_("default") myQueue;
 implements("io-check")
 method("timeout") timeTest(void*,void*);
 method("timeburst") timeBurstTest(void*,void*);
+method("readmbr") diskReadMbr(void*, void*);
 end
 end
 
@@ -51,7 +66,7 @@ kdsService *tester;
 client("timing","wakeup") tiClient;
 client("display","box") boxClient;
 client("sys.showinfo","basic") nfoClient;
-
+client("dev.disk","block") hddClient;
 
 // note that we must avoid cyclic definition, so we can't use a "client"
 // instead, we recover the service and will use "send"s
@@ -76,7 +91,7 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "timeout","timeburst"
+  "timeout","timeburst","readmbr"
 };
 
 char *testsInfos[]={
@@ -89,7 +104,10 @@ char *testsInfos[]={
   /* timeburst */
   "Connects to \"sys.time\" service and request for N timeout in a row\0"
   "This should stress the Events processing engine and see if it can deal\0"
-  "with class-based prioritized events, etc.\0\n"
+  "with class-based prioritized events, etc.\0\n",
+  /* read disk */
+  "Attempt to read the MBR of ATA disks (ids located under disk.ide0.* and\0"
+  "disk.ide1.*) and display what could be a partition list for those disks.\0\n"
 };
 
 
@@ -178,6 +196,74 @@ kError timeBurstTest(void *s, void *m)
   s2=NULL;
 }
 
+kError diskReadMbr(void* s, void*m)
+{
+  int dev[4]={},i;
+  console *con=(console*) m;
+  kdsNamer *disks=NULL;
+  static char *names[]={
+    "ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
+  };
+  eId event=eCUSTOM(getSysGlocals()->thread->id,
+		    ++getSysGlocals()->thread->events.UID);
+
+
+  enter(DBIO,"read disks MBR");
+
+  printbox(con,22,13,58,19,smallBox);
+  kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
+
+  disks=kdsLookup(NULL,"system.device.disk",NULL).set;
+  if (!disks) {
+    customerror="kds://system.device.disk.* not found";
+    return intleave(-1);
+  }
+
+  for (i=0;i<4;i++) {
+    ioError err;
+    static byte sector[512];
+    kMutex interrupts;
+
+    sign("now trying to resolve %s:",names[i]);
+    dev[i]=kdsLookup(disks,names[i],NULL).i;
+    sign("%i\n",dev[i]);
+    
+    kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
+
+    kSysLock(interrupts);
+    err=hdd_read(dev[i],0,1,sector,event);
+    if (!err) eWait(event,event,NULL);
+    kSysUnlock(interrupts);
+
+    switch(err) {
+    case IOERR_OK:
+      kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+	      sector[0x1C2], sector[0x1D2], sector[0x1E2], sector[0x1F2],
+	      (sector[0x1FE]==0x55 && sector[0x1FF]==0xAA)?'A':'-');
+      break;
+    case IOERR_WRONGINDEX:
+      kprintc(con,"%C-- no mbr --",CON_GOTO(42,14+i));
+      break;
+    case IOERR_BADSECTOR:
+      kprintc(con,"%C-- bad mbr --",CON_GOTO(42,14+i));
+      break;
+    case IOERR_HARDWAREFAIL:
+      kprintc(con,"%Cb4|) $ekt0R  ",CON_GOTO(42,14+i));
+      break;
+    case KERR_IOERROR ... KERR_IOLASTERROR:
+      kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
+      break;
+    default:
+      kprintc(con,"%C-- unknown-- ",CON_GOTO(42,14+i));
+      break;
+    }
+  }
+  intleave(KDSE_OK);
+}
+
+
+
+
 /*********************
 ** USER INTERFACE
 **********************/
@@ -239,7 +325,7 @@ void launch(console *con, char k)
   strcpy(buffer+9,testsNames[selected]);
   kprintc(con,"%C testing ...                                   ",CON_GOTO(2,22));
 
-  err=kdsSend(tester,buffer,NULL);
+  err=kdsSend(tester,buffer,con);
 
   switch(err){
   case KERR_OK:
@@ -259,7 +345,7 @@ void launch(console *con, char k)
 	kprintc(con,"%C no page table found",CON_GOTO(2,22));
 	break;
   default:
-	kprintc(con,"%C unknown error",CON_GOTO(2,22));
+	kprintc(con,"%C failed:%s",CON_GOTO(2,22),customerror);
 	break;
   }
   leave();
@@ -275,5 +361,8 @@ void display(console *con)
 }
 
 service("showers","default")
-     interface("io-check",{"timeout","timeburst"});
+     interface("io-check",{"timeout","timeburst","readmbr"});
+end
+service("dev.disk","device")
+     interface("block",{"read","write","sync"});
 end

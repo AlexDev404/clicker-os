@@ -1,21 +1,31 @@
 /* -*- C -*- */
 declare {
 #include <sys/events.h>
-  typedef unsigned long long ioBlockID;
+  //! identifies a block on a disk.
+  typedef unsigned long long ioBlock;
+  //! identifies a device.
+  typedef unsigned ioDevID;
+  //! a number of sectors to be transferred.
   typedef unsigned ioNumber;
+  //! a virtual memory location.
   typedef void* ioMemory;
   typedef enum ioError {
     IOERR_OK,
-    IOERR_WRONGINDEX,
-    IOERR_BADSECTOR,
+    IOERR_WRONGINDEX, //!< the block isn't valid.
+    IOERR_BADSECTOR,  //!< the sector 
     IOERR_HARDWAREFAIL,
   } ioError;
 } end 
 
-
+/* this describes the service for block devices. This service
+ * *must* support a device-policy so that client may express
+ * the block device they want to use an be connected to it.
+ *
+ */
 service dev.disk {
   interface block {
-    void read(ioBlockID id, ioNumber sectors, ioMemory target, eId done);
-    void write(ioBlockID id, ioNumber sectors, ioMemory target, eId done);
-    void sync();
+    ioError read(ioDevID dev; ioBlock id; ioNumber sectors; ioMemory target; eId done) status; 
+    ioError write(ioDevID dev; ioBlock id; ioNumber sectors; ioMemory target; eId done) status;
+    ioError sync(ioDevID dev) status;
   }
+}

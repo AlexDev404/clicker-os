@@ -4,7 +4,7 @@ include ../../makefile.$(OSTYPE)
 # CC=$(cc)
 # RM=del
 SUBDIRS=manager basics ata
-IDLfiles=./iobasics.idl ./iobroker.idl
+IDLfiles=./iobasics.idl ./iobroker.idl ./disk.idl
 APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
 pppsources=$(shell $(pppfilter) $(fullsources))

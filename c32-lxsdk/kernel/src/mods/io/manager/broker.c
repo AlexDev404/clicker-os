@@ -442,6 +442,14 @@ initializor ioBrokerInit()
 }
 
 //! a helper function for KDS interface of devices
+/*! Sweeps the "features list" of a given device and creates a string
+ *  with their printnames in the current StringBuffer.
+ * ?name : request for "name".
+ * !name : provides "name"
+ * +name : supports "name"
+ * name may be replaced by <id> in the case where the feature serial
+ * number cannot be resolved in io.features.*
+ */
 char* ioPrintFeatures(ioFeature* list)
 {
   char *buf=NULL;

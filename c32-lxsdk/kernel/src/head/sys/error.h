@@ -64,6 +64,7 @@ typedef enum kError {
   KERR_PROC=96,
   //---- i/o subsystem errors (0x80 .. 0xff) ----
   KERR_IOERROR=128, //!< (see sys/io.h)
+  KERR_IOLASTERROR=255,
 } kError;
 
 

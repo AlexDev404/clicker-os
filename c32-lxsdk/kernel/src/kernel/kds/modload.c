@@ -260,7 +260,7 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
   dump_def(def);
   anykey();
   ok=ok && modRegisterClients(mod,def->clients,0);
-
+  if (!ok) return intleave(FAIL);
   sign("exporting symbols...\n");
   anykey();
   ok=modExportSymbols(mod,def->syms,KMOD_STAGE_NORMAL);
@@ -273,7 +273,7 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
     anykey();
     if (mod->type==MOD_SYSTEM && srv->thread_name)
       ok=ok && modAsyncServer(mod,srv);
-    ok=modLoadServer(mod,srv);
+    ok=ok && modLoadServer(mod,srv);
     sign("%b\n",ok,"done","fail");
   }
   sign("processing self-referencing clients");

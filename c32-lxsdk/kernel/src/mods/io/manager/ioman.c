@@ -185,6 +185,9 @@ kStatus init()
   kdsNamer *io=NULL,*dev=NULL;
   enter(DBINIT,"iomanager::init");
 
+  if (!kdsRegister(NULL,"services.dev",KSET(NULL))) 
+    errlog(KLOG_ERROR,0,"cannot create services.dev.*");
+
   if (!((dev=kdsLookup(system,"device",&type).set) && type==KDS_SET) &&
       !(dev=(kdsNamer*)kdsRegister(system,"device",KSET(NULL))))
     errsign(0,"cannot register system.device");
