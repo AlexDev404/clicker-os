@@ -1760,3 +1760,11 @@ Lol.	Found what was wrong : it seems that without the "process" module
 	process based on its PID.
 	I should re-work the EVENTS API so that it works with kProcess
 	rather than with PID...
+
+Hmmm.	I now have my timer triggering at the right moment and enqueueing
+	the event in the proper queue, but the thread does not react.
+	Note that it's the very first time i try to kick a thread asleep.
+	Maybe i'm missing something at the scheduler level or maybe the
+	eSend() api function don't kick the thread as it should ...
+	
+	needs to be investigated...
