@@ -61,7 +61,7 @@ kInitSlot modinitTab[]={
       {"KDS:Naming",INIT_STAGE3|INIT_CORE,kdsInit,kdsTest},
       {"KDS:Naming (profiling)",INIT_STAGE4|INIT_MISC,kdsProfileResults},
       {"KDS:Services",INIT_STAGE3|INIT_MEM,kdsSvcInit},
-	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit,dispatchTest},
+	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},
  {"process manager jobs",INIT_STAGE3|INIT_USES,procInitJobs},
  {"process manager",INIT_STAGE4|INIT_MISC,procInit},
 	{"scheduler sharer",INIT_STAGE3|INIT_USES+1,installSchedShare},

@@ -21,25 +21,16 @@
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <api/shower.h>
-//#include <sys/showinfo.h>
+
 #include <sys/display.h>
-//#include <usemod.h>
 #include <x86/descrtbl.h>
 #include <einstein.h>
 #include <slang.h>
 #include "dbtbl.h"
-//#include <mem/pager2.h>
-/*
-symbols group("ksyms.seg")
-import("getBase") sgb_fct *segGetBase=NULL;
-end
-end
-*/
-//client("sys.paging","spaces") spaceClient;
 
 ia32TblReg gdtr;
 ia32TblReg idtr;
-ia32_descriptor *idtbase;
+ia32_descriptor *idt;
 ia32_descriptor *gdt;
 ia32_descriptor *table;
 word ldt;
@@ -240,7 +231,7 @@ void dbTblSide(console *con)
   kprintc(con,"%Cldtr = %4x",CON_GOTO(66,7),ldt_copy);
   if (table==gdt)
     kprintc(con,"%CÄÄÄ[GDT]ÄÄÄ",CON_GOTO(66,3));
-  else if (table==idtbase)
+  else if (table==idt)
     kprintc(con,"%CÄÄÄ[IDT]ÄÄÄ",CON_GOTO(66,3),ldt);
   else
       kprintc(con,"%CÄ[LDT%4x]Ä",CON_GOTO(66,3),ldt);
@@ -274,7 +265,7 @@ void _interrupts(console *con, char k)
 {
   entry_selected=0;
   entry_viewed=0;
-  table=idtbase;
+  table=idt;
   ldt=0xffff;
   tss=0;
   _draw(con);
@@ -414,7 +405,7 @@ dbtblInit()
   anykey();
 
   asm("sidt %0"::"m"(idtr));
-  idtbase=(ia32_descriptor*) a2l(idtr.base);
+  idt=(ia32_descriptor*) a2l(idtr.base);
 
   kprint("Debug Table Panel Initialized\n");
   sign("registering paging-viewMap\n");

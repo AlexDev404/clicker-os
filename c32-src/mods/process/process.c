@@ -8,18 +8,13 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-#ifdef __OLD_MODSTYLE__
-#define __MODULE__
-#else
 #include <api/kernel.api>
-#endif
+#include <sys/kvars.h>
+
 #include <sys/global.h>
 #include <sys/args.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#ifdef __OLD_MODSTYLE__
-#include <usemod.h>
-#endif
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <slang.h>
@@ -44,14 +39,23 @@ init()
 #ifdef __OLD_MODSTYLE__
   _init();
 #endif
+  sign("performing internal initialisations ...");
+  anykey();
   ok=kresInit() && execDoInit();
+  sign(ok?"ok\n":"failed!\n");
 
+  sign("linking as a client of myself...\n");
+  anykey();
   pidClient=kdsAddClient((kdsService*)_kds("services.sys.process").ptr,
 			 "pidTable",(char*[]){NULL},NULL);
 
+
   if (irqInstallHandler) {
+	sign("installing SYSCALL handler...\n");
+	anykey();
 	irqInstallHandler(0x31,processSyscall,3);
 
+	sign("testing SYSCALL handler...\n");
 	syscall0(0,SC_PROC_FORK);
 	f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
 	if (f) syscall1(0,SC_PROC_CLOSE,f);

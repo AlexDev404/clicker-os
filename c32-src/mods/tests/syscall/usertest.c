@@ -9,13 +9,13 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-#define __MODULE__
-
+#include <api/kernel.api>
+#include <api/process.api>
 
 #include <sys/global.h>
+#include <sys/kvars.h>
 #include <file/program.h>
 #include <mem/prog.h>
-#include <usemod.h>
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <api/process.h>
@@ -23,6 +23,9 @@
 #include <sys/resource.h>
 
 #include <slang.h>
+
+kStatus kresClassRegister(char *shortid,kresClass* class);
+void* userAddressFct(word selector, dword target, int size, int writable);
 
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -63,7 +66,7 @@ sfsImageClass fakeFileClass={
 };
 
 sfsFileImage fakeFile={
-   class:&fakeFileClass, buffer:prog_data
+   _class:&fakeFileClass, buffer:prog_data
 };
 
 
@@ -95,10 +98,10 @@ void st1init(struct kMsg *m)
   leave();
 }
 
-symbols
+/*symbols
 import ("system.uptime") int *uptime;
 import ("services-var.display.banners") console *banners;
-end
+end*/
 
 kresClass testResourceClass;
 
@@ -131,19 +134,16 @@ kStatus _conkill(kresDescriptor *d)
 /* what time is it, kernel ? */
 int _getuptime(console *con, kresParams *p)
 {
-	log(KLOG_DEBUG,0,"get up time response is %i",*uptime);
-  return *uptime;
+  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
+  return uptime;
 }
 
-
-typedef kStatus (kresClassRegisterFct)(char *shortid,kresClass* class);
-typedef void* (userAddressFct)(word selector, dword target, int size, int writable);
-
+/*
 symbols
 import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
 import("ksyms.userAddress") userAddressFct* userAddress;
 end
-
+*/
 /***
  *  Well, we still have no console, so we just use the system console
  *  for display, and the kernel itself will now what to print.
@@ -188,6 +188,8 @@ init()
 	return intleave(FAIL);
 
   fakeFile.filesize=prog_end - prog_data;
+  sign("ready to invoque spaceClient[1]");
+  anykey();
   ok=kdsInvoque(spaceClient,1,&mm);
 
   return intleave(SUCCESS);

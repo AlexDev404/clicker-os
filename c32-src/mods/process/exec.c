@@ -36,7 +36,7 @@ void procKill(struct kProcess*, procKillLastChanceFct *lc);
  * @{
  */
 
-typedef void* (userAddressFct)(word selector, dword target, int size, int writable);
+void* userAddress(word selector, dword target, int size, int writable);
 /*
 symbols
 import("ksyms.userAddress") userAddressFct* userAddress;
@@ -100,13 +100,15 @@ void execHelper(struct kMsg *m)
  * NOTE : because we're crossing address space between the execution of
  *   _execCall() and execHelper(), we have to copy the file image returned
  *   by sfsOpen() into kernel area (sfsOpen uses KMEM_USER memory :)
+ * NOTE : only the fileimage DESCRIPTOR is copied, the image datas are 
+ *   expected to be in microkernel (or any other shared)
  */
 int _execCall(kResource *res, kresParams *p)
 {
   sfsFileImage *img,*kimg;
   struct pgSNMsg mm={PG_CLEANSPACE,execHelper};
   struct kMsg msg;
-  char* name=userAddress(0,KPARAM1(p),KPARAM2(p),0);
+  char* name=(char*)userAddress(0,KPARAM1(p),KPARAM2(p),0);
   int size;
 
   enter(DBSCALL|DBFILE,"process:exec()");

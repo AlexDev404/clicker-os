@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=usertest.c ../../process.c ../../threads.c ../../memory.c
+modsources=./usertest.c
 modothers=embed.o
 module=scalltst
 modcflags = -O3 -fno-builtin
@@ -9,7 +9,7 @@ moddir=../..
 
 modname=systemcall-test
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-dos --x-auto
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

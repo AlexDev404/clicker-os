@@ -8,7 +8,7 @@ moddir=../..
 
 modname=SchedulerTest
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-dos --x-auto
 
 slang-extra=-dblevel 0
 
