@@ -159,10 +159,6 @@ typedef struct eTask {
 } eTask;
   
 
-//! events-related variables stored at thread level.
-typedef struct eThreadVars {
-  eQueue *queues; //!< all the active queues for that thread are here.
-} eThreadVars;
 
 typedef struct glocalEvents {
   //!< the controller to allocate events definition in this address space.

@@ -195,6 +195,12 @@ eMsg* eDequeue(eQueue *queue)
 }
 
 
+
+//! comparison function for eStores. 
+/*! Keys for eStore are interval of events that is supported by the
+ *  handler. Note that when adding a new event, you might need to 
+ *  replace a [x..y] with [x..n0[ [n0..n1] ]n1..y]
+ */
 private int eCompare(void* k1, void* k2)
 {
   struct {

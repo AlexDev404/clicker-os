@@ -60,6 +60,7 @@ typedef struct eDefinition{
 
 //! one entry describing a not-yet-processed event
 /*! (as stored in the event queue).
+ *  \obsolete: use eMsg instead.
  */
 typedef struct eRequest {
   struct eRequest *next; //!< next entry
@@ -72,7 +73,15 @@ typedef struct eRequest {
    */
 } eRequest;
 
+//! events-related variables stored at thread level.
+typedef struct eThreadVars {
+  eQueue *queues; //!< all the active queues for that thread are here.
+} eThreadVars;
+
+
 //! structure of a pending event to be stored at the thread
+/*! \obsolete: use eTask instead.
+ */
 typedef struct ePending{
   struct ePending *next;
   //? struct ePending *nextClass; // for quick browsing through classes, if needed

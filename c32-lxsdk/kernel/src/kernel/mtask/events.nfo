@@ -1,6 +1,6 @@
 <teacup author="pype" date="4.1.3">
-  <component cast="mtask" name="events">
-    <info name="lifecycle" title="Life Cycle of an Event">
+  <class cast="mtask" name="events">
+    <action name="lifecycle" title="Life Cycle of an Event">
       <step title="Emission">
 	The event emission is started with \api@eSend which will analyze the
 	target PID and the event ID, check the current process has the credits
@@ -19,4 +19,11 @@
 	\method@eProcess which will dequeue all the events and free the internal
 	microkernel memory the \struct@eMsg{"event messages"} were using.
 	The queued events are *resolved* against the content of the 
-	\struct@eStore{"event store"},
+	\struct@eStore{"event store"}, and then converted in \struct@eTask.
+	These eTask are either processed immediately or delayed in a priority
+	based queue.
+	Note that a single thread may have several \struct@eQueues{"message
+	queues"} to monitor. All these queues are pushed in a list of active
+	queues at the \struct@eThreadVars structure.
+      </step>	
+    </action>

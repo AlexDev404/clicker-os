@@ -21,6 +21,7 @@
 #include <sys/process.h>
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
+#include <sys/events.h>
 
 #define DBTSS 8192
 typedef enum kThreadState {
@@ -116,7 +117,7 @@ typedef struct kThread {
   struct kDispatcher *dispatch; //!< processor running the thread
 
 #ifdef __USE_EVENTS__
-  struct eThreadVars* events;
+  struct eThreadVars events;
   //--- events -------------
   //  struct eRequest *e_incoming; //!< events waiting for decoding.
   struct kThread *e_prev, *e_next;

@@ -100,41 +100,50 @@ kStatus eProcess(kThread *th, ePending *event)
 }
 
 //----------------------------------------------------------------------
-//! Décodage des demandes d'évènements
+//! Decodes event request for the current thread.
 /*! Pour chaque identificateur d'évènement dans la liste "incoming", on 
  *  retrouve le descritpeur d'évènement et on classe l'évènement dans 
  *  la liste "pending".
  *///-------------------------------------------------------------------
 void ePreprocess() 
 {
-  struct avl_object *registered;
-  eRequest *req,*req_next;
+  eStore *store;
+  eQueue *q;
   eDefinition *def;
+  glocalEvents* events=getSysGlocals()->events;
   kThread *th=getSysGlocals()->thread;
   
   enter(DBPROC|DBEVENT,"events::preprocess");
-  registered=th->pnfo->events;
-  sign("decoding events with %x",registered);
+  store=getSysGlocals()->events->store;
+  sign("decoding events with %x",store);
   kSysLock(&(th->e_lock));
-  for (req=th->e_incoming;req;req=req_next) {
-    sign("(0x%x)",req->id);
-    def=(eDefinition*)avlFind(registered,&(req->id));
-    if (def) {
-      sign(":%x ",def);
-      _event_append(def,th);
+
+  sign("checking emergency messages");
+  foreach(eQueue,q,th->events.queues) {
+    eMsg m;
+    if (eEmergency(q,&m)) {
+      // resolve m and dispatch it.
     }
-    req_next=req->next;
-    freeRequest(req);
+  }
+
+  sign("decoding events");
+  foreach(eQueue,q,th->events.queue) {
+    eMsg *m;
+    while (m=eDequeue(q)) {
+      sign("[%x]",m->id);
+      // resolve m and enqueue a task for it.
+    }
   }
 
   th->stat=(th->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
   kSysUnlock(&(th->e_lock));
   sign("done\n");
-  sign("now processing event %x",th->e_pending);
-  while (th->e_pending && 
-	 th->e_pending->class>th->e_level &&
-	 eProcess(th,th->e_pending))
-    sign("now processing event %x",th->e_pending);
+  /*  sign("now processing event %x",th->e_pending);
+      while (th->e_pending && 
+      th->e_pending->class>th->e_level &&
+      eProcess(th,th->e_pending))
+      sign("now processing event %x",th->e_pending);
+  */
   leave();
 }
 
