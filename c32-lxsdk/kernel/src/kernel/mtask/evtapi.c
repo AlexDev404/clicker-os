@@ -85,6 +85,55 @@ kStatus eSetQueue(kThread* owner, int clss)
   return intleave(ok);
 }
 
+export("wait")
+
+     //! wait for some event to occur.
+     /*! this is just a wrapper on eRegister and friends. It will assume
+      *  that we don't have more than one thread waiting for a given 
+      *  event at a given moment. If this is not the case, the call to 
+      *  eWait() will fail to register the event handler, and we're 
+      *  doomed.
+      */
+eId eWait(eId from, eId to)
+{
+  eHandler h;
+  
+  enter(DBEVENT,"event::wait");
+  eRegister(from,to,EOPT_CREATE,&h,"wait");
+
+}
+
+
+export("cancel")
+
+kStatus eCancel(eId id, char *key) 
+{
+  eStore *target=NULL;
+  eDefinition *def=NULL;
+  struct sysGlocals *sg=getSysGlocals();
+  eKey k={id,id};
+  
+  enter(DBEVENT,"event::cancel");
+  
+  _checkEventGlocals(sg);
+  
+  sign("looking up for store [%s]",key);  
+  anykey();
+  for (target=sg->events->proc->store;
+       key && target && strcmp(target->pname,key);target=target->more)
+    sign(".");
+  sign("%s\n",target?"<found>":"<not found>");
+  
+  if (!target) 
+    errlog(KLOG_ERROR,KTE_EVENT_NOSTORE,"cancel cannot find store %s",key);
+  
+  kSysLock(&(target->lock));
+  if (def=(eDefinition*)avlDel(target->store,&k)) {
+  }
+  kSysUnlock(&(target->lock));
+  return intleave(SUCCESS);
+}
+
 export("register")
      //! set up a new event handler for the current process.
      /*! we will expect the caller to fill in a "handler" structure at a 
@@ -157,27 +206,27 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   else if (prio&EOPT_OVERRIDE) {
     eDefinition *old=avlFind(target->store,def);
     sign("trying to override %x",old);
-    if (old && old->from>=def->from && old->to<=def->to) {
+    if (old && old->key.from>=def->key.from && old->key.to<=def->key.to) {
       sign("old handler [%x..%x] overriden by new one [%x..%x]",
-	   old->from, old->to, def->from, def->to);
+	   old->key.from, old->key.to, def->key.from, def->key.to);
       _disposeDefinition(def);
       old->handler=hndlr;
       old->priority=prio&EPRIO_MASK;
     } else if (old) {
       avlDel(target->store,old);
-      if (old->from<def->from && old->to > def->to) {
-	eDefinition *third=_newDefinition(def->to+1,old->to);
+      if (old->key.from<def->key.from && old->key.to > def->key.to) {
+	eDefinition *third=_newDefinition(def->key.to+1,old->key.to);
 	*third=*old;
-	third->from=def->to+1;
-	third->to=old->to;
-	old->to=def->from-1;
-	sign("we have a 3rd stuff [%x..%x]\n",third->from, third->to);
+	third->key.from=def->key.to+1;
+	third->key.to=old->key.to;
+	old->key.to=def->key.from-1;
+	sign("we have a 3rd stuff [%x..%x]\n",third->key.from, third->key.to);
 	avlAdd(target->store,third,NULL);
       }
-      if (old->from<def->to) old->from=def->to+1;
-      if (old->to>def->from) old->to=def->from-1;
+      if (old->key.from<def->key.to) old->key.from=def->key.to+1;
+      if (old->key.to>def->key.from) old->key.to=def->key.from-1;
       sign("splitted into old:[%x..%x] - def:[%x..%x]\n",
-	   old->from,old->to,def->from, def->to);
+	   old->key.from,old->key.to,def->key.from, def->key.to);
       anykey();
       avlAdd(target->store,old,NULL);
       avlAdd(target->store,def,NULL);

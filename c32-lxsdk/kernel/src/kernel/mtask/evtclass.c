@@ -256,9 +256,7 @@ eMsg* eDequeue(eQueue *queue)
  */
 private int eCompare(void* k1, void* k2)
 {
-  struct {
-    int from, to;
-  } *key1=k1, *key2=k2;
+  struct eKey *key1=k1, *key2=k2;
   enter(DBESTORE,"eventDefinition::compare");
   if (key1->from > key2->to) return intleave(1);
   if (key2->from > key1->to) return intleave(-1);
@@ -330,7 +328,7 @@ eDefinition* _newDefinition(int from, int to)
   sign("[-] allocating a new def using %x",cm->new);
   anykey();
   def=cm->new(cm);
-  *def=(eDefinition){from:from, to:to};
+  *def=(eDefinition){key:{from, to}};
   return xleave(eDefinition*,def);
 }
 
@@ -399,7 +397,7 @@ private eStore* _disposeStore(eStore *st)
     for (item=c->_class->move(c,SET_SEEKBOF);item;
 	 item=c->_class->move(c,SET_SEEKNEXT)) {
       avlDel(st->store,item);
-      sign("%x [%x..%x]",item,item->from,item->to);
+      sign("%x [%x..%x]",item,item->key.from,item->key.to);
       _disposeDef(item);
     }
 #endif

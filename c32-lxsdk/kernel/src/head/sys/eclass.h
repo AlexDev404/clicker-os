@@ -147,8 +147,9 @@ typedef struct eHandler {
 
 
 
-
-
+typedef struct eKey {
+   eId from,to;  //!< event identifier
+} eKey;
 
 //! Informations stored for a registered event.
 /*! These informations are grouped into a SET (avl) available from the
@@ -157,7 +158,7 @@ typedef struct eHandler {
  */
 typedef struct eDefinition{
   struct avlNode pointers;
-  eId from,to;  //!< event identifier
+  struct eKey key;
   word tss; //!< target thread
   eHandler handler; //!< handler address (code+segment)
 

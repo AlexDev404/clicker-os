@@ -247,15 +247,15 @@ eDefinition* eResolve(eStore* s,eMsg *m)
     sign("definition found.");
     if (def->handler.type & EVT_TYPEMASK == EVT_DROP) 
       errlog(KLOG_WARNING,0,"event %i received by DROP handler" 
-	     "%s:[%i..%i]", m->id,s->pname,def->from, def->to);
+	     "%s:[%i..%i]", m->id,s->pname,def->key.from, def->key.to);
     if ((def->handler.type & EVT_CHECKFIRST) && ! *(def->active))
       errlog(KLOG_DEBUG,0,"event %i received by inactive handler"
-    	     "%s:[%i..%i]",m->id,s->pname,def->from, def->to);
+    	     "%s:[%i..%i]",m->id,s->pname,def->key.from, def->key.to);
     if ((def->handler.type & EVT_PIDFILTER) && 
 	!procCheckGroup(m->info.sender->pid,def->senders))
       errlog(KLOG_WARNING,0,"event %i coming from unwanted PID %i at handler"
-	     "%s:[%i..%i](senders=%i)",
-	     m->id,m->info.sender,s->pname,def->from, def->to,def->senders);
+	     "%s:[%i..%i](senders=%i)", m->id,m->info.sender,s->pname,
+	     def->key.from, def->key.to,def->senders);
   }
   return xleave(eDefinition*,def);
 }

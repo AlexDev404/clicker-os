@@ -9,11 +9,12 @@ CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 # making the whole project
 all:
 	@ echo 'Building compiler ...'
-	@ $(MAKE) -C tools all
-	@ $(MAKE) -C tools data
 	@ $(MAKE) -C comp all
 	@ $(MAKE) -C comp test
 
+syntax:
+	@ $(MAKE) -C tools all
+	@ $(MAKE) -C tools data
 
 
 
