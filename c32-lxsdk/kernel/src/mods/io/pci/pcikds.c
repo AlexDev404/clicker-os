@@ -21,12 +21,7 @@ client "sys.iobroker":manager as io;
 #include <policy.h>
 #include <pci.h>
 
-/* templates for features listing.
- * the 'extra:5' will give preference to drivers from the 'right' vendor
- * among generic drivers and from device-specific drivers against vendor-generic drivers.
- */
-ioFeature vendor={mode:IOF_PROVIDE,description:"Vendor ID",extra:5};
-ioFeature device={mode:IOF_PROVIDE,description:"Device ID",extra:5};
+
 
 extern kdsNamer *ioFeatures ;
 
@@ -328,6 +323,15 @@ void pciRegister(kdsNamer *where, char *name, ioPciDeviceNfo *nfo)
 
 void registerPciDevice(ioPciDeviceNfo *pci_nfo)
 {
+/* templates for features listing.
+ * the 'extra:5' will give preference to drivers from the 'right' vendor
+ * among generic drivers and from device-specific drivers against vendor-generic drivers.
+ */
+  static ioFeature vendor=  {mode:IOF_PROVIDE,description:"Vendor ID",extra:5};
+  static ioFeature device=  {mode:IOF_PROVIDE,description:"Device ID",extra:5};
+  static ioFeature devclass={mode:IOF_REQUEST,description:"Device class",extra:5};
+
+
   char *vendorid = "pcivendor-xxxx";
   char *deviceid = "pcidevice-xxxx";
   char *classname = NULL;
@@ -345,6 +349,9 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   features=lCons(&device,features);
 
   resolveStrings(pci_nfo->class, pci_nfo->subClass, &classname, &devname) ;
+  devclass.serial=kdsRegister(ioFeatures,classname,KDS_REUSE|KSERIAL());
+  features=lCons(&devclass,features);
+
 
   if (devname) {
     char *lastchr=devname+strlen(devname)-1;

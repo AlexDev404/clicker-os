@@ -68,9 +68,10 @@ typedef struct ps2mouseDevice{
 ioPolicyInfo *policy_ptr;
 kdsImplement *server_ptr;
 
-@driver ps2mouse={
+@driver {
   bus:"ps2";
   support: "input-ps2mouse";
+  provide: "input";
 }
 
 kdsService *inpService;

@@ -6,11 +6,12 @@
  *****************************************************************/
 @plugin "resource.pl","list.pl"
 
+#include <sys/global.h>
 #include <sys/kds.h>
 #include <mem/import.moh>
 #include <koLib/setavl.h>
 #include <mem/pgareas.h>
-
+#include <sys/display.h>
 
 
   /*! scans through the local pgAreas list for a memory object 
@@ -45,7 +46,7 @@ moObject* moLookup(char *classname)
     DbPid=kCurrentTask();
 
     kprint("DEBUG: pid=%4x, top=%i, level=%i, mask=%i, skip=%i",
-	   DbPid, DbTop, DbLvl, DbMsk, skiplevel);
+	   DbPid, getSysGlocals()->_DbTop, DbLvl, DbMsk, skiplevel);
 
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
@@ -61,12 +62,13 @@ moObject* moLookup(char *classname)
     client=kdsAddClient(svc,itfname,NULL,NULL);
     if (!client) fatal("couldn't get a client for user request");
     sign("setting preferences for client %x on itf %x to %i...\n",
-	 client, client?client->itf:-1, preferences);
+	 client, client?(dword)client->itf:-1, preferences);
     anykey();
     client->preferences=(void*)preferences;
     sign("refreshing client (policy = %x, select= %x)\n",
-	 client->itf?client->itf->svc->policy:-1, 
-	 client->itf&&client->itf->svc->policy?client->itf->svc->policy->select:-1);
+	 client->itf?(dword)client->itf->svc->policy:-1, 
+	 (client->itf&&client->itf->svc->policy)
+	 ?(dword)client->itf->svc->policy->select:-1);
     skiplevel=-1;
     anykey();
     kdsClientRefresh(client);
@@ -105,7 +107,6 @@ moObject* moLookup(char *classname)
   method wrapper(@user(void*) msg) {
     return kdsInvoque(client, __params->mid, msg);
   }
-
 }
 
 

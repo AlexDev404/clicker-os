@@ -22,9 +22,10 @@ kdsImplement *server_ptr;
 
 kdsService *netService;
 
-@driver eth={
+@driver {
   bus:"pci";
   support: "pci-vendor-10EC","pci-device-8029";
+  provide: "net";
 }
 
 server "dev.net" {

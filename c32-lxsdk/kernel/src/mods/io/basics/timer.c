@@ -23,7 +23,7 @@ using "timing":notify as tin;
 #include <resource.h>
 #include "time.h"
 
-@driver iobasics={
+@driver {
   bus: "bus";
   request: "BOOTLOAD"(0);
   support: "chipset",".timing";
