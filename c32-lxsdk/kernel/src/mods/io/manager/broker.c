@@ -18,6 +18,7 @@
 #include <sys/global.h>
 #include <api/kernel.api>
 #include <api/iobroker.api>
+#include <sys/naming.h>
 #include <sys/kds.h>
 #include <file/kdrv.h>
 #include <sys/kalloc.h>
@@ -70,6 +71,8 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
     }
     m->dev->features[i]=(ioFeature){mode:IOF_END};
     sign("done\n");
+  } else {
+    log(KLOG_WARNING,KERR_NOENT,"bus %s not found",m->busname);
   }
   sign("dropping features list.\n");
   lDiscard(m->features);
@@ -418,5 +421,52 @@ initializor ioBrokerInit()
  failed:
   log(KLOG_LOG,0,"cannot initialize drivers broker");
   return FAIL;
+}
+
+//! a helper function for KDS interface of devices
+char* ioPrintFeatures(ioFeature* list)
+{
+  char *buf=NULL;
+  kStringBuffer *sb=sCurrent();
+  
+  static char *mode[]={
+    [IOF_END]        ")",
+    [IOF_REQUEST]    "?%s ",
+    [IOF_PROVIDE]    "!%s ",
+    [IOF_SUPPORT]    "+%s ",
+  };
+
+  static char *imode[]={
+    [IOF_END]        ")",
+    [IOF_REQUEST]    "?<%i> ",
+    [IOF_PROVIDE]    "!<%i> ",
+    [IOF_SUPPORT]    "+<%i> ",
+  };
+  
+  if (!sb) return "<no stringbuffer>";
+  
+  enter(DBKDS|DBSUB,"ioFeature::toString()");
+  buf=sb->cbuffer + sb->used;
+  sAppend(sb,"(");
+
+  while (sb->used < sb->max) {
+    char *name=NULL;
+    byte type;
+    char *b=sb->cbuffer + sb->used;
+
+    sign("translating feature %i %i",list->mode,list->serial);
+    if (list->mode!=IOF_END)
+      name=kdsRLookup(ioFeatures,"*",list->serial,&type);
+    sign("> %s (%i)\n");
+    if (sb->used+name?strlen(name):0>sb->max) break;
+    if (name && type!=KDS_INVALID)
+      sb->used+=kprints(b,sb->max - sb->used, mode[list->mode], name);
+    else 
+      sb->used+=kprints(b,sb->max - sb->used, imode[list->mode],list->serial);
+
+    if (list->mode==IOF_END) break;
+    list++;
+  }
+  return xleave(char*, buf);
 }
 

@@ -26,7 +26,7 @@ typedef struct ioFeature {
   /*!< such 'extra' values are used (for instance) by the BOOTLOAD request
    *   
    */
-  char *description; // a textual description of the feature.
+  char *description; //!< a textual description of the feature.
 } ioFeature;
 
 

@@ -228,12 +228,16 @@ typedef enum ioAtaMode {
 #define ATA_NFO_MODEL_SIZE 40
 
 typedef struct ioAtaDeviceNfo {
-  unsigned ID;
+  unsigned ID;   //!< unique id within this device group
+  /*!< the ID is used for device identification at the service policy
+   */
+  ioDeviceNfo* parent; //!< link to the device info passed to the broker
+
   enum ioAtaMode mode;
-  char *serial; 
-  char *firmware;
-  char *model;
-  ioAtaGeometry *geo;
+  char *serial; //!< serial number (see ATA specs)
+  char *firmware; //!< firmware revision (see ATA specs)
+  char *model;  //!< disk model, null-terminated (see ATA specs)
+  ioAtaGeometry *geo; //!< pointer to the geometry structure.
 } ioAtaDeviceNfo;
 
 

@@ -1916,3 +1916,10 @@ ouch	added table-based policy for devices, and added a recognizer for
 
 	deeper investigation needed.
 	too tired to drive them :(
+
+31.5.3
+hmm.	now i have recognizer for ioAtaDevice, and it could also print 
+	features if only the ioBroker didn't refused my link to ATA bus
+	when i call io_addDevice. I guess this comes from the fact buses
+	are only created when looking at the drivers list and so far i 
+	have no ATA driver :-/

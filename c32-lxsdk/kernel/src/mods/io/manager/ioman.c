@@ -15,6 +15,7 @@
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
 #include <koLib/setavl.h>
+#include <sys/drivers.h>
 #include <slang.h>
 
 int ioCompare(void* k1, void* k2)
@@ -250,6 +251,9 @@ symbols
 /*group("services.dev")
   end*/
 group("ksyms.io")
+export("printFeatures") 
+char* ioPrintFeatures(ioFeature* lst);
+
 export("addInstance") 
      kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
 			   kdsImplement *srv);

@@ -84,6 +84,8 @@ void dbknRefreshCurrent()
 {
   byte b;
   static char request[512];
+  mkStringBuffer(response,80);
+  sDefine(&response);
 
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refreshCurrent");
   sign("checking indexes...\n");
@@ -105,6 +107,7 @@ void dbknRefreshCurrent()
   sign("returns [%i]",b);
   currBinding.key.full=maxIndex?displayedNames[currIndex]:NULL;
   currBinding.key.kdsFlags=b;
+  sDismiss();
   leave();
 }
 
@@ -177,6 +180,7 @@ void dbknBottomPannel(console *con)
 {
   int i;
   int klen;
+
   enter(DBSUB|DBNFO|DBMISC,"dbkn::BottomPannel");
 
   kprintc(con,"%CFull name:%s",CON_GOTO(2,20),currBinding.key.full);
@@ -212,6 +216,7 @@ void dbknBottomPannel(console *con)
     byte status;
     char *resp=NULL;
     mkStringBuffer(response,80);
+    sDefine(&response);
 
     memcpy(request, currBinding.key.full, klen);
     request[klen]='$';
@@ -219,14 +224,12 @@ void dbknBottomPannel(console *con)
 
     kprintc(con,"@0x%x",currBinding.value.i);
 
-    sDefine(&response);
     resp=kdsLookup(currNamer,request,&status).str;
 
 
     kprintc(con,"%C%s",CON_GOTO(2,22),
 	(status==KDSA_ALPHA|KDS_ATOMIC)?sString(*sCurrent()):"<tostring() not supported>"
 	);
-    sDismiss();
     break;
   }
   case KDS_SET:    {
@@ -246,6 +249,8 @@ void dbknBottomPannel(console *con)
   default:
     kprintc (con,"{ no value }");
   }
+  sDismiss();
+
   leave();
 }
 

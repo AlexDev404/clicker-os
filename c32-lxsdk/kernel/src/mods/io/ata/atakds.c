@@ -141,7 +141,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
 	name[l]=drive?'s':'m';
 	name[l+1]=0;
       } else name="<noname>";
-      io_addDevice("ata",name,nfo,features);
+      nfo->parent=io_addDevice("ata",name,nfo,features);
     }
     sign("done\n");
   }
@@ -222,33 +222,21 @@ char *ataToString(kdsRecognizer* oracle, kdsObject obj)
 dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
   dword v=0;
-  static char *fields[]={"ID","Serial","Firmware","Model",
-			 "lcylinders","lheads","lsectors"};
+  static char *fields[]={"ID","Serial","Firmware","Model","features",
+			 "lcylinders","lheads","lsectors",NULL};
 
   ioAtaDeviceNfo *dev=obj;
   byte t=KDS_INVALID;
   
-  enter(DBKDS|DBSTORE,"ioAtaDeviceNfo::lookup");
+  enter(DBKDS,"ioAtaDeviceNfo::lookup");
   switch(*path) {
   case '*':
-    v=(dword) acCtor(fields);
-    t=KDS_ATOMIC|KDSA_POINTER;
+    v=(dword) acCtor(fields); t=KDS_ATOMIC|KDSA_POINTER;
     break;
-  case 'I':
-    v=dev->ID;
-    t=KDS_ATOMIC|KDSA_INT;
-    break;
-  case 'S':
-    v=(dword) dev->serial;
-    t=KDS_ATOMIC|KDSA_ALPHA;
-    break;
-  case 'F':
-    v=(dword) dev->firmware;
-    t=KDS_ATOMIC|KDSA_ALPHA;
-    break;
-  case 'M':
-    v=(dword) dev->model;
-    t=KDS_ATOMIC|KDSA_ALPHA;
+  case 'I': v=dev->ID;               t=KDS_ATOMIC|KDSA_INT;   break;
+  case 'S': v=(dword) dev->serial;   t=KDS_ATOMIC|KDSA_ALPHA; break;
+  case 'F': v=(dword) dev->firmware; t=KDS_ATOMIC|KDSA_ALPHA; break;
+  case 'M': v=(dword) dev->model;    t=KDS_ATOMIC|KDSA_ALPHA; break;
   case 'l':
     t=KDS_ATOMIC|KDSA_INT;
     switch(*(path+1)) {
@@ -258,6 +246,15 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
     default: t=KDS_INVALID;
     }
     break;
+  case 'f': {
+    ioFeature *f=dev->parent->features;
+    sign("parent structure located at %x and refers to %x (vs %x)\n",
+	 dev->parent,dev->parent->data, dev);
+    sign("generating string of features:\n");
+    v=(dword) ioPrintFeatures(f);
+    t=KDS_ATOMIC|KDSA_ALPHA;
+    break;
+  }
   default:
     break;
   }

@@ -339,6 +339,9 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 	_createLongName(rb.holder.set,target);
 	sAppend(sCurrent(),rb.fullkey);
 	ret=sString(*sCurrent());
+	log(KLOG_DEBUG,0,"rlookup: created long name %s into strbuff",
+	    ret);
+
       } else
 	ret=rb.fullkey;
     }
