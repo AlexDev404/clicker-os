@@ -11,6 +11,7 @@
  ** WARNING : this is full of BitsNbYte$                            **
  **-----------------------------------------------------------------**
  ** Initial Release : pype - 4.2.2 - memmap.asm replacement         **
+ ** Last Debug: pype - 20.1.4 - make sure *_state initializes fine. **
  *********************************************************************/ 
 
 #include <sys/global.h>
@@ -46,6 +47,7 @@
  */
 mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
   int bitsize;
+  void* bits=NULL;
   enter(DBMEM,"bitmem::init");
 
   sign("computing requested memory to manage [%x..%x]...",
@@ -59,20 +61,28 @@ mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
     sign("allocating memory for state & bitmap\n");
     anykey();
     _state=kalloc(KMEM_KERNEL,sizeof(bitmemState));
-    _state->bits=kalloc(KMEM_KERNEL,bitsize);
-    r->state=_state;
+    bits=kalloc(KMEM_KERNEL,bitsize);
+  } else {
+    bits=_state->bits;
   }
+  if (!_state || !bits) 
+    errlog(KLOG_SEVERE,0,"cannot prepare bitmem region");
+  sign("filling state\n");
+  *_state=(bitmemState){
+    bits:kalloc(KMEM_KERNEL,bitsize),
+    lo:r->limit-r->base, // watch out! we want a empty search interval !
+    hi:0,  // so we invert the "natural" bounds .
+    last:0,
+    base:r->base,
+    nb:r->limit-r->base,
+    free:0,
+    lock:(kSemaphore)ksemInit(1),
+  };
+
+  r->state=_state;
   sign("clearing bitmap\n");
   anykey();
   memset(_state->bits,0,bitsize);
-  sign("filling state\n");
-  _state->lo=r->limit-r->base; // watch out! we want a empty search interval !
-  _state->hi=0;  // so we invert the "natural" bounds .
-  _state->last=0;
-  _state->base=r->base;
-  _state->nb=r->limit-r->base;
-  _state->free=0;
-  _state->lock=(kSemaphore)ksemInit(1);
   return intleave(0);
 }
 

@@ -30,6 +30,7 @@
  ** Last Changes: Pype 4/12/00: Supports services policy & sharing   **
  **                    9/12/00: Interface Extension for add/del imps **
  ** Pype - 09.07.01 - new implements has a NULL message queue        **
+ ** Last Debug : Pype 20/01/04: *me={} for easy structures expansion **
  **********************************************************************/
 
 //#define __NO_DEBUG__
@@ -241,9 +242,11 @@ kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[])
   int i;
   kdsImplement *me=(kdsImplement*)kalloc(KMEM_KDS,sizeof(kdsImplement)+(nb+1)*4);
   enter(DBKDS,"implement::implement");
-  me->itf=itf;
-  me->clients=NULL;
-  me->messages=NULL;
+  *me=(kdsImplement){
+    itf:itf,
+    clients:NULL,
+    messages:NULL,
+  };
   sign("reordering table");
   for (i=0;i<nb;i++)
     me->methods[mth[i].id.no]=mth[i].proc;

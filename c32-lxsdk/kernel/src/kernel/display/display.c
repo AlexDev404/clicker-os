@@ -17,6 +17,7 @@
  **---------------------------------------------------------------**
  ** Initial Release: Pype -- 31/08/00 (need no in exceptions!)    **
  ** Last Debug     : Pype -- 03.02.01 NULL string supported       **
+ **   NULL string extended to one-page granularity check.         **
  ** Last Change    : Pype -- 30.09.00 vline/hline/box extensions  **
  **                  pype -- 01.02.01 make/break codes in eventType*
  **                  Pype -- 18.03.01 init logConsole too.        **
@@ -201,7 +202,7 @@ int __kprint_internal(va_list args, char *msg, char *target)
 	}
 #endif
 
-	if (arg)
+	if ((dword)arg<PG_SIZE)
 	{
 	  /* a string (no command) */
 	  int l=strlen((char*)arg);

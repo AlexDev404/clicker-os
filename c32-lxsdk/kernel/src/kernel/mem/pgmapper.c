@@ -92,7 +92,7 @@ pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
   if (pred) {
     // there's a list, but no suitable items. Add an item
     ptr=kalloc(KMEM_KERNEL,sizeof(struct pgfList));
-    ptr->from=frame;
+    ptr->from=frame; //ok.
     ptr->to=frame+n;
     pred->next=ptr;
     ptr->next=NULL;
