@@ -69,6 +69,6 @@ kStatus clockInit()
 
 
 /**** modinit ****
- {"lostZone",INIT_STAGE1|INIT_CORE,lzInit},
+ {"Clock",INIT_STAGE1|INIT_CORE,clockInit},
 *****************/
 
