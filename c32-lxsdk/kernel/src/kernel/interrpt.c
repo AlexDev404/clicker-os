@@ -220,7 +220,7 @@ void processExcList(excCpuState *state)
  *///----------------------------------------------------------------
 group "ksyms" {
   
-void export("irqRemoveHandler") irqRemoveHandler(int intno,irqHandler *toset)
+void public irqRemoveHandler(int intno,irqHandler *toset)
 {
   irqHandler **prev=NULL;
   irqHandler *curr;
@@ -252,9 +252,9 @@ void export("irqRemoveHandler") irqRemoveHandler(int intno,irqHandler *toset)
 /*! Note that you'll have to get your memory zone for the handler first!
 */
 
-void export("irqSetHandler") irqSetHandler(int intno, irqHandler *toset,
-		   int (*code)(int,void*),void *data,
-		   irqFlags flags, int priority)
+void public  irqSetHandler(int intno, irqHandler *toset,
+			   int (*code)(int,void*),void *data,
+			   irqFlags flags, int priority)
 {
 
   irqHandler **prev=NULL;
@@ -313,7 +313,7 @@ void export("irqSetHandler") irqSetHandler(int intno, irqHandler *toset,
 
 
 
-void export("irqDumpState") irqDumpState(excCpuState *st)
+void public irqDumpState(excCpuState *st)
 {
   dword cr0,cr2;
   kprintc(&logCon,"-\xc4\xc4\xc4- KERNEL PANIC -\xc4\xc4\xc4-\n");
@@ -345,7 +345,7 @@ void export("irqDumpState") irqDumpState(excCpuState *st)
  * Further version will check you do not break those rulez.
  */
 
-void export("irqInstallHandler") irqInstallHandler(int no, void (*hndlr)(), int dpl)
+void public irqInstallHandler(int no, void (*hndlr)(), int dpl)
 {
   dword offset=(dword)hndlr;
   IDT[no]=(struct ia32_gateDescriptor) {
@@ -358,8 +358,19 @@ void export("irqInstallHandler") irqInstallHandler(int no, void (*hndlr)(), int 
   if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 }
 
+void public irqInstallTrap(int no, void (*hndlr)(), int dpl)
+{
+  dword offset=(dword)hndlr;
+  IDT[no]=(struct ia32_gateDescriptor) {
+    selector:KERNEL_CODE_SEG,
+    type:IATYPE_TRAPGATE,
+    dpl:dpl, present:1,
+    offset_lo: offset%65536,
+    offset_hi: offset/65536,
+  };
+}
 
-void export("irqInstallTask") irqInstallTask(int no, word tss)
+void public irqInstallTask(int no, word tss)
 {
   IDT[no]=(struct ia32_gateDescriptor){
 	selector:tss,

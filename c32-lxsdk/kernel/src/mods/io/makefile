@@ -4,7 +4,7 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
-SUBDIRS=manager basics ata idelba pci ps2mouse eth legacy
+SUBDIRS=manager basics ata idelba pci ps2mouse eth legacy vbe2
 #IDLfiles=./iobasics.idl ./iobroker.idl ./disk.idl
 #APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
 

@@ -46,10 +46,10 @@ kStatus init()
 
   sign("installing SYSCALL handler...\n");
   anykey();
-  irqInstallHandler(0x31,processSyscall,3);
-  irqInstallHandler(0x32,sendSyscall,3);
-  irqInstallHandler(0x33,submitSyscall,3);
-  irqInstallHandler(0x34,receiveSyscall,3);
+  irqInstallTrap(0x31,processSyscall,3);
+  irqInstallTrap(0x32,sendSyscall,3);
+  irqInstallTrap(0x33,submitSyscall,3);
+  irqInstallTrap(0x34,receiveSyscall,3);
   return intleave(ok);
 }
 

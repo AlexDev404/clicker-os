@@ -101,7 +101,7 @@ kStatus public kresRegister(char *shortid, kresParams *p)
 
   enter(DBSCALL,"kResource::register");
   _class=(kresClass*)kdsLookup(kresClasses,shortid,NULL).ptr;
-  kSysLock(seg->lock);
+  //  kSysLock(seg->lock);
   if (_class && seg->avl < seg->max) {
     sign("registering new resource of class %s on slot %i",_class->id,seg->avl);
     memset(seg->handle+seg->avl,0,sizeof(kResource));
@@ -110,7 +110,7 @@ kStatus public kresRegister(char *shortid, kresParams *p)
 	no=seg->avl++;
     else no=0;
   }
-  kSysUnlock(seg->lock);
+  //  kSysUnlock(seg->lock);
   return intleave(no);
 }
 

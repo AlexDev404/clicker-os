@@ -2,6 +2,7 @@
 
 #include "vm86.h"
 #include <drivers.h>
+#include <policy.h>
 
 using "dev.display":modes as video;
 
@@ -96,7 +97,17 @@ struct vbeModeInfo* vbeGetModeInfo(short mode)
   return vmi;
 }
 
+/**
+ *  This pointer remembers the location of the "policy info structure"
+ *  of the service, which is necessary to add/delete instances.
+ */
+ioPolicyInfo *policy_ptr;
 
+/**
+ *  This pointer remembers the location of our own implementation
+ *  structure, which is necessary to add/delete instaces.
+ */
+kdsImplement *server_ptr;
 
 server "dev.display" {
   implements modes {
@@ -114,7 +125,10 @@ server "dev.display" {
       
       return KDSE_OK;
     }
-
+  }
+  on wakeup(kdsImplement *imp, ioPolicyInfo *pol) {
+    policy_ptr=pol;
+    server_ptr=imp;
   }
 }
 
