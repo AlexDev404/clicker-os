@@ -90,7 +90,7 @@ sub symbols_hook {
     $code->content(0,'','');
     return 0;
   } else {
-    die "inproper use of \@symbols: ".$code->show;
+    die "inproper use of 'symbols': ".$code->show;
   }
 }
 

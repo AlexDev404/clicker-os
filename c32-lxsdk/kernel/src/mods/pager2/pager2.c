@@ -76,37 +76,3 @@ kStatus init()
 }
 
 
-server("pager II","sys.paging")
-implements("cow")
-     method("share") _pgCowShare();
-     method("take") _pgCowTake();
-     method("map") _pgCowMap();
-     method("release") _pgCowRelease();
-end
-
-implements("space")
-     method("create") _spaceCtor();
-     method("destroy") spaceDtor();
-end
-
-implements("multiFrameViewer")
-     method("map") pfv_Map();
-     method("unmap") pfv_Unmap();
-     method("replace") pfv_Replace();
-     method("rangeMap") pfv_RangeMap();
-     method("listMap") pfv_ListMap();
-     method("munmap") pfv_mUnmap();
-end
-
-end
-
-
-
-
-service("sys.paging","default")
-     interface("frameViewer",{"map","unmap","replace"});
-     interface("multiFrameViewer",{"rangeMap","listMap","munmap"})
-        extends("frameViewer");
-     interface("cow",{"share","take","map","release"});
-     interface("space",{"create","destroy"});
-end

@@ -11,7 +11,7 @@ service sys.files {
   interface map {
     sfsFileImage* open(char* name;) mapped;
     status close(sfsFileImage* fi;);
-    void* map(char* name; int* size) mapped; 
+    void* map(char* name; int* size;) mapped; 
     status list();
   }
 }

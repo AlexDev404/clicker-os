@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** process manipulations functions                                    **
  **--------------------------------------------------------------------**
@@ -11,8 +10,9 @@
  ** Initial Release : pype - 11.2.2 - took it out of microkernel       **
  ** Last Change :                                                      **
  ***********************************************************************/
-
-#include <api/kernel.api>
+@plugin "symbols.pl","client.pl"
+symbols "process";
+using "sys.process":pidTable as pid;
 
 #define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
@@ -26,12 +26,6 @@
 #include <koLib/cursor.h>
 #include <sys/resource.h>
 
-#define __NO_SYMBOLS__
-#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
-#include <api/process.api>
-#undef __NO_SYMBOLS__
-
-#include <slang.h>
 
 typedef void (postjobType)(int,void*,void*,void*);
 
@@ -44,73 +38,69 @@ kPid lastpid=1;
 kProcess* procTable[MAXPID];
 
 
-server("silly-pid-provider","sys.process")
-implements("pidTable")
-//! gives a new PID
-     /*! we simply use a counter, when it reaches table size, then it's over:
-      *  you can't get more PIDs.
-      *  That's silly but that's the way it is ...
-      */
-method("newPid") _genPid(void *s, struct pid_new_msg *m)
-{
-  if (lastpid<MAXPID)
-    m->pid=lastpid++;
-  else {
-    seterrno(PERR_NOPID);
-    m->pid=0;
+server "sys.process" {
+  implements pidTable {
+    //! gives a new PID
+    /*! we simply use a counter, when it reaches table size, then it's over:
+     *  you can't get more PIDs.
+     *  That's silly but that's the way it is ...
+     */
+    method new(void* s, message m) {
+      if (lastpid<MAXPID)
+	m->pid=lastpid++;
+      else {
+	seterrno(PERR_NOPID);
+	m->pid=0;
+      }
+      return KDSE_OK;
+    }
+
+    //! insert a process structure in the process table
+    /*! we expect the PID to be given too. 
+     */
+    method store(void *s, message m) {
+      procTable[m->pid]=m->proc;
+      return KDSE_OK;
+    }
+
+    //! use to enumerate valid PIDs.
+    /*! give me a PID and i will return you the next valid PID.
+     *  repeated calls will let you sweep the pid table.
+     *  for free, we also do give you the kProcess structure that goes
+     *  with that PID...
+     *
+     */
+    method enumerate(void *s, message m) {
+      kPid i;
+      
+      enter(DBPROC|DBMISC,"pid::enum");
+      sign("starting enumeration at pid %i",m->pid);
+      for (i=m->pid+1;i<MAXPID && procTable[i]==NULL;i++) sign("(%i)",i);
+      if (i<MAXPID) {
+	sign("found\n valid process %x with pid %i\n",procTable[i],i);
+	m->pid=i; m->proc=procTable[i];
+      }
+      else {
+	sign("nope\n");
+	m->pid=-1; m->proc=NULL;
+      }
+      leave();
+      return KDSE_OK;
+    }
+
+    //! you give me a PID, i return you a kProcess.
+    method lookup(void *s, message m) {
+      m->proc=procTable[m->pid];
+      return KDSE_OK;
+    }
   }
-  return KDSE_OK;
-}
 
-//! insert a process structure in the process table
-/*! we expect the PID to be given too. 
- */
-method("storeProcess") _storeProc(void *s, struct pid_store_msg *m)
-{
-  procTable[m->pid]=m->proc;
-  return KDSE_OK;
-}
-
-//! use to enumerate valid PIDs.
-/*! give me a PID and i will return you the next valid PID.
- *  repeated calls will let you sweep the pid table.
- *  for free, we also do give you the kProcess structure that goes
- *  with that PID...
- *
- */
-method("enumerate") _enumeratePids(void *s,struct pid_enumerate_msg *m)
-{
-  kPid i;
-
-  enter(DBPROC|DBMISC,"pid::enum");
-  sign("starting enumeration at pid %i",m->pid);
-  for (i=m->pid+1;i<MAXPID && procTable[i]==NULL;i++) sign("(%i)",i);
-  if (i<MAXPID) {
-    sign("found\n valid process %x with pid %i\n",procTable[i],i);
-    m->pid=i; m->proc=procTable[i];
+  on open() {
+    procTable[1]=&sysProcess;
+    lastpid++;
+    return SUCCESS;
   }
-  else {
-    sign("nope\n");
-    m->pid=-1; m->proc=NULL;
-  }
-  leave();
-  return KDSE_OK;
 }
-
-//! you give me a PID, i return you a kProcess.
-method("lookup") _lookupPid(void *s, struct pid_lookup_msg *m)
-{
-  m->proc=procTable[m->pid];
-  return KDSE_OK;
-}
-end
-_open_ _pidOpen()
-{
-  procTable[1]=&sysProcess;
-  lastpid++;
-  return SUCCESS;
-}
-end
 
 
 #undef __FAIL_LEAVE
@@ -129,9 +119,9 @@ end
  *    the current address space is used as default value.
  *  \param flgs: flags telling 
  */
-symbols group("ksyms.proc")
-export("create")
-kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
+group "ksyms.proc" {
+  
+  kProcess* export("create") procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
 {
   kProcess *newProc;
   int namelen;
@@ -184,7 +174,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   return xleave(kProcess*,newProc);
 }
 
-export("setClass")
+
 //! Defines the credits given by the system to the process
 /*! such credits include
  *  - how much slots are allocated in the new LDT
@@ -193,7 +183,7 @@ export("setClass")
  *  etc.
  */
 
-kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss)
+kStatus export("setClass") procSetClass(kProcess *pnfo, struct kProcessClass *clss)
 {
   kresSegment *segres=NULL;
   enter(DBPROC,"process::setclass");
@@ -223,7 +213,7 @@ kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss)
 
 
 
-export("lastChance")
+
 //! do the default cleanup for a process.
 /*! we let it in ksyms.* so that custom lastchance() function can
  *  call it as a default case.
@@ -231,7 +221,7 @@ export("lastChance")
  *  so we won't use the HYDE_SYNC but rather HYDE_NESTED to carry
  *  out jobs :-)
  */
-kStatus procLastChance(kProcess *tokill)
+kStatus export("lastChance") procLastChance(kProcess *tokill)
 {
   avlcursor_object *c;
   kThread **t;
@@ -293,14 +283,14 @@ kStatus procLastChance(kProcess *tokill)
 
 }
 
-export("kill")
+
 //! destroys a given process.
 /*! this function takes care of checking the process and 
  *  releases LDT and kProcess once mrHyde() has completed
  *  the address space creation.
  *  Those last steps will only be taken if no threads are left.
  */
-kStatus procKill(kProcess* proc, procKillLastChanceFct *lc)
+kStatus export("kill") procKill(kProcess* proc, procKillLastChanceFct *lc)
 {
   enter(DBPROC,"proc::kill");
   if (!proc || proc == &sysProcess)
@@ -329,7 +319,6 @@ kStatus procKill(kProcess* proc, procKillLastChanceFct *lc)
   return intleave(SUCCESS);
 }
 
-end
-end
+}
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Input/Output subsystem ...                                    **
  ** IO resources manager.                                         **
@@ -7,9 +6,9 @@
  ** Last Debug :                                                  **
  ** Pype -- 11.03.03 : system.io may have been registered earlier.**
  *******************************************************************/
-
-#include <api/kernel.api>
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl"
+symbols "ioman";
+client "sys.iobroker":ondemand as brk=KDS_LOCAL_LINK;
 
 #include <sys/io.h>
 #include <sys/kds.h>
@@ -256,28 +255,23 @@ kStatus reset()
 typedef void ioPolicyInfo;
 typedef void ioDriver;
 
-client("sys.iobroker","ondemand") brkClient=LOCAL;
 
 
-symbols
-group("ksyms.io")
-export("printFeatures") 
-char* ioPrintFeatures(ioFeature* lst);
 
-export("addInstance") 
-     kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
+group "ksyms.io" {
+
+char* public ioPrintFeatures(ioFeature* lst);
+
+
+     kStatus public ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
 			   kdsImplement *srv);
 
-export("delInstance")
-     kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
-end
 
-group("system.policy")
-     export("device") extern kdsPolicy devicePolicy;
-end
-end
+     kStatus public ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
+}
+
+group "system.policy" {
+     extern kdsPolicy export("device") devicePolicy;
+}
 
 
-service("sys.iobroker","default")
-     interface("manager",{"addDevice","createBus","tellWhere"});
-end
