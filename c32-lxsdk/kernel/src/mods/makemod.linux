@@ -21,10 +21,10 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestan
 rulebody=$(moddir)/rule.mak
 bin=.
 
-$(targetdir)/$(module).kmd: $(module).mo $(modmaker)
+$(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
 	@ echo 'converting $< with $(modmaker)'
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
-	$(modtarget) --x-auto
+	$(modtarget) --x-auto $(kextoptions)
 
 $(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
 	@ echo 'converting $< with $(modmaker)'

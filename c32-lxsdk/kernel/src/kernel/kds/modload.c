@@ -4,6 +4,7 @@
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
  ** Last Change : pype - 1.8.3 : memory used for modPlace now depends on modType
+ ** pype - 8.8.3 : adding support for load-time KEXT handlers.
  *****************************************************************************/
 
 #include <sys/thread.h>
@@ -239,6 +240,42 @@ kStatus modUnlink(kdsModule *mod)
   return intleave(SUCCESS);
 }
 #undef KOLIST_ITEM_TYPE
+
+kdsNamer *kextByName=NULL;
+
+//------------------------------------------------------------------
+//! execute handlers to process header extensions.
+kStatus modProcessKexts(void* list, void* end, 
+			kdefModule *def, kdsModule *mod)
+{
+  struct kmodExtension *kext;
+  kmodExtensionHandler *handler;
+  char kextname[5];
+
+  enter(DBFILE|DBKDS,"mod::processKexts");
+
+  for (kext=list;kext && (void*)kext<end;
+       kext=((void*)kext)+kext->size+sizeof(struct kmodExtension)) {
+    memcpy(kextname,&(kext->magic),4);
+    kextname[4]=0;
+    sign("now processing kext %s for module %s...\n",kextname,mod->name);
+
+    handler=(kmodExtensionHandler*)kdsLookup(kextByName,kextname,NULL).ptr;
+    if (handler) {
+      sign("handler found at %x ...",handler);
+      if (!handler(kext,def,mod)) {
+	errsign(0,"failed kext %s\n",kextname);
+      } else sign("ok.\n");
+    } else {
+      if (kmodExtensionMustSupport(kext)) 
+	errlog(KLOG_WARNING,KERR_NOENT,
+	       "missing KEXT handler for mandatory extension %s",kextname);
+    }
+  }
+
+  return intleave(SUCCESS);
+}
+
 
 //------------------------------------------------------------------
 //! Links the modules with the rest of the running kernel

@@ -1,5 +1,5 @@
 /******** global.h *******************************************
- **  Elements partagés par l'ensemble des modules           **
+ **  Elements partag,Ai(Bs par l'ensemble des modules           **
  ************************************************************/
 #define __DEBUG__
 #ifndef __GLOBAL__
@@ -30,6 +30,7 @@ struct Xheader {
   char *tag;
   char *file;
   int size;
+  int mandatory;
 };
 
 #define MAX_XHEADERS 32

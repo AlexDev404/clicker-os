@@ -10,14 +10,15 @@ declare {
 #include <koLib/list.h>
 #include <koLib/share.h>
 #include <mem/paging.h>
-#include <api/pager2.sym>
 
-enum pgSpaceCopyMode {
+typedef enum pgSpaceCopyMode {
   PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
   PG_CLONESPACE, //!< create a duplicata of the current space
   PG_CLONEENVSPACE, //!< create a clone of the current environment
   /*!< the process-specific area will be cleaned. */
-};
+} pgSpaceCopyMode;
+
+typedef kStatus (processInitType)(struct kMsg*);
 
 extern kStatus (*pgDiscardTable)(union pgEntry*,struct pgTableNfo*);
 extern kStatus (*pgCopyTable)(union pgEntry*,struct pgTableNfo*);
@@ -43,7 +44,7 @@ service sys.paging {
   }
 
   interface space {
-    status new(enum pgSpaceCopyMode copyMode; processInitType init) ok;
+    status new(pgSpaceCopyMode copyMode; processInitType* init) ok;
     status kill(kProcess* process; procKillLastChanceFct* lastchance; kPid pid) ok;
     pgSpace* search(dword key) descriptor;
   }

@@ -20,9 +20,9 @@
 typedef enum modType {
   MOD_INVALID,       //!< invalid type.
   MOD_KERNAL,        //!< extension du microkernel
-  MOD_SYSTEM,        //!< processus-système (swap, modloader...)
+  MOD_SYSTEM,        //!< processus-syst,Ah(Bme (swap, modloader...)
   MOD_INTERMEDIATE,  //!< device & communicators
-  MOD_ENDLEVEL,      //!< espace d'adressage séparé.
+  MOD_ENDLEVEL,      //!< espace d'adressage s,Ai(Bpar,Ai(B.
 } modType;
 
 typedef struct modHeader {
@@ -79,6 +79,9 @@ struct kmodExtension {
   ulong size;
   char data[0];
 };
+
+#define KMOD_MANDATORY_EXTENSION 0x80000000
+#define kmodExtensionMustSupport(kext) ((kext)->size & KMOD_MANDATORY_EXTENSION)
 
 /*! this extension holds plain text that is intended to help the human
  *  user to use this module properly

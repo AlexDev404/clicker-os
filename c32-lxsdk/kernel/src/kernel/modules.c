@@ -455,6 +455,13 @@ kStatus modLoad(char *name, kdsModule **target)
 		     KDS_OBJECT,(kdsValue){ptr:mod})) 
       fail("cannot register new module :(");
     registered=SUCCESS;
+
+    if (head->body>=sizeof(modHeader)+sizeof(sfsHeader))
+      if (!modProcessKexts(mapped+sizeof(modHeader)+sizeof(sfsHeader),
+			  mapped+head->body,
+			  link,
+			  mod)) fail("kext error");
+    
     //---[4]---> Installation & linking <---------------------
     sign("installing... ");
     anykey();

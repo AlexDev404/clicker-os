@@ -33,7 +33,7 @@ struct appParams App={
   char *outfilename="module.kmd";     // noms des fichiers E/S
 */
 
-// crèe le fichier de sortie avec le nom demandé.
+// cr,Ah(Be le fichier de sortie avec le nom demand,Ai(B.
 CLPFILTER(setOutput) {
   CHK_ARG(1,"setting output file");
   App.outName=GET_ARG(1);
@@ -42,7 +42,7 @@ CLPFILTER(setOutput) {
   CLN_ARG(2);
 }
 
-// passe le fichier d'entrée au module input.
+// passe le fichier d'entr,Ai(Be au module input.
 CLPFILTER(setInput) {
   CHK_ARG(1,"setting input file");
   App.inName=GET_ARG(1);
@@ -60,7 +60,7 @@ clpSet clpFiles={
   &clpDebug
 };
 
-// définir l'adresse de relogement.
+// d,Ai(Bfinir l'adresse de relogement.
 CLPFILTER(setStart) {
   CHK_ARG(1,"setting relocation start");
   App.target=strtoul(GET_ARG(1),NULL,0);
@@ -121,17 +121,33 @@ CLPFILTER(setXheader) {
   if (strlen(App.xheaders[App.xheaders_cnt].tag)!=4)
     error("extra headers tagz MUST be 4 characters long");
   App.xheaders[App.xheaders_cnt].file=GET_ARG(2);
+  App.xheaders[App.xheaders_cnt].mandatory=0;
   App.xheaders_cnt++;
   if (App.xheaders_cnt>MAX_XHEADERS) error("too many additionnal headers");
   CLN_ARG(3);
 }
 
+CLPFILTER(setMXheader) {
+  CHK_ARG(2,"setting extra mandatory header");
+  App.xheaders[App.xheaders_cnt].tag=GET_ARG(1);
+  if (strlen(App.xheaders[App.xheaders_cnt].tag)!=4)
+    error("extra headers tagz MUST be 4 characters long");
+  App.xheaders[App.xheaders_cnt].file=GET_ARG(2);
+  App.xheaders[App.xheaders_cnt].mandatory=1;
+  App.xheaders_cnt++;
+  if (App.xheaders_cnt>MAX_XHEADERS) error("too many additionnal headers");
+  CLN_ARG(3);
+}
+
+
 clpSet clpExperimental={
-  "--x",3,"experimental options & extra features",{
+  "--x",4,"experimental options & extra features",{
     {"-dos",setDos,"symbols have leading underscore (useless if auto=off)"},
     {"-auto",setAuto,"turn on automatic namespace importation (experimental)"},
     {"-hdr",setXheader,"adds an extra header to the module\n"
      "\tusage: --x-hdr <4bytes tag> <filename>"},
+    {"-mhdr",setMXheader,"adds an extra header that the kernel will have\n"
+     "\tto support. Usage: see --x-hdr."},
   },
   &clpFiles
 

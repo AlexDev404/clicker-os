@@ -9,6 +9,8 @@
 #ifndef __KDSDEF_H
 #define __KDSDEF_H
 
+#include <file/kmod.h>
+
 #ifndef __KDS_H
 /* we could be called from a tool that needs access to kmod structures :) */
 
@@ -205,5 +207,10 @@ typedef enum kdefLoadingStage {
   KMOD_STAGE_AUTO, //!< modExportSymbols used for automatic symbol imports.
   KMOD_STAGE_UNLOAD, //!< modExportSymbols used for removing symbol exported.
 } kdefLoadingStage;
+
+typedef kStatus (kmodExtensionHandler)(struct kmodExtension*, 
+				       struct kdefModule*, 
+				       struct kdsModule*);
+
 
 #endif

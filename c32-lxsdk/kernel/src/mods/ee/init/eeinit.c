@@ -18,7 +18,7 @@
 #include <api/kernel.api>
 #include <sys/global.h>
 
-#define __SYS_PAGING_SPACE_PREFIX(x) pgSpace##x
+#define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
 #include <api/memory.api>
 
 #include <sys/events.h>
@@ -27,8 +27,25 @@ kdsClient *pgSpaceClient;
 
 eId initCompleted;
 
+ 
+static kStatus _setup(struct kMsg* msg) 
+{
+  kStatus ok=FAIL;
+  kProcess* newProcess=NULL;
 
-kstatus init() {
+  enter(DBINIT,"eeinit::init");
+
+
+
+  // send a 'completion' notification.
+  eSend(&sysProcess,initCompleted,ok,(dword)newProcess);
+
+  return intleave(ok);
+}
+
+
+kStatus init() 
+{
   dword reply[2];
 
   enter(DBINIT,"eeinit::init");
@@ -36,9 +53,12 @@ kstatus init() {
 
   initCompleted=eCUSTOM(getSysGlocals()->thread->id,
 			getSysGlocals()->thread->events.UID);
+  
+  sign("assigned event %x for completion notification");
 
   eBlock(initCompleted, initCompleted);
-  if (pgSpace_new(PG_CLEANCOPY,_setup)) {
+  if (pgSpace_new(PG_CLEANSPACE,_setup)) {
+    sign("new creation message sent. now waiting for completion.\n");
     if (eWait(initCompleted, initCompleted, reply)==initCompleted) {
       
     }

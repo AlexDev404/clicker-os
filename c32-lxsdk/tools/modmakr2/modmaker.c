@@ -122,23 +122,24 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
   
   for (i=0;i<App.xheaders_cnt;i++) {
     struct kmodExtension kext={0,0,{}};
+    int ksize=App.xheaders[i].size;
 
     memcpy(&(kext.magic),App.xheaders[i].tag,4);
-    kext.size=App.xheaders[i].size;
-    if (kext.size==0) fprintf(stderr,"WARNING: extension %s has null size\n",
+    kext.size=ksize|(App.xheaders[i].mandatory?KMOD_MANDATORY_EXTENSION:0);
+    if (ksize==0) fprintf(stderr,"WARNING: extension %s has null size\n",
 			      App.xheaders[i].tag);
     // there is no point opening the file if the extension's size is 0.
     sign("writing KEXT#%i (%s, %i bytes)\n",
     	i, App.xheaders[i].file, App.xheaders[i].size);
-    if (kext.size!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && kext.size!=0) {
-      char data[kext.size];
+    if (ksize!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && ksize!=0) {
+      char data[ksize];
       int rbytes;
       FILE* source=fopen(App.xheaders[i].file,"rb");
-      if (!source || (rbytes=fread(data,1,kext.size,source))!=kext.size) {
+      if (!source || (rbytes=fread(data,1,ksize,source))!=ksize) {
       	sign("only %i bytes can be read!\n",rbytes);
         readError();    	
 } 
-      if (fwrite(data,1,kext.size,f)!=kext.size) writeError();
+      if (fwrite(data,1,ksize,f)!=ksize) writeError();
       fclose(source);
     }
   }
