@@ -258,10 +258,15 @@ cmCreate(cmClass *class,cmInit *p)
     sign("o setting blocs policy\n");
     anykey();
     {
-      struct cmBlocPolicy init={(p->get)?p->get:_getBloc,
-				(p->give)?p->give:_giveBloc,
-				(p->kill)?p->kill:_giveBloc,
-				bs,(bs-sizeof(cmBlocHead))/cs,NULL,NULL};
+      struct cmBlocPolicy init={
+	get:(p->get)?p->get:_getBloc,
+	give:(p->give)?p->give:_giveBloc,
+	kill:(p->kill)?p->kill:_giveBloc,
+	size:bs,
+	cells:(bs-sizeof(cmBlocHead))/cs,
+	list:NULL,
+	pool:NULL
+      };
       me->bloc=init;
     }
   } else {
