@@ -170,7 +170,9 @@ main(int argc, char *argv[])
   mod_writeraw(App.outFile,infos->text);
   mod_writeraw(App.outFile,infos->data);
   mod_writeraw(App.outFile,infos->link);
- 
+#ifdef __ENFORCE_RELOCS_ALIGNMENT__ 
+  mod_align(App.outFile);
+#endif
   mod_writereloc(App.outFile,infos->text);
   mod_writereloc(App.outFile,infos->data);
   mod_writereloc(App.outFile,infos->link);

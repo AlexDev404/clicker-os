@@ -17,6 +17,7 @@
 
 //! Informations to be stored about a coff section
 typedef struct SectionInfo {
+  char *name;
   ulong size;   
   ulong base; //!< base adress of this section.
   void *data; //!< pointer to the loaded-data of this section.

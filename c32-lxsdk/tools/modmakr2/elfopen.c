@@ -216,6 +216,7 @@ static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s, char *strs)
   me->base=s->sh_addr;
   sign("  size is %x\n",s->sh_size);
   me->size=s->sh_size;
+  me->name=strs+s->sh_name;
   if (s->sh_type==SHT_PROGBITS) {
     sign("reading raw datas...\n");
     data=(void*)calloc(1,me->size);
@@ -387,7 +388,7 @@ summary *elf_analyse(FILE *f)
         sign("modifying moduleLinkInfos (init = %x, location = %x",
 	    sum->init,sum->location);
         ((struct kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
-	  ->init=sum->init+App.target;
+	  ->init=(void*)sum->init+App.target;
         sign("adding a relocation in list");
 	sum->link->relocs=lCons(sum->entry+MOD_INIT_OFFSET,sum->link->relocs);
 	sum->link->nbreloc++;
@@ -398,7 +399,7 @@ summary *elf_analyse(FILE *f)
         sign("_init symbol found @ %x\n",sum->reset);
         sign("modifying moduleLinkInfos");
         ((kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
-  	->reset=sum->reset+App.target;
+	  ->reset=(void*)sum->reset+App.target;
         sign("adding a relocation in list");
 	sum->link->relocs=lCons(sum->entry+MOD_RESET_OFFSET,sum->link->relocs);
 	sum->link->nbreloc++;
@@ -412,27 +413,28 @@ summary *elf_analyse(FILE *f)
   return sum;
   }  
 
-#ifdef PORTED
+//#ifdef PORTED
 //! do what has to be done in order to add a relocation entry to the symbol
 /*! - checks that the offset is not too big for 'next' encoding
  *  - checks that 'next' is not too big too.
  */ 
-static void coff_relocate_external(summary *sum, SectionInfo *s,
-			    RELOC r, SymTable *sym)
+static void elf_relocate_external(summary *sum, SectionInfo *s,
+				  Elf32_Rel r, SymTable *sym)
 {
   union {
     struct kmodXReloc xr;
     ulong d;
   } place = {d:0};
 
-  enter(DBSUB,"coff::external");
+  enter(DBSUB,"elf::external");
   convert(sym->name,sym);
-  place.d=*((ulong*)(s->data+(r.r_vaddr - s->base)));
+  place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
 
   if ((place.xr.next != 0 && place.xr.next != -1) || 
       place.xr.offset == -0x800) {
-    fprintf(stderr,"error: relocation for symbol %s at %x has too big offset %x",
-	    sym->name,r.r_vaddr,place.d);
+    fprintf(stderr,
+	    "error: relocation for symbol %s at %x has too big offset %x",
+	    sym->name,r.r_offset,place.d);
     App.errors++;
   } else 
     if (sym->relocs>(1<<(32-OFFSET_BITSIZE))) {
@@ -440,8 +442,8 @@ static void coff_relocate_external(summary *sum, SectionInfo *s,
       App.errors++;
     } else {
       place.xr.next=sym->relocs;
-      sym->relocs=r.r_vaddr;
-      *((ulong*)(s->data+(r.r_vaddr - s->base)))=place.d;
+      sym->relocs=r.r_offset;
+      *((ulong*)(s->data+(r.r_offset - s->base)))=place.d;
     }
   leave();
 }
@@ -451,8 +453,8 @@ static void coff_relocate_external(summary *sum, SectionInfo *s,
  *  target address (relative) must be 0 (don't forget the jump is 
  *  taken with IP already incremented, hence the "+sizeof(ulong)"
  */
-static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
-			    RELOC r, SymTable *sym)
+static void elf_relocate_external_relative(summary *sum, SectionInfo *s,
+			    Elf32_Rel r, SymTable *sym)
 {
   union {
     struct kmodXReloc xr;
@@ -461,11 +463,13 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
 
   enter(DBSUB,"coff::external(r)");
   convert(sym->name,sym);
-  place.d=*((ulong*)(s->data+(r.r_vaddr - s->base)));
-
-  if ((r.r_vaddr + (int) place.d+sizeof(ulong))!=0) {
-    fprintf(stderr,"error: invalid relative relocation to %s + %x",
-	    sym->name,r.r_vaddr + (int) place.d);
+  place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
+  
+  if (((int) place.d+sizeof(ulong))!=0) {
+    fprintf(stderr,"error: invalid relative relocation to %s + %x\n"
+	    "   target address is %x in section %s (start @%x)\n"
+	    ,  sym->name,r.r_offset + (int) place.d
+	    ,  r.r_offset, s->name, s->base);
     App.errors++;
   } else {
     if (sym->relocs>(1<<(32-OFFSET_BITSIZE))) {
@@ -474,13 +478,13 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
     } else {
       place.xr.offset=0x800;
       place.xr.next=sym->relocs;
-      sym->relocs=r.r_vaddr;
-      *((ulong*)(s->data+(r.r_vaddr - s->base)))=place.d;
+      sym->relocs=r.r_offset;
+      *((ulong*)(s->data+(r.r_offset - s->base)))=place.d;
     }
   }
   leave();
 }
-#endif
+//#endif
 
 
 //! relocates a section
@@ -491,8 +495,14 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
 void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
   Elf32_Rel temp;
+
+  static char *reloc_modes[]={
+    "NONE","32","PC32","GOT32","PLT32","COPY",
+    "GLOB_DAT","JMP_SLOT","RELATIVE","GOTOFF","GOTPC"
+  };
+
   enter(DBSUB,"elf::relocate");
-  //#ifdef PORTED
+
   sign("-----  RELOCATING SECTION IMAGE %x (base=%x)----\n",s,s->base);
   fseek(f,s->relocshdr->sh_offset,SEEK_SET);
   for (i=0;i<s->relocshdr->sh_size/s->relocshdr->sh_entsize;i++) {
@@ -527,26 +537,32 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
 
 	break;
       }
-      default: {
-	static char *reloc_modes[]={
-	  "NONE","32","PC32","GOT32","PLT32","COPY",
-	  "GLOB_DAT","JMP_SLOT","RELATIVE","GOTOFF","GOTPC"
-	};
-	sign("  unrecognized relocation mode %s.\n",reloc_modes[ELF32_R_TYPE(temp.r_info)]);
+      default:
+	sign("  unrecognized relocation mode %s.\n",
+	     reloc_modes[ELF32_R_TYPE(temp.r_info)]);
 	error(" invalid relocation mode");
-      }
+	break;
       }
     } else {
       sign("-- detected relocation to an external symbol\n");
-      /*    if (temp.r_type!=RELOC_ADDR32) {
-      //	coff_relocate_external_relative(sum,s,temp,sum->symbols+temp.r_symndx);
-      } else {
-      //	coff_relocate_external(sum,s,temp,sum->symbols+temp.r_symndx);
+      switch(ELF32_R_TYPE(temp.r_info)) {
+      case R_386_32:
+	elf_relocate_external(sum,s,temp,
+			      sum->symbols+ELF32_R_SYM(temp.r_info));
+	break;
+      case R_386_PC32:
+	elf_relocate_external_relative(sum,s,temp,
+				       sum->symbols+ELF32_R_SYM(temp.r_info));
+	break;
+      default:
+	sign("  unrecognized relocation mode %s.\n",
+	     reloc_modes[ELF32_R_TYPE(temp.r_info)]);
+	error(" invalid relocation mode");
+	break;
       }
-      */
+	
     }
   }
-    //#endif
   sign("%i relocations kept\n",s->nbreloc);
   leave();
 }
