@@ -105,8 +105,11 @@ sub list_use_hook
 
     print STDERR "rewriting list($tagname) in $mode context ...\n";
     print STDERR $code->show."\n";
-
-    if ($code->match(1,qw(WORD:cdr THIS))) {
+    if ($code->match(0,qw(THIS OPER:[ NUMB OPER:]))) {
+      my $num=$code->content(2);
+      $code->content(0,"lxCar($tagname,","lCdr("x$num,$code->toString,
+		     ")"x($num+1));
+    } elsif ($code->match(1,qw(WORD:cdr THIS))) {
 	$code->content(0,"lCdr(",$code->toString.")");
     } elsif ($code->match(1,qw(WORD:car THIS))) {
 	$code->content(0,"lxCar($tagname,",$code->toString.")");

@@ -29,7 +29,7 @@
  **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
  **  pype 11.8.3 : modules are typed '0' while loading ...          **
  *********************************************************************/
-@plugin "client.pl"
+@plugin "client.pl","list.pl"
 client "sys.files":map as sfs;
 
 #include <sys/global.h>
@@ -99,19 +99,13 @@ _entry toAdd[]={
 
 
 
-#ifndef __MONOTASKING__
 //! Access share to the modules interface
 kSemaphore *moduleSemaphore;
-#endif
 
-//! namers stack that is the reflect of lexical coverage of declarations
-koList *modNamers=NULL;
 kdsNamer *kdsPolicies=NULL;
 kdsNamer *kdsModules=NULL;
 
 
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE kdsNamer*  //#!list
 //--------------------------------------------------------------------
 //! Builds the base KDS naming tree
 /*! This tree is mainly defined by the content of the toAdd[] array

@@ -11,7 +11,7 @@
  **  pype - 21.04.02 - enforcing GROUP command use group names :)
  **  pype - 07.05.04 - allow automagic linking to objects.
  *****************************************************************************/
-
+@plugin "list.pl"
 #include <koLib/strbuff.h>
 #include <sys/kvars.h>
 #include "noexport.h"
@@ -20,6 +20,9 @@
 //======[ Utility functions ]==================================================
 /* These functions are used by module loader for boring actions
  */
+
+//! namers stack that is the reflect of lexical coverage of declarations
+@list(kdsNamer*) modNamers=NULL;
 
 
 //-----------------------------------------------------------------------------
@@ -33,25 +36,20 @@ kStatus modExportOneSymbol(kdefSyms *def)
   //  char *interned;
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
-  sign("interning ...");
-  /** register handles internment
-      interned=kdsIntern(lCar(modNamers)->dom,def->name);
-  */
   sign("registering ...");
   anykey();
-  if(!kdsRegister(lCar(modNamers),def->name,kdsExportType(def->type),
+  if(!kdsRegister(modNamers[0],def->name,kdsExportType(def->type),
 		  (kdsValue){ptr:def->value})) {
     sign("discarding ...");
     anykey();
-    //    kdsDiscard(lCar(modNamers)->dom,interned);
-    kdsLookup(lCar(modNamers),def->name,&type);
+
+    kdsLookup(modNamers[0],def->name,&type);
     if (type!=KDS_INVALID)
       log(KLOG_WARNING,KERR_SYMDUP,"symbol %s already registered\n",def->name);
     else fail("cannot register symbol %s",def->name);
   } else {
     sign("validating ...");
     anykey();
-    //    kdsValidate(lCar(modNamers)->dom,interned);
   }
   sign("all done\n");
   return intleave(SUCCESS);
@@ -69,7 +67,7 @@ kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer)
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::removeOneSymbol");
   
-  ptr=kdsLookup(lCar(modNamers),def->name,&type).ptr;
+  ptr=kdsLookup(car modNamers),def->name,&type).ptr;
   if (type==(KDS_ATOMIC|KDSA_POINTER) && ptr>=referrer->base &&
       ptr<referrer->base+referrer->size) {
     sign("symbol is about to be unregistered");
