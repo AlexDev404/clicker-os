@@ -1,203 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/mods/debug directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/debug </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="common.c">common.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-pannels, 
-init(), 
-, 
-reset(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="common.d">common.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="dbkds.c">dbkds.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>symbols, 
-import(), 
-end, 
-, 
-path, 
-path[256], 
-int, 
-kdsNamer, 
-char, 
-displayedNames[48], 
-kdsBinding, 
-char, 
-char, 
-char, 
-int, 
-void, 
-, 
-dbknRefreshCurrent(), 
-, 
-void, 
-, 
-dbknSidePannel(), 
-, 
-void, 
-, 
-dbknNamesList(), 
-, 
-, 
-static, 
-, 
-static, 
-, 
-, 
-static, 
-, 
-void, 
-, 
-, 
-dbknInit(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="dbkds.d">dbkds.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="dbpannel.c">dbpannel.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>int, 
-, 
-group(), 
-import(), 
-import(), 
-import(), 
-import(), 
-import(), 
-end, 
-, 
-debugClasses[DEBUG_NBCLASSES], 
-char, 
-int, 
-dbDebug(), 
-, 
-dbSidePannel(), 
-void, 
-, 
-, 
-, 
-, 
-, 
-, 
-, 
-, 
-, 
-, 
-dbDebug(), 
-, 
-dbPannel, 
-kStatus, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="dbpannel.d">dbpannel.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="dbtbl.c">dbtbl.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-group(), 
-import(), 
-end, 
-, 
-gdtr, 
-idtr, 
-idtbase, 
-gdt, 
-table, 
-ldt, 
-entry_selected, 
-entry_viewed, 
-firsttime, 
-tss, 
-dspBoxPattern, 
-char, 
-, 
-static, 
-char, 
-, 
-dbTblOne(), 
-, 
-dbTblMain(), 
-, 
-dbTssSide(), 
-, 
-dbTblSide(), 
-, 
-_draw(), 
-, 
-_refresh(), 
-, 
-_interrupts(), 
-, 
-_move(), 
-, 
-_fastmove(), 
-, 
-_goto(), 
-, 
-void, 
-, 
-tblPannel, 
-dbtblInit(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="dbtbl.d">dbtbl.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="dbtbl.h">dbtbl.h</a></td>
-<td>C header</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>typedef, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="debug.map">debug.map</a></td>
-<td> .map fichier </td>
-</tr>
-<tr valign="top"><td><a href="debug.mo">debug.mo</a></td>
-<td> .mo fichier </td>
-</tr>
-<tr valign="top"><td><a href="exports.c">exports.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>boxClient, 
-nfoClient, 
-logClient, 
-, 
-, 
-moduleLinkInfos, 
-, 
-kdefClient, 
-, 
-define_services[], 
-kdefSyms, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>

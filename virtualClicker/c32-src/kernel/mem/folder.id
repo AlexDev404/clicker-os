@@ -1,540 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/kernel/mem directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel/mem </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="bitmem.c">bitmem.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-, 
-, 
-bitmemInit(), 
-mmPages_t, 
-, 
-, 
-bitmemArea(), 
-, 
-static, 
-, 
-bitmemAlloc(), 
-kStatus, 
-mmPages_t, 
-, 
-bitMemMan, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="bitmem.d">bitmem.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="blocman.c">blocman.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-client(), 
-, 
-static, 
-, 
-moClass, 
-MO_NORMAL,(), 
-(), 
-bmFind,(), 
-sizeof(), 
-, 
-struct, 
-bmImport, 
-, 
-moObject, 
-, 
-bmKill(), 
-, 
-bmFind(), 
-, 
-bmMan(), 
-, 
-, 
-_new(), 
-, 
-_alnew(), 
-, 
-ChangeLog:, 
-_free(), 
-, 
-_size(), 
-, 
-int, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="blocman.d">blocman.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="blocpg.c">blocpg.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-static, 
-, 
-, 
-, 
-static, 
-static, 
-static, 
-static, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="bufmem.c">bufmem.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>bufmemInit(), 
-bufmemPage(), 
-bufmemArea(), 
-bufmemAlloc(), 
-bufmemChunk(), 
-bufmemCount(), 
-bufMemMan, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="bufmem.d">bufmem.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="cellman.c">cellman.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-int, 
-pushback, 
-, 
-cmClass, 
-MO_HOSTED,(), 
-cellManFind,cellManHnd,sizeof(), 
-static, 
-, 
-kStatus, 
-, 
-cmUnlinkBloc(), 
-, 
-cmPrepareBloc(), 
-, 
-, 
-static, 
-, 
-, 
-cellManNew(), 
-kStatus, 
-, 
-, 
-_retrieve(), 
-, 
-static, 
-kStatus, 
-, 
-cellManHnd(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="cellman.d">cellman.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="folder.id">folder.id</a></td>
-<td> .id fichier </td>
-</tr>
-<tr valign="top"><td><a href="lostzone.c">lostzone.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-static, 
-, 
-lzZone, 
-, 
-void, 
-, 
-lzAdd(), 
-, 
-lzObject, 
-, 
-void, 
-, 
-lzSystem, 
-lzSystem[sizeof(), 
-kStatus, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="lostzone.d">lostzone.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="memmap.c">memmap.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-mmRegionsControl, 
-regionByAttr[MM_TYPE_MASK], 
-static, 
-static, 
-, 
-, 
-symbols, 
-export(), 
-mmRegionRegister(), 
-, 
-export(), 
-mmRegionLookup(), 
-end, 
-, 
-group(), 
-export(), 
-mmPage(), 
-, 
-export(), 
-mmArea(), 
-, 
-export(), 
-mmAlloc(), 
-, 
-export(), 
-mmChunked(), 
-, 
-export(), 
-mmLock(), 
-, 
-export(), 
-mmUnlock(), 
-end, 
-extern, 
-mmRegion, 
-mmRegion, 
-mmRegion, 
-mmRegion, 
-, 
-bitmemState, 
-bitmemState, 
-mmKmap[1024, 
-mmKXmap[3, 
-_setup(), 
-, 
-, 
-mmInit(), 
-, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="memmap.d">memmap.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="memobj.c">memobj.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-set_class, 
-kdsNamer, 
-int, 
-, 
-moSetKey(), 
-, 
-kStatus, 
-, 
-moClass, 
-, 
-group(), 
-export(), 
-moCompare(), 
-, 
-export(), 
-moRegisterClass(), 
-, 
-export(), 
-moCloneClassDescriptor(), 
-, 
-export(), 
-moFindClass(), 
-, 
-end, 
-, 
-moCreateClassTree(), 
-, 
-moKdsSetInit(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="memobj.d">memobj.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="paging.c">paging.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-sysSpace, 
-pgNbFaults, 
-, 
-_mapEntry(), 
-irqHandler, 
-, 
-int, 
-, 
-pgZeroPage(), 
-, 
-mmRegion, 
-kStatus, 
-, 
-kStatus, 
-, 
-, 
-pgNewTable(), 
-, 
-kStatus, 
-, 
-pgUnmapTable(), 
-, 
-, 
-pgGetZone(), 
-, 
-pgFreeZone(), 
-, 
-pgBigZone(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="paging.d">paging.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="pghelper.c">pghelper.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-_mapTable(), 
-, 
-_magnitude(), 
-, 
-pgEntry, 
-_init_table(), 
-, 
-static, 
-_choose_class(), 
-, 
-static, 
-, 
-, 
-static, 
-, 
-, 
-void, 
-, 
-static, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pgsvc.c">pgsvc.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-_mapEntry(), 
-, 
-_mapEntryNo(), 
-int, 
-group(), 
-export(), 
-export(), 
-export(), 
-end, 
-, 
-server(), 
-method(), 
-pg_check(), 
-, 
-method(), 
-pg_give(), 
-, 
-method(), 
-pg_take(), 
-, 
-method(), 
-_pgGetZone(), 
-, 
-method(), 
-_pgFreeZone(), 
-, 
-method(), 
-_pgBigZone(), 
-end, 
-implements(), 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-method(), 
-end, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pgsvc.d">pgsvc.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="private.c">private.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-struct, 
-ppoLast, 
-ppoCtrl, 
-typedef(), 
-ppoNew, 
-ppoMutex, 
-symbols, 
-export(), 
-ppoRegister(), 
-, 
-export(), 
-ppoAlloc(), 
-, 
-end, 
-, 
-kStatus, 
-, 
-ppoPreClone(), 
-, 
-ppoCloneAll(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="selector.c">selector.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-ia32_descriptor, 
-segInfo, 
-, 
-gpfHandler, 
-int, 
-, 
-createLdt(), 
-kStatus, 
-, 
-, 
-, 
-, 
-ia32_descriptor, 
-, 
-static, 
-, 
-symbols, 
-group(), 
-export(), 
-createLdt(), 
-, 
-export(), 
-segTblInit(), 
-, 
-export(), 
-segGetType(), 
-, 
-export(), 
-segGetBase(), 
-, 
-export(), 
-segGetSize(), 
-, 
-export(), 
-segSelect(), 
-, 
-export(), 
-segFree(), 
-, 
-export(), 
-segLock(), 
-, 
-export(), 
-segUnlock(), 
-, 
-export(), 
-segSet(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="selector.d">selector.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="sysheap.c">sysheap.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>moObject, 
-sysHeap, 
-moObject, 
-esysHeap, 
-, 
-, 
-esysHeapInit(), 
-, 
-sysHeapInit(), 
-, 
-_cell, 
-int, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="usrheap.c">usrheap.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-kStatus(), 
-kStatus, 
-phpFind(), 
-static, 
-static, 
-, 
-, 
-, 
-, 
-static, 
-, 
-fake, 
-static, 
-pvHeapCtor(), 
-, 
-kStatus, 
-, 
-, 
-phpClass(), 
-, 
-kStatus, 
-, 
-phpHandler(), 
-, 
-void, 
-, 
-kStatus, 
-, 
-kStatus, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="usrheap.d">usrheap.d</a></td>
-<td> .d fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>
