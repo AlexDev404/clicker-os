@@ -147,7 +147,7 @@ kdsError temp_memmap_take(void *s,register pgTakeMessage *m)
 
 
 //==================================================================
-// client initial pour "services.sys.paging:blocman" (memmap)
+// initial client for "services.sys.paging:blocman" (memmap)
 //==================================================================
 
 kdsProcPtr* memmapInitMethods[]={

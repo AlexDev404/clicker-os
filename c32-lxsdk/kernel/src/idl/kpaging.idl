@@ -1,0 +1,31 @@
+/**
+ * Describes the interfaces for the paging services.
+ * authority: kernel
+ */
+declare {
+#include <mem/paging.h>
+#include <mem/memmap.h>
+#include <mem/pglist.h>
+
+#define PGBLOC_ATTRMASK 0x0f
+#define PGBLOC_SYSTEM 0x10
+} end
+
+service sys.paging {
+  interface blocman { 
+    /** client-driven pages allocation
+     */     
+    void check(mmAddr_t pos;);
+    void give(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
+    void take(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
+  }
+
+  interface zeroed {
+    /** allocation of pre-wiped pages
+     */
+    mmAddr_t get(void) addr;
+    pgfList* mget(mmPages_t size;) list;
+    void release(mmAddr_t addr;);
+    void mrelease(pgfList* list;);
+  }
+}

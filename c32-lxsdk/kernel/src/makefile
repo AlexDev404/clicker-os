@@ -17,6 +17,7 @@ components=$(patsubst %.c,-i %.c,$(slangsources))
 
 
 all:
+	@$(MAKE) -C idl
 	@$(MAKE) -C core
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib

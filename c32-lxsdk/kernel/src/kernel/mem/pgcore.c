@@ -167,3 +167,134 @@ kStatus pgCoreInit()
 /**** modinit ****
       {"Paging Core",INIT_STAGE2|INIT_MISC,pgCoreInit},
 ******************/
+
+server("pager1","sys.paging") 
+  implements("zero") 
+    method("get")
+      
+//----------------------------------------------------------
+/*! modify the PTE entry (for address addr) to allocate a
+ *  new "clean" physical page
+ *  "ACCESSED" and "DIRTY" flags are reset.
+ *///-------------------------------------------------------
+      _zeroPage(pgEntry *pte,void *addr)
+{
+  dword page=0;
+
+  enter(DBALLOC|DBPAGING,"paging::zero");
+  sign("allocating a page.\n");
+  addr=(void*)(((dword)addr)&0xfffff000);
+  page=mmAlloc(MM_PAGED);
+
+  if (page!=MM_NOTFOUND) {
+    sign("setting page %x frame to %x\n",addr,page);
+    pte->raw=(pte->raw&0xfff)|(page<<12)|PG_PRESENT;
+    /* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(addr).
+     * the page is a page frame and invlpg requires a logical address!
+     */
+    pgFlushOneTlb(a2l(addr));
+    sign("wiping...");
+    memset(a2l((void*)addr),0,PG_SIZE);
+    pte->raw=(pte->raw&~(PG_ACCESSED|PG_DIRTY));
+    sign("done\n");
+    return intleave(SUCCESS);
+  } else {
+    dword ebp;
+    log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",addr);
+    asm volatile("movl %%ebp,%0":"=g"(ebp));
+    logBackTrace(ebp);
+  }
+  return intleave(FAIL);
+}
+
+method("release")
+  
+  
+
+  
+  implements("blocman")
+     method("check")
+     //----------------------------------------------------------
+     //! checks the page m->pos is present
+     /*! If it was in AUTO-ZERO mode, we allocate it
+      *  Checking a free (non-allocated) page is an error
+      *///-------------------------------------------------------
+pg_check(void *s, register pgCheckMessage *m)
+{
+  pgEntry *pte=pgMapEntryNo(m->pos);
+
+  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.check");
+  sign("checking %x...",m->pos);
+  if (pgIsPresent(*pte)) return intleave(KDSE_OK);
+  sign("zero-check (raw=%x)...",pte->raw);
+  if (pgIsZero(*pte)) {
+    fatal("pgZero not yet available");
+//    pgZeroPage(pte,mm_mm2abs(m->pos));
+#warning "pgZero is not yet available"
+  }
+  leave();
+}
+
+
+method("give")
+     //-----------------------------------------------------------
+     //! frees physical memory group of pages
+     /*! These pages goes into a mode defined by m->attr.
+      *  Physical pages will go back in mmUSERFREE or mmSYSFREE
+      *  according to the PGBLOC_SYSTEM bit of m->attr
+      *///--------------------------------------------------------
+pg_give(void *s, register pgGiveMessage *m)
+{
+  pgEntry *pte;
+  int size=m->size;
+  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.give");
+  if (m->size<=0) {
+#ifdef __PARANOIA__
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
+#endif
+    return intleave(KDSE_REJECTED);
+  }
+  sign("releasing");
+
+  for (pte=pgMapEntryNo(m->pos);size;size--,pte++){
+    if (pgIsPresent(*pte)) {
+      sign("(%x)",pgAddress(*pte));
+      mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
+      anykey();
+    }
+    pte->raw=(pte->raw&~PGBLOC_ATTRMASK)|/*(m->attr & PGBLOC_ATTRMASK)*/
+      PG_ZERO;
+  }
+  leave();
+}
+
+method("take")
+pg_take(void *s,register pgTakeMessage *m)
+{
+  pgEntry *pte;
+  pgTable pt;
+
+  int size=m->size;
+  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.take");
+  sign("taking %i pages from %x\n",m->size,m->pos);
+  if (m->size<=0) {
+#ifdef __PARANOIA__
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
+#endif
+    return intleave(KDSE_REJECTED);
+  }
+  sign("zeroing pages and setting attributes...\n");
+  {
+    int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
+    int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
+    for (pte=pgMapEntryNo(m->pos);size;size--,pte++){
+      pgZeroPage(pte,mm_mm2abs(m->pos));
+      pte->ia.flags|=ia_flags;
+      pte->ia.avl|=ia_avl;
+      m->pos++;
+    }
+  }
+  leave();
+}
+end // interface blocman
+end // server
