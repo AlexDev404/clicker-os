@@ -76,7 +76,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 
   sign("initializing driver structure @%x",drv);
 
-  if (!(tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioFeature*))))
+  if (!(tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioKdrvFeature*))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;
@@ -89,12 +89,12 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 
   memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
   drv->features=tank; 
-  tank+=raw->nbfeatures*sizeof(ioFeature*);
+  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
   memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
   
   sign("indexing %i features",raw->nbfeatures);
   for (i=0;i<raw->nbfeatures;i++) {
-    drv->features[i]=(ioFeature*)tank;
+    drv->features[i]=(ioKdrvFeature*)tank;
     tank+=drv->features[i]->size;
   }
   sign("adding into system.io.drivers.%s.*",busname);

@@ -62,7 +62,9 @@ char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
   
   buf=sb->cbuffer+sb->used;
   sb->used+=kprints(buf,sb->max-sb->used,formats[res->clss],
-		    res->req.ports.lo,res->req.ports.hi);
+		    res->clss==IO_PORTS?res->req.ports.lo:res->req.mem.lo,
+		    res->clss==IO_PORTS?res->req.ports.hi:res->req.mem.hi);
+		    
   return xleave(char*, buf);
 }
 
@@ -90,16 +92,17 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
     v=res->owner; tp=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'l':
-    if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
-      v=res->req.mem.lo;
-      tp=KDS_ATOMIC|KDSA_INT;
-    }
+    if (res->clss == IO_MEMORY) v=res->req.mem.lo;
+    if (res->clss == IO_PORTS) v=res->req.ports.lo;
+      
+    tp=KDS_ATOMIC|KDSA_INT;
+
     break;
   case 'h':
-    if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
-      v=res->req.mem.hi;
-      tp=KDS_ATOMIC|KDSA_INT;
-    }
+    if (res->clss == IO_MEMORY) v=res->req.mem.hi;
+    if (res->clss == IO_PORTS) v=res->req.ports.hi;
+      
+    tp=KDS_ATOMIC|KDSA_INT;
     break;
   case 'c':
     if (res->clss == IO_DMACHANNEL || res->clss==IO_IRQCHANNEL) {

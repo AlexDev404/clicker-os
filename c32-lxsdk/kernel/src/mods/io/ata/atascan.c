@@ -302,8 +302,10 @@ kStatus ataInitController(ioAtaController *ctrl)
    */
   ataReset(ctrl);
   anykey();
+
   r=inb(ctrl->base + REG_CYL_LO);
   outb((~r),ctrl->base + REG_CYL_LO);
+  _nanosleep(100);
   sign("read out %i,",r);
   if (inb(ctrl->base + REG_CYL_LO) == r)  {
     sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));

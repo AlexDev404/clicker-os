@@ -7,7 +7,7 @@
 	<gfx mode="v" alias="'|'='-|','+'='[]'">
 	  [kdsLookup]
 	  |
-	  +-+-- target=kdsFindPath(path) : "resolve the 'leaf' kdsNamer"
+	  +--+-- target=kdsFindPath(path) : "resolve the 'leaf' kdsNamer"
 	  | |-- "<path-to-subset>.*" : return vsetMap(target.store)
 	    | +-- b = target.find(key)
 	    | 
@@ -88,7 +88,33 @@
 	  wrapper for kds://path.to.object
 	</todo>
       </use>
-    </class>
-  </info>
+    <use topic="enumeration" title="enumerating items under a given namespace">
+      KDS2 provides an interresting extension that allows to list the items
+      registered under a given namespace by using a special path 
+      kds://path.to.subspace.* . The result of such a lookup is a cursor from
+      the koLib set that actually holds the informations.
+
+      Note that in most cases, kdsLookup(subspace,"*",NULL) is similar to
+      subspace->store->class->map(). However, when the target is an object,
+      using kdsLookup("*") becomes mandatory.
+      Another situation where kdsLookup("*") is when the caller and the 
+      set are not in the same KDS domain.
+
+      The cursor can be used with the usual SET_SEEKBOF and SET_SEEKNEXT
+      commands. It will return \struct@kdsBinding, which can be the 
+      effective entries of the set or cursor-local copies of them, to the
+      discretion of the cursor implementation.
+
+      One can always assume that these binding will have the name of the
+      symbol in their \field@key.full{\struct@kdsBinding}. Depending on
+      whether the information in the set is stored as is or derived at
+      run time, the value may be present or not.
+      The absence of a value in the returned \struct@kdsBinding can be
+      detected by a KDS_INVALID tag as the binding type. In that case,
+      the client should re-invoke kdsLookup() on the symbol whose key
+      is in the binding in order to get the real value.
+    </use>
+  </class>
+</info>
   
       

@@ -10,11 +10,24 @@ typedef enum ioFeatureMode {
   IOF_SUPPORT, //!< the device will have added value if the driver provides it.
 } ioFeatureMode;
 
-typedef struct ioFeature {
+//! the feature information as read out of the drivers header.
+/*! This structure will be processed and the name of the feature will be
+ *  translated into a ioFeature structure.
+ */ 
+typedef struct ioKdrvFeature {
   unsigned int size:6; //!< length of the feature
   unsigned int mode:2; //!< \see ioFeatureMode
   char name[0]; //!< name of the feature follows (see size).
+} ioKdrvFeature;
+
+typedef struct ioFeature {
+  enum ioFeatureMode mode; //!< the kind of feature operation
+  int serial; //!< serial number for this feature.
+  /*!< every feature's name is registered as a KDS_SERIAL into
+   *   system.io.features.* 
+   */
 } ioFeature;
+
 
 typedef struct ioBusNfo {
   char *name; //!< identifies the bus name.
@@ -30,6 +43,10 @@ typedef struct ioDriverNfo {
   kdsModule *loaded; //!< name under which the module has been loaded.
   ioBusNfo *bus;   //!< identifies the bus on which the driver applies.
   ioFeature **features; //!< what do the driver offers/requests ?
+  /*! the features are stored in an array. 
+   *  XXX: how do we know the array's size ?
+   *  does it ends with "IOF_END" ?
+   */
   struct ioDriverNfo *next;
 } ioDriverNfo;
 
