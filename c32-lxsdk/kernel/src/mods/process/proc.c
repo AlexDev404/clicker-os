@@ -116,6 +116,12 @@ end
  *  threads tree and then store the binding (pid, kProcess)
  *  No resource segment is allocated yet, and we copy the LDT, data
  *  and code segments from the parent process.
+ *
+ *  \param name: the printname for that process. will be truncated to 
+ *    16 characters. Need not to be unique.
+ *  \param space: the address space on which we're working. If null, 
+ *    the current address space is used as default value.
+ *  \param flgs: flags telling 
  */
 symbols group("ksyms.proc")
 export("create")

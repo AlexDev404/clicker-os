@@ -54,8 +54,6 @@ regjobType procRegisterJob;
 
 symbols
 group("ksyms")
-     //import("procPostJob") postjobType *procPostJob;
-     //import("procRegisterJob") regjobType* procRegisterJob;
 
 export("pgVirtualCopyTable")
      //------------------------------------------------------------------

@@ -15,17 +15,17 @@
  ** Last Update : none                                            **
  ******************************************************************/
 
+#define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
+#define __SYS__PAGING_CLUSTER_PREFIX(x) pgCluster##x
+
 #include <api/kernel.api>
 #include <sys/global.h>
-
-#define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
 #include <api/memory.api>
-
 #include <sys/events.h>
 #include <slang.h>
 
-client("sys.paging","spaces") pgSpaceClient;
 
+client("sys.paging","spaces") pgSpaceClient;
 eId initCompleted;
 
  
@@ -33,10 +33,40 @@ static kStatus _setup(struct kMsg* msg)
 {
   kStatus ok=FAIL;
   kProcess* newProcess=NULL;
+  moClass *envClass=NULL;
+  moObject *envHeap=NULL;
 
   enter(DBINIT,"eeinit::init");
 
+  newProcess=procCreate(NULL,"C32EE root",KPROC_SERVER);
+  envClass=moFindClass(id('E','N','V','-'));
+  
+  if (newProc && envClass) {
+    pgCluster* clstr=NULL;
+    struct bmInit bis;
 
+    getSysGlocals()->thread->pnfo=newProc;
+    sign("got pid=%i",newProc->pid);
+    
+    if (( clstr=pgCluster_new(envClass) )) {
+      sign("using cluster %x built for memory class %x",clstr,envClass);
+      bis=(bmInit){
+	base: pgCluster_get(clstr,0x01000000),
+	size: 0x01000000,
+	bm: NULL,
+	import:NULL
+      };
+
+      sign("cluster allocated from %x",bis.base);
+      
+      if (bis.base!=-1) {
+	envClass->new(envClass, &bis);
+	ok=SUCCESS;
+      }
+    }    
+    
+  }
+  
 
   // send a 'completion' notification.
   eSend(&sysProcess,initCompleted,ok,(dword)newProcess);

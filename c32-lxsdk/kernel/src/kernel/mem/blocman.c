@@ -84,6 +84,8 @@ struct bmImport _kernelImports={
 #define pg_take me->import.take
 #define pg_give me->import.give
 
+extern bmControl *esysHeap;
+
 /*! \addtogroup einstein 
  * @{
  */
@@ -103,6 +105,9 @@ moObject *bmNew(moClass *class,bmInit *params)
   
   enter(DBMEM,"blocman::blocman");
   
+  if (!up) up=esysHeap;
+  if (!up) fatal("no memory provider");
+
   sign("o allocating memory for descriptor\n");
   me=(bmControl*) up->new(up,sizeof(bmControl)+sizeof(moObject));
   myMo=(moObject*)(me+1);

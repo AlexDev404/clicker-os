@@ -62,12 +62,25 @@ struct bmController {
 //! parameters used for BLOCMAN objects creation
 typedef struct bmInit {
   void *base;  //!< logical base address of controlled memory
+  /*!< you should first use paging services to get a virtual memory area
+   *   to control ;)
+   */
   int size;    //!< bytesize of controlled memory
   bmControl *bm;//!< super-allocator
+  /*!< the Super-Allocator is a memory allocator that complies the 
+   *  Blocman Control interface which will be used to allocate the 
+   *  internal structure needed to create the BLOC memory object
+   *
+   *  if none is provided, Extended System Heap is used instead.
+   */
 #ifdef __BLOCMAN_USES_KALLOC
   kmemProp flags; //!< unused
 #endif
   struct bmImport *import;
+  /*!< controls page table access. 
+   *   if none is given, the _defaultImports are used instead, which
+   *   calls "GIVE" method on the blocmanPagingClient.
+   */
 } bmInit;
 
 //! header for an allocated bloc

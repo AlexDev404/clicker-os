@@ -9,7 +9,7 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-//#define __MODULE__
+
 #include <api/kernel.api>
 #include <api/process.api>
 
@@ -17,7 +17,6 @@
 #include <sys/kvars.h>
 #include <file/program.h>
 #include <mem/prog.h>
-//#include <usemod.h>
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <api/process.h>

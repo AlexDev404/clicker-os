@@ -36,9 +36,6 @@ init()
   int f;
 
   enter(DBINIT,"userlevel::init");
-#ifdef __OLD_MODSTYLE__
-  _init();
-#endif
   sign("performing internal initialisations ...");
   anykey();
   ok=kresInit() && execDoInit();
@@ -54,12 +51,12 @@ init()
 	sign("installing SYSCALL handler...\n");
 	anykey();
 	irqInstallHandler(0x31,processSyscall,3);
-
-	sign("testing SYSCALL handler...\n");
-	syscall0(0,SC_PROC_FORK);
-	f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
-	if (f) syscall1(0,SC_PROC_CLOSE,f);
-
+	/*
+	  sign("testing SYSCALL handler...\n");
+	  syscall0(0,SC_PROC_FORK);
+	  f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
+	  if (f) syscall1(0,SC_PROC_CLOSE,f);
+	*/
 	return intleave(ok);
   }
   log(KLOG_ERROR,KERR_NOENT,"cannot find irqInstallHandler");
