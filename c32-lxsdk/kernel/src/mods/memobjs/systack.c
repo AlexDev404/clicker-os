@@ -10,18 +10,18 @@
  **-------------------------------------------------------------------------**
  ** Initial Release: Pype - 15.4.1 - special protection for Kernel          **
  ** Last change: Pype - 10.8.1 - installing the CLONE handler.              **
+ **   Pype - 9.10.3 - moving to KDS2                                        **
  ** Last debug: none							    **
  ****************************************************************************/
-#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/memobj.h>
 #include <mem/stack.h>
 #include <einstein.h>
-#include <mem/paging.h>
-#define __MOD_USE_SEGMENTS__
-#include <usemod.h>
-#include <mem/pager2.h>
 #include <api/paging.h>
+#include <mem/paging.h>
+
+#include <mem/pager2.h>
 #include <x86/descrtbl.h>
 #include <slang.h>
 
@@ -32,7 +32,7 @@ typedef dword (pggffct)();
 symbols
      import("ksyms.pgCopyTable") pgtblfct* pgCopyTable=NULL;
      import("ksyms.pgDiscardTable") pgtblfct* pgDiscardTable=NULL;
-     import("services-var.sys.paging.pgGetFrame") pggffct* pgGetFrame;
+//     import("services-var.sys.paging.pgGetFrame") pggffct* pgGetFrame;
 end
 
 
@@ -255,7 +255,7 @@ kStatus systkDoInit(moClass *clss)
   enter(DBINIT,"SSTK::init");
   sign("creating an objects tree...\n");
   anykey();
-  clss->objects=(avlTree)setEmptySet(setAvlClass,sizeof(moObject),
+  clss->objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
 					2*sizeof(dword),moCompare);
   sign("creating a cluster for SSTK moClass...\n");
   anykey();

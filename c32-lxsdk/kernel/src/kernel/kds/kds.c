@@ -30,6 +30,7 @@ group("ksyms.kds")
      export("intern") char *kdsIntern(char *ext);
      export("validate") char* kdsValidate(char *i);
      export("discard") void kdsDiscard(char*i);
+     export("doCheck") void *kdsDoCheck(char *path);
 end
 end
 

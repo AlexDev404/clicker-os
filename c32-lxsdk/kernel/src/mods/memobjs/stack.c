@@ -7,18 +7,18 @@
  ** Initial Release: Pype - 3.4.1 - needed to create threads...             **
  ** Last debug: pype - 29.9.1 - corrected pages count in initialisation     **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
+ **  Pype - 9.10.3 - moved to KDS2                                          **
  ****************************************************************************/
-#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/memobj.h>
 #include <mem/stack.h>
 #include <einstein.h>
+#include <api/paging.h>
 #include <mem/paging.h>
-#define __MOD_USE_SEGMENTS__
-#include <usemod.h>
 #include <x86/descrtbl.h>
 #include <mem/pager2.h>
-#include <api/paging.h>
+
 
 /*********************************************************************
  ** CLASS RESOURCES                                                 **
@@ -192,7 +192,7 @@ kStatus stkDoInit()
   enter(DBINIT,"STAK::init");
   sign("creating an objects tree...\n");
   anykey();
-  stkClass.objects=(avlTree)setEmptySet(setAvlClass,sizeof(moObject),
+  stkClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
 					2*sizeof(dword),moCompare);
   sign("creating a cluster for STAK moClass...\n");
   anykey();

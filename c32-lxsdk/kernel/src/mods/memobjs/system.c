@@ -5,11 +5,11 @@
  ** Provide memory classes for the system components.                       **
  **-------------------------------------------------------------------------**
  ** Initial release : pype - 27.04.01 - Configure SYS and MAP regions       **
+ ** Last Change : pype - 9.10.03 - moving to KDS2                           **
  *****************************************************************************/
-#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/memobj.h>
-#include <usemod.h>
 #include <api/paging.h>
 
 /*! \addtogroup modmemobjs 
