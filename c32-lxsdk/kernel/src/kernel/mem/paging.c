@@ -43,7 +43,7 @@ extern pgExtraHandlerType* pgExtraHandler;
 
 #ifdef PG_HAS_EXCEPTION
 //! interrupt handler descriptor for page faults
-irqHandler pageFaultHandler;
+irqHandler pageFaultHandler={pname:"paging.c handler"};
 
 /*! \defgroup pager microkernel.pager
  *  Paged memory support 
@@ -409,6 +409,9 @@ dword pgGetZone(pgTable* tbl, int size)
 
   enter(DBPAGING|DBALLOC,"paging::getZone");
 
+  if (size<1 || size>1024) 
+    log(KLOG_PANIC,KERR_PARAM,"invalid size %x for paging::getZone");
+
   if (size==1 && tbl->single!=PG_NIL) {
     sign("allocating a single page\n");
     anykey();
@@ -431,13 +434,14 @@ dword pgGetZone(pgTable* tbl, int size)
     int e_magn;
     int sz;
 
-	  sign("got %x (= [%x %x]).",t,*e,size>1?*((int*)(e+1)):-1);
-    sign("preparing allocation.\n");
+    sign("got %x (= PTE@%x[%x %x]).",t,e,*e,size>1?*((int*)(e+1)):-1);
+    sign("preparing allocation in table %i(%4x,%4x,%x).\n",
+	 tbl->idx,tbl->free,tbl->single,tbl->datas);
     anykey();
     e_size=extra(*e).size;
     e_magn=1<<(e->h.magn-12);
 
-    sign("allocating in zone %4i of size %4x\n",t,e_size);
+    sign("allocating in zone %4i of size %x\n",t,e_size);
     anykey();
     allocated=t+e_size-size;
     sz=allocated-t; /* remaining size */

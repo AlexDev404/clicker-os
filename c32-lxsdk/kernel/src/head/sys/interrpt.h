@@ -46,6 +46,7 @@ typedef enum irqPriority {
 */
 typedef struct irqHandler
 {
+  char *pname;
   int (*code)(int no,void *data); //!< function to call
   void *data;                     //!< function environment
   irqInfo info;                   //!< management infors

@@ -82,9 +82,9 @@ byte eventType=0;// (0: makecode, 1: breakcode)
 /*! reads keyboard port and write found infos in dspKeyStatus
 */
 
-irqHandler dspReadKeyHnd;
-irqHandler dspConsoleSwapHnd;
-irqHandler dspClearDebugHnd;
+irqHandler dspReadKeyHnd={pname:"read key(display.c)"};
+irqHandler dspConsoleSwapHnd={pname:"swapconsole(display.c)"};
+irqHandler dspClearDebugHnd={pname:"clearDebug(display.c)"};
 
 extern console debugCon;
 extern int DbMsk;

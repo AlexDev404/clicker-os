@@ -25,7 +25,7 @@ int _swapper(int no, void *data);
 struct nfoStatus nfoState = {0,0};
 kMutex nfoLock;
 int CurrentPannel;
-irqHandler nfoHandler;
+irqHandler nfoHandler={pname:"showinfo.c"};
 extern byte eventType;
 
 

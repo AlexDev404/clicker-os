@@ -9,7 +9,7 @@
 //#define __FAST_CLOCK__
 #define __PARANOIA__
 
-irqHandler clockHandler;
+irqHandler clockHandler={pname:"clock.c"};
 
 extern int uptime;
        int ticks;

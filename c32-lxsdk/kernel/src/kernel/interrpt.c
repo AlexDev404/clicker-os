@@ -144,6 +144,9 @@ void processExcList(excCpuState *state)
   for(p=irqListHead(exc(state->number));p;p=p->next) {
     int r=0;
     irqFlags f=p->info.flags;
+
+    kprint("%x",p);
+
     if (f & IRQ_ACTIVE) {
       if (f & IRQ_EXCEPTION)
 	r=p->code((int)state,p->data);
@@ -335,7 +338,7 @@ int irqDefaultHandler (int no, void *data)
 	fatal("unexpected interrupt");
 }
 
-irqHandler irqExcDefaults={irqDefaultHandler,NULL,
+irqHandler irqExcDefaults={pname:"default EXC handler",irqDefaultHandler,NULL,
 				{IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,1}};
 
 void irqSetDefaults ()

@@ -61,7 +61,7 @@ kStatus debugHandler(int code, void* data)
     return intleave(SUCCESS);
 }
 
-irqHandler debugIrqHandler;
+irqHandler debugIrqHandler={pname:"kernel DEBUG exception"};
 
 
 /**** modinit_h ****/

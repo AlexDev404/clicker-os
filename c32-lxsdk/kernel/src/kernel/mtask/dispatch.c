@@ -347,6 +347,7 @@ kStatus dispatchInit()
   irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&dispatchGpf_handler,
 		irqDispatchGpfHandler,NULL,
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
+  dispatchGpf_handler.pname="dispatcher's GPF";
   log(KLOG_LOG,0,"GPF handler installed");
 
 
@@ -354,10 +355,12 @@ kStatus dispatchInit()
   irqSetHandler(irq(0),&dispatch_handler,
 		dispatchHandlerClock,&sysDispatcher,
 		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-1);
+  dispatch_handler.pname="dispatcher clock IRQ";
 #ifndef __NO_DEFER__
   irqSetHandler(irq(0),&deferred_handler,
 		deferredHandlerClock,&sysDispatcher,
 		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-2);
+  deferredHandlerClock.pname="deferred dispatcher's Clock";
 #endif
   return intleave(SUCCESS);
 }
