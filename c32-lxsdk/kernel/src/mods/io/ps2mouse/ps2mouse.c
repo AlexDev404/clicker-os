@@ -14,8 +14,21 @@ using "dev.input":pointing as in;
 #include <sys/display.h>
 #include <sys/interrpt.h>
 #include <sys/ports.h>
+#include <sys/kvars.h>
 #include <policy.h>
 #include <api/ioman.sym>
+
+#define PRESSED 0x1
+#define MOVING  0x2
+
+#define M_LFT_DN  0x2
+#define M_LFT_UP  0x1
+
+#define M_RHT_DN  0x4
+#define M_RHT_UP  0x3
+
+#define M_MID_DN  0x6
+#define M_MID_UP  0x5
 
 #define ENABLE              0xF4
 #define RESET               0xFF
@@ -25,39 +38,39 @@ using "dev.input":pointing as in;
 #define GET_STATUS          0xE9
 #define ACKNOWLEDGE         0xFA
 
-/*typedef struct ps2mousePacket{
-  union {
-    struct {
-      unsigned yOverflow : 1 ;
-      unsigned xOverflow : 1 ;
-      unsigned ySign : 1 ;
-      unsigned xSign : 1 ;
-      unsigned       : 1 ;
-      unsigned midBtn : 1 ;
-      unsigned rightBtn : 1 ;
-      unsigned leftBtn : 1 ;
-    } extra ;
-    byte b ;
-  } info ;
-  byte xMovement ;
-  byte yMovement ;
-} ps2mousePacket;*/
+typedef union ps2mousePacket{
+    struct data{
+       unsigned lft:1;
+       unsigned rht:1;
+       unsigned mid:1;
+       unsigned :1; /*always 1*/
+       unsigned xSign:1;
+       unsigned ySign:1;
+       unsigned xOverflow:1;
+       unsigned yOverflow:1;
+       byte xMovement ;
+       byte yMovement ;
+    }data;
+    byte raw[3] ;
+}ps2mousePacket ;
 
 typedef struct ps2mouseDevice{
-  ioDriver head;
-  ioDeviceNfo *dev;
-  kport_id port;
-  byte bytes ;
-  byte data[4] ;
-  //ps2mousePacket packet ;
-} ps2mouseDevice;
+   ioDriver head;
+   ioDeviceNfo *dev;
+   unsigned lft:1;
+   unsigned rht:1;
+   unsigned mid:1;
+   ps2mousePacket packet ;
+   byte bytes ;
+   kport_id port ;
+}ps2mouseDevice ;
 
 ioPolicyInfo *policy_ptr;
 kdsImplement *server_ptr;
 
 @driver ps2mouse={
-  bus:"pci";
-  support: "ps2mouse";
+  bus:"ps2";
+  support: "input-ps2mouse";
 }
 
 kdsService *inpService;
@@ -149,63 +162,31 @@ kStatus mouse_enable()
   return SUCCESS ;
 }
 
-kStatus mouse_reset()
-{
-  byte result ;
-
-  log(KLOG_DEBUG,0,"Sending mouse reset command") ;
-  mouse_write(RESET) ;
-  result = mouse_read() ;
-  if(result != ACKNOWLEDGE) // Acknowledge
-  {
-    log(KLOG_DEBUG,0,"Mouse did not acknowledge reset command") ;
-    return FAIL ;
-  }
-  result = mouse_read() ;
-  if(result != SELFTEST_PASS) //self-test passed
-  {
-    log(KLOG_DEBUG,0,"Mouse did not pass self-test") ;
-    return FAIL ;
-  }
-  result=mouse_read() ; //mouse ID
-  log(KLOG_DEBUG,0,"Mouse sent ID %2x",result) ;
-  return SUCCESS ;
-}
-
-kStatus mouse_setSampleRate(byte sampleRate) 
-{
-    byte ack ;
-    log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
-    mouse_write(SET_SAMPLERATE) ;
-    ack = mouse_read() ;
-    if(ack != ACKNOWLEDGE){
-        /* resend, flag error, etc */
-        log(KLOG_DEBUG,0,"Mouse did not acknowledge set sample rate command") ;
-        return FAIL ;
-    }
-    log(KLOG_DEBUG,0,"Sending mouse sample rate value %i",sampleRate) ;
-    mouse_write(sampleRate) ;
-    ack = mouse_read() ;
-    if(ack != ACKNOWLEDGE){
-        /* resend, flag error, etc */
-      log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",sampleRate) ;
-      return FAIL ;
-    }
-    return SUCCESS ;
-}
-
 int _mouseHandler(int no, void *data)
 {
   struct ps2mouseDevice *d=(struct ps2mouseDevice*)data;
-  d->data[d->bytes++] = inb(0x60);
+  d->packet.raw[d->bytes++] = inb(0x60);
   if(d->bytes>=3){
     d->bytes=0;
 
-    if((d->data[0]&7)!=0)
-      kpSend1(d->port,1,d->data[0]&7) ;
+    if (d->lft != d->packet.data.lft){
+       kpSend2(d->port,PRESSED,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP,uptime) ;
+       d->lft = d->packet.data.lft ;
+    }
 
-    if((d->data[1]!=0)&&(d->data[2]!=0))
-      kpSend2(d->port,0,d->data[1],d->data[2]) ;
+    if (d->rht != d->packet.data.rht){
+       kpSend2(d->port,PRESSED,d->packet.data.rht==1?M_RHT_DN:M_RHT_UP,uptime) ;
+       d->rht = d->packet.data.rht ;
+    }
+
+    if (d->mid != d->packet.data.mid){
+       kpSend2(d->port,PRESSED,d->packet.data.mid==1?M_MID_DN:M_MID_UP,uptime) ;
+       d->mid = d->packet.data.mid ;
+    }
+
+    if((d->packet.data.xMovement>0)||(d->packet.data.yMovement>0)){
+     kpSend3(d->port,MOVING,d->packet.data.xMovement,d->packet.data.yMovement,uptime) ;
+    }
   }
   return SUCCESS ;
 }
@@ -215,14 +196,11 @@ kStatus attachDevice(ioDeviceNfo *dev)
   ps2mouseDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ps2mouseDevice));
   enter(DBIO,"ps2mouse::attachDevice");
   d->dev=dev;
-  //  d->pci=dev->data;
   d->head.id=*(unsigned*)dev->data;
   sign("adding instance for inp#%i",d->head.id);
-
-  mouse_reset() ;
   mouse_enable() ;
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)(&d),IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
-  
+
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
   return intleave(SUCCESS);
 }
@@ -244,4 +222,3 @@ kStatus init()
     }
   return intleave((kStatus) &driver);
 }
-
