@@ -1,6 +1,5 @@
 /*************************************************************************
- ** PCI peripherals detection.                                          **
- ** using PCI BIOS / type 1 access                                      **
+ ** PS/2 Mouse Driver.                                                  **
  **---------------------------------------------------------------------**
  ** write something interesting...                                      **
  **---------------------------------------------------------------------**
@@ -17,36 +16,56 @@
 irqHandler mouseHandler={pname:"Mouse"};
 
 typedef struct mouseDevice{
-  byte mouse_cycle;
-  byte mouse_byte[3];
-  byte mouse_x;
-  byte mouse_y;
+byte cycle;
+byte byte[3];
+int x;
+byte xDelta ;
+int y;
+byte yDelta ;
 }mouseDevice ;
 
 mouseDevice mouse ;
+
+#define WIDTH 79
+#define HEIGHT 23
 
 //Mouse functions
 int _mouseHandler(int no, void *data)
 {
   struct mouseDevice *d=(struct mouseDevice*)data ;
-  kprint("***") ;
-  switch(d->mouse_cycle) {
-  case 0:
-    d->mouse_byte[0]=inb(0x60);
-    d->mouse_cycle++;
-    break;
-  case 1:
-    d->mouse_byte[1]=inb(0x60);
-    d->mouse_cycle++;
-    break;
-  case 2:
-    d->mouse_byte[2]=inb(0x60);
-    d->mouse_x=d->mouse_byte[1];
-    d->mouse_y=d->mouse_byte[2];
-    d->mouse_cycle=0;
-    break;
+  switch(d->cycle)
+  {
+    case 0:
+      d->byte[0]=inb(0x60);
+      d->cycle++;
+      break;
+    case 1:
+      d->byte[1]=inb(0x60);
+      d->cycle++;
+      break;
+    case 2:
+      d->byte[2]=inb(0x60);
+      d->xDelta = d->byte[1];
+      d->yDelta = d->byte[2];
+
+      d->x += d->xDelta ;
+      /*if(d->x < 0)
+        d->x = 0 ;
+      else if (d->x > WIDTH)
+        d->x = WIDTH ;*/
+
+      d->y -= d->yDelta ;
+      /*if(d->y < 0)
+        d->y = 0 ;
+      else if(d->y > HEIGHT)
+        d->y = HEIGHT ;*/
+
+      d->cycle=0;
+      break;
   }
-  kprint("(%2x:%2x)***\n",d->mouse_x,d->mouse_y) ;
+  kprint("%C",CON_CLEAR) ;
+  kprint("%C%2i:%2i[%2i:%2i]",CON_GOTO(0,0),d->x,d->y,d->xDelta,d->yDelta) ;
+  kprint("%C%C@",CON_COLOR(d->byte[0],BLACK),CON_GOTO(d->x,d->y)) ;
 }
 
 void mouse_wait(byte a_type)
@@ -58,7 +77,6 @@ void mouse_wait(byte a_type)
     {
       if((inb(0x64) & 1)==1)
       {
-        //kprint("*") ;
         return;
       }
     }
@@ -71,7 +89,6 @@ void mouse_wait(byte a_type)
     {
       if((inb(0x64) & 2)==0)
       {
-        //kprint("*") ;
         return;
       }
     }
@@ -83,14 +100,11 @@ void mouse_wait(byte a_type)
 void mouse_write(byte a_write)
 {
   //Wait to be able to send a command
-  //kprint("write//stage1//") ;
   mouse_wait(1);
   //Tell the mouse we are sending a command
-  //kprint("stage2//") ;
   outb(0xD4,0x64);
   //Wait for the final part
   mouse_wait(1);
-  //kprint("stage3//") ;
   //Finally write
   outb(a_write,0x60);
   kprint("Host:  %2x\n",a_write) ;
@@ -100,9 +114,7 @@ byte mouse_read()
 {
   //Get's response from mouse
   byte x ;
-  //kprint("read//stage1//") ;
   mouse_wait(0);
-  //kprint("stage2//") ;
   x=inb(0x60) ;
   kprint("Mouse: %2x\n",x) ;
   return x ;
@@ -111,6 +123,10 @@ byte mouse_read()
 kStatus init(void)
 {
   byte _status;
+  mouse.x = 0 ;
+  mouse.y = 0 ;
+  mouse.xDelta = 0 ;
+  mouse.yDelta = 0 ;
   kprint("PS/2 Auxiliary Port driver\n");
 
   //Enable the auxiliary mouse device
@@ -128,10 +144,10 @@ kStatus init(void)
   outb(_status, 0x60);
 
   //looking at http://www.computer-engineering.org/ps2mouse/
-  //mouse_write(0xFF) ;
-  //mouse_read() ; //acknowledge
-  //mouse_read() ; //self-test passed
-  //mouse_read() ; //mouse ID
+  mouse_write(0xFF) ;
+  mouse_read() ; //acknowledge
+  mouse_read() ; //self-test passed
+  mouse_read() ; //mouse ID
 
 
   //Tell the mouse to use default settings
@@ -145,7 +161,7 @@ kStatus init(void)
   kprint("Setting Handler..") ;
   irqSetHandler(irq(12),&mouseHandler,
 		_mouseHandler,(void*)(&mouse),
-		IRQ_ACTIVE | IRQ_LEVELBLOCK,13);
+		IRQ_ACTIVE | IRQ_LEVELBLOCK,IRQ_PNORMAL);
   kprint("done!\n") ;
   return SUCCESS ;
 }
