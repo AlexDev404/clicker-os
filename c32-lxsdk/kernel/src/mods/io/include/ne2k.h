@@ -12,6 +12,9 @@ typedef struct ne2kDevice{
   ioDriver head;
   ioDeviceNfo *dev;
   ioPciDeviceNfo *pci;
+  unsigned   ioport ;
+  ioResource baseAddr ;
+  byte stationAddr[6] ;
 }ne2kDevice ;
 
 #endif

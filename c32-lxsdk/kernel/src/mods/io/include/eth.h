@@ -47,6 +47,6 @@
 #define rcr                     0       /* value for Recv config. reg */
 #define tcr                     0       /* value for trans. config. reg */
 #define dcr                     0x58    /* value for data config. reg */
-#define imr                     0x7f /*0x4b*/    /* value for intr. mask reg */
+#define imr                     /*0x7f*/ 0x4b    /* value for intr. mask reg */
 
 #endif

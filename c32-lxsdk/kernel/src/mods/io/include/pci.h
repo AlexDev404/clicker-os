@@ -2,6 +2,7 @@
 #define __PCI_H
 
 #include <drivers.h>
+#include <resource.h>
 
 #define	PCI_CONFIG1_ADR	0xCF8
 #define	PCI_CONFIG1_DATA 0xCFC
