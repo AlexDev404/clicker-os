@@ -20,7 +20,7 @@
  ** pype - 08.06.04 - reducing the size of syslocked-regions in rmth   **
  ***********************************************************************/
 @plugin "symbols.pl","client.pl"
-#define __PROCESS_NO_SYMBOLS__
+nosymbols "process";
 #include <sys/global.h>
 
 using "sys.process":pidTable as pid;

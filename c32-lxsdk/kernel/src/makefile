@@ -22,7 +22,7 @@ all:
 make-idl:
 	@$(MAKE) -C idl
 
-ppp:
+ppp: make-idl
 	@echo "Ppreprocessing on { $(pppsources) }"
 	@$(ppp) $(pppsources)
 	@echo "transcoding on { $(cmsources) }"
@@ -79,4 +79,5 @@ clean:
 	@$(MAKE) clean -C koLib
 	@$(MAKE) clean -C mods
 	@-$(rm) .exports.pag .exports.dir
+	@-$(rm) $(CLICKER)/.kdsidl.pag $(CLICKER)/.kdsidl.dir
 	@$(clean_backup)

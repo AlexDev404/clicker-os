@@ -29,6 +29,7 @@ $outname=shift @ARGV;
 $outname=~ s:.*/([^/]+)$:$1:;
 
 
+print STDERR "cleaning up $outname:".$dbm{"<api/$outname>"}."\n";
 foreach my $x (split /,/,$dbm{"<api/$outname>"}) {
   print STDERR "cleaning up $x\n";
   foreach (split /,/,$dbm{$x}) {

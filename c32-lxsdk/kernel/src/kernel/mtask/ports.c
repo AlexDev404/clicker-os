@@ -41,6 +41,8 @@ static kHolder* _allocateHolder()
   kSysUnlock(&kpMutex);
   if (it) {
     it->next=NULL;
+    if (it->type!=KHOLDER_FREEHOLDER)
+      fatal("invalid holder type");
   } else {
     log(KLOG_SEVERE,KERR_NOMEM,"cannot allocate tmp. holder");
   }
@@ -64,7 +66,7 @@ kport_id free;
 
 group "ksyms.events" {
 
-  kport_id public kpCreate(void) 
+  kport_id public kpCreate(enum kpState st) 
     {
       kport_id id;
       kSysLock(&kpMutex);
@@ -76,7 +78,7 @@ group "ksyms.events" {
 
       if (id!=NIL_KPORT) {
 	kpPorts[id]=(struct kPort) {
-	  state: KPORT_INACTIVE,
+	  state: st,
 	  owner: getSysGlocals()->thread,
 	};
       }
@@ -102,10 +104,13 @@ group "ksyms.events" {
 kStatus initPorts() 
 {
   kport_id id;
-  
+
+  enter(DBEVENT,"kp::init");
   kpPorts=kalloc(KMEM_KERNEL,sizeof(kPort)*MAX_KPORTS);
   kpHolders=kalloc(KMEM_KERNEL,sizeof(kHolder)*MAX_KHOLDERS);
   
+  sign("ports and holders tables allocated\n");
+  anykey();
   if (!kpPorts || !kpHolders) 
     return FAIL;
  
@@ -116,12 +121,16 @@ kStatus initPorts()
       allowed:id+1,
     };
   kpPorts[MAX_KPORTS-1].allowed=NIL_KPORT;
-  
+
   for (id=0;id<MAX_KHOLDERS;id++)
-    kpHolders[id]=(kHolder){ next:kpHolders+id+1 };
+    kpHolders[id]=(kHolder){ 
+      type: KHOLDER_FREEHOLDER,
+      next: kpHolders+id+1 
+    };
   kpHolders[MAX_KHOLDERS-1].next=NULL;
+  freeHolder=kpHolders;
   
-  return SUCCESS;
+  return intleave(SUCCESS);
 }
 
 /**** modinit ****
@@ -165,10 +174,8 @@ static kStatus _temp_deposit(kPort* kp, struct _Msg *msg)
   kHolder *hdr=_allocateHolder();
   sign("temp holder %x allocated",hdr);
   if (hdr) {
-    *hdr=(kHolder) {
-      msg:*msg,
-      next:kp->pending,
-    };
+    hdr->msg=*msg;
+    hdr->next=kp->pending,
     kp->pending=hdr;
     return SUCCESS;
   } else return FAIL;
@@ -270,9 +277,11 @@ group "ksyms.events" {
 	  kp->pending=h->next;
 	  switch(h->type) {
 	  case KHOLDER_FREEHOLDER:
+	    sign("temp-holder: freeing %x\n",h);
 	    _releaseHolder(h);
 	    break;
 	  case KHOLDER_SELFOWNED:
+	    sign("thread-owned: waking up %x\n",_holdOwner(h));
 	    threadActivate(_holdOwner(h));
 	    break;
 	  case KHOLDER_PLEASEREPLY:
@@ -332,8 +341,22 @@ group "ksyms.events" {
       kThread *th=getSysGlocals()->thread;
       if (th->replyPort!=NIL_KPORT)
 	return th->replyPort;
-      th->replyPort=kpCreate();
+      th->replyPort=kpCreate(KPORT_INACTIVE);
       sign("default port allocated: %i",th->replyPort);
       return th->replyPort;
+    }
+  
+  //! when this call is completed we can give the port id to some other process
+  kport_id public kpPrepare(kport_id kpid, kPid allowed)
+    {
+      if (kpPorts[kpid].owner == getSysGlocals()->thread) {
+	enter(DBEVENT,"kp::prepare");
+	kSysLock(&kpMutex);
+	kpPorts[kpid].state=KPORT_BUSY;
+	kpPorts[kpid].allowed=allowed;
+	kSysUnlock(&kpMutex);
+	return intleave(kpid);
+      } else 
+	return NIL_KPORT;
     }
 }

@@ -11,9 +11,6 @@
  ***********************************************************************/
 @plugin "symbols.pl","client.pl"
 
-#define __NO_SYMBOLS__
-#include <api/process.api>
-#undef __NO_SYMBOLS__
 
 extern client "sys.scheduler":events as thread;
 

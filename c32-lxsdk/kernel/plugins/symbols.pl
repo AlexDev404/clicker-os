@@ -9,6 +9,7 @@ $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 my $ctx=new Tokens::Context('symbols');
 $ctx->sethook(\&group_block_hook,'group');
 $ctx->sethook(\&symbols_hook,'symbols');
+$ctx->sethook(\&nosymbols_hook,'nosymbols');
 $ctx->terminator(\&write_back_exports);
 
 # lists the groups
@@ -96,6 +97,22 @@ sub symbols_hook {
   }
 }
 
+# prevent symbols from a given module to be included.
+sub nosymbols_hook {
+  my ($mode,$tagname)=@_;
+  my $code = new Tokens::Filter((@_)[2,3]);
+  
+  $mode eq 'INSTR' or die "unexpected 'nosymbols' in mode '$mode'";
+  if ($code->match(0,qw(THIS LITT EOI))) {
+    my $filename=$code->content(1);
+    $filename =~ s/"(.*)"/$1/;
+    push @{$context->{init}}, "#define __SYMBOLS_PROVIDES_\U$filename\E\n";
+    $code->content(0,'','');
+    return 0;
+  } else {
+    die "improper use of 'nosymbols': ".$code->show;
+  }
+}
 
 # we saw a 'group "<service>" { ... } block.
 # reminder: as this is a BLOCK mode, it'll be evaluated in the new context.

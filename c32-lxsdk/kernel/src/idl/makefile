@@ -8,6 +8,7 @@ api: $(APIfiles)
 	@echo ".api generated for $(APIfiles)"
 
 ../head/api/%.api: %.idl $(toolpath)/misc/tidy.pl
+	@ echo "converting $< --> $@"
 	@ perl $(toolpath)/misc/tidy.pl $@ $< 
 
 debug:

@@ -170,12 +170,12 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
-  ctrl->pending.request=NULL;
 #else
   notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
   sign("waiting for a message");
   kpReceive(port,&msg);
 #endif  
+  ctrl->pending.request=NULL;
   kSysUnlock(&ctrl->lock);
   tiwCancel(notifier);
 #ifdef __USING_EVENTS__

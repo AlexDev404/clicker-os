@@ -25,6 +25,7 @@ using  "showers":iocheck as testio;
 #include <sys/showinfo.h>
 #include <sys/thread.h>
 #include <sys/eclass.h>
+#include <sys/ports.h>
 
 char *customerror;
 
@@ -97,6 +98,7 @@ server "showers" {
 *************/
 
     method timeout(void*srv ,void*m) {
+#ifdef __USING_EVENTS__
       /* we can safely declare the handler locally: it will be 
        * copied to the definition during eRegister
        */
@@ -117,11 +119,22 @@ server "showers" {
 	s=NULL;
 	return KERR_OK;
       }
-  
+#endif
+      kport_id port=kpDefault();
+      struct _Msg msg;
+      
+      seterrno(0);
+      tiSetAfter(100,port);
+      log(KLOG_LOG,0,"timing test planned on port %i",port);
+      kpReceive(port, &msg);
+      log(KLOG_LOG,0,"test completed, code=%i, {%i,%i,%i}",
+	  msg.code, msg.data[0], msg.data[1], msg.data[2]);
+      
       return errno?errno:KERR_UNKNOWN;
     }
 
     method timeburst(void*srv,void*m) {
+#ifdef __USING_EVENTS__
       struct eHandler handler={ 
 	type:EVT_KERNEL,
 	code:timeBurstUnlock 
@@ -145,6 +158,23 @@ server "showers" {
       }
       ksemKill(s2);
       s2=NULL;
+#else
+      kport_id port=kpCreate(KPORT_BUSY);
+      struct _Msg msg;
+      int i;
+      
+      seterrno(0);
+      for (i=0;i<3;i++)
+	tiSetAfter(100,port);
+      log(KLOG_LOG,0,"burst test planned on port %i",port);
+      while (i) {
+	kpReceive(port, &msg);
+	i--;
+	log(KLOG_LOG,0,"still waiting %i msg, code=%i, {%i,%i,%i}",
+	    i,msg.code, msg.data[0], msg.data[1], msg.data[2]);
+      }
+      kpRelease(port);
+#endif
       return KERR_OK;
     }
 
@@ -157,10 +187,12 @@ server "showers" {
       static char *names[]={
 	"ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
       };
+#ifdef __USING_EVENTS__
       eId event=eCUSTOM(getSysGlocals()->thread->id,
 			++getSysGlocals()->thread->events.UID);
-      
-      
+#else
+      kport_id port=kpDefault();
+#endif      
       enter(DBIO,"read disks MBR");
       
       if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
@@ -181,7 +213,7 @@ server "showers" {
       for (i=0;i<4;i++) {
 	ioError err;
 	byte *sect;
-	struct hdd_read_msg m={0,0,1,pl,512*i,event};
+	struct hdd_read_msg m={0,0,1,pl,512*i, done:port };
 	
 	memset(sector+512*i, 0,512);
 	sect=sector+512*i;
@@ -192,17 +224,15 @@ server "showers" {
 	sign("%i\n",dev[i]);
 	
 	kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
-	/* XXX : replace this by a eBlock(EVT_CUSTOM) call
-	 */
-	
-	eBlock(event,event);
-	
+	kpPrepare(port,0);
+	anykey();
 	m.dev=dev[i];
 	if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
+	  struct _Msg msg;
 	  err=m.status;
-	  anykey();
-	  if (eWait(event,event,NULL)==event) err=KERR_IO_OK;
 	  
+	  kpReceive(port,&msg);
+	  anykey();
 	  
 	  log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
 	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
@@ -221,7 +251,7 @@ server "showers" {
 	  kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
 	  break;
 	case KERR_HARDWARE:
-	  kprintc(con,"%Cb4|) $ekt0R  ",CON_GOTO(42,14+i));
+	  kprintc(con,"%C|34|) 5e|<70R",CON_GOTO(42,14+i));
 	  break;
 	case KERR_IOERROR ... KERR_IOLASTERROR:
 	  kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
@@ -230,6 +260,7 @@ server "showers" {
 	  kprintc(con,"%C--no driver--",CON_GOTO(42,14+i));
 	  break;
 	}
+	kpDiscardAll(port);
       }
       ioBufferUnlock(pl,sector, 512*4);
       return intleave(KDSE_OK);
