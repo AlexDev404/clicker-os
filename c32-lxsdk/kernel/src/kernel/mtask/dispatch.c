@@ -42,7 +42,9 @@ static void dumpDispatcher()
   kThread *tc=sysDispatcher.curr;
   kThread *tq=sysDispatcher.queue;
   kThread *tu=sysDispatcher.urg;
-  kprintc(&(banners[1]),"%CCPU0:> c=%4x q=%4x, u=%4x, t=%4x",CON_GOTO(6,0),
+  kprintc(&(banners[1]),
+	  kCurrentTask()==0xB8?"%CVM86:> c=%4x q=%4x, u=%4x, t=%4x":"%CCPU0:> c=%4x q=%4x, u=%4x, t=%4x"
+	  ,CON_GOTO(6,0),
 	  (tc)?((tc->stat & KT_TSSOWNER)?tc->TSS_ID:tc->TSS_ID+tc->id):0,
 	  (tq)?((tq->stat & KT_TSSOWNER)?tq->TSS_ID:tq->TSS_ID+tq->id):0,
 	  (tu)?((tu->stat & KT_TSSOWNER)?tu->TSS_ID:tu->TSS_ID+tu->id):0,
@@ -137,6 +139,9 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
   dumpDispatcher();
   if (from!=to && to!=NULL) {
     switching++;
+    if (from->TSS_ID!=kCurrentTask()) 
+      log(KLOG_WARNING,0,"switching out of %4x, will get back to %4x (%x)",
+	  kCurrentTask(),from->TSS_ID,from);
 
     kSaveCpuCtx(&(from->cpuState),from->ptrTss);
     kRestoreCpuCtx(to->ptrTss,&(to->cpuState));

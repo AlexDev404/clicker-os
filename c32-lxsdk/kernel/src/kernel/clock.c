@@ -78,7 +78,7 @@ static int _handler(int no, void *data)
  **/
 kStatus clockDetect()
 {
-  int i, lo, hi;
+  unsigned i, lo, hi;
   kMutex interrupts;
   kSysLock(interrupts);
   // binary counter, mode 2, rw (lo first) on counter 0.

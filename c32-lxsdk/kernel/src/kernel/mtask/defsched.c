@@ -117,6 +117,9 @@ server "sys.scheduler" {
       /** XLR8: select the TSS for that thread 
        **/
       if (!(it->stat & KT_TSSOWNER)) {
+	if (it->TSS_ID!=it->pnfo->cpuState[sysDispatcher.cpuId].sel)
+	  log(KLOG_DEBUG,0,"setting TSS_ID to %4x for thread %x",
+	      it->pnfo->cpuState[sysDispatcher.cpuId].sel,it);
 	it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
 	it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
       }

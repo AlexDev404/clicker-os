@@ -22,6 +22,8 @@
  * native VBE compliant Video card, without writing an explicit driver
  */
 
+
+
 @plugin "symbols.pl"
 
 #include <api/kernel.api>
@@ -33,6 +35,8 @@
 #include <sys/interrpt.h>
 #include <mem/paging.h>
 
+#include <sys/sched.h> // for debug purposes.
+extern kDispatcher sysDispatcher;
 
 #include "oslib.h"
 #include "ctxsw.c"
@@ -52,7 +56,7 @@ DWORD *GLOBesp;
 
 
 static BYTE vm86_retAddr[] = { 0xcd, 0x38};	/* int 48h		*/
-
+//static BYTE vm86_retAddr[]={0xeb, 0xfe}; for test purposes, make it loop in VM mode.
 WORD X_VM86_TSS;
 
 vaddr_t DOS_alloc(unsigned size) {
@@ -245,7 +249,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     vm86_tmpAddr = (DWORD)(vm86_iretAddress);
     vm86_cs = (vm86_tmpAddr & 0xFF000) >> 4;
     vm86_ip = (vm86_tmpAddr & 0xFFF);
-    vm86_flags = 0; /* CPU_FLAG_VM | CPU_FLAG_IOPL; */
+    vm86_flags = IA32_INTERRUPT;/*0; /* CPU_FLAG_VM | CPU_FLAG_IOPL; */
     vm86_stackPtr = vm86_stack + VM86_STACK_SIZE;
     lmempokew(vm86_stackPtr-6,vm86_ip);
     lmempokew(vm86_stackPtr-4,vm86_cs);
@@ -295,12 +299,25 @@ int vm86_callBIOS(int service,X_REGS16 *in,
        * while in VM86 mode.
        */
       kMutex interrupts;
+
+      kThread*         self=getSysGlocals()->thread;
+      kThreadState oldstate=self->stat;
+      TSS*           oldtss=self->ptrTss;
+
       kSysLock(&interrupts);
+      log(KLOG_DEBUG,0,"changing TSS_ID for thread %x from %4x to %4x",
+	  self,self->TSS_ID, X_VM86_TSS);
+      self->TSS_ID= X_VM86_TSS;
+      self->ptrTss= &vm86_TSS->t;
+      self->stat |= KT_TSSOWNER;
+
       backward = kCurrentTask();
-      getSysGlocals()->thread->TSS_ID=X_VM86_TSS;
-      log(KLOG_DEBUG,0,"switching to VM TSS%x",X_VM86_TSS);
+
       farJmp(0,X_VM86_TSS);
-      getSysGlocals()->thread->TSS_ID=backward;
+      
+      self->TSS_ID=backward;
+      self->ptrTss=oldtss;
+      self->stat  =oldstate;
       kSysUnlock(&interrupts);
     }
 

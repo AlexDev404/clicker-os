@@ -199,6 +199,7 @@ mk_register(dword,cr4)
 
      // actual code in core/kernel.asm
 void farCall(dword offset, word segment);
+void farJmp(dword offset, word segment);
 
 
 #endif
