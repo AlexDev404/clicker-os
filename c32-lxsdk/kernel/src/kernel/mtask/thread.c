@@ -689,9 +689,10 @@ void export("terminate") threadTerminate(kThread *me)
   sign("killing stacks\n");
   _freeStack((stkObject*)me->ustack);
   _freeStack((stkObject*)me->sstack);
+#ifdef __USING_EVENTS__
   sign("deleting pending & incoming events");
   eDiscardAll(me);
-
+#endif
   // THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS
   if (me->TSS_ID && (me->stat & KT_TSSOWNER)) {
     sign("killing selector %x\n",me->TSS_ID);

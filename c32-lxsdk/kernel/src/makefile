@@ -75,9 +75,9 @@ dos2unix:
 clean:
 	@$(MAKE) clean -C core
 	@$(MAKE) clean -C kernel
-	@$(MAKE) clean -C head
 	@$(MAKE) clean -C koLib
 	@$(MAKE) clean -C mods
+	@$(MAKE) clean -C head
 	@-$(rm) .exports.pag .exports.dir
 	@-$(rm) $(CLICKER)/.kdsidl.pag $(CLICKER)/.kdsidl.dir
 	@$(clean_backup)

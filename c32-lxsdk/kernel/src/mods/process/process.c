@@ -29,6 +29,9 @@ typedef enum syscodes{
 
 kdsClient *pidClient;
 void processSyscall();
+void sendSyscall();
+void submitSyscall();
+void receiveSyscall();
 
 kStatus init()
 {
@@ -40,21 +43,13 @@ kStatus init()
   anykey();
   ok=kresInit() && execDoInit();
   sign(ok?"ok\n":"failed!\n");
-  /* should no longer be needed.
-     sign("linking as a client of myself...\n");
-     anykey();
-     pidClient=kdsAddClient((kdsService*)_kds("services.sys.process").ptr,
-     "pidTable",(char*[]){NULL},NULL);
-  */
 
-  if (irqInstallHandler) {
-	sign("installing SYSCALL handler...\n");
-	anykey();
-	irqInstallHandler(0x31,processSyscall,3);
-	return intleave(ok);
-  }
-  log(KLOG_ERROR,KERR_NOENT,"cannot find irqInstallHandler");
-  return intleave(FAIL);
-
+  sign("installing SYSCALL handler...\n");
+  anykey();
+  irqInstallHandler(0x31,processSyscall,3);
+  irqInstallHandler(0x32,sendSyscall,3);
+  irqInstallHandler(0x33,submitSyscall,3);
+  irqInstallHandler(0x34,receiveSyscall,3);
+  return intleave(ok);
 }
 

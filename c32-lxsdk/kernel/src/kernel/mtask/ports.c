@@ -97,6 +97,13 @@ group "ksyms.events" {
       kSysUnlock(&kpMutex);
       return SUCCESS;
     }
+
+  kStatus public kpCheck(kport_id id) {
+    return (kpPorts[id].state!=KPORT_INVALID &&
+	    procCheckGroup(getSysGlocals()->thread->pid,kpPorts[id].allowed));
+    
+  }
+
 }
 
 
@@ -183,6 +190,9 @@ static kStatus _temp_deposit(kPort* kp, struct _Msg *msg)
 
 group "ksyms.events" {
   //! send an event message to a port
+  /*! caller need to make sure that it is allowed to send the message
+   *  through the port.
+   */
   kStatus public kpSend(kport_id kpid, struct _Msg *msg)
     {
       kStatus ok=FAIL;

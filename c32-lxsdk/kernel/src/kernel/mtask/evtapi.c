@@ -9,7 +9,7 @@
  ** pype@27.3.3:   adding _newStore(...) to the stores chain for proc.**
  ** pype@29.6.3:   make eBlock() work and lookup for sg->events       **
  ***********************************************************************/
-@plugin "symbols.pl","client.pl"
+--plugin "symbols.pl","client.pl"
 
 
 extern client "sys.scheduler":events as thread;

@@ -42,6 +42,7 @@ Cglobal processIrqEnd
 Cglobal user_callback
 Cextern eNested
 
+%ifdef __USING_EVENTS__
 ;;; C prototype : (*dword new_esp0, eip,cs,eflgs,esp,ss,ds)
 user_callback:
 	push ebp
@@ -62,6 +63,7 @@ user_callback:
 	push dword [ebp+12]		; eip
 	iretd
 
+	
 event_resume:
 	call eNested
 	cmp eax,0
@@ -74,7 +76,7 @@ event_resume:
 	ret
 .noNestedEvent:	
 	iret
-
+%endif
 	
 	
 

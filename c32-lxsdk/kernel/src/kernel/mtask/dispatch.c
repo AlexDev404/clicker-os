@@ -136,33 +136,31 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
   checkme=from;
   dumpDispatcher();
   if (from!=to && to!=NULL) {
-#ifndef __NO_DEFER__
-    fatal("deferred switches not yet re-implemented");
-#endif
-	switching++;
+    switching++;
 
-	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
-	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
-
-	if (!(to->stat & KT_TSSOWNER))
-	    to->ptrTss->eip=(dword)resume_switch;
-
-
-      if (from->TSS_ID != to->TSS_ID) {
-	sign("task-switch from %4x.%4x(%4x) to %4x.%4x(%4x)\n",
-	    from->pid,from->id,from->TSS_ID,to->pid,to->id,to->TSS_ID);
-	asm volatile("nop");
-	task_switch(0,to->TSS_ID,&(from->cpuState));
-      } else {
-	sign("stack-switch from %x.%x to %x.%x\n",
-	     from->pid,from->id,to->pid,to->id);
-	asm volatile ("nop");
-	stack_switch(&(from->cpuState),&(to->cpuState));
-      }
-      switching--;
+    kSaveCpuCtx(&(from->cpuState),from->ptrTss);
+    kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
+    
+    if (!(to->stat & KT_TSSOWNER))
+      to->ptrTss->eip=(dword)resume_switch;
+    
+    
+    if (from->TSS_ID != to->TSS_ID) {
+      sign("task-switch from %4x.%4x(%4x) to %4x.%4x(%4x)\n",
+	   from->pid,from->id,from->TSS_ID,to->pid,to->id,to->TSS_ID);
+      asm volatile("nop");
+      task_switch(0,to->TSS_ID,&(from->cpuState));
+    } else {
+      sign("stack-switch from %x.%x to %x.%x\n",
+	   from->pid,from->id,to->pid,to->id);
+      asm volatile ("nop");
+      stack_switch(&(from->cpuState),&(to->cpuState));
+    }
+    switching--;
   }
 }
 
+#ifdef __USING_EVENTS__
 //! Extracts the first 'emergency task' of the queue.
 /*! returns SUCCESS if there was some emergency task to extract, 
  *  or FAIL if the emergency list was empty.
@@ -191,8 +189,6 @@ kStatus dispatchEmergencies(kDispatcher *me)
   if (me->urg) {
     sign("found urgent tasks. playing with lists.\n");
     me->curr=me->urg;
-    //    log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
-    //	me->curr->pnfo->pid,me->curr->id);
     if ((me->urg=me->curr->e_next)) me->urg->e_prev=me->curr->e_prev;
     
     if (me->urg==me->curr) {
@@ -207,7 +203,9 @@ kStatus dispatchEmergencies(kDispatcher *me)
   } else sign("no urgent task detected.\n"); 
   return intleave(FAIL);
 }
-
+#else
+#define dispatchEmergencies(x) FAIL
+#endif
 
 group "ksyms.thread" {
 
@@ -222,7 +220,7 @@ group "ksyms.thread" {
       *  until we found a thread that has some non-urgent task to perform.
       * \ingroup threads
       *///----------------------------------------------------------------
-void export("dispatchNext") dispatchNext(kDispatcher *me, int backme)
+void public dispatchNext(kDispatcher *me, int backme)
 {
   kThread *old=me->curr;
   enter(DBDISPATCH,"dispatch::next");
@@ -292,7 +290,9 @@ void export("dispatchNext") dispatchNext(kDispatcher *me, int backme)
     if (old!=me->curr) {
       do_switch(me,old,me->curr);
     }
+#ifdef __USING_EVENTS__
     eDoEventsProcessing(E_DO_PREPROCESS);
+#endif
     /** if the thread's state is "running", then the thread is "resumable"
      * and we can simply exit the dispatcher. Otherwise, we need to dispatch
      * another thread.
@@ -301,7 +301,7 @@ void export("dispatchNext") dispatchNext(kDispatcher *me, int backme)
     
     old=me->curr;
   }
-    leave();
+  leave();
 }
 }
 
@@ -323,9 +323,10 @@ kStatus dispatchHandlerClock(int no,void* d)
 #ifdef __PARANOIA__
   if (!disp->curr) fatal("no current thread ??");
 #endif
+#ifdef __USING_EVENTS__
   if ((disp->curr->stat&KT_EVENTMASK)==KT_PENDINGEVENT)
     eDoEventsProcessing(E_DO_PREPROCESS);
-
+#endif
   if ((--disp->quantum)==0) {
     sign("switching\n");
     dispatchNext(disp,1);
@@ -405,7 +406,7 @@ kStatus dispatchInit()
   sysDispatcher.quantum=sysDispatcher.sched->quantum;
   sign("pushing current thread (%x)...",getSysGlocals()->thread);
   anykey();
-//  _defaultPushBack(getSysGlocals()->thread);
+
   sysDispatcher.curr=getSysGlocals()->thread;
   sign("done\n");
   anykey();

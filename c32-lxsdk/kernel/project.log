@@ -2520,3 +2520,7 @@ Nice.	The whole 'testio' now works again... testp2, however, seems to
 Hmm	Investigating the 'procCreate' trouble. It appears that interrupts
 	are disabled in the new process... i don't exactly know why nor if
 	they're disabled right from the start ... I'll try to figure out.
+
+25.01.05
+okay	The new message passing subsystem is ready. IO subsystem already
+	uses it ;)

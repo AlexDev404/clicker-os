@@ -64,11 +64,7 @@ typedef struct ioDiskRequest {
   struct ioDiskRequest *next; //!< the requests chain.
   struct ioDiskRequest *prev; //!< doubly linked for more efficient algos.
   ioDiskBlock block; //!< disk address where we should start 
-#ifdef __USING_EVENTS__
-  struct kThread* requestor; //!< which thread has required the command ?
-#else
   kport_id replyport;
-#endif
 
   ioDiskIssueRequestFct *issue; //!< to be called to perform the request
   ioDiskProcessIrqFct  *handle; //!< to be called when the request completes.

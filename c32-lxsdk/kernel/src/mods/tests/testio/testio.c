@@ -98,28 +98,6 @@ server "showers" {
 *************/
 
     method timeout(void*srv ,void*m) {
-#ifdef __USING_EVENTS__
-      /* we can safely declare the handler locally: it will be 
-       * copied to the definition during eRegister
-       */
-      struct eHandler handler={ 
-	type:EVT_KERNEL,
-	code:timeUnlock 
-      };
-
-      eId id=eCUSTOM(getSysGlocals()->thread->id,
-		     ++getSysGlocals()->thread->events.UID);
-      if (!(s=ksemNew(0))) errlog(KLOG_ERROR,0,"cannot create semaphore!");
-      if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
-	  && tiSetAfter(100,id)) {
-	log(KLOG_LOG,0,"timing test event %x sent, waiting on %x",id,s);
-	ksemWait(s);
-	log(KLOG_LOG,0,"timing test completed. return to the test loop.");
-	ksemKill(s);
-	s=NULL;
-	return KERR_OK;
-      }
-#endif
       kport_id port=kpDefault();
       struct _Msg msg;
       
@@ -134,31 +112,6 @@ server "showers" {
     }
 
     method timeburst(void*srv,void*m) {
-#ifdef __USING_EVENTS__
-      struct eHandler handler={ 
-	type:EVT_KERNEL,
-	code:timeBurstUnlock 
-      };
-      
-      eId id=eCUSTOM(getSysGlocals()->thread->id,
-		     ++getSysGlocals()->thread->events.UID);
-      s2=ksemNew(0);
-      
-      if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
-	int i;
-	for (i=0;i<3;i++)
-	  if (!tiSetAfter(100,id)) break;
-	log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
-	while (i) {
-	  log(KLOG_LOG,0,"still waiting for %i events",i);
-	  ksemWait(s2);
-	  i--;
-	}
-	log(KLOG_LOG,0,"burst test completed successfully");
-      }
-      ksemKill(s2);
-      s2=NULL;
-#else
       kport_id port=kpCreate(KPORT_BUSY);
       struct _Msg msg;
       int i;
@@ -174,7 +127,7 @@ server "showers" {
 	    i,msg.code, msg.data[0], msg.data[1], msg.data[2]);
       }
       kpRelease(port);
-#endif
+
       return KERR_OK;
     }
 
@@ -187,12 +140,7 @@ server "showers" {
       static char *names[]={
 	"ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
       };
-#ifdef __USING_EVENTS__
-      eId event=eCUSTOM(getSysGlocals()->thread->id,
-			++getSysGlocals()->thread->events.UID);
-#else
       kport_id port=kpDefault();
-#endif      
       enter(DBIO,"read disks MBR");
       
       if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);

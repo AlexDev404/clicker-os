@@ -97,11 +97,7 @@ server "dev.disk" {
       *rq=(ioAtaDataRequest) {
 	header: {
 	  block:m->id,
-#ifdef __USING_EVENTS__
-	  requestor: getSysGlocals()->thread,
-#else
 	  replyport: m->done,
-#endif
 	  issue: _issueRead,
 	  handle: _handleRead,
 	},
@@ -208,13 +204,8 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
 
  fail:
   ctrl->needReset++;
-#ifdef __USING_EVENTS__
-  eSend(request->header.requestor->pnfo, 
-	request->failed, ctrl->status+request->count*256, request->header.block);
-#else
   kpSend2(request->header.replyport,HDD_FAILED,
 	  ctrl->status+request->count*256, request->header.block);
-#endif
   return SUCCESS;
 }
 //#!!
@@ -237,12 +228,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);
-#ifdef __USING_EVENTS__
-    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
-	  rq->header.block);
-#else
     kpSend2(rq->header.replyport, HDD_FAILED, stat+rq->count*256, rq->header.block);
-#endif
     return intleave(IO_DISK_ERROR);
 
   } else {
@@ -254,13 +240,8 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
     if(--rq->count) return intleave(IO_DISK_CONTINUE);
 
     log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
-#ifdef __USING_EVENTS__
-    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
-	  rq->header.block);
-#else
     kpSend2(rq->header.replyport, HDD_COMPLETED,
 	    stat+rq->count*256, rq->header.block);
-#endif
     return intleave(IO_DISK_DONE);
   }
 }
@@ -316,13 +297,8 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
 
  fail:
   ctrl->needReset++;
-#ifdef __USING_EVENTS__
-  eSend(request->header.requestor->pnfo, 
-	request->failed, ctrl->status+request->count*256, request->header.block);
-#else
   kpSend2(request->header.replyport,HDD_FAILED,
 	    ctrl->status+request->count*256, request->header.block);
-#endif
   return SUCCESS;
 }
 //#!!
@@ -348,14 +324,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
 
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);
-#ifdef __USING_EVENTS__
-    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
-	  rq->header.block);
-#else
     kpSend2(rq->header.replyport, HDD_FAILED, 
 	    stat+rq->count*256, rq->header.block);
-#endif
-
     return intleave(IO_DISK_ERROR);
 
   } else {
@@ -367,13 +337,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
     if(--rq->count) return intleave(IO_DISK_CONTINUE);
 
     log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
-#ifdef __USING_EVENTS__
-    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
-	  rq->header.block);
-#else
     kpSend2(rq->header.replyport, HDD_FAILED, 
 	    stat+rq->count*256, rq->header.block);
-#endif
     return intleave(IO_DISK_DONE);
   }
 }

@@ -8,7 +8,7 @@
  ** Last debug : pype@15.07.03 : make discardAll support no- **
  **    events threads                                        **
  *************************************************************/
-@plugin "symbols.pl"
+--plugin "symbols.pl"
 #define __DEBUG__
 #include <sys/global.h>
 #include <sys/kalloc.h>
@@ -430,7 +430,7 @@ group "ksyms.events" {
 }
 
 
-/**** modinit_h ****/
+/**** obsolete-modinit_h ****/
 kStatus eInit()
 {
   enter(DBINIT,"events::init");
@@ -452,7 +452,7 @@ kStatus eInit()
   return intleave(SUCCESS);
 }
 
-/**** modinit_h ****/
+/**** obsolete-modinit_h ****/
 kStatus eTest()
 {
   int welcome;
@@ -487,6 +487,6 @@ kStatus eTest()
   return intleave(SUCCESS);
 }
 
-/**** modinit ****
+/**** obsolete-modinit ****
  {"events processing engine",INIT_STAGE4|INIT_MISC,eInit,eTest},
 *****************/

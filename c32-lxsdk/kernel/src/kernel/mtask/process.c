@@ -170,5 +170,4 @@ kThread *procFindThread(kProcess *proc, word id)
   return xleave(kThread*,avlFind((proc)->threads,&id));
 }
 
-//client("sys.process","pidTable") pidClient;
 

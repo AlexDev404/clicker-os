@@ -7,8 +7,7 @@ cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wal
 rulebody=../rule.mak
 
 objects=$(patsubst %,$(bin)/$(RECODE)%, \
-	thread.o dispatch.o defsched.o events.o evtclass.o evtapi.o\
-	ports.o process.o schshare.o mrhyde.o)
+	thread.o dispatch.o defsched.o ports.o process.o schshare.o mrhyde.o)
 
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)

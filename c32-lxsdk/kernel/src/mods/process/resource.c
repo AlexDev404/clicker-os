@@ -93,7 +93,7 @@ group "ksyms" {
  *  The parameters (registers value) order and meaning are specific to the 
  *  resource class.
  *///-------------------------------------------------------------------------
-kStatus public kresRegister(char *shortid,kresParams *p)
+kStatus public kresRegister(char *shortid, kresParams *p)
 {
   kresClass *_class;
   struct kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
@@ -234,7 +234,7 @@ kresSegment* public kresSegmentCtor(int size)
 extern kresClass processResourceClass;
 extern kresClass memobjResourceClass;
 extern kresClass programResourceClass;
-
+extern kresClass portResourceClass;
 kStatus kresInit()
 {
   enter(DBINIT,"kResource::init");
@@ -251,6 +251,8 @@ kStatus kresInit()
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.proc");
   if (!kdsRegister(kresClasses,"memo",KPTR(&memobjResourceClass)))
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.memo");
+  if (!kdsRegister(kresClasses,"port",KPTR(&portResourceClass)))
+    errlog(KLOG_ERROR,0,"cannot register system.resource-class.port");
   getSysGlocals()->thread->pnfo->resources=kresSegmentCtor(4);
   return intleave(SUCCESS);
 }
@@ -324,6 +326,57 @@ kresClass processResourceClass={
 kresClass memobjResourceClass={
   "Memory Object",0,NULL,NULL,
   {
+  }
+};
+
+kresDescriptor* _newPort(kResource* kr, kresParams* p)
+{
+  enter(DBSCALL,"kres(port)::new");
+  if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT)
+    return intleave(SUCCESS);
+  else return intleave(FAIL);
+}
+
+kresDescriptor* _killPort(kResource *kr)
+{
+  kpRelease(kr->extra);
+}
+/*
+  int _send(kResource *res, kresParams *p)
+  {
+  dword safe=p->params[7];
+  p->params[7]=KPARAM4(p);
+  // check if calling process is allowed!
+  kpSend(res->extra, (struct _Msg*)(p->params+4));
+  p->params[7]=safe;
+  return 0;
+  }
+  
+  int _submit(kResource *res, kresParams *p)
+  {
+  dword safe=p->params[7];
+  p->params[7]=KPARAM4(p);
+  //  check if calling process is allowed
+  kpSubmit(res->extra, (struct _Msg*)(p->params+4));
+  p->params[7]=safe;
+  return 0;
+  }
+  
+  // the "replyport" will have to be stored locally 
+  
+  int _recv(kResource *res, kresParams *p)
+  {
+  dword safe=p->params[7];
+  kpReceive(res->extra, (struct _Msg*)(p->params+4));
+  KPARAM4(p)=p->params[7];
+  p->params[7]=safe;
+  return 0;
+  }
+*/
+
+
+kresClass portResourceClass={
+  "port",0,_newPort, _killPort,{
   }
 };
 
