@@ -13,9 +13,19 @@
 kdsNamer *ioBuses;
 
 client("sys.kds","module",{"load","remove"}) ModulesClient;
-client("sys.files","map") kFilesClient;
+client("sys.files","map") sys_filesClient;
 
 //! decode a driver information (from the driver file itself).
+/*! we already have a pointer on the raw kdrv_header structure
+ *  describing the driver and the size of this structure. 
+ *  
+ *  We will extract and index the feature list and build up
+ *  the ioDriverNfo structure for the driver. That structure 
+ *  will then be added to the available drivers for the bus
+ *  we want to handle.
+ *
+ *  Note that the module is not actually loaded.
+ */
 _addDriver(struct kdrv_header* raw, char* modname, int size) {
   char *busname=raw->data+raw->bus_offset;
   ioBusNfo *bus=NULL;
@@ -78,9 +88,16 @@ kStatus _scanSFSFile(char *name)
       anykey();
     } else idx+=ext.size;
   }
+  sfsClose(img);
   return intleave(SUCCESS);
 }
 
+/*! given a directory list, we will browse it to find every 
+ *  note that despite they *are* modules, the drivers module will
+ *  not carry the common "KMOD" tag in the directory, but rather
+ *  "KDRV", which will make them invisible to the common module 
+ *  manager.
+ */
 _scanSFSDirectory(SFSdirentry *directory)
 {
   SFSdirentry *d=NULL;
@@ -89,7 +106,7 @@ _scanSFSDirectory(SFSdirentry *directory)
 
   enter(DBINIT|DBSUB,"drvman::checkDirectory");
   sign("counting drivers... ");
-  for (d=directory;d->_class!=WORD('N','O','N','E');d++) {
+  for (d=directory;d->_class!=SFS_MAGIC('N','O','N','E');d++) {
     sign("[%ac]\n",12,d);
     anykey();
     if (d->_class==KDRV_MAGIC) {
@@ -115,16 +132,17 @@ initializor ioBrokerInit()
 
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.bus",KSET(NULL));
   if(ioBuses) {
+    int dirsize;
+    SFSdirentry *directory=NULL;
+
     //! add a recognizer around here...
     kdsRegister(ioBuses,"bus",KOBJ(&rootBus));
-  }
-  sign("opening directory... ");
-  {
-    int dirsize;
-    SFSdirentry *directory=sfsMap(".",&dirsize);
+    sign("opening directory... ");
+    directory=sfsMap(".",&dirsize);
     
     if (!directory) goto failed;
-    log (KLOG_LOG,0,"%i entries in system directory (@%x)",dirsize,directory);
+    log (KLOG_LOG,0,"%i entries in system directory (@%x)",
+	 dirsize/sizeof(SFSdirentry),directory);
     sign("processing... ");
     
     _scanSFSDirectory(directory);
@@ -134,5 +152,6 @@ initializor ioBrokerInit()
   return ioBuses!=NULL;
  failed:
   log(KLOG_LOG,0,"cannot initialize drivers broker");
+  return FAIL;
 }
 

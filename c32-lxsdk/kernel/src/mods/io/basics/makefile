@@ -8,13 +8,17 @@ moddir=../..
 
 modname=IO-basics
 modtarget=0x200000
-modtype=kernal --x-auto 
+modtype=kernal
+drvnfo=drvnfo.bin
 
 slang-extra=-dblevel 0
 
-all:  $(targetdir)/$(module).kmd
+all: drvnfo.bin $(targetdir)/$(module).drv
 
 include ../../makemod.$(OSTYPE)
+
+%.bin: %.asm
+	nasm -fbin $< -o $@
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis

@@ -26,6 +26,11 @@ $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
 	$(modtarget) --x-auto
 
+$(targetdir)/$(module).drv: $(module).mo $(modmaker)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) --x-auto --x-hdr KDRV $(drvnfo)
+
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker
 # -d	assign space to COMMON symbols despite RELOCATABLE output

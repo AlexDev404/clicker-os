@@ -191,6 +191,8 @@ kStatus init()
     }
   }
 
+  if (!ioBrokerInit()) errlog(KLOG_LOG,0,"cannot initialize drivers broker");
+
   return intleave(SUCCESS);
 }
   

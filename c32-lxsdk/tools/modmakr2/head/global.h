@@ -26,6 +26,14 @@ typedef enum modType {
 } modType;
 */
 
+struct Xheader {
+  char *tag;
+  char *file;
+  int size;
+};
+
+#define MAX_XHEADERS 32
+
 //! parsed command line parameters.
 struct appParams {
   clpSet *options; //!< the description of allowed input options.
@@ -39,6 +47,9 @@ struct appParams {
   kStatus autoImported; //!< auto-import feature status.
   kStatus dosSymbols; //!< do symbols have a leading underscore ?
   int errors;      //!< errors counter.
+  int xheaders_cnt;
+  struct Xheader xheaders[MAX_XHEADERS];
+  int xheaders_size;
 };
 
 extern struct appParams App;

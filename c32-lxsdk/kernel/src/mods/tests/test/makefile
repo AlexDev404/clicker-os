@@ -8,7 +8,7 @@ moddir=../..
 
 modname=TestModule
 modtarget=0x800000
-modtype=kernal
+modtype=kernal --x-hdr INFO info.txt --x-hdr MAKE makefile
 
 slang-extra=-dblevel 0
 

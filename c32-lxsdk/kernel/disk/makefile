@@ -1,6 +1,6 @@
 include ../../tools/config.$(OSTYPE)
 image=$(CLICKER)/tools/misc/image$(EXE_SUFFIX)
-files=$(wildcard *.kmd) $(wildcard *.dat) $(wildcard *.prg)
+files=$(wildcard *.kmd) $(wildcard *.dat) $(wildcard *.prg) $(wildcard *.drv)
 diskimg=../ramdisk.sfs
 
 all: $(diskimg)

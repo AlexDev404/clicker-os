@@ -105,5 +105,6 @@ typedef struct kdefServer {
 #endif
 
 #define writeError() error("error writing output file")
+#define readError() error("error reading input file")
 
 

@@ -75,8 +75,8 @@ struct kmodXReloc {
  *  everything is just fine ;)
  */
 struct kmodExtension {
-  dword magic;
-  dword size;
+  ulong magic;
+  ulong size;
   char data[0];
 };
 

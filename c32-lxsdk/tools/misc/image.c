@@ -21,6 +21,8 @@ int getClass(char *name)
 {
   if (strlen(name)>4 && !strncmp(name+strlen(name)-4,".kmd",4))
     return WORD('K','M','O','D');
+  if (strlen(name)>4 && !strncmp(name+strlen(name)-4,".drv",4))
+    return WORD('K','D','R','V');
   else return WORD('F','I','L','E');
 }
 

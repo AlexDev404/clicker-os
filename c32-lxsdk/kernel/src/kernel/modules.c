@@ -21,6 +21,7 @@
  **  pype 10.7.1 : support asynchronous servers.                    **
  **  pype 5.9.1  : module init() function result checked            **
  **  pype 7.2.3  : added services-var.sys.kds.domains.root          **
+ **  pype 15.3.3 : now modLoad() transfers the result of init().    **
  *********************************************************************/
 //#define __NO_DEBUG__
 
@@ -346,6 +347,7 @@ kStatus modLoad(char *name)
   int modtype;
   int fullsize;
   kStatus registered=FAIL;
+  kStatus initialized=FAIL;
 
 
   //---[1]--> loading & filetype checking <---------------------
@@ -433,16 +435,17 @@ kStatus modLoad(char *name)
       sign("init = %x",init);
       if (init) {
 	sign("initialization function detected @ %x...\n",init);
-	if (!init()) errlog(KLOG_ERROR,0,"module initialisation failed");
+	initialized=init();
+	if (!initialized) errlog(KLOG_ERROR,0,"module initialisation failed");
 	sign("module initialized.\n");
-      }
+      } else initialized=SUCCESS;
       log(KLOG_LOG,0,"module %s loaded @ %x",mod->name,mod->base);
     }
   }
   kdsValidate(kdsModules->dom, mod->name);
   ksemSignal(moduleSemaphore);
   seterrno(KERR_OK);
-  return intleave(SUCCESS);
+  return intleave(initialized);
  moveout:
   sign("something went wrong : recovering ...");
   if (registered) kdsUnregister(_kds("system.modules").set,mod->name);

@@ -9,6 +9,7 @@
 #define AUTOSIZE 0
 
 #include <sys/kdsdef.h>
+#include <file/kmod.h>
 #include "modmaker.h"
 
 
@@ -43,6 +44,7 @@ mod_check_servers(SectionInfo *link,int synchronous)
 
 void mod_check(summary *info)
 {
+  int i;
   enter(DBSUB,"mod::check");
   if (!info->text || !info->data || !info->link || !info->bss) 
     error("section missing!");
@@ -57,8 +59,19 @@ void mod_check(summary *info)
     break;
   default:
     error("unknown type: impossible to check!\n");
-
   }
+  for (i=0;i<App.xheaders_cnt;i++) {
+    FILE* f;
+    if (f=fopen(App.xheaders[i].file,"r")) {
+      int size;
+      fseek(f,0,SEEK_END);
+      size=(int)ftell(f);
+      App.xheaders_size+=8+size;
+      App.xheaders[i].size=size;
+      fclose(f);
+    }
+  }
+  sign("detected %i bytes in %i extra headers",App.xheaders_size,App.xheaders_cnt);
   leave();
 }
 
@@ -68,6 +81,8 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
   modHeader h2={vermaj:App.autoImported?KMOD_VERSION2_MAJOR:KMOD_VERSION_MAJOR,
 		vermin:App.autoImported?KMOD_VERSION2_MINOR:KMOD_VERSION_MINOR,
 		type:type};
+  int i;
+
   enter(DBFILE,"mod::writeheaders");
   
 
@@ -88,8 +103,8 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
   sign("name copied\n");
   h2.target=App.target;
   h2.runsize=info->text->size+info->data->size+info->bss->size;
-  h2.body=SFSHSZ+MODHSZ;
-  h2.reloc=SFSHSZ+MODHSZ+h.lsize;
+  h2.body=SFSHSZ+MODHSZ+App.xheaders_size;
+  h2.reloc=SFSHSZ+MODHSZ+h.lsize+App.xheaders_size;
   h2.bodysz=h.lsize-info->link->size;
   h2.nbrelocs=(info->data->nbreloc + info->text->nbreloc +
 	       info->link->nbreloc);
@@ -97,6 +112,20 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
   sign("writing...");
   if (fwrite(&h2,MODHSZ,1,f)!=1) writeError();
   sign("ok\n");
+  
+  for (i=0;i<App.xheaders_cnt;i++) {
+    struct kmodExtension kext={0,0,{}};
+
+    memcpy(&(kext.magic),App.xheaders[i].tag,4);
+    kext.size=App.xheaders[i].size;
+    if (fwrite(&kext,sizeof(kext),1,f)==1) {
+      char data[kext.size];
+      FILE* source=fopen(App.xheaders[i].file,"r");
+      if (!source || fread(data,1,kext.size,source)!=kext.size) readError();
+      if (fwrite(data,1,kext.size,f)!=kext.size) writeError();
+      fclose(source);
+    }
+  }
   leave();
 }
 
@@ -139,7 +168,7 @@ main(int argc, char *argv[])
   clpProcess(App.options,(clpArg){argc,argv});
   enter(DBMAIN,"main");
   init();
-  App.inFile=_open(App.inName);
+  App.inFile=(FILE*)_open(App.inName);
   if (location) sign("the program will be relocated at %x\n",location);
   else sign("no relocation needed\n");
   infos=_analyse(App.inFile);
