@@ -82,7 +82,7 @@ static char *elf_symbolname(FILE* f,SYMENT *s)
 }
 
 //! extract the adress of a symbol
-static ulong coff_symbolvalue(summary *sum, int idx)
+static ulong elf_symbolvalue(summary *sum, int idx)
 {
   if(idx>=0 && sum->symbols[idx].addr!=-1)
     return sum->symbols[idx].addr;
@@ -237,6 +237,26 @@ static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s, char *strs)
   return me;
 }
 
+/*
+  static void elf_loadrelocs(FILE* f, Elf32_Shdr *rel, Elf32_Shdr *bits,
+  SectionInfos *infos)
+  {
+  int i;
+  Elf3232_Rel temp;
+  enter(DBSUB,"elfSection::loadRelocs");
+  
+  sign("moving to relocations\n");
+  fseek(f,rel->offset,SEEK_SET);
+  infos->nbreloc=rel->sh_size/rel->sh_entsize;
+  sign("%i relocations to be processed:");
+  for (i=0;i<infos->nbreloc;i++) {
+  if (fread(&temp,sizeof(temp),1,f)!=1) readError();
+  
+  }
+  
+  leave();
+  }
+*/
 
 //! generates a summary of a given COFF file
 /*! the summary generation includes:
@@ -316,20 +336,26 @@ summary *elf_analyse(FILE *f)
       else error("unknown section carrying program bits!");
       break;
     }
+    case SHT_RELA:
+      error("unexpected RELA section");
+      break;
     case SHT_REL:
-    case SHT_RELA: {
+     {
       char *sname=secnames+elfsections[sect->sh_info].sh_name;
       sign("found relocations for section [%s]\n",sname);
-      if (!strcmp(name,".data")) {
-	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->data);
+      if (!strcmp(sname,".data")) {
+	sum->data->relocshdr=sect;
+	//elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->data);
       }
-      else if (!strcmp(name,".text")) {
-	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->text);
+      else if (!strcmp(sname,".text")) {
+	sum->text->relocshdr=sect;
+	//	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->text);
       }
-      else if (!strcmp(name,".link")) {
-	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->link);
+      else if (!strcmp(sname,".link")) {
+	sum->link->relocshdr=sect;
+	//	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->link);
       }
-      else error("unknown section carrying program bits!");
+      else error("unknown section carrying relocations!");
       break;
     }
     case SHT_NOBITS: 
@@ -352,7 +378,7 @@ summary *elf_analyse(FILE *f)
     sign("(%s)\n",sum->symbols[i].name);
     if (sum->symbols[i].name) {
       if (strcmp(sum->symbols[i].name,MOD_INIT_MAGIC)==0){
-        sum->init=coff_symbolvalue(sum,i);
+        sum->init=elf_symbolvalue(sum,i);
         sign("_init symbol found @ %x\n",sum->init);
         sign("modifying moduleLinkInfos (init = %x, location = %x",
 	    sum->init,sum->location);
@@ -364,7 +390,7 @@ summary *elf_analyse(FILE *f)
 	anykey();
       }
       else if(strcmp(sum->symbols[i].name,MOD_RESET_MAGIC)==0){
-        sum->reset=coff_symbolvalue(sum,i);
+        sum->reset=elf_symbolvalue(sum,i);
         sign("_init symbol found @ %x\n",sum->reset);
         sign("modifying moduleLinkInfos");
         ((kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
@@ -460,41 +486,56 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
  */
 void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
-  RELOC temp;
+  Elf32_Rel temp;
   enter(DBSUB,"elf::relocate");
-#ifdef PORTED
+  //#ifdef PORTED
   sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
-  fseek(f,s->header->s_relptr,SEEK_SET);
-  for (i=0;i<s->header->s_nreloc;i++) {
-    fread(&temp,RELSZ,1,f);
+  fseek(f,s->relocshdr->sh_offset,SEEK_SET);
+  for (i=0;i<s->relocshdr->sh_size/s->relocshdr->sh_entsize;i++) {
+    fread(&temp,sizeof(Elf32_Rel),1,f);
     sign("relocation type=%i, vaddr=%x, symbol %i\n",
-	 temp.r_type,temp.r_vaddr,temp.r_symndx);
-    if (sum->symbols[temp.r_symndx].fromsection!=0) {
+	 ELF32_R_TYPE(temp.r_info),
+	 temp.r_offset,
+	 ELF32_R_SYM(temp.r_info));
+    if (sum->symbols[ELF32_R_SYM(temp.r_info)].fromsection!=0) {
       /* regular relocation */
-      coff_symbolvalue(sum,temp.r_symndx);
-      if (temp.r_type==RELOC_ADDR32) {
+      elf_symbolvalue(sum,ELF32_R_SYM(temp.r_info));
+      switch(ELF32_R_TYPE(temp.r_info)) {
+      case R_386_32: {
 	/* absolute relocation : adding target. */
 	sign("  old value was %x -- relocated to %x\n",
-	     *((ulong*)(s->data+(temp.r_vaddr-s->base))),
-	     *((ulong*)(s->data+(temp.r_vaddr-s->base)))+target);
-	*((ulong*)(s->data+(temp.r_vaddr-s->base)))+=target;
-	s->relocs=lCons(temp.r_vaddr,s->relocs);
+	     *((ulong*)(s->data+(temp.r_offset-s->base))),
+	     *((ulong*)(s->data+(temp.r_offset-s->base)))+target);
+	*((ulong*)(s->data+(temp.r_offset-s->base)))+=target;
+	s->relocs=lCons(temp.r_offset,s->relocs);
 	s->nbreloc++;
-      } else {
-	/* relative relocation : just linking. */
+	break;
+      }
+      case R_386_PC32:
+      	/* relative relocation : just linking. */
 	sign("  old value was %x -- no relocation is necessary\n",
-	     *((ulong*)(s->data+temp.r_vaddr)));
+	     *((ulong*)(s->data+temp.r_offset)));
+	break;
+      default: {
+	static char *reloc_modes[]={
+	  "NONE","32","PC32","GOT32","PLT32","COPY",
+	  "GLOB_DAT","JMP_SLOT","RELATIVE","GOTOFF","GOTPC"
+	};
+	sign("  unrecognized relocation mode %s.\n",reloc_modes[ELF32_R_TYPE(temp.r_info)]);
+	error(" invalid relocation mode");
+      }
       }
     } else {
       sign("detected relocation to an external symbol");
-      if (temp.r_type!=RELOC_ADDR32) {
-	coff_relocate_external_relative(sum,s,temp,sum->symbols+temp.r_symndx);
+      /*    if (temp.r_type!=RELOC_ADDR32) {
+      //	coff_relocate_external_relative(sum,s,temp,sum->symbols+temp.r_symndx);
       } else {
-	coff_relocate_external(sum,s,temp,sum->symbols+temp.r_symndx);
+      //	coff_relocate_external(sum,s,temp,sum->symbols+temp.r_symndx);
       }
+      */
     }
   }
-#endif
+    //#endif
   sign("%i relocations kept\n",s->nbreloc);
   leave();
 }

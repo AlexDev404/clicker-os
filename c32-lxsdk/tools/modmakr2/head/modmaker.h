@@ -23,6 +23,9 @@ typedef struct SectionInfo {
   koList *relocs;
   ulong nbreloc;
   _bin_SectionHeader *header;
+#ifdef __ADDITIONNAL_POINTER
+  _bin_SectionHeader *__ADDITIONNAL_POINTER;
+#endif
 } SectionInfo;
 
 #define INVALID_ADDR 0xFFFFFFFFL

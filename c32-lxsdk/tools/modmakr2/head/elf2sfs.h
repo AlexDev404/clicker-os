@@ -9,6 +9,8 @@
 #include "elf.h"
 #include "global.h"
 
+#define __ADDITIONNAL_POINTER relocshdr
+
 // Header for a SFS - file many type of file may be such defined.
 // this header just identify the file class and gives informations
 // to map it properly in memory (space to allocate, etc.)
@@ -36,6 +38,7 @@ extern int errno;
 
 typedef struct elfsection {
   Elf32_Shdr *header;
+  Elf32_Shdr *relocs;
   struct elfsection *next;
 } elfsection;
 

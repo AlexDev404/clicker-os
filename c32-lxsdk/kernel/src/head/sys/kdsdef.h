@@ -177,9 +177,9 @@ typedef struct kdefClient{
 } kdefClient;
 
 #define MOD_LINK_MAGIC "LINK"
-#define MOD_INIT_MAGIC "_init"
-#define MOD_RESET_MAGIC "_reset"
-
+/*#define MOD_INIT_MAGIC "_init"
+  #define MOD_RESET_MAGIC "_reset"
+*/
 //! description of the whole module. 
 /*! This is the structure you'll find at entry point of a KMOD file.
  */
