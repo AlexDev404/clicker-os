@@ -17,8 +17,8 @@
 #define __SYS__IOBROKER_ONDEMAND_PREFIX(x) brk##x
 
 
-#include <sys/global.h>
 #include <api/kernel.api>
+#include <sys/global.h>
 #include <api/iobroker.api>
 #include <sys/naming.h>
 #include <sys/kds.h>
@@ -43,11 +43,273 @@ client("sys.files","map") sys_filesClient;
 client("sys.iobroker","manager") ioClient=LOCAL;
 
 
+
+#undef __FAIL_RETURN
+#define __FAIL_RETURN(x) goto fail
+
+//---------------------------------------------------------------------
+//! decode a driver information (from the driver file itself).
+/*! we already have a pointer on the raw kdrv_header structure
+ *  describing the driver and the size of this structure. 
+ *  
+ *  We will extract and index the feature list and build up
+ *  the ioDriverNfo structure for the driver. That structure 
+ *  will then be added to the available drivers for the bus
+ *  we want to handle.
+ *
+ *  Note that the module is not actually loaded.
+ *
+ *  If a driver requests a bus that doesn't exist, the bus is created.
+ *  and its name is interned.
+ *
+ *  \arg raw: the KDRV header extension read out of the module
+ *  \arg modname: the module's name (8 chars, not ASCIIZ!)
+ *  \arg size: size of the KDRV extension. 
+ *///------------------------------------------------------------------
+kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
+  char *busname=raw->data+raw->bus_offset;
+  int len=strlen(modname),i;
+  ioBusNfo *bus=NULL;
+  ioDriverNfo *drv=NULL;
+  void *tank=NULL;
+
+  enter(DBIO,"ioBroker::addDriver");
+  if (len>8) len=8;
+  if (!(bus=ioCreateBus(busname)))
+    errlog(KLOG_ERROR,0,"addDriver: bus creation (%s) failed :(",busname);
+
+  log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
+
+  if (!(drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo))))
+    errsign(KERR_NOMEM,"!drv");
+
+  sign("initializing driver structure @%x",drv);
+  /**
+   * the 'tank' will hold the bus name plus every feature descriptor.
+   */
+  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioFeature))))
+    errsign(KERR_NOMEM,"can't allocate driver info");
+  drv->name=tank;
+  drv->loaded=NULL;
+  drv->bus=bus;
+  
+  /** note:
+   * the whole strings for the driver info are stored in a string tank,
+   * which is also used to store pointers to the different features.
+   */
+
+  memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
+  drv->features=tank;
+  /*  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
+      memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
+  */
+  {
+    ioKdrvFeature *feat=(void*)raw->data+raw->features_offset;
+    sign("translating %i features:\n",raw->nbfeatures);
+    anykey();
+    for (i=0;i<raw->nbfeatures;i++, feat=(((void*)feat)+feat->size+1)) {
+      char *n,*extra;
+      sign("checking feature name %ac ...",feat->size,feat->name);
+      for (extra=feat->name;*extra && *extra!='.' &&
+	     extra-feat->name<feat->size;extra++);
+      if (*extra) {
+	sign("invalid name");
+	continue;
+      }
+      n=kdsIntern(ioBuses->dom,feat->name);
+      sign("interned as \"%s\",",n);
+      drv->features[i]=(ioFeature){
+	mode: feat->mode,
+	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KDS_SERIAL,(kdsValue){}),
+      };
+      kdsValidate(ioBuses->dom,n);
+      sign(" registered as %i\n",drv->features[i].serial);
+      for (n=feat->name+feat->size-1;n>extra;n--)
+	drv->features[i].extra=(drv->features[i].extra<<8)+ *(unsigned char*)n;
+      sign("created feature %s (serial=%i), extra=%i\n",
+	   feat->name,drv->features[i].serial,drv->features[i].extra);
+      anykey();
+    }	
+
+  }
+  sign("adding into system.io.drivers.%s.*",busname);
+  drv->next=bus->drivers;
+  bus->drivers=drv;
+  log(KLOG_LOG,0,"successfully added info for driver [%s]",drv->name);
+  return intleave(SUCCESS);
+ fail:
+  sign("something got wrong. recovering ...");
+  if (tank) kfree(tank);
+  if (drv) kfree(drv);
+  return intleave(FAIL);
+}
+
+#undef __FAIL_RETURN
+#define __FAIL_RETURN(x) return x
+
+
+//---------------------------------------------------------------------
+//! extracts the driver header from a module file.
+/*! We have to read the module header and then we read bytes of the
+ *  module extensions until we find an extension that has the KDRV
+ *  magic key.
+ *///------------------------------------------------------------------
+kStatus _scanSFSFile(char *name) 
+{
+  modHeader modh;
+  struct kmodExtension ext;
+  sfs_offset idx=SFSHSZ+MODHSZ;
+  sfsFileImage *img=NULL;
+
+  enter(DBIO|DBINIT|DBSUB,"drvman::checkFile");
+  sign("open file %s",name);
+  img=sfsOpen(name,NULL);
+  if (!img) errlog(KLOG_LOG,0,"cannot open driver file %s.",name);
+  if (sread(img,SFSHSZ,MODHSZ,&modh)==-1) 
+    errlog(KLOG_LOG,0,"can't read module header from driver file %s",name);
+  
+  while (idx<modh.body) {
+    sign("extension :");
+    if (sread(img,idx,sizeof(struct kmodExtension),&ext)==-1)
+      errlog(KLOG_LOG,0,"can't read module extension from driver %s",name);
+    sign("%ac",8,&ext);
+    if (ext.magic==KDRV_MAGIC) {
+      char data[ext.size];
+      if(sread(img,idx+8,ext.size,data)==-1) 
+	errlog(KLOG_LOG,0,"can't read KDRV extension from driver %s",name);
+      sign("got driver info");
+      _addDriver((struct kdrv_header*) data, name, ext.size);
+      anykey();
+    }
+    idx+=ext.size+8;
+  }
+  sfsClose(img);
+  return intleave(SUCCESS);
+}
+
+
+//---------------------------------------------------------------------
+/*! given a directory list, we will browse it to find every 
+ *  note that despite they *are* modules, the drivers module will
+ *  not carry the common "KMOD" tag in the directory, but rather
+ *  "KDRV", which will make them invisible to the common module 
+ *  manager.
+ *///------------------------------------------------------------------
+void _scanSFSDirectory(SFSdirentry *directory)
+{
+  SFSdirentry *d=NULL;
+  //  char *n=NULL;
+  int i=0;
+
+  enter(DBINIT|DBSUB,"drvman::checkDirectory");
+  sign("counting drivers... ");
+  for (d=directory;d->_class!=SFS_MAGIC('N','O','N','E');d++) {
+    sign("[%ac]\n",12,d);
+    anykey();
+    if (d->_class==KDRV_MAGIC) {
+      sign("scanning driver file %s",d->name);
+      _scanSFSFile(d->name);
+      i++;
+    }
+  }
+  log(KLOG_LOG,0,"ioBroker found %i driver(s)\n",i);
+  sign("done\n");
+  leave();
+}
+
+//---------------------------------------------------------------------------
+//! requests the broker to load a given driver.
+/*! we will try to load the file that contains the module.
+ * - If the module wasn't present and loads successfully we return SUCCESS.
+ * - If the module was already present (and is returned into drv->loaded),
+ *   we also return SUCCESS.
+ * - If for some other reason, we cannot load the module, we return FAIL.
+ *///------------------------------------------------------------------------
+kStatus _loadDriver(ioDriverNfo *drv) 
+{
+  kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
+  //  kError err;
+  
+  enter(DBIO,"ioBroker::loadDrv");
+
+  switch(kdsInvoque(ModulesClient,0,&msg)) {
+  case KDSE_OK:
+    log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
+	drv->name,drv->loaded->name,msg.result);
+    drv->ctrl=(ioDriverControl*) msg.result;
+    break;
+  case KERR_MODREG:
+    if (!drv->loaded) 
+      errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
+    log(KLOG_LOG,0,"driver %s was already loaded as %s. (ctrl@%x)",
+	drv->name,drv->loaded->name,drv->ctrl);
+    break;
+  default:
+    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
+    return intleave(FAIL);
+    break;
+  }
+  return intleave(SUCCESS);
+}
+
+//! loads all the drivers that are on the bus.
+void _loadAll(ioBusNfo *bus)
+{
+  ioDriverNfo *drv;
+  enter(DBIO,"ioBroker::loadAll");
+  sign("loading all drivers for %s:\n",bus->name);
+  for (drv=bus->drivers;drv;drv=drv->next) {
+    if (!drv->loaded) _loadDriver(drv);
+  }
+  leave();
+}
+
+//! loads all the drivers that request BOOTLOAD for the given load precedence
+/*! we will check the request BOOTLOAD is present. In order to avoid deadless
+ *  looping, we remove drivers that failed to load.
+ *
+ *  \returns: the next level to be scanned (255 if no more BOOTLOAD drivers
+ *  are remaining unloaded on the bus).
+ */
+byte _loadAtBoot(ioBusNfo *bus, byte level)
+{
+  ioDriverNfo *drv,*prev; //!< iterators on the driver list
+  byte next=255;           //!< next level ...
+  int bootloadserial=kdsLookup(ioFeatures,"BOOTLOAD",NULL).i;
+  
+  enter(DBIO|DBINIT,"ioBroker::loadAtBoot");
+  sign("loading all drivers from %s with precedence %i",bus->name,level);
+  
+  for (drv=bus->drivers,prev=NULL; drv; prev=drv,drv=drv->next) {
+    sign("checking (%i %i %i)\n",drv->features[0].mode,
+	 drv->features[0].serial, drv->features[0].extra);
+    anykey();
+    if (!drv->loaded && drv->features[0].mode==IOF_REQUEST &&
+	/*	drv->features[0]->size==10 &&
+		!strncmp(drv->features[0]->name,"BOOTLOAD",8)*/
+	drv->features[0].serial==bootloadserial
+	) {
+      byte l=drv->features[0].extra & 0xff;//drv->features[0]->name[9];
+      if (l<=level) {
+	if (!_loadDriver(drv)) {
+	  if (prev) prev->next=drv->next;
+	  else bus->drivers=drv->next;
+	  log(KLOG_WARNING,0,"removed bad driver %s from bus.%s",
+	      drv->name,bus->name);
+	}
+      } else if (l<next) next=l;
+    }
+  }
+  return intleave(next);
+}
+
+
 #define KOLIST_ITEM_TYPE ioFeature*
-symbols
-import("koLib.cellProvider")
-     struct cmControl* kolistCellProvider=NULL;
-end
+/*symbols
+  import("koLib.cellProvider")
+  struct cmControl* kolistCellProvider=NULL;
+  end
+*/
 
 //! make sure the provider fits the requestor
 /*! this function will browse the two features list and decide 
@@ -245,271 +507,12 @@ implements("ondemand")
 end
 end
 
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) goto fail
-
-
-//---------------------------------------------------------------------
-//! decode a driver information (from the driver file itself).
-/*! we already have a pointer on the raw kdrv_header structure
- *  describing the driver and the size of this structure. 
- *  
- *  We will extract and index the feature list and build up
- *  the ioDriverNfo structure for the driver. That structure 
- *  will then be added to the available drivers for the bus
- *  we want to handle.
- *
- *  Note that the module is not actually loaded.
- *
- *  If a driver requests a bus that doesn't exist, the bus is created.
- *  and its name is interned.
- *
- *  \arg raw: the KDRV header extension read out of the module
- *  \arg modname: the module's name (8 chars, not ASCIIZ!)
- *  \arg size: size of the KDRV extension. 
- *///------------------------------------------------------------------
-kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
-  char *busname=raw->data+raw->bus_offset;
-  int len=strlen(modname),i;
-  ioBusNfo *bus=NULL;
-  ioDriverNfo *drv=NULL;
-  void *tank=NULL;
-
-  enter(DBIO,"ioBroker::addDriver");
-  if (len>8) len=8;
-  if (!(bus=io_createBus(busname)))
-    errlog(KLOG_ERROR,0,"addDriver: bus creation (%s) failed :(",busname);
-
-  log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
-
-  if (!(drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo))))
-    errsign(KERR_NOMEM,"!drv");
-
-  sign("initializing driver structure @%x",drv);
-  /**
-   * the 'tank' will hold the bus name plus every feature descriptor.
-   */
-  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioFeature))))
-    errsign(KERR_NOMEM,"can't allocate driver info");
-  drv->name=tank;
-  drv->loaded=NULL;
-  drv->bus=bus;
-  
-  /** note:
-   * the whole strings for the driver info are stored in a string tank,
-   * which is also used to store pointers to the different features.
-   */
-
-  memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
-  drv->features=tank;
-  /*  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
-      memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
-  */
-  {
-    ioKdrvFeature *feat=(void*)raw->data+raw->features_offset;
-    sign("translating %i features:\n",raw->nbfeatures);
-    anykey();
-    for (i=0;i<raw->nbfeatures;i++, feat=(((void*)feat)+feat->size+1)) {
-      char *n,*extra;
-      sign("checking feature name %ac ...",feat->size,feat->name);
-      for (extra=feat->name;*extra && *extra!='.' &&
-	     extra-feat->name<feat->size;extra++);
-      if (*extra) {
-	sign("invalid name");
-	continue;
-      }
-      n=kdsIntern(ioBuses->dom,feat->name);
-      sign("interned as \"%s\",",n);
-      drv->features[i]=(ioFeature){
-	mode: feat->mode,
-	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KDS_SERIAL,(kdsValue){}),
-      };
-      kdsValidate(ioBuses->dom,n);
-      sign(" registered as %i\n",drv->features[i].serial);
-      for (n=feat->name+feat->size-1;n>extra;n--)
-	drv->features[i].extra=(drv->features[i].extra<<8)+ *(unsigned char*)n;
-      sign("created feature %s (serial=%i), extra=%i\n",
-	   feat->name,drv->features[i].serial,drv->features[i].extra);
-      anykey();
-    }	
-
-  }
-  sign("adding into system.io.drivers.%s.*",busname);
-  drv->next=bus->drivers;
-  bus->drivers=drv;
-  log(KLOG_LOG,0,"successfully added info for driver [%s]",drv->name);
-  return intleave(SUCCESS);
- fail:
-  sign("something got wrong. recovering ...");
-  if (tank) kfree(tank);
-  if (drv) kfree(drv);
-  return intleave(FAIL);
-}
-
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) return x
-
-
-//---------------------------------------------------------------------
-//! extracts the driver header from a module file.
-/*! We have to read the module header and then we read bytes of the
- *  module extensions until we find an extension that has the KDRV
- *  magic key.
- *///------------------------------------------------------------------
-kStatus _scanSFSFile(char *name) 
-{
-  modHeader modh;
-  struct kmodExtension ext;
-  sfs_offset idx=SFSHSZ+MODHSZ;
-  sfsFileImage *img=NULL;
-
-  enter(DBIO|DBINIT|DBSUB,"drvman::checkFile");
-  sign("open file %s",name);
-  img=sfsOpen(name,NULL);
-  if (!img) errlog(KLOG_LOG,0,"cannot open driver file %s.",name);
-  if (sread(img,SFSHSZ,MODHSZ,&modh)==-1) 
-    errlog(KLOG_LOG,0,"can't read module header from driver file %s",name);
-  
-  while (idx<modh.body) {
-    sign("extension :");
-    if (sread(img,idx,sizeof(struct kmodExtension),&ext)==-1)
-      errlog(KLOG_LOG,0,"can't read module extension from driver %s",name);
-    sign("%ac",8,&ext);
-    if (ext.magic==KDRV_MAGIC) {
-      char data[ext.size];
-      if(sread(img,idx+8,ext.size,data)==-1) 
-	errlog(KLOG_LOG,0,"can't read KDRV extension from driver %s",name);
-      sign("got driver info");
-      _addDriver((struct kdrv_header*) data, name, ext.size);
-      anykey();
-    }
-    idx+=ext.size+8;
-  }
-  sfsClose(img);
-  return intleave(SUCCESS);
-}
-
-
-//---------------------------------------------------------------------
-/*! given a directory list, we will browse it to find every 
- *  note that despite they *are* modules, the drivers module will
- *  not carry the common "KMOD" tag in the directory, but rather
- *  "KDRV", which will make them invisible to the common module 
- *  manager.
- *///------------------------------------------------------------------
-_scanSFSDirectory(SFSdirentry *directory)
-{
-  SFSdirentry *d=NULL;
-  char *n=NULL;
-  int i=0;
-
-  enter(DBINIT|DBSUB,"drvman::checkDirectory");
-  sign("counting drivers... ");
-  for (d=directory;d->_class!=SFS_MAGIC('N','O','N','E');d++) {
-    sign("[%ac]\n",12,d);
-    anykey();
-    if (d->_class==KDRV_MAGIC) {
-      sign("scanning driver file %s",d->name);
-      _scanSFSFile(d->name);
-      i++;
-    }
-  }
-  log(KLOG_LOG,0,"ioBroker found %i driver(s)\n",i);
-  sign("done\n");
-  leave();
-}
-
-//---------------------------------------------------------------------------
-//! requests the broker to load a given driver.
-/*! we will try to load the file that contains the module.
- * - If the module wasn't present and loads successfully we return SUCCESS.
- * - If the module was already present (and is returned into drv->loaded),
- *   we also return SUCCESS.
- * - If for some other reason, we cannot load the module, we return FAIL.
- *///------------------------------------------------------------------------
-kStatus _loadDriver(ioDriverNfo *drv) 
-{
-  kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
-  kError err;
-  
-  enter(DBIO,"ioBroker::loadDrv");
-
-  switch(kdsInvoque(ModulesClient,0,&msg)) {
-  case KDSE_OK:
-    log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
-	drv->name,drv->loaded->name,msg.result);
-    drv->ctrl=(ioDriverControl*) msg.result;
-    break;
-  case KERR_MODREG:
-    if (!drv->loaded) 
-      errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
-    log(KLOG_LOG,0,"driver %s was already loaded as %s. (ctrl@%x)",
-	drv->name,drv->loaded->name,drv->ctrl);
-    break;
-  default:
-    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
-    return intleave(FAIL);
-    break;
-  }
-  return intleave(SUCCESS);
-}
-
-//! loads all the drivers that are on the bus.
-void _loadAll(ioBusNfo *bus)
-{
-  ioDriverNfo *drv;
-  enter(DBIO,"ioBroker::loadAll");
-  sign("loading all drivers for %s:\n",bus->name);
-  for (drv=bus->drivers;drv;drv=drv->next) {
-    if (!drv->loaded) _loadDriver(drv);
-  }
-  leave();
-}
-
-//! loads all the drivers that request BOOTLOAD for the given load precedence
-/*! we will check the request BOOTLOAD is present. In order to avoid deadless
- *  looping, we remove drivers that failed to load.
- *
- *  \returns: the next level to be scanned (255 if no more BOOTLOAD drivers
- *  are remaining unloaded on the bus).
- */
-byte _loadAtBoot(ioBusNfo *bus, byte level)
-{
-  ioDriverNfo *drv,*prev; //!< iterators on the driver list
-  byte next=255;           //!< next level ...
-  int bootloadserial=kdsLookup(ioFeatures,"BOOTLOAD",NULL).i;
-  
-  enter(DBIO|DBINIT,"ioBroker::loadAtBoot");
-  sign("loading all drivers from %s with precedence %i",bus->name,level);
-  
-  for (drv=bus->drivers,prev=NULL; drv; prev=drv,drv=drv->next) {
-    sign("checking (%i %i %i)\n",drv->features[0].mode,
-	 drv->features[0].serial, drv->features[0].extra);
-    anykey();
-    if (!drv->loaded && drv->features[0].mode==IOF_REQUEST &&
-	/*	drv->features[0]->size==10 &&
-		!strncmp(drv->features[0]->name,"BOOTLOAD",8)*/
-	drv->features[0].serial==bootloadserial
-	) {
-      byte l=drv->features[0].extra & 0xff;//drv->features[0]->name[9];
-      if (l<=level) {
-	if (!_loadDriver(drv)) {
-	  if (prev) prev->next=drv->next;
-	  else bus->drivers=drv->next;
-	  log(KLOG_WARNING,0,"removed bad driver %s from bus.%s",
-	      drv->name,bus->name);
-	}
-      } else if (l<next) next=l;
-    }
-  }
-  return intleave(next);
-}
 
 
 
 char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
 {
-  int n;
+  //  int n;
   char *buf;
   kStringBuffer *sb=sCurrent();
 
@@ -559,7 +562,7 @@ initializor ioBrokerInit()
 
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
   ioFeatures=(kdsNamer*)kdsRegister(NULL,"system.io.features",
-				    KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0));
+				    KMKSET((KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS),0));
   if(ioBuses && ioFeatures) {
     int dirsize;
     int bootload=0;
