@@ -25,11 +25,16 @@ typedef struct stkInit {
 #define STAK_MICROKERNEL 1
 
 typedef struct stkObject {
-  moClass *_class;
+  stkClass *_class;
+  pgAreaInfo *area;
   word selector;
   void* base;
   dword size;
 } stkObject;
+
+typedef struct stkClass {
+  moClass _;
+};
 
 
 //! Initialisation structure for a system-stack.

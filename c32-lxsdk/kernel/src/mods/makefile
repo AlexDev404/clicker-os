@@ -4,7 +4,8 @@ include ../makefile.$(OSTYPE)
 # CC=$(cc)
 # RM=del
 SUBDIRS=debug memobjs pager2 tests modman user procman process pgdebug io ee
-modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
+# modsupport is now obsolete ...
+#modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
 mods-start=debug pager2 memobjs pgdebug
 mods-more=modman
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
@@ -26,8 +27,9 @@ $(disk)/modlist2.dat: makefile $(modlist)
 	@ $(modlist) -o $@ $(mods-more) -dblevel 0
 
 %.o: %.c ../head/*
-	@ echo 'src/mods : compiling $< ... '
-	@ $(cc) $< -c -I ../head/ -O2 -ffreestanding
+#	@ echo 'src/mods : compiling $< ... '
+	@ echo 'modsupport $< is now obsolete ...'
+#	@ $(cc) $< -c -I ../head/ -O2 -ffreestanding
 
 
 clean:

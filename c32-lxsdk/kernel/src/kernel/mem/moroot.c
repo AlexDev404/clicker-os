@@ -66,28 +66,6 @@ static kStatus _rootHandler(moClass* clss, moObject *it, moMessage msg)
   return intleave(ok);
 }
 
-//! the root of the memory classes hierarchy.
-/*! this will log errors and return 'FAIL' so that the process is terminated.
- */
-struct moClass moRootClass = {
-  pname: "root",
-  size: sizeof(struct moClass),
-  mode: MOCLASS_SINGLETON,
-  super:NULL,
-  handler: _rootHandler,
-  create: _rootCreate,
-  destroy: _rootDestroy,
-  implements: {
-    {NULL,-1}, //!< catch all commands
-    {NULL,-1}, //!< catch all queries
-    {NULL,-1}, //!< catch all errors
-  }
-};
-
-struct moObject moInvalidObject = {
-  _class:&moRootClass,
-};
-
 static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
 {
   kStatus ok=FAIL;
@@ -128,6 +106,33 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
   return intleave(ok);
 }
 
+symbols
+group("system.moclass")
+     export("root")
+//! the root of the memory classes hierarchy.
+/*! this will log errors and return 'FAIL' so that the process is terminated.
+ */
+struct moClass moRootClass = {
+  pname: "root",
+  size: sizeof(struct moClass),
+  mode: MOCLASS_SINGLETON,
+  super:NULL,
+  handler: _rootHandler,
+  create: _rootCreate,
+  destroy: _rootDestroy,
+  implements: {
+    {NULL,-1}, //!< catch all commands
+    {NULL,-1}, //!< catch all queries
+    {NULL,-1}, //!< catch all errors
+  }
+};
+
+export("null")
+struct moObject moInvalidObject = {
+  _class:&moRootClass,
+};
+
+export("default")
 struct moClass moDefaultClass = {
   pname: "default",
   size: sizeof(struct moClass),
@@ -143,3 +148,5 @@ struct moClass moDefaultClass = {
   }
 };
 
+end
+end

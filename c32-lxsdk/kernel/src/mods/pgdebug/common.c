@@ -8,10 +8,10 @@
  ************************************************************************/
 
 
-#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <sys/showinfo.h>
-#include <usemod.h>
+#include <api/shower.h>
+#include <sys/kds.h>
 
 extern int pgPannel1,pgPannel2;
 kdsNamer *pannels;
@@ -20,12 +20,7 @@ init()
   /*  if (!enter || !sign || !leave || !kprint)
       return FAIL;*/
   enter(DBINIT,"Debugger::init");
-  if (!kalloc || !kfree) {
-	sign("kalloc=%x, kfree=%x",kalloc,kfree);
-  } else {
-
-	  dbpgInit();
-  }
+  dbpgInit();
   return intleave(SUCCESS);
 
 }

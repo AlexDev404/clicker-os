@@ -163,6 +163,8 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
  
   enter(DBMEM,"pga::alloc");
 
+  if (!set) set=pgCurrSpace()->areas;
+
   search.owner=pool;
   search.sz.k=(pgAreaSKey){size:size, best:0, uid:&search};
 
@@ -229,9 +231,15 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   };
   enter(DBMEM,"pga::lookup");
 
+  if (!set) set=pgCurrSpace()->areas;
+  ksemWait(set->lock);
+  sign("operating on set %x",set);
   area=(pgAreaInfo*)avlFind(set->byAddr,&key);
+  ksemSignal(set->lock);
+  sign("search for %x returned %x",at,area);
   if (!area) area=&null_area;
-
+  sign("returning [%x..%x] owned by %s@%x",area->ad.k.base,area->ad.k.limit,
+       area->owner->_class->pname,area->owner);
   return xleave(pgAreaInfo*,area);
 
 }
@@ -258,6 +266,9 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;
   enter(DBMEM,"pga::setup");
+
+  if (!set) set=pgCurrSpace()->areas;
+
   ksemWait(set->lock); // readProlog
 
   if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");

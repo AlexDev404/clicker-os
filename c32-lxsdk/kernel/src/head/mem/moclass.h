@@ -72,7 +72,8 @@ struct moImplemented {
  *///-----------------------------------------------------------------
 struct moClass {
   char *pname; //!< the class' name.
-  int size;    //!< the length of the moClass descriptor (0 =>sizeof(moClass))
+  short size;  //!< the length of the moClass descriptor (0 =>sizeof(moClass))
+  short ipsize;//!< the length of the initial parameters block.
   enum moClassMode mode; //!< gives info on how to clone the class.
   struct moClass *super; //!< the superclass.
   /*!< the role of the super class is to facilitate the reuse of 

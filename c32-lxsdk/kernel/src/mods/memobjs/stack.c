@@ -11,13 +11,13 @@
  ****************************************************************************/
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <mem/memobj.h>
 #include <mem/stack.h>
 #include <einstein.h>
 #include <api/paging.h>
 #include <mem/paging.h>
 #include <x86/descrtbl.h>
-#include <mem/pager2.h>
+//#include <mem/pager2.h>
+#include <mem/pgareas.h>
 
 
 /*********************************************************************
@@ -26,11 +26,12 @@
  ** Descriptions and methods of the memory class "STACK"            **
  *********************************************************************/
 
-moObject *stkNew(moClass* class,stkInit *params);
-kStatus stkKill(moClass* class,moObject *myMo);
-kStatus stkFind(moClass* class,void *addr, moObject **res);
-kStatus stkMan(moClass* class,moObject *it, moMessage msg);
+stkObject *stkCreate(stkClass* class,stkInit *params);
+kStatus stkKill(stkClass* class,stkObject *myMo);
+kStatus stkFind(stkClass* class,void *addr, stkObject **res);
+kStatus stkMan(stkClass* class,stkObject *it, moMessage msg);
 
+#ifdef __OBSOLETE__
 //! Class variables 
 /*! These vars are same for every stack object within a given address
  *  space (a new moClass structure is built when cloning the address
@@ -48,17 +49,32 @@ moClass stkClass=(moClass){
 	id:{name:"STAK"},
 	ver:mkVersion(0,1),
 	flags:MO_NORMAL,
-	new:(moNew*)stkNew,
+	new:(moCreate*)stkCreate,
 	kill:/*(moKill*)*/stkKill,
 	find:stkFind,
 	handler:(moHandler*)stkMan,
 	ipsize:sizeof(stkInit),
 	vtable:&sysVtable
 };
-
+#else
+stkClass stkCoreClass={
+  _: {
+    pname:"stack",
+    size:sizeof(stkClass),
+    ipsize:sizeof(stkInit),
+    mode:MOCLASS_KREFERENCE,
+    super:&moDefaultClass,
+    handler:stkHandler,
+    create:stkCreate,
+    destroy:stkDestroy,
+    implements: {
+    },
+  }
+};
+#endif
 
 //======================================================================
-//! STACK builderde pile
+//! STACK builder
 // ---------------------------------------------------------------------
 /*! Parameters are given through a unique structure *params.
  *  
@@ -67,21 +83,29 @@ moClass stkClass=(moClass){
  *  If we ask for DPL 3, pre-allocated pages will be set present and
  *  writable at level 3
  *///===================================================================
-moObject *stkNew(moClass *class,stkInit *params)
+stkObject *stkCreate(stkClass *class,stkInit *params)
 {
-  moObject *me=NULL;
-  moAlias *alias=NULL;
+  stkObject *me=NULL;
+  //  moAlias *alias=NULL;
   word sel=0;
+  pgAreaInfo *area=NULL;
+
 
   enter(DBMISC,"stack::stack");
 
   sign("o allocating memory for descriptor...");
-  me=(moObject*)kalloc(KMEM_USER,sizeof(moObject));
-  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
+  me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
+  //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
   sign("got %x\n",me);
-  if (me && alias) {
-    void *base;
+  if (me /*&& alias*/) {
+    // the base address for our segment
+    /* the base address *MUST* be identical to the base address for the data
+     * segment if we want to build C-compliant stacks.
+     */
+    void *base; 
     dword stacklowest;
+
+    // asize: how much pages we should allocate.
     int asize=(params->size>>12)+((params->size & 0xfff)?3:2);
     sign("requested size was %x, alloc-size will be %x\n",params->size,asize);
     sign("segSelect = %x\n",*segSelect);
@@ -92,8 +116,11 @@ moObject *stkNew(moClass *class,stkInit *params)
     base=(void*)segGetBase(params->dataseg);
     sign("o segment will start at %x\n",base);
     sign("o allocating %x pages...",asize);
-    if ((stacklowest=pgClusterGet(params->cluster?:stkCluster(class),asize))==-1)
-      goto fail;
+    /*  if ((stacklowest=pgClusterGet(params->cluster?:stkCluster(class),asize))==-1)
+	goto fail;
+    */
+    area=pgaAlloc(NULL,asize*PG_SIZE,NULL,me);
+    stacklowest=area->ad.k.base;
     sign("got %x\n",stacklowest);
     anykey();
     sign("o setting descrtbl entry...");
@@ -119,21 +146,20 @@ moObject *stkNew(moClass *class,stkInit *params)
 	pgUnmapTable(&pt);
       }
     }
-    sign("storing results in moObject...\n");
+    sign("storing results in stkObject...\n");
     anykey();
-    *me=(moObject){
+    *me=(stkObject){
+      area:area,
+      selector:sel,
       base:(void*)stacklowest,
       size:(asize<<12),
-      alist:alias
     };
-    *alias=(moAlias){selector:sel,table:params->ldt,next:NULL};
-    sign("adding memory object into class'instaces.\n");
-    moAddObject(class,me);
   }
   leave();
   return me;
  fail:
   sign("undo!\n");
+  if (area) pgaSetup(NULL,area->ad.k.base,area->ad.k.limit,NULL);
   if (me) kfree(me);
   if (sel) segFree(params->ldt,sel);
   seterrno(KERR_NOMEM);
@@ -147,42 +173,33 @@ moObject *stkNew(moClass *class,stkInit *params)
 /*! release every used resources (covered addresses, memory used
  *  in controlers, etc)
  *///============================================================
-kStatus stkKill(moClass *class,moObject *myMo)
+kStatus stkKill(stkClass *class,stkObject *myMo)
 {
   
   enter(DBMEM,"stack::~stack");
   sign("killing stack @ %x",myMo);
-  sign("o removing from Blocman class instances set...");
-  {
-    if (!moDelObject(class,myMo))
-      errlog(KLOG_ERROR,KERR_NOENT,"cannot remove memory object %x.",myMo);
-    sign("ok.\n");
-  }
   sign("o deleting selector(s)...\n");
   {
-    moAlias *a;
-    for (a=myMo->alist;a;a=a->next) {
-      sign("table=%x, selector=%x\n",a->table,a->selector);
-      segFree(a->table,a->selector);
-    }
+    segFree(NULL,myMo->sel);
   }
   sign("o freeing pages...\n");
-  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
+  //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
+  pgaSetup(NULL,myMo->area->ad.k.base,myMo->area->ad.k.limit,NULL);
   leave();
   return SUCCESS;
 }
 
 //! retreives a memory object from an address it covers
-kStatus stkFind(moClass *class,void *addr, moObject **res)
+kStatus stkFind(stkClass *class,void *addr, stkObject **res)
 {
   moKey k={addr,0};
   enter(DBMEM|DBMISC,"stack::find");
-  *res=(moObject*)moFindObject(&stkClass,&k);
+  *res=(stkObject*)moFindObject(&stkCoreClass,&k);
   return intleave(res!=NULL);
 }
 
 //! messages handler, NYI
-kStatus stkMan(moClass *class,moObject *it, moMessage msg)
+kStatus stkMan(stkClass *class,stkObject *it, moMessage msg)
 {
   return FAIL;
 }
@@ -192,14 +209,14 @@ kStatus stkDoInit()
   enter(DBINIT,"STAK::init");
   sign("creating an objects tree...\n");
   anykey();
-  stkClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
+  stkCoreClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(stkObject),
 					2*sizeof(dword),moCompare);
   sign("creating a cluster for STAK moClass...\n");
   anykey();
-  sysVtable.cluster=pgClusterNew(&stkClass);
+  sysVtable.cluster=pgClusterCreate(&stkCoreClass);
   sign("registering the class...\n");
   anykey();
-  moRegisterClass(&stkClass);
+  moRegisterClass(&stkCoreClass);
   sign("all done!\n");
   leave();
 }
@@ -208,7 +225,7 @@ kStatus stkDoInit()
 
 kStatus stkTest()
 {
-  moClass *class;
+  stkClass *class;
   kid32 id={name:"STAK"};
   /* we'll request a 64K stack, min 16K present, aligned on USS
   */
@@ -219,7 +236,7 @@ kStatus stkTest()
 	ldt:currtable(),
 	cluster:NULL,
   };
-  moObject *ret;
+  stkObject *ret;
 
   enter(DBINIT,"STAK::test");
   sign("retreiving moClass...");

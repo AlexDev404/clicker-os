@@ -27,21 +27,22 @@
 
 
 
-#define __MODULE__
+//#define __MODULE__
 #define __USE_PAGER2__
 #define __USE_PROCMAN__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <sys/showinfo.h>
+#include <api/shower.h>
 #include <sys/display.h>
-#include <usemod.h>
 #include <mem/paging.h>
 #include <einstein.h>
 #include <slang.h>
-typedef void (postjobType)(int,void*,void*,void*);
-typedef int (regjobType)(char*,pmJob*);
 
 
 pgSpace *space;
+
+client("sys.showinfo","basic") nfoClient;
+client("display","box") boxClient;
 
 symbols group("ksyms")
      export("dbPagingExtra") nfoDisplayCallback *extraDisplay=NULL;
@@ -50,8 +51,8 @@ symbols group("ksyms")
      void dbPagingSetSpace(pgSpace *s) {
        space = s;
      }
-     import("procPostJob") postjobType *procPostJob;
-     import("procRegisterJob") regjobType* procRegisterJob;
+//     import("procPostJob") postjobType *procPostJob;
+//     import("procRegisterJob") regjobType* procRegisterJob;
 
 end
 end
@@ -244,15 +245,16 @@ void map_draw(console *con)
   kprintc(con,"%C%CCR2=%x",CON_COLOR(LGREY,BLACK),
 	  CON_GOTO(67,8),pgGetPageFaultAddress());
   if (space == pgCurrSpace()) {
-    if (class=pgCurrSpace()->infos[pde_selected].moClass) {
-	classname=(char*)&(class->id);
-	kprintc(con,"%Chost: %c%c%c%c",CON_GOTO(67,10),
-		classname[0],classname[1],classname[2],classname[3]);
-	kprintc(con,"%C @  %x",CON_GOTO(67,11),class);
-	kprintc(con,"%Chnd=%x",CON_GOTO(67,12),class->handler);
-    } else {
-	kprintc(con,"%Chost: ----%Chnd=--------",CON_GOTO(67,10),CON_GOTO(67,12));
-    }
+    /*    
+	  if (class=pgCurrSpace()->infos[pde_selected].moClass) {
+	  classname=(char*)&(class->id);
+	  kprintc(con,"%Chost: %c%c%c%c",CON_GOTO(67,10),
+	  classname[0],classname[1],classname[2],classname[3]);
+	  kprintc(con,"%C @  %x",CON_GOTO(67,11),class);
+	  kprintc(con,"%Chnd=%x",CON_GOTO(67,12),class->handler);
+	  } else {
+	  kprintc(con,"%Chost: ----%Chnd=--------",CON_GOTO(67,10),CON_GOTO(67,12));
+	  }*/
   }
   leave();
 }
@@ -301,7 +303,7 @@ declare_rmi_console_and_char(to_table);
 void dbPaging_map(console *con)
 {
   enter(DBMISC|DBNFO,"dbpaging::Map");
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,19,80,199,182,196);
   printvline(con,66,2,17,209,193,179);
   kprintc(con,"%CDirectory",CON_GOTO(67,3));
@@ -345,26 +347,26 @@ void table_draw(console *con)
   kprintc(con,"%Cmap@%x",CON_GOTO(67,13), pgAddress(map));
 
   kprintc(con,"%CAS@ %x",CON_GOTO(67,15),space);
-  kprintc(con,"%Cmo= %x%Cfr= %x%Csg= %x",
-	  CON_GOTO(67,16),space->infos[pde_selected].moClass,
-	  CON_GOTO(67,17),space->infos[pde_selected].free,
-	  CON_GOTO(67,18),space->infos[pde_selected].single);
-
-  if (class=space->infos[pde_selected].moClass)
-  {
-    int fl=class->flags;
-
-    kprintc(con,"%C%c%c%c%c: %c%c%c%c",
-	    CON_GOTO(67,19),class->id.name[0],class->id.name[1],
-	    class->id.name[2],class->id.name[3],
-	    (fl&MO_HOSTED)?'h':'-',
-	    (fl&MO_KERNEL)?'k':'-',
-	    (fl&MO_HANDLE_ZERO)?'0':'-',
-	    (fl&MO_HANDLE_COPY)?'C':'-');
-    kprintc(con,"%Cmode=%s",CON_GOTO(67,20),
-	    clone_mode[(fl&MO_CLONE_MASK)>>4]);
-  }
-
+  /*  kprintc(con,"%Cmo= %x%Cfr= %x%Csg= %x",
+      CON_GOTO(67,16),space->infos[pde_selected].moClass,
+      CON_GOTO(67,17),space->infos[pde_selected].free,
+      CON_GOTO(67,18),space->infos[pde_selected].single);
+  */
+  /*  if (class=space->infos[pde_selected].moClass)
+      {
+      int fl=class->flags;
+      
+      kprintc(con,"%C%c%c%c%c: %c%c%c%c",
+      CON_GOTO(67,19),class->id.name[0],class->id.name[1],
+      class->id.name[2],class->id.name[3],
+      (fl&MO_HOSTED)?'h':'-',
+      (fl&MO_KERNEL)?'k':'-',
+      (fl&MO_HANDLE_ZERO)?'0':'-',
+      (fl&MO_HANDLE_COPY)?'C':'-');
+      kprintc(con,"%Cmode=%s",CON_GOTO(67,20),
+      clone_mode[(fl&MO_CLONE_MASK)>>4]);
+      }
+  */
 }
 
 void table_refresh(console *con, char k)
@@ -405,7 +407,7 @@ void display_content(console *con, int start, int x)
 	datasize:1,colpad:0,color:LGREY
   };
 
-  printbox(con,x-2,3,36,18,*pBigBox);
+  printbox(con,x-2,3,36,18,bigBox);
   kprintc(con,"%C%x - %x",CON_GOTO(x-1,3),start,start+127);
 
   printarea(con,hex_view);
@@ -462,7 +464,7 @@ void show_page(console *con,char k)
 	nfoSetAction(sc(PGUP),__zoom_up);
 	nfoSetAction(sc(PGDN),__zoom_down);
   } else {
-    printbox(con,30,10,20,3,*pSmallBox);
+    printbox(con,30,10,20,3,smallBox);
     kprintc(con,"%CPAGE NOT PRESENT",CON_GOTO(32,11));
   }
   leave();
@@ -484,7 +486,7 @@ void show_two_pages(console *con,char k)
 	nfoSetAction(sc(PGUP),__zoom_up);
 	nfoSetAction(sc(PGDN),__zoom_down);
   } else {
-    printbox(con,30,10,20,3,*pSmallBox);
+    printbox(con,30,10,20,3,smallBox);
     kprintc(con,"%CPAGE NOT PRESENT",CON_GOTO(32,11));
   }
   leave();
@@ -499,7 +501,7 @@ declare_rmi_console_and_char(to_map);
 void dbPaging_table(console *con)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::paging");
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,19,80,199,182,196);
   printvline(con,66,2,17,209,193,179);
   kprintc(con,"%CPageTable",CON_GOTO(67,3));
@@ -553,7 +555,7 @@ dbpgInit()
   kprint("Table-viewer bound to pannel %i",pgPannel2);*/
   space=pgCurrSpace();
   anykey();
-  if (!procRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL procRegisterJob!");
+  //  if (!procRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL procRegisterJob!");
 #ifdef __USE_PROCMAN__
   rmijob=procRegisterJob("remoteCall",remoteCallJob);
   return intleave(rmijob!=0);
@@ -561,4 +563,5 @@ dbpgInit()
   return intleave(SUCCESS);
 #endif
 }
+
 
