@@ -4,7 +4,7 @@
 
 typedef struct external_filehdr CFhead;
 
-
+#ifndef __coff_specific__
 //! Informations to be stored about a coff section
 typedef struct coffSectionInfo {
   ulong size;   
@@ -52,11 +52,11 @@ typedef struct coffsummary {
   CFhead coffhead; // the initial header.
 
 } coffsummary;
-
+#endif
 
 
 //extern const char *sys_errlist[];
 extern int errno;
 
 FILE *coff_open(char *name);
-coffsummary *coff_analyse(FILE *f);
+struct summary *coff_analyse(FILE *f);

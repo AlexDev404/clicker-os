@@ -31,8 +31,8 @@ program.o: program.c makefile
 # so far, ProgramMaker only deals with COFF files ...
 	$(asm) -fcoff $< -o $@
 
-%.prg: %.o $(progmk)
-	$(progmk) -i $< -o $@
+%.prg: %.o $(toolpath)/pmk/coffmk
+	$(toolpath)/pmk/coffmk -i $< -o $@ -dblevel 15 -dbmask 255
 
 embed.o: embed.asm test.prg
 	@ $(asm) -f$(objformat) $< -o $@

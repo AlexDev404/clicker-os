@@ -43,8 +43,8 @@ program.bin: program.o
 	echo "will be translated with $(progmk)"
 	$(asm) -fcoff $< -o $@
 
-%.prg: %.o $(progmk)
-	$(progmk) -i $< -o $@
+%.prg: %.o $(toolpath)/pmk/coffmk
+	$(toolpath)/pmk/coffmk -i $< -o $@ -dblevel 15 -dbmask 255
 
 embed.o: embed.asm load.prg
 	@ $(asm) -f$(objformat) $< -o $@

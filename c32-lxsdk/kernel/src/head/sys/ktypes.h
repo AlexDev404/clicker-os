@@ -23,8 +23,10 @@
 typedef unsigned int dword;
 typedef unsigned short int word;
 typedef unsigned char byte;
+#ifndef __NO_STD_TYPES__
 typedef unsigned long ulong;
 typedef unsigned short ushort;
+#endif
 #endif
 
 //! status (result) of an operation

@@ -2,14 +2,26 @@
  ** the ModMaker                                                       **
  **--------------------------------------------------------------------**
  ** Produces a Clicker module out of a "special" DjGpp COFF file       **
+ **--------------------------------------------------------------------**
+ ** License: LGPL (see elf.h)                                          **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
  ***********************************************************************/
 #define __TOOLS__
 #include "global.h"
-#include "coff.h"
-#include "coffinfo.h"
+#ifdef __USING_COFF__
+#include "coff2sfs.h"
+#endif
+#ifdef __USING_ELF__
+#include "elf2sfs.h"
+#endif
+#ifndef _bin_SectionHeader
+#error "no ABI specified, or unknown ABI"
+#endif
+
 #include <mem/prog.h>
 #include <file/program.h>
+#include "summary.h"
+#include "segv.h"
 
 struct prog_entry init_table[]={
   { PROG_MEMOBJ, {mo:{
@@ -41,7 +53,7 @@ struct progInit pip;
 struct prog_header hdr;
 
 
-void prgBuildHeader(coffsummary *sum) {
+void prgBuildHeader(/*coffsummary *sum*/) {
   enter(DBSUB,"prg::buildHeader");
 
   hdr.sfs=(struct sfsHeader){
@@ -62,7 +74,7 @@ void prgBuildHeader(coffsummary *sum) {
 
 #define pageup(x) ((x%4096)==0?x/4096:(x/4096)+1)
 
-void prgBuildPip(coffsummary* sum)
+void prgBuildPip(summary* sum)
 {
   enter(DBSUB,"prg::buildPIP");
 
@@ -86,7 +98,7 @@ void prgBuildPip(coffsummary* sum)
   leave();
 }
 
-prgFindEntryPoint(coffsummary* sum)
+prgFindEntryPoint(summary* sum)
 { 
   int i;
   
@@ -107,7 +119,7 @@ prgFindEntryPoint(coffsummary* sum)
   sign("done\n");
 }
 
-void prgBuildList(coffsummary* sum)
+void prgBuildList(summary* sum)
 {
   int offset = PRGHSZ+16+sizeof(progInit);
 
@@ -147,7 +159,7 @@ void prgWriteHeader(FILE *f)
 
 #define writeError() error("error writing output file")
 
-void mod_writeraw(FILE *f,coffSectionInfo* info)
+void mod_writeraw(FILE *f, SectionInfo* info)
 {
   int wrote;
   enter(DBSUB,"mod::writeRaw");
@@ -157,7 +169,7 @@ void mod_writeraw(FILE *f,coffSectionInfo* info)
   leave();
 }
 
-void mod_writereloc(FILE *f,coffSectionInfo* info)
+void mod_writereloc(FILE *f,SectionInfo* info)
 {
   int i=0;
   ulong temp;
@@ -180,15 +192,19 @@ void mod_writereloc(FILE *f,coffSectionInfo* info)
 //--------------------------------------------------------------------
 main(int argc, char *argv[])
 {
-  coffsummary *infos=NULL;
+  summary *infos=NULL;
   unsigned int location;
+  
+  setmainframe();
+  segv_setup();
+
   clpProcess(App.options,(clpArg){argc,argv});
   enter(DBMAIN,"main");
   init();
-  App.inFile=coff_open(App.inName);
+  App.inFile=_open(App.inName);
   if (location) sign("the program will be relocated at %x\n",location);
   else sign("no relocation needed\n");
-  infos=coff_analyse(App.inFile);
+  infos=_analyse(App.inFile);
 
   //  mod_check(infos);
 
@@ -208,14 +224,14 @@ main(int argc, char *argv[])
       ((infos->text?pageup(infos->text->size):0) + 
        (infos->data?pageup(infos->data->size):0))*4096;
 
-  sign("loading symbols table ...\n");
-  infos->symbols=(coffSymTable*)
-    coff_loadsymbols(App.inFile,
-		     infos->coffhead.f_symptr,
-		     infos->coffhead.f_nsyms,
-		     infos->sectionsBase,
-		     infos->nbSections);
-
+  if (!infos->symbols) {
+    sign("loading symbols table ...\n");
+    infos->symbols=(SymTable*)
+      _loadsymbols(App.inFile,
+		   infos,
+		   infos->sectionsBase,
+		   infos->nbSections);
+  }
   /** this is because the file isn't linked. */
   if (infos->data) 
     infos->data->base=0;
@@ -224,9 +240,9 @@ main(int argc, char *argv[])
 
   sign("relocating...\n");
   if (infos->text) 
-	coff_relocate(App.inFile,infos,infos->text,0);
+    _relocate(App.inFile,infos,infos->text,0);
   if (infos->data)
-	coff_relocate(App.inFile,infos,infos->data,0);
+    _relocate(App.inFile,infos,infos->data,0);
 /*  if (infos->bss)
 	coff_relocate(App.inFile,infos,infos->bss,pip.csize*4096);
 */
