@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*! \file events.c ********************************************
  ** \brief Events handling and management                    **
  **                                                          **
@@ -7,12 +8,17 @@
  ** Initial release : pype - 28.04.01                        **
  ** This code is not yet used in the system                  **
  *************************************************************/
-
+#define __DEBUG__
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/thread.h>
+#include <slang.h>
+
 #include <sys/events.h>
 #include <sys/eclass.h>
+#include <sys/naming.h>
+
+
 
 #include "evtclass.c"
 
@@ -311,19 +317,56 @@ group("ksyms.events")
      //! the default "ignore" handler. Used by the kernel to drop some requests.
      void eHandlerIgnore(eId id, dword d1, dword d2) 
 {
-  char *pname = kdsRLookup(
-    log(KLOG_DEBUG,0,"ignoring event %x (%s)",id,pname);
+  char *pname = kdsRLookup(wellknown_events,"*",id,NULL);
+  log(KLOG_DEBUG,0,"ignoring event %x (%s)",id,pname);
 }
+end
+end
+
+
 
 /**** modinit_h ****/
 kStatus eInit()
 {
   enter(DBINIT,"events::init");
-
+  
+  sign("creating memory allocators...\n");
   if (!_initEventClass()) return intleave(FAIL);
-  wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,kdsNil);
+  sign("creating system.events.*\n");
+  wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,
+			       (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
+  if (!wellknown_events) return intleave(FAIL);
   
-  
-  
-
+  intleave(SUCCESS);
 }
+
+/**** modinit_h ****/
+kStatus eTest()
+{
+  int welcome;
+  eDefinition *w=NULL;
+  eStore *st=NULL;
+  eQueue *q=NULL;
+  enter(DBINIT,"events::test");
+  
+  sign("registering system.events.welcome");
+  welcome=kdsRegister(wellknown_events,"welcome",KDS_SERIAL,kdsNil);
+  sign("creating definition for event #%i",welcome);
+  if (!(w=_newDefinition(welcome,welcome))) return intleave(FAIL);
+    
+  w->handler=(eHandler){type:EVT_KERNEL,code:eHandlerIgnore};
+  sign("creating an events store\n");
+  if (!(st=_newStore(&sysProcess,NULL,0))) return intleave(FAIL);
+  getSysGlocals()->events->store=st;
+  sign("adding the event definition to the store\n");
+  avlAdd(st->store,w,NULL);
+
+  sign("creating a receiver queue");
+  if (!(q=_newQueue(getSysGlocals()->thread))) return intleave(FAIL);
+  eEnqueue(q,welcome,0,0);
+      
+}
+
+/**** modinit ****
+ {"events processing engine",INIT_STAGE4|INIT_MISC,eInit,eTest},
+*****************/
