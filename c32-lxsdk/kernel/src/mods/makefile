@@ -3,7 +3,7 @@ include ../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
-FEATURE_MODS=memobjs pager2 process
+FEATURE_MODS=memobjs pager2 process io
 #  user ee io
 DEMO_MODS=debug tests modman pgdebug procman
 SUBDIRS=$(FEATURE_MODS) $(DEMO_MODS)
