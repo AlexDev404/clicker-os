@@ -14,8 +14,7 @@
 
 
 ; Public definitions
-
-extern _segGetType,_segGetBase,_segGetSize
+;;; OBSOLETE :	 extern _segGetType,_segGetBase,_segGetSize 
 
 
 

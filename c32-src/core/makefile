@@ -22,6 +22,10 @@ clean:
 #	@$(MAKE) -C mem clean -- OBSOLETE 
 	@$(clean_backup)
 
+
+%.lst: %.asm
+	$(asm) $< -l $@ $(aflags)
+
 %.d:	%.asm
 	@echo 'dependencies for $< . . .'
 	@$(asm) -M $< $(aflags) \

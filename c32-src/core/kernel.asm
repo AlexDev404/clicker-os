@@ -28,6 +28,9 @@ extern _prepare
 
 section .bss
 
+Cglobal Sapi
+Cglobal Sptr
+	
 SystemRegisters:		
 _Sapi	uninit SOSapi		;  SOS api tables.
 	
@@ -40,18 +43,17 @@ himembase	resd 1
 himemtop	resd 1
 maxhimem	resd 1
 		resd (SOSptr_size-($-_Sptr))
-global idtbase
 idtbase	resd 1			; Interrupt Table position 
 idtr:	uninit IAtblreg		; copy of IDTR register
 
-global gdtbase,gdtr
 gdtbase resd 1			; Global Descriptors table position
 gdtr:	uninit IAtblreg
 
 DbCd:	resd 1
 ConfigFlags:  resd 1
 
-global kernelGlocals,systemGlocals
+Cglobal kernelGlocals
+Cglobal systemGlocals
 kernelGlocals:	
 _errno:	      resd 1	
 _tag:	      resd 1
@@ -74,8 +76,8 @@ BITS32
 
 
 ;  --->> STARTPOINT FOR THE KERNEL <<------------------------------
-global _start
-_start:
+Cglobal start
+start:
 
 
 kernelinit:
@@ -105,10 +107,10 @@ kernelinit:
 	mov dword [byte ss:eax-8],kernelGlocals
 	mov dword [byte ss:eax-0xC],systemGlocals
 	mov dword [_tag],'GLOC'
-extern _dsp_buffer
+Cextern dsp_buffer
 	mov dword [_dspbuf],_dsp_buffer
 
-extern _toswitch
+Cextern toswitch
 	str ax
 	mov word [_toswitch+4],ax ; have to initialize it or ...
 	call _prepare
@@ -119,14 +121,14 @@ extern _toswitch
 %ifndef __RAW_BADOP__
 ; for some unknonw reason, using the smart 'puhs epb; mov ebp,esp' commands
 ; before issuing bad opcode exception leads to early system crash ...
-	mov dword [_start],0xffec8b55 	;;inserts a 'mov ebp,esp'
-	mov dword [_start+4],0xffffffff   ;; and then issue a 'bad OP' fault
+	mov dword [start],0xffec8b55 	;;inserts a 'mov ebp,esp'
+	mov dword [start+4],0xffffffff   ;; and then issue a 'bad OP' fault
 %else
-	mov dword [_start],0xffffffff
+	mov dword [start],0xffffffff
 %endif
 
-extern _kinit			; the kernel components initializer.
-	call _kinit
+Cextern kinit			; the kernel components initializer.
+	call kinit
 
 
 ;extern Debug_MMap
@@ -134,10 +136,10 @@ extern _kinit			; the kernel components initializer.
 ;	sign 'Press ESC to exit',SOSCODE_WAITKEY,0x0d
 ;	SOS_exit
 
-extern _dspTestKey
+Cextern dspTestKey
 	push dword 1
 .loop:
-	call _dspTestKey
+	call dspTestKey
 	or al,al
 	jz .loop
 	SOS_exit _Sapi
@@ -146,9 +148,9 @@ extern _dspTestKey
 ; turns paging on
 ; No parameters are needed, just returns the new value of CR0
 
-extern _sysSpace
-global _enablePaging
-_enablePaging:
+Cextern sysSpace
+Cglobal enablePaging
+enablePaging:
 	marker LGREEN
 	mov eax,[_sysSpace+space.pdbr]
 	mov cr3,eax
@@ -160,8 +162,8 @@ _enablePaging:
 
 ; "far" call, including call of another TASK
 ; protocole: void _farCall(offset, segment).
-global _farCall
-_farCall:
+Cglobal farCall
+farCall:
 	push ebp
 	mov ebp,esp
 	call far [ebp+8]
@@ -170,8 +172,8 @@ _farCall:
 
 ; "far" jump, mostly to allow task switching
 ; protocole: void _farJmp(offset, segment).
-global _farJmp
-_farJmp:
+Cglobal farJmp
+farJmp:
 	push ebp
 	mov ebp,esp
 	jmp far [ebp+8]

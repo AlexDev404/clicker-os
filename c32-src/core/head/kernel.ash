@@ -17,7 +17,10 @@ global _Sapi,_Sptr,code32a,lomembase,lomemtop
 global himembase,himemtop,maxhimem
 
 ; -- descriptor tables vars --------------------------------------
-global idtbase,idtr,gdtbase,gdtr
+Cglobal idtbase
+Cglobal idtr
+Cglobal gdtbase
+Cglobal gdtr
 
 ; -- miscellaneous -----------------------------------------------
 global DbCd
@@ -34,7 +37,10 @@ extern _Sapi,_Sptr,code32a,lomembase,lomemtop
 extern himembase,himemtop,maxhimem
 
 ; -- descriptor tables vars --------------------------------------
-extern idtbase,idtr,gdtbase,gdtr
+Cextern idtbase
+Cextern idtr
+Cextern gdtbase
+Cextern gdtr
 
 ; -- miscellaneous -----------------------------------------------
 extern DbCd
