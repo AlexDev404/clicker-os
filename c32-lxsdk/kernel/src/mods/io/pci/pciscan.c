@@ -16,13 +16,14 @@ ioBusNfo *pciBus ;
 
 client("sys.iobroker","manager") ioClient;
 
-//export any objexp's here?
+kdsNamer *ioFeatures;
+kdsNamer *n;
 
 void pci_enum(void)
 {
-  pciConfigCmd cmd;
-  pciDevice dev ;
-  unsigned int b, d, f, count, x, y, z ;
+  ioPciDeviceNfo *pci_nfo ;
+  unsigned int b, d, f, count ;
+
 
   kprint("enumerating PCI...\n") ;
   for(b=0, count=0; b<8; b++) //8 BUSSES
@@ -31,42 +32,35 @@ void pci_enum(void)
     {
       for(f=0; f<8; f++) //UP TO 8 FUNCTIONS
       {
-	cmd = pciBdf2Conf(b,d,f) ;
+        pci_nfo = kalloc(KMEM_KERNEL,sizeof(ioPciDeviceNfo)) ;
 
-        pciReadCfgWord(&cmd, PCICFG_VENDORID, &dev.vendor) ;
+        pci_nfo->pci_id = pciBdf2Conf(b,d,f) ;
 
-        if(dev.vendor != 0xFFFF)
+        pciReadCfgWord(&pci_nfo->pci_id, PCICFG_VENDORID, &pci_nfo->vendor) ;
+
+        if(pci_nfo->vendor != 0xFFFF)
         {
-          pciReadCfgWord(&cmd, PCICFG_DEVICEID, &dev.device) ;
-          pciReadCfgWord(&cmd, 0xA, &dev.class) ;
-
-	  kprint("\n");
-	  for(x=0x0,z=0; x<0x20; x++, z++)
-	  {
-	  	pciReadCfgWord(&cmd, x, &y) ;
-	  	kprint("%2x[%x] ",x,y) ;
-		if(z > 3)
-		{
-			z=0 ;
-			kprint("\n") ;
-		}
-	  }
-	  //kprint("\npci-%2i-%2i-%2i Vendor-%4x Device-%4x Class-%2x.%2x\n",
-	  //		b, d, f,
-		//	dev.vendor, dev.device, dev.class[1], dev.class[0]
-	//	) ;
-
+          pciReadCfgWord(&pci_nfo->pci_id, PCICFG_DEVICEID, &pci_nfo->device) ;
+          pciReadCfgWord(&pci_nfo->pci_id, 0xA, &pci_nfo->class) ;
+          registerPciDevice(pci_nfo) ;
           count++ ;
+        }
+        else
+        {
+          kfree(pci_nfo) ;
         }
       }
     }
   }
-  //kprint("PCI enumeration complete, %i device functions found\n", count) ;
+  kprint("PCI enumeration complete, %i device functions found\n", count) ;
 }
 
 kStatus init()
 {
   enter(DBIO|DBINIT,"PCI::scan") ;
+
+  ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set ;
+  n=kdsLookup(NULL,"system",NULL).set;
 
   sign("-creating namespace") ;
   anykey() ;
@@ -76,3 +70,4 @@ kStatus init()
   anykey() ;
   return intleave(SUCCESS);
 }
+

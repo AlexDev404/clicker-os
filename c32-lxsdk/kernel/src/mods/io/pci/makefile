@@ -1,7 +1,7 @@
 include ../../../makefile.$(OSTYPE)
 
 CFLAGS=-g 
-modsources=./pciscan.c ./pcicore.c
+modsources=./pciscan.c ./pcicore.c ./pcikds.c
 module=pci
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include $(C32TARGET)
 targetdir=$(disk)

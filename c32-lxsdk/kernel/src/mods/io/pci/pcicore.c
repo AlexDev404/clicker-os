@@ -3,10 +3,10 @@
  ** PCI peripherals detection.                                          **
  ** using PCI BIOS / type 1 access                                      **
  **---------------------------------------------------------------------**
- ** note: based on 'DJGPP code to detect PCI peripherals' from OSD. 
+ ** note: based on 'DJGPP code to detect PCI peripherals' from OSD.
  **       Code that uses type 2 accesses is untested.
  **       All write functions are untested.
- ** 
+ **
  ** Chris Giese <geezer@execpc.com>, http://www.execpc.com/~geezer
  ** This code was lifted from Linux bios32.c and pci.c
  ** - Linux bios32.c - Copyright 1994 Drew Eckhardt
@@ -110,3 +110,4 @@ kStatus pcidetect(void)
   sign("couldn't detect pci type 1") ;
   return intleave(FAIL);
 }
+

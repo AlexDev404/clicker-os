@@ -6,12 +6,6 @@
 #define	PCI_CONFIG1_ADR	0xCF8
 #define	PCI_CONFIG1_DATA 0xCFC
 
-typedef struct ioPciDeviceNfo {
-  unsigned ID;   //!< unique id within this device group
-  /*!< the ID is used for device identification at the service policy
-   */
-  ioDeviceNfo* parent; //!< link to the device info passed to the broker
-} ioPciDeviceNfo;
 
 typedef union pciConfigCmd {
   struct {
@@ -91,11 +85,11 @@ typedef enum pciRegisters {
 }pciRegisters_t ;
 
 //! This is the bus-specific part of PCI-attached ioDeviceNfo
-typedef struct pciDevice {
+typedef struct ioPciDeviceNfo {
   unsigned ID; //!< for OS-internal identification.
   ioDeviceNfo *parent; //!< if we need to access the ioDeviceNfo structure
   pciConfigCmd pci_id; //!< where is the device ?
   word vendor, device; //!< what device is it ?
   byte class[2], revision; //!< what does it offer ?
-} pciDevice;
+} ioPciDeviceNfo;
 #endif
