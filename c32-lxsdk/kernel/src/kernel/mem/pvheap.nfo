@@ -1,3 +1,6 @@
+# Memory, allocation, KMEM_, address space, ppo, cloning
+
+
 -------------------
  What is pvheap ?
 -------------------
@@ -56,6 +59,47 @@ About Persistent Private Objects
 	# time the object is cloned, nothing guarantees an allocator will
 	# be available for KMEM_USER.
 
+---------------------------------------------------------------
+ What objects provide generic storage in Clicker microkernel ?
+---------------------------------------------------------------
+
+	The 'low' memory (below 640Kb) is controlled by =sysHeap=, which
+	is manually initialized by =sysHeapInit()= using memory regions
+	reported by =Sptr=. This object is registered as =KMEM_KERNEL= into
+	=kalloc()= system and directly uses blocman's new&delete operations.
+
+	=sysHeap= is a =bmObject= using =bmCoreClass= as memory class.
+
+	The former name of sysHeap's memory object (memobj framework) is
+	=shMO=, which is now obsolete.
+
+
+	The 'upper' memory (1-4MB) is controlled by =esysHeap=, the extended
+	system heap, which is created as a regular instance of =bmCoreClass=.
+	the extended heap offers =KMEM_KERNEL=, =KMEM_KDS= and =KMEM_USER= 
+	storage classes with alignment facilities.
+
+	The former name for esysHeap's memory object (memobj framework) is
+	=uhMO=, which is now obsolete.
+
+---------------------------------------------------------------------
+ What are kalloc / blocman / xxxHeap role in the memory management ?
+---------------------------------------------------------------------
+
+	Kalloc is an interface and a call dispatcher. Given some preferences,
+	it will locate the appropriate service provider and transfer the 
+	call to that provider. 
+
+	Blocman is a high-level memory allocator that provides alloc/free
+	reference checking, aligned-block allocation and automatic size 
+	conservation on top of the low-level allocator "lostzone".
+	
+	xxxHeap are specific instances of the blocMan class that provide
+	memory through the kalloc() interface for given memory area. They
+	are basically constructors.
+
+
+
 -------------------------------
 What's so special with pvheap ?
 -------------------------------
@@ -71,6 +115,26 @@ What's so special with pvheap ?
 	memory allocator. So the private heap *must* be handled _before_ any
 	non-singleton class is processed.
 
-	If pvHeap itself is a singleton and that all the classes located 
-	below it *are* singleton aswell, we can handle the flush at the 
-	time the 
+	
+
+
+
+---------------------
+ What's in pvheap ?
+-* old *-------------
+
+	* pvheapCtor creates the master instance of the private heap, 
+	  locking page areas and provinding a 'fake' memory manager
+	  for self-allocation of the control structures for the new
+       	  heap.
+
+	* phpFlush() is the interface to PPO cloning mechanism that 
+	  was used to keep a running per-process heap while cloning
+   	  the address space ...
+ 	  phpFlush() also includes calls to create the new 'moClass'
+	  tree which is now deprecated.
+	 
+	* phpClass() is the old moClass structure for the private heap.
+
+	* phpHandler() makes sure the custom actions are taken when 
+	  the address space is cloned.

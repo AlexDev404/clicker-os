@@ -1,17 +1,22 @@
-
+---------------------------------
 Creating new address spaces ...
-
+---------------------------------
 
 	There are several 'flavours' of address space creation.
-	- CLEAN process requests for an address space that holds
-	  only the microkernel areas. The resulting new address
-	  space is independent from the process/thread that creates
-	  it. The per-process kernel heap is flushed but some omni
-	  present (PPO) objects need to be re-created.
+	- CLEAN process requests for an address space that holds only
+	  the microkernel areas. The resulting new address space is 
+	  independent from the process/thread that creates it. The per-
+	  process kernel heap is flushed but some omnipresent (PPO) 
+	  objects need to be re-created.
 	  No copy-on-write is usually implied at all.
 
-	  'CLEAN' is usually invoked only by the system in order
-	  to pop up new execution environment or 'native' processes.
+	  'CLEAN' is usually invoked only by the system in order to pop
+	  up new execution environment or 'native' processes.
+
+	  Note that only Singleton memory classes (which are expected to
+	  have all their bits in KMEM_KERNEL memory) will survive a 
+	  'CLEAN' space creation. The caller space is not affected by the
+	  new address space creation.
 
 	- EXEC process request for an address space that keeps the
 	  execution environment, but clears all the process-specific
@@ -27,9 +32,9 @@ Creating new address spaces ...
 	  its all its resources, threads stacks, etc. only a few system 
 	  regions will not need copy-on-write.
 
-
+----------------
 How to do it ?
-
+----------------
 	0. Access to the paging management is blocked for all the threads
 	   of the current process ... It is the responsibility of the caller
 	   to have suspended such threads prior the call if some threads might
@@ -59,6 +64,36 @@ What occurs to a memory class when cloning an address space ?
 	 descriptor, the current process structure and the init() function
 	 provided to pgSpaceCtor. The execution of the current thread
 	 is then suspended until that job is completed.
+
+
+
+
+MOCLASS_SINGLETON:
+	A 'MOMSG_SPACEWELCOME' message is issued to every objects of a
+	singleton class in the new address space. As the data structure
+	of the singleton reside in microkernel area, nothing special 
+	should be done and the memory objects can safely ignore this 
+	message.
+
+MOCLASS_LOCAL:
+	Those objects are discarded from the new space's area list and
+	should be returned to a default pool on response of 'MOMSG_SPACE
+	WELCOME' message. The 'local' memory class will return objects
+	to the default memory pool in such case.
+
+MOCLASS_*CLONED:
+	The object instance in the old address space receives a 'MOMSG_
+	SPACEPREPARE' before the new space is created and the new instance
+	will receive 'MOMSG_SPACEWELCOME'. 
+	Upon 'MOMSG_SPACEPREPARE', the old instance should share its pages,
+	for instance making currently read/write pages read-only. It will
+	be up to the new instance to import the pages, for instance increasing
+	the reference counter one more time on previously shared pages.
+
+	
+
+
+
 
 
 -------------------------------------------------------------

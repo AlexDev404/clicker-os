@@ -11,7 +11,7 @@
  ***************************************************************/
 //#include <sys/global.h>
 
-#error "suspended code : cannot compile until ported to moclass"
+//#error "suspended code : cannot compile until ported to moclass"
 
 #include <mem/blocman.h>
 #include <mem/ppos.h>
@@ -20,8 +20,7 @@
 
 struct ppoEntry ppoTable[PPOS_ENTRIES];
 int ppoLast;
-bmControl *ppoCtrl;
-typedef void* (newfct)(bmControl *,int);
+typedef void* (newfct)(bmObject *,int);
 newfct *ppoNew;
 kMutex ppoMutex;
 
@@ -81,7 +80,7 @@ end
 
 
 
-kStatus ppoInit(bmControl *ctrl,void* (*nw)(bmControl *,int))
+kStatus ppoInit(bmObject *ctrl,void* (*nw)(bmObject *,int))
 {
   ppoCtrl=ctrl;
   ppoNew=nw;
