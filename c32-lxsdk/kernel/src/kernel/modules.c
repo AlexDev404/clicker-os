@@ -292,7 +292,7 @@ kdsModule microKernel;
  *///------------------------------------------------------------------
 #undef KOLIST_ITEM_TYPE 		//#
 #define KOLIST_ITEM_TYPE kdsServer* 		//#!list
-///**** modinit_h ****/
+/**** modinit_h ****/
 kStatus modInit()
 {
   kdefService *svc;

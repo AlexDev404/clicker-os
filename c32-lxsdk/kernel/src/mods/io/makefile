@@ -6,9 +6,13 @@ include ../../makefile.$(OSTYPE)
 SUBDIRS=manager basics ata
 IDLfiles=./iobasics.idl ./iobroker.idl
 APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
+fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
+pppsources=$(shell $(pppfilter) $(fullsources))
 
 # re-build every module
 all: api
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
 	@ $(makeall)
 	@ echo 'all modules made'
 

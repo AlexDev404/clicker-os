@@ -7,9 +7,13 @@ SUBDIRS=debug memobjs pager2 tests modman user procman process pgdebug io
 modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
 mods-start=debug pager2 memobjs pgdebug
 mods-more=modman
+fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
+pppsources=$(shell $(pppfilter) $(fullsources))
 
 # re-build every module
 all: $(modsupport) $(disk)/modlist.dat $(disk)/modlist2.dat
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
 	@ $(makeall)
 	@ echo 'all modules made'
 

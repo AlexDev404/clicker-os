@@ -1,11 +1,12 @@
 /***************************************************************************
  ** Kernel Dynamix System                                                 **
- ** Sytème de services (réseaux d'objets)                                 **
+ ** Services system (objects networ)                                      **
  **-----------------------------------------------------------------------**
  ** Initial release: pype - 03.12.00                                      **
  ** Last Change:     pype - 08.12.00 : "Refresh Needed" flag in Clients.  **
  **                         10.12.00 : "wakeup" & "sleep" in servers.     **
  ** Pype - 10.07.01 : asynchronous resources registering in kdsModule     **
+ ** Pype - 19.05.03 : multiple server instance support                    **
  ***************************************************************************/
 
 
@@ -81,14 +82,10 @@ struct kdsService {
 struct kdsServer {
   char *name;            //!< unique printname 
   kdsModule *from;       //!< module owning that server
-<<<<<<< kds.h
-#ifndef __KDS_SERVICE_INSTANCES__
+#ifndef __KDS_SERVER_INSTANCE__
   /*! sdata is deprecated. virtually no server use it so far, and we're
    *  going to introduce a new style of key-based private data for devices
    */
-=======
-#ifndef __KDS_SERVER_INSTANCE__
->>>>>>> 1.7
   void *sdata;           //!< private server datas
 #endif
   kdsService *svc;       //!< services that holds this server
@@ -132,30 +129,16 @@ struct kdsInterface {
  *  \param nb:  the method number to be called (for multi-send)
  *  \param tgt: where should we store server's private info ?
  */
-<<<<<<< kds.h
-#ifndef __KDS_SERVICE_INSTANCES__
-=======
 #ifdef __KDS_SERVER_INSTANCE__
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void **next);
-#else
 /*! \param next: used for iteration. If the call returns a non-null value in
  *  next, then it should be called back for additionnal implmentations.
  *  a null next value as input means we want to start the list.
  */
->>>>>>> 1.7
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
-<<<<<<< kds.h
+typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void **next);
 #else
-/*! \param next: a place where the policy can store and read the "current
- *     position in the case of multi-send.
- */
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, 
-				    void **instancetgt, void **next);
+typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
 #endif
 
-=======
-#endif
->>>>>>> 1.7
 //!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
 //!  policy used when implementation removed.
@@ -218,6 +201,7 @@ typedef enum kdsClientStatus {
  *///-----------------------------------------------------------------
 struct kdsClient {
   void *preferences; //!< key for server selection by the policy.
+  void *selected;    //!< the instance selected for the client (if any)
   kdsClient *next;   //!< next client in same implementation
   kdsClientStatus stat; //!< client state
   kdsImplement *imp; //!< implementation used by the client
