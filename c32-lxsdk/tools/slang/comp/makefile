@@ -5,9 +5,9 @@ CFLAGS=-g -I head $(envcflags) -I head/shared -I data/
 DEBUG=-g
 RUNTIMEDEBUG=-dbmask 0
 LDFLAGS=
-BINDIR=./bin
+BINDIR=bin
 HEADERS=head/shared/*.h head/*.h data/*.h 
-OBJECTS=./bin/compiler.o ./bin/context.o ./bin/ttree.o ./bin/init.o ./bin/externs.o
+OBJECTS=bin/compiler.o bin/context.o bin/ttree.o bin/init.o bin/externs.o
 outname=slang$(EXE_SUFFIX)
 
 all: $(OBJECTS)

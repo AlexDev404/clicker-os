@@ -525,7 +525,7 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
 	sign("  old value was %x -- relocated to %x\n",
 	     *((ulong*)(s->data+(temp.r_offset))),
 	     *((ulong*)(s->data+(temp.r_offset)))+target+sv);
-	*((ulong*)(s->data+(temp.r_offset)))+=target;
+	*((ulong*)(s->data+(temp.r_offset)))+=target+sv;
 	s->relocs=lCons(s->base+temp.r_offset,s->relocs);
 	s->nbreloc++;
 	break;
