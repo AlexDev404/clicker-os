@@ -235,6 +235,12 @@ moClass phpClass=(moClass){
   new:NULL,kill:NULL,find:phpFind,handler:phpHandler,
 };
 
+moClass envClass=(moClass){
+  id:{name:"ENV-"}, ver:mkVersion(0,1),
+  flags: MO_NORMAL|MO_KERNEL|MO_HANDLE_CLASS_IMPORT|
+  MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_CUSTOM,
+  new:NULL, kill:NULL, find:phpFind, handler:phpHandler,
+};
 
 
 //! regular memory class "find" method.
@@ -258,9 +264,11 @@ kStatus phpHandler(moClass* class, moObject *it, moMessage msg)
     struct moCloneMessage *cmsg=(struct moCloneMessage*)msg.io;
     sign("cloning command received: entry %x, info %x, space %x\n",
 	 cmsg->direntry, cmsg->nfoentry, cmsg->space);
-    if (cmsg->copymode==PG_CLONESPACE) {
+    if (cmsg->copymode==PG_CLONESPACE || 
+	(class==&envClass && cmsg->copymode==PG_CLONEENVSPACE)) {
       kdsCheck(pgCopyTable,"ksyms.pgCopyTable");
       pgCopyTable(cmsg->direntry,cmsg->nfoentry);
+      
     } else {
       
       if ((cmsg->nfoentry - cmsg->space->infos)!=1)
@@ -376,12 +384,6 @@ kStatus pvHeapTest()
   t=kalloc(KMEM_USER,65536);
   sign("(2) got %x\n",t);
   anykey();
-/*  t2=kealloc(KMEM_USER|KMEM_ALIGNED,65536,4096);
-  sign("(3) got %x\n",t2);
-  anykey();
-  sign("freeing %x",t);
-  kfree(t);
-  */
   anykey();
   leave();
 

@@ -356,8 +356,8 @@ void table_draw(console *con)
 	    class->id.name[2],class->id.name[3],
 	    (fl&MO_HOSTED)?'h':'-',
 	    (fl&MO_KERNEL)?'k':'-',
-	    (fl&MO_HANDLEZERO)?'0':'-',
-	    (fl&MO_HANDLECOPY)?'C':'-');
+	    (fl&MO_HANDLE_ZERO)?'0':'-',
+	    (fl&MO_HANDLE_COPY)?'C':'-');
     kprintc(con,"%Cmode=%s",CON_GOTO(67,20),
 	    clone_mode[(fl&MO_CLONE_MASK)>>4]);
   }

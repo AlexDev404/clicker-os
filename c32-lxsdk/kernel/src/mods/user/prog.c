@@ -40,7 +40,7 @@ kStatus progMan(moClass* class,moObject *it, moMessage msg);
 moClass progClass=(moClass){
 	id:{name:"PROG"},
 	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_HANDLEZERO,
+	flags:MO_NORMAL|MO_HANDLE_ZERO,
 	new:(moNew*)progNew,
 	kill:progKill,
 	find:progFind,
