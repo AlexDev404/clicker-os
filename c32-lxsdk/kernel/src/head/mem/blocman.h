@@ -36,6 +36,8 @@
 
 //! used to tag blocs that host smaller blocs for alignment purposes.
 #define HOST_MAGIC_TAG id('H','O','S','T')
+
+
 #define BLOC_MAGIC "BLOC"
 #endif
 
@@ -65,6 +67,9 @@ struct bmClass {
  *  in the object itself. However, they should be virtual because the 
  *  initial "up" object is likely to be a 'fake' allocator that we'll
  *  use.
+ *
+ *  The 'blocman' objects do not per se own area. They use areas from
+ *  other host objects.
  */
 struct bmObject {
   bmClass *_class;
@@ -134,7 +139,7 @@ typedef struct bmHead {
 
 // generic methods
 bmObject *bmCreate(bmClass *_class,bmInit *params);
-moDestroy bmDestroy;
+kStatus bmDestroy(bmClass *_class, bmObject *me);
 moHandler bmHandler;
 
 typedef void* (alnew_type)(bmObject *me,int size,...);

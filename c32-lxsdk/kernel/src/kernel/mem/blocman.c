@@ -54,35 +54,11 @@ moHandler bmMan;
 
 #include "blocpg.c"
 
-/*********************************************************************
- ** CLASS RESOURCES                                                 **
- **-----------------------------------------------------------------**
- ** Descriptions and methods for the memory class "BLOCMAN"         **
- *********************************************************************/
-
-//! Memory class descriptor, ready to be inserted in moClass tree
-/*! \ingroup einstein */
-bmClass bmCoreClass={
-  _:{
-    pname:"BLOC",
-    size:sizeof(bmClass),
-    mode:MOCLASS_SINGLETON,
-    super:&moRootClass,
-    handler:bmMan,
-    create:(moCreate*)bmCreate,
-    destroy:(moDestroy*)bmDestroy,
-  },
-  size:_size,
-  new:_new,
-  free:_free,
-  alnew:_alnew,
-};
-
 #ifdef __OBSOLETE__
 =moClassDescr("BLOC",mkVersion(0,1),
 			     MO_NORMAL,
 			     (moCreate*)bmCreate,
-			     (moKill*)bmKill,
+			     (moKill*)bmDestroy,
 			     bmFind,
 			     (moHandler*)bmMan,
 			     sizeof(bmInit),
@@ -105,10 +81,38 @@ struct bmImport _kernelImports={
 
 extern bmObject *esysHeap;
 
+
+/*********************************************************************
+ ** CLASS RESOURCES                                                 **
+ **-----------------------------------------------------------------**
+ ** Descriptions and methods for the memory class "BLOCMAN"         **
+ *********************************************************************/
+symbols
+export("system.moclass.BLOC")
+//! Memory class descriptor
+/*! \ingroup einstein */
+bmClass bmCoreClass={
+  _:{
+    pname:BLOC_MAGIC,
+    size:sizeof(bmClass),
+    mode:MOCLASS_SINGLETON,
+    super:&moRootClass,
+    handler:bmMan,
+    create:(moCreate*)bmCreate,
+    destroy:(moDestroy*)bmDestroy,
+  },
+  size:_size,
+  new:_new,
+  free:_free,
+  alnew:_alnew,
+};
+
+
 /*! \addtogroup einstein 
  * @{
  */
-
+group("ksyms.mo.blocman")
+     export("Create")
 //======================================================================
 //! BLOC manager builder
 // ---------------------------------------------------------------------
@@ -163,9 +167,6 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
     sign("ok\n");
     anykey();
 
-    sign("o adding current object to memoryclass' set");
-    {
-#warning "we should add something with pgaSetup"
       /*     
 	     if (!moAddObject(class,myMo)) {
 	     sign("X zone already managed!\n");
@@ -176,8 +177,6 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
 	     return NULL;
       }
       */
-      sign("ok.\n");
-    }
 
     sign("o Initializing controller...");
     anykey();
@@ -224,6 +223,7 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
   return me; //myMo;
 }
 
+export("Destroy")
 // ==============================================================
 //! Destroys a bloc manager
 // --------------------------------------------------------------
@@ -232,14 +232,12 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
  * 
  * This will fail if the manager was not registered into bmClass
  *///============================================================
-kStatus bmKill(bmClass *class,bmObject *me)
+kStatus bmDestroy(bmClass *class,bmObject *me)
 {
   //  bmObject *me=(bmObject*)myMo->controller;
   enter(DBMEM,"blocman::~blocman");
   sign("killing blocman @ %x",me);
-  sign("o removing from Blocman class instances set...");
-  {
-#warning "we should do something with pgaSetup again"
+
     /*
       if (!moDelObject(class,myMo)) {
       sign("\nX cannot remove this object.\n");
@@ -247,8 +245,7 @@ kStatus bmKill(bmClass *class,bmObject *me)
       return FAIL;
     }
     */
-    sign("ok.\n");
-  }
+
   sign("o Unmapping all managed pages...");
   {
     void *lo=alnup(me->base);
@@ -281,6 +278,7 @@ kStatus bmFind(moClass *class,void *addr, moObject **res)
 }
 #endif
 
+export("Handler")
 //! messages handler, NYI
 kStatus bmMan(moClass *class,moObject *it, moMessage msg)
 {
@@ -289,9 +287,14 @@ kStatus bmMan(moClass *class,moObject *it, moMessage msg)
 
 /*! @} */
 
+end
+end
+
+
 /****************************************************************
  ** CONTROLER METHODS                                          **
  ****************************************************************/
+
 
 // ==============================================================
 //!  allocates a bloc of _size_ bytes (at least)
@@ -346,7 +349,7 @@ void* _new(bmObject *me,int size)
   sign("making header...\n");
   anykey();
   pg_check(alndn(l2a(b)));
-  b->magic.id=BLOC_MAGIC;
+  b->magic.id=BLOC_MAGIC_TAG;
   b->size=size;
   anykey();
 
@@ -452,7 +455,7 @@ void* _alnew(bmObject *me, int size, kmemProp prop, dword align)
 	sign("freeme=[%x .. %x]...",freeme,(void*)freeme+freesize);
 	if (freesize > 0) {
 		sign("making header ...");
-		freeme->magic.id=BLOC_MAGIC;
+		freeme->magic.id=BLOC_MAGIC_TAG;
 		freeme->size=freesize;
 		bloc->size-=freesize;
 		sign("freeing...");
