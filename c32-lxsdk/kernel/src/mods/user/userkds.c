@@ -142,7 +142,12 @@ moObject* moLookup(char *classname)
   create(@user(char*) upath) 
   {
     byte type;
+    enter(DBINIT|DBSCALL,"knam::knam");
     namer=kdsLookup(NULL,upath,&type).set;
+    sign("user base path %s resolved as %x",upath,namer);
+    anykey();
+    /** todo: check if we actually got a namer :P */
+
     import=(moImportObject*) moLookup("import");
     if(!import) {
       moImportInit params={
@@ -151,6 +156,9 @@ moObject* moLookup(char *classname)
       moClass *_class=moFindClass("import");
       import=(moImportObject*)_class->create(_class,&params);
     }
+    sign("target namer is %x -- memory class for imports at %x",namer,import);
+    anykey();
+    leave();
   }
   
   destroy() {
@@ -166,8 +174,15 @@ moObject* moLookup(char *classname)
 		@out unsigned len) {
 	  
      byte type;
+     kdsValue val;
      // set up the local KDS domain.
-     kdsValue val=kdsLookup(namer,key,&type);
+     enter(DBSCALL,"knam::lookup");
+     val=kdsLookup(namer,"current",&type);
+     sign("KNAM test returned %x(%i)\n",val.i,type);
+     val=kdsLookup(namer,key,&type);
+     sign("KNAM looking up for %s returned %x(%i)",key,val.i, type);
+     
+     anykey();
      switch(type) 
        {
 	case KDS_ATOMIC|KDSA_INT:
@@ -195,6 +210,7 @@ moObject* moLookup(char *classname)
 	default:break;
 	  
        }
+     leave();
      return type;
   }
 

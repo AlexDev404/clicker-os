@@ -195,7 +195,7 @@ kdsDomain kdsMain = {
 dword kdsHash(char *name) {
   int i;
   dword h=0;
-  sign("hashed value for ",name);
+  sign("hashed value for [%s](%i):",name,strlen(name));
   for(i=0; !isStop(*name); i++, name++) {
     h+=(*name)<<(4*(i%5));
     sign("%c",*name);

@@ -51,7 +51,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   int len;
 
   enter(DBKDS,"Intern::Intern");
-
+  anykey();
   sign("first looking up for %s...",str);
   if (target=kdsLookup(dom->interner,str,NULL).str) {
     sign("already present at %x\n",target);

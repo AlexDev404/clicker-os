@@ -211,24 +211,25 @@ kStatus vbeAddDevice(ioDeviceNfo *dev)
     sign("prepared room for %i video modes\n",nbmodes);
 
     for (i=0;i<nbmodes;i++) {
-      static char modename[]="?1234x1234x99-mem____";
+      char modename[]="?1234x1234x99-mem____";
       struct vbeModeInfo* vmi=vbeGetModeInfo(modes[i]);
       
       if (vmi) {
 	static char* memmodel[]={
 	  "txt","cga","her","pln","pck","xxx","col","yuv","inv"
 	};
-	kprints(modename,sizeof(modename),"%c%ix%ix%i-%s",
-		vmi->attributes&32?'l':'b',// Linear or Banked framebuffer ?
+	kprints(modename,sizeof(modename),"%s%ix%ix%i-%s",
+		vmi->attributes&32?"l":"b",// Linear or Banked framebuffer ?
 		vmi->Xres, vmi->Yres, vmi->bpp,
 		memmodel[vmi->memory_model>7?8:vmi->memory_model]);
 
-	sign("(registering mode %i as %s)",modes[i],modename);
+	sign("(registering mode %i as [%ac])",modes[i],strlen(modename),modename);
 	anykey();
 
 	kdsRegister(cfgModes,modename,KDS_ATOMIC|KDSA_INT,
 		    (kdsValue){i:vmi->attributes&32?modes[i]|0x4000:modes[i]});
 	kfree(vmi);
+	kdsRegister(cfgModes,"current",KDS_ATOMIC|KDSA_INT,(kdsValue){i:3});
       }
     }
   }

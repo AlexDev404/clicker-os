@@ -193,8 +193,11 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
     return intleave(SUCCESS);
   }
 
-  sign("handling special types\n");
+  sign("interning key '%s'\n",key);
+  anykey();
   key=kdsIntern(target->dom,key);
+  sign("interned as '%s'\n",key);
+  anykey();
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:
     kdsDiscard(target->dom,key);

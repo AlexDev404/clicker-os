@@ -75,7 +75,9 @@ kStatus kresCallHandler(kresParams *p)
   if (!kresCheck(seg,p->rid)) errlog(KLOG_LOG,0,"resource check failed");
   _class=seg->handle[p->rid]._class;
   sign("target rid %i of class %s\n",p->rid,_class?_class->id:"<no class>");
-  if (!_class || _class->nbMethods <= p->mid) errlog(KLOG_LOG,KERR_MCODE,"invalid mID");
+  if (!_class || _class->nbMethods <= p->mid) 
+    errlog(KLOG_LOG,KERR_MCODE,"invalid mID %i (max=%i) for resource %i",
+	   p->mid,_class->nbMethods,p->rid);
 
   sign("calling method %i[%x] on object %x",
        p->mid, _class->method[p->mid], seg->handle[p->rid].descr);

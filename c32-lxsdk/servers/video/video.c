@@ -23,13 +23,22 @@ void init()
     syscall1(0,OPEN,WORD("port"));
   unsigned mouse=
     syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
-
+  unsigned modes=
+    syscall3(0,OPEN,WORD("KNAM"),STR("system.device.display.pci.vga0.config.modes"));
+  
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
+  unsigned videomode=0;
 
   font_init();
 
-  if (!video || !mouse) *((unsigned*)0xdeadbeaf)=1;
+  if (!video || !mouse || !modes) *((unsigned*)0xdeadbeaf)=1;
+
+  {
+    unsigned success;
+    asm volatile("int $0x31":"=a"(success),"=b"(videomode):
+		 "0"(modes+0x10000),"1"("l800x600x24-col"),"c"(sizeof("l800x600x24-col")));
+  }
 
   {
     struct dev__input_pointing_listen_msg m={
@@ -47,7 +56,7 @@ void init()
   }
   {
     struct dev__display_modes_setMode_msg m={
-      mode:0x115
+      mode:videomode
     };
     if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (unsigned)&m, sizeof(m))==KDSE_OK)
       vram=m.vram;

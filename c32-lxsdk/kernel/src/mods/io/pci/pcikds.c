@@ -124,8 +124,19 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
       t=KDS_ATOMIC|KDSA_INT;
       break;
     case 'o': // access the configuration namer.
-      v=dev->parent->config;
-      t=v?KDS_SET:KDS_INVALID;
+      /* we need to remove 'config.' from the name and submit that for 
+       * another lookup. */
+      sign("looking up for %s\n",path);
+      anykey();
+      if (strlen(path)==strlen("config")) {
+	v=dev->parent->config;
+	t=v?KDS_SET:KDS_INVALID;
+      } else {
+	
+	v=kdsLookup(dev->parent->config,path+sizeof("config"),&t).i;
+	sign("sublookup returned %x(%i)",v,t);
+	anykey();
+      }
       break ;
     }
     break ;

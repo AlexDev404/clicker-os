@@ -191,7 +191,7 @@ sub write_resource_structure {
   my $resource=$context;
   $ctx->write(0,"struct kresClass __kr_$context->{resource_name}_class = {",
 	      "id: $context->{resource_shortname},",
-	      "nbMethods:".$#{$context->{resource_methods}}.",",
+	      "nbMethods:".(1+$#{$context->{resource_methods}}).",",
 	      exists $context->{resource_ctor}?"__kr_$context->{resource_name}_create,":"",
 	      exists $context->{resource_dtor}?"__kr_$context->{resource_name}_destroy,":"",
 	      "method:{",
