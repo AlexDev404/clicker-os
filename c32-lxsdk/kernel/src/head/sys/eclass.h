@@ -1,3 +1,12 @@
+/********************************************************************
+ ** Structures and objects related to the events processing engine **
+ **----------------------------------------------------------------**
+ ** Declarations needed to *use* the EPE should be in sys/events.h **
+ **----------------------------------------------------------------**
+ ** Initial release: Pype@dec02                                    **
+ ** Last change : Pype@16.06.03 : add "blocking events" filter     **
+ ********************************************************************/
+
 #include <sys/events.h>
 #include <sys/mutex.h>
 
@@ -259,6 +268,20 @@ typedef struct glocalEvents {
       struct eStore* store;
   */
   eProcVars *proc; //!< link to process-wide informations
+
+
+
+  /*! allows blocking of event delivery if eId.id&block.mask == block.val
+   */
+  struct {
+    kMutex lock;
+    eId mask, val;
+    eMsg *list;
+  } block;
+
+
+
+
   int pending_count; //!< how many events in the pending queues
   int nested; //!< how many events being processed
   dword *waitNotified; //!< the last event received while in eWait().

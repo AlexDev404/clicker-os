@@ -101,6 +101,8 @@ int ePreprocess(glocalEvents* events)
     kSysUnlock(&(q->lock));
   }
 
+  kSysLock(&events->block.lock);
+
   sign("decoding events");
   for (q=th->events.queues; q; q=q->next) {
     eMsg *m;
@@ -108,6 +110,16 @@ int ePreprocess(glocalEvents* events)
     kSysLock(&(q->lock));
     while (m=eDequeue(q)) {
       sign("[%x]",m->id);
+      //#ifdef __EVENTS_BLOCKING__
+
+      if ((m->id&events->block.mask)==events->block.val) {
+	sign("blocked id %x (&%x=%x)\n",m->id,
+	     events->block.mask,events->block.val);
+	m->next=events->block.list;
+	events->block.list=m;
+	continue;
+      }
+      //#endif
       if (def=eResolve(events->proc->store,m)) {
 	events->pending_count++;
 	eDefer(events->pending,m);
@@ -115,8 +127,11 @@ int ePreprocess(glocalEvents* events)
 	_disposeMsg(m);
       }
     }
+    
     kSysUnlock(&(q->lock));
   }
+
+  kSysUnlock(&events->block.loc);
   if (events->pending_count) {
     th->stat=(th->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
     sign("left %i pending events for later dispatching\n",
@@ -135,12 +150,49 @@ int ePreprocess(glocalEvents* events)
 
   return intleave(events->pending_count);
 }
+
+
+//! execute the current list of blocked events.
+/*! this code can be called prior to suspend a thread for a given event,
+ *  to make sure the expected event hasn't been blocked and is waiting 
+ *  for processing. 
+ *  Events blocking allow deferred processing of early interrupts.
+ */
+
+
+void eKickBlocked(glocalEvents *events) 
+{
+  eMsg *m,*next;
+  eDefinition *def;
+
+  enter(DBEVENT|DBMISC,"events::kickBlocked");
+  
+  for (m=events->block.list; m; m=next) {
+    next=m->next;
+    if (def=eResolve(events->proc->store,m)) {
+      events->pending_count++;
+      eDefer(events->pending,m);
+    } else {
+      _disposeMsg(m);
+    }
+  }
+  events->block.list=NULL;
+
+  leave();
+  
+}
+
+
+
+
 /*!
  *  Note that we will not process any event whose priority is higher or
  *  equal to the current event priority.
  *  For instance, if the thread has been interrupted while processing
  *  EPRIO_SERVER, only EPRIO_KERNEL events can
  *  be dispatched.
+ *
+ *  XXX: shouldn't we lock something to prevent bad accesses ?
  */
 kStatus eDoEventsProcessing()
 {
@@ -165,6 +217,7 @@ kStatus eDoEventsProcessing()
   for (;events->pending_count && i<EPRIO_NCLASSES &&
 	 i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
+
     sign("dispatching [class %i]:",i);
     for (m=events->pending[i*2],nxt=NULL;m && goon;m=nxt) {
       sign("[%x]",m->id);
@@ -173,6 +226,7 @@ kStatus eDoEventsProcessing()
       goon=eDispatch(m);
       _disposeMsg(m);
     }
+
     sign("pending[%i].head=%x",i,nxt);
     events->pending[i*2]=nxt;
     if (!events->pending[i*2]) {
@@ -248,14 +302,17 @@ eDefinition* eResolve(eStore* s,eMsg *m)
     if (def->handler.type & EVT_TYPEMASK == EVT_DROP) 
       errlog(KLOG_WARNING,0,"event %i received by DROP handler" 
 	     "%s:[%i..%i]", m->id,s->pname,def->key.from, def->key.to);
+
     if ((def->handler.type & EVT_CHECKFIRST) && ! *(def->active))
       errlog(KLOG_DEBUG,0,"event %i received by inactive handler"
     	     "%s:[%i..%i]",m->id,s->pname,def->key.from, def->key.to);
+
     if ((def->handler.type & EVT_PIDFILTER) && 
 	!procCheckGroup(m->info.sender->pid,def->senders))
       errlog(KLOG_WARNING,0,"event %i coming from unwanted PID %i at handler"
 	     "%s:[%i..%i](senders=%i)", m->id,m->info.sender,s->pname,
 	     def->key.from, def->key.to,def->senders);
+
   } else sign("invalid ID");
   return xleave(eDefinition*,def);
 }
@@ -294,6 +351,7 @@ kStatus eDispatch(eMsg* m)
     anykey();
     def->handler.code(m->id,m->data[0],m->data[1]);
     break;
+
   case EVT_OWNSTACK: {
     eHandler *hnd=&(def->handler);
     kThread *th=getSysGlocals()->thread;
@@ -305,6 +363,7 @@ kStatus eDispatch(eMsg* m)
 		  hnd->spointer, hnd->stackSeg, hnd->dataSeg);
     break;
   }
+
   case EVT_USERSTACK:
     sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
     break;
@@ -331,18 +390,16 @@ kStatus eDispatch(eMsg* m)
 int eNested()
 {
   if (!getSysGlocals()->events->nested)
-    log(KLOG_SEVERE,KTE_EVENT_NOEVENT,"attemp to terminate an inexistent event callback session");
+    log(KLOG_SEVERE,KTE_EVENT_NOEVENT,
+	"attemp to terminate an inexistent event callback session");
   return getSysGlocals()->events->nested;
 }
 
 kdsNamer* wellknown_events=NULL;
 
-symbols
-group("ksyms.events")
-
-     export("ignore")
-     //! the default "ignore" handler. Used by the kernel to drop some requests.
-     void eHandlerIgnore(eId id, dword d1, dword d2) 
+symbols group("ksyms.events") export("ignore")
+//! the default "ignore" handler. Used by the kernel to drop some requests.
+void eHandlerIgnore(eId id, dword d1, dword d2) 
 {
   char *pname;
   log(KLOG_LOG,0,"kernel received event #%i",id);

@@ -2,6 +2,8 @@
 /***********************************************************************
  ** API to the events system.                                         **
  **-------------------------------------------------------------------**
+ ** Allows kernel threads to define, send and wait for events.        **
+ **-------------------------------------------------------------------**
  ** Initial release : pype, feb.2003                                  **
  ** Last change: added eWait() and eCancel().                         **
  ** Last debug: target=_newStore(...) in eRegister(EOPT_CREATE)       **
@@ -109,6 +111,18 @@ kStatus eSetQueue(kThread* owner, int clss)
   return intleave(ok);
 }
 
+
+export("block")
+     //! blocks some priority class.
+     /*! prevents all events which match (id & mask == value) from being
+      *  decoded and dispatched.
+      */
+void eBlock(eId mask, eId val)
+{
+
+
+}
+
 export("wait")
 
      //! wait for some event to occur.
@@ -123,18 +137,35 @@ export("wait")
       *
       *  Note: we must set the WaitNotifier after Register() to make sure
       *   there is an glocal event structure to receive it :)
+      *
+      *  Note: if any "event blocker" was set before this, we just remove it.
       */
 eId eWait(eId from, eId to,dword *data)
 {
-  volatile dword res[3];
+  volatile dword res[3]={0,0,0};
+  glocalEvents *sge=getSysGlocals()->events;
   eHandler h={EVT_KERNEL,_notifier};
+
   seterrno(0);
   enter(DBEVENT,"event::wait");
   if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
     errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);
-  getSysGlocals()->events->waitNotified=res;
+
   log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
-  threadSuspend();
+
+  kSysLock(&sge->block.lock);
+  sge->waitNotified=res;
+  sge->block.mask=0;
+  if (sge->block.list) {
+    sign("kicking blocked events...");
+    eKickBlocked(sge);
+    sign("all kicked.\n");
+  }
+  if (!res[0]) 
+    threadSuspend();
+
+  kSysUnlock(&sge->block.lock);
+
   log(KLOG_DEBUG,0,"@ewait: event received %x-%x-%x",res[0],res[1],res[2]);
   if (data) {
     *data=res[1];

@@ -1,3 +1,6 @@
+<?xml version="1.0"?>
+<!-- steps are special PCDATAs which may contain special .nfo \[class]@[name] references>
+
 <teacup author="pype" date="4.1.3">
   <class cast="mtask" name="events">
     <action name="lifecycle" title="Life Cycle of an Event">
@@ -27,3 +30,76 @@
 	queues at the \struct@eThreadVars structure.
       </step>
     </action>
+<feature name="stores" title="the use of event stores">
+<intro>
+
+One problem that can arise when using events is how we can allow the user to override
+system-defined events. In a few words, what we'd like to have is the definition of basic
+response to system events like "INVALIDREFERENCE_EXCEPTION" or "PROCESS_WAKEUP" at the 
+execution environment. A user process could add a specific behaviour for one of the system
+events (for instance, so that a debugging output is generated when invalid reference is
+encountered), and release it later. In this case, we want the system to restore the old 
+behaviour.
+
+Of course, this could be done by just replacing the event definition, but the problem is
+that handlers are described for <emph>ranges</emph> of events rather than single events,
+so re-defining event $x$ could make range [i..j] split into [i..x-1] and [x+1..j].
+
+ As we want to avoid such problems, we introduce the concept of "events store" that
+allow separate resolution space of events. The main advantage of stores is that one can
+make the overriding transient and transparent to "legacy" handlers.
+</intro>
+
+<section title="structures">
+Each process in clicker define its own event resolution set, which is basically implemented
+as an AVL (balanced binary tree). This set is referenced in the "events" block of Glocals
+system variable of every thread <code>eStore *current=getSysGlocals()->events->proc->store</code>
+
+In fact, there is a <emph>linked list</emph> of stores and each store has a <emph>key</emph> that
+describes its role in the process. For instance, the tail store is "kernel" and is meant to define the default behaviour of the process. 
+One could add a "environment" store atop of it that would add default behaviour of a specific 
+execution environment, or "debug" that would define the debugger response, etc.
+
+Store keys are only used when events are managed (registered or cancelled). Event delivery completely ignore it.
+</section>
+
+<section title="using stores to resolve an event">
+When an event must be decoded, we will try the head-of-list store to get a definition. If there's 
+no definition for that event in that store, we'll try further with the "store->more" store. 
+As each store is an AVL tree, designers must take care of avoiding increase of stores amount to
+keep event delivery fast enough. 
+
+Further work should provide each store a "mask" feature that would help quick discard of some events (i.e. events that doesn't match the mask are immediately passed to "store->more").
+</section>
+
+</feature>
+
+<api name="eWait" title="waiting for an event">
+<intro> 
+defining events is of little use if one cannot suspend its execution until a given event
+occur. Adding the eWait() feature promotes the events to a full IPC mechanism that can
+be use for reliable transmission of information. The main advantage of events over semaphores
+and message queue in this aspect is that a large amount of events can be defined, sent and
+waited for without consuming more space in microkernel area.
+</intro>
+<step title="preparing the wait">
+eWait function basically performs the registration of a handler for a range of events id (from..to) on a dedicated \feature@store{events store} "wait" with a specific internal handler. A exchange area is also set up in \sysglocal@"events->waitNotified" so that the handler will be able to 
+return information of the event that actually stopped the wait.
+</step>
+
+<step title="unlocking">
+If the \feature@block{events blocking} is enabled, eWait will make sure that events are no longer
+blocked. this is due to the typical use of eBlock for avoiding interrupts flag manipulation when
+programming an event that can occur before eWait() is called:
+<code>
+eBlock(range(timeout_event, completed_event, error_event));
+set_timeout(event1);
+asynchronous_operation(completed_event, error_event);
+switch(eWait(range(timeout_event, completed_event, error_event))) {
+case timeout_event: ...
+case completed_event: ...
+case error_event: ...
+}
+</code>
+</class>
+</teacup>
