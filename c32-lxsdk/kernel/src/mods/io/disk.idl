@@ -17,6 +17,27 @@ declare {
   } ioError;
 } end 
 
+
+/**
+ * Identified disks informations are stored under
+ * "kds://system.device.disk.<bus>.<device>". The module that
+ * creates a new <bus> is responsible for scanning the hardware
+ * and creating device info for existing drives. 
+ * It is also responsible to build a recognizer for its devices
+ * which should at least support for serial number assignment
+ * (the serial number of a device can be read through
+ * "kds://<path-to-device>.ID"), a toString() function and
+ * have "lcylinders", "lheads" and "lsectors" integers.
+ *
+ * "kds://system.device.disk.*" will collect identifiers for all
+ * the existing sub-classes (i.e. busses) with the "KDS_COMMONSERIAL"
+ * flag, thus reverse-lookup should take place at system.device.disk
+ * rather than at some sub-class.
+ */
+
+
+
+
 /* this describes the service for block devices. This service
  * *must* support a device-policy so that client may express
  * the block device they want to use an be connected to it.

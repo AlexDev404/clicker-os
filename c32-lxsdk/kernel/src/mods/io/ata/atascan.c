@@ -330,7 +330,8 @@ kStatus init()
 
   sign("- creating namespace");
   anykey();
-  kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(NULL));
+  kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(KDS_HAS_REVERSE_INDEX|
+						       KDS_COMMON_SERIALS));
 
   sign("installing IRQ handlers for controller operations...\n");
   anykey();

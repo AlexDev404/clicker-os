@@ -251,6 +251,9 @@ kStatus reset()
 typedef void ioPolicyInfo;
 typedef void ioDriver;
 
+client("sys.iobroker","ondemand") brkClient=LOCAL;
+
+
 symbols
 /*group("services.dev")
   end*/

@@ -192,7 +192,8 @@ kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 
 char *ataToString(kdsRecognizer* oracle, kdsObject obj)
 {
-  ioAtaDeviceNfo *dev=obj;
+  ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
+  //  ioAtaDeviceNfo *dev=obj;
   char *buf=NULL;
   kStringBuffer *sb=sCurrent();
 
@@ -226,7 +227,7 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   static char *fields[]={"ID","Serial","Firmware","Model","features",
 			 "lcylinders","lheads","lsectors",NULL};
 
-  ioAtaDeviceNfo *dev=obj;
+  ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID;
   
   enter(DBKDS,"ioAtaDeviceNfo::lookup");
@@ -272,5 +273,5 @@ void ataRegister(kdsNamer *where, char *name, ioAtaDeviceNfo *nfo)
 {
   static kdsRecognizer recognizer = kdsRecognizerInit(ata);
   if (!where->oracle) kdsRegister(where,"?",KPTR(&recognizer));
-  kdsRegister(where,name,KDS_SERIAL_REQUEST|KOBJ(nfo));
+  kdsRegister(where,name,KDS_SERIAL_REQUEST|KOBJ(nfo->parent));
 }

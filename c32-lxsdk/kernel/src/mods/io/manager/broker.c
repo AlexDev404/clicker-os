@@ -14,6 +14,8 @@
  **************************************************************************/
 
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
+#define __SYS__IOBROKER_ONDEMAND_PREFIX(x) brk##x
+
 
 #include <sys/global.h>
 #include <api/kernel.api>
@@ -27,12 +29,14 @@
 #include <sys/kdsobj.h>
 #include <sys/svcstruc.h>
 #include <sys/modules.h>
+#include <ioerror.h>
 #include <slang.h>
 
 #define initializor kStatus
 
 kdsNamer *ioBuses;
 kdsNamer *ioFeatures;
+kdsNamer *devices;
 
 client("sys.kds","module-x",{"load-x"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
@@ -86,6 +90,8 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
   
   return intleave(KDSE_OK);
 }
+
+
 method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
 {
   enter(DBIO|DBSTORE,"broker::createBus");
@@ -104,6 +110,66 @@ method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
   }
   return intleave(KDSE_OK);
 }
+end
+
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE ioDriverNfo*  //#!list
+implements("ondemand")
+     method("load") _loadDrv(void *s, register struct brk_load_msg* m)
+{
+  kdsNamer *devclass=NULL;
+  byte type;
+  ioDeviceNfo *dev=NULL;
+
+  enter(DBIO,"broker::load");
+  log(KLOG_DEBUG,0,"requested to load driver for device #%i in class %s",
+      m->device,m->svcname);
+
+  if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) 
+    errlog(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
+  
+  dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
+  if (type==KDS_OBJECT) {
+    ioBusNfo *bus=dev->bus;
+    ioDriverNfo *drv=NULL, *bestdrv=NULL;
+    int utility, ubest=-1;
+    koList *comp=NULL,*cptr=NULL;
+
+    sign("located device at %x on bus %x\n",dev,bus);
+    
+    sign("filtering compatible drivers from bus %s",bus->name);
+    for (drv=bus->drivers; drv; drv=drv->next) {
+      sign("<%s>",drv->name);
+      if (checkFeatures(drv->features, dev->features) &&
+	  checkFeatures(dev->features, drv->features))
+	comp=lCons(drv,comp);
+    }
+    sign("%i drivers remaining",lLength(comp));
+    sign("selecting the best driver\n");
+
+    for (cptr=comp;cptr;cptr=lCdr(cptr)) {
+      drv=lCar(cptr);
+      utility=testUtility(drv->features, dev->features);
+      sign("<%s=$%i>",drv->name,utility);
+      if (utility>ubest) {
+	bestdrv=drv;
+	ubest=utility;
+	sign(":) ");
+      }
+    }
+
+    if (!bestdrv) errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
+
+    /******
+     ** TODO : if not loaded, load it.
+     ** get its "ioDriverControl" and call ctrl.addDevice(dev)
+     ******/
+
+  } else errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
+		m->device);
+
+}
+//#!!
 
 end
 end
@@ -392,6 +458,10 @@ ioBusNfo rootBus={
   "bus"
 };
 
+//! resolved into kds://system.device
+
+
+
 //! initializes the IO broker.
 /*! Creates system.io.bus and system.io.bus.bus
  *  Also adds the recognizer system.io.bus.? 
@@ -406,6 +476,8 @@ initializor ioBrokerInit()
 {
   static kdsRecognizer recognizer = kdsRecognizerInit(iobus);
   enter(DBIO|DBINIT,"ioBroker::init");
+
+  if (!(devices=kdsLookup(NULL,"system.device",NULL).set)) goto failed;
 
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
   ioFeatures=(kdsNamer*)kdsRegister(NULL,"system.io.features",

@@ -12,6 +12,12 @@ enum ioError {
   KERR_IO_MAPPING,
   //! failed to lock memory for I/O operation
   KERR_IO_LOCKING,
+  //! invalid device class 
+  /*! this occurs when device policy tries to dynamically
+   *  load a driver for a service that has no system.device.*
+   *  entry for devices info ...
+   */
+  KERR_IO_DEVCLASS,
   
 };
 #endif

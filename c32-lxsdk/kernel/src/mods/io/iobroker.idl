@@ -15,4 +15,8 @@ service sys.iobroker {
   interface resolver {
     ioDriverNfo* getByBus(char *bus) list;
   }
+
+  interface ondemand  {
+    ioDriverNfo* load(char* svcname; int device) driver;
+  }
 }

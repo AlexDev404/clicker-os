@@ -6,8 +6,11 @@
  ** selection through the Device UniqueID.               **
  *********************************************************/
 
+#define __SYS__IOBROKER_ONDEMAND_PREFIX(x) brk##x
+
 #include <sys/global.h>
 #include <api/kernel.api>
+#include <api/iobroker.api>
 #include <sys/kds.h>
 #include <drivers.h>
 #include <resource.h>
@@ -18,6 +21,8 @@
 #include "policy.h"
 
 #ifdef DEVPOL_ARRAYS
+
+extern kdsClient* brkClient;
 
 /*! installs a new driver instance on the service.
  *  the driver instance is a kdsImplement/ioDriver pair that is 
@@ -112,13 +117,15 @@ newPolInfo()
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kdsImplement*,x) //#
 kdsImplement* //#!type
-_devSendMsg(koList *ilist, void *msg, void** tgt, void **next)
+_devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 {
-  ioPolicyInfo *pol=(ioPolicyInfo*)ilist;
+  ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;
   struct ioPolicyEntry *p;
   ioMessage *m=msg;
+  kStatus ok;
+
   enter(DBIOSTORE,"policy.device::send");
-  
+
   if (pol) {
     struct ioPolicyEntry* p;
     p=krtLookup(&(pol->tbl),m->id);
@@ -129,13 +136,26 @@ _devSendMsg(koList *ilist, void *msg, void** tgt, void **next)
       return xleave(kdsImplement*, p->imp);
     } else sign("no implementation found\n");
   }
-  errlog(KLOG_WARNING,KDSE_NOSERVER,
+
+  /* something was wrong ... */
+
+  kReleaseRead(&itf->sharer);
+  log(KLOG_WARNING,KDSE_NOSERVER,
 	 "no driver to handle request to device %i",m->id);
+  
+  ok=brk_load(itf->svc->name,m->id);
+  
+  kAccessRead(&itf->sharer);
+  if (ok) {
+    log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
+    return xleave(kdsImplement*, _devSendMsg(itf,msg,tgt,next));
+  }
+  return xleave(kdsImplement*, NULL);
 }
 
-kdsImplement* _devSelect(koList* ilist, kdsClient *clnt)
+kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
 {
-  ioPolicyInfo *pol=(ioPolicyInfo*)ilist;  
+  ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;  
   enter(DBIOSTORE,"policy.device::select");
   
   if (pol) {
