@@ -221,8 +221,10 @@ void dispatchNext(kDispatcher *me, int backme)
 	me->curr=haltTask;
 	sign("oops. no successor !?\n");
 	DbPid=8;
-	if (old!=haltTask)
+	if (old!=haltTask) {
+	  log(KLOG_DEBUG,0,"entering idle state");
 	  do_switch(me,old,haltTask);
+	}
 	leave();
 	return;
       }
@@ -337,7 +339,6 @@ kStatus dispatchInit()
   sysDispatcher.sched=&_defaultScheduler;
   sysDispatcher.quantum=sysDispatcher.sched->quantum;
   sign("pushing current thread (%x)...",getSysGlocals()->thread);
-  skiplevel=-1;
   anykey();
 //  _defaultPushBack(getSysGlocals()->thread);
   sysDispatcher.curr=getSysGlocals()->thread;

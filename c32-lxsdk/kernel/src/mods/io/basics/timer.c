@@ -95,9 +95,10 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   };
   
   sign("looking for the target place:\n"); 
-  for (ptr=queue;ptr && ptr->deadline<=req->deadline; prev=ptr,ptr=ptr->next) {
+  for (prev=NULL,ptr=queue; ptr&&ptr->deadline<=req->deadline; ptr=ptr->next) {
     sign("[%i]",req->deadline);
-    req->deadline-=prev->deadline;
+    req->deadline-=ptr->deadline;
+    prev=ptr;
   }
 
   

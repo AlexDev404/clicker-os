@@ -57,6 +57,14 @@ export ("names") char *DbNam[DEBUGMAXDEPTH]; //!< stack for function names
 export("mask") int DbMsk=255; 	       /*!< error display mask */
 export ("level") int DbLvl=15;         /*!< maximal debug level required */
 export ("pid") int DbPid=0x38;   /*!< thread ID filter */
+//! Halt level for fast-forward (SHIFT+SPACE).
+/*! at skiplevel -1, fast forward is disabled. Else no "anykey" call will be
+ *  taken unless DbLvl doesn't get under the skiplevel. Once this occurs, the
+ *  skiplevel is returned to -1
+ */
+
+export("skip") int skiplevel=-1;
+
 end
 end
 
@@ -65,12 +73,6 @@ char *NOTRACE="<NO TRACE AVAILABLE>";
 
 #define DbTop getSysGlocals()->_DbTop
 
-//! Halt level for fast-forward (SHIFT+SPACE).
-/*! at skiplevel -1, fast forward is disabled. Else no "anykey" call will be
- *  taken unless DbLvl doesn't get under the skiplevel. Once this occurs, the
- *  skiplevel is returned to -1
- */
-int skiplevel=-1;
 //! error messages console
 /*! WARNING: we should not use these addresses before they are aligned
  *  with CODE32A.

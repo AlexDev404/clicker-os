@@ -53,6 +53,7 @@ extern int DbPid;    //!< thread currently having the debug display
 extern int DbTop;    //!< actual debug depth
 extern int DbStk[];  //!< masks stack
 extern char *DbNam[];//!< function names stack
+extern int skiplevel;
 #else
 #ifndef __MODULE_HELPER__
 extern int *DbMsk;

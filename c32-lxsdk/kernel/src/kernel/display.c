@@ -447,23 +447,18 @@ extern int skiplevel;
 int _readKey(int no, void *data)
 {
   byte t;
-//  enter(DBINT|DBMISC|DBSUB|DBSYNC,"readKey");
   t=READ_KEYBOARD();/*inb(0x60);*/
-  //sign("read keyboard : %2x\n",t);
   if (t==SYSREQ_SCANCODE) {
     kreset();
     SOS_exit();
   }
- // sign("%b code\n",t&128,"break","make");
   setSetBits((dword *)data,t&127,1,(t&128)?0:1);
   eventType=t&128;
-  // check "pause" to force back anykey.
   if (t==0xc5) {
     if (skiplevel!=-1) log(KLOG_LOG,0,"BREAK");
     skiplevel=-1;
   }
-//  sign("current key state [%ac]\n",16,data);
-  return /*intleave(*/SUCCESS/*)*/;
+  return SUCCESS;
 }
 
 //===========================================================

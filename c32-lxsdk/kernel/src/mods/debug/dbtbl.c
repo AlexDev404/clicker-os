@@ -325,25 +325,23 @@ void _goto(console *con,char k)
   {
     void* tss_base;
     struct ia32Tss *tss_struct;
+    int i;
 
     tss=entry_selected;
     DbPid=entry_selected;
+    for (i=0;i<DEBUGMAXDEPTH;i++) {
+      DbStk[i]=DBINIT;
+      DbNam[i]="lost in switch";
+    }
+    skiplevel=-1;
+    log(KLOG_LOG,0,"selected TSS %4x for debug display",entry_selected);
     /* recovers the CR3 field of the designated TSS then search the
        corresponding address space descriptor from the database.
        Once found, change "space" variable to this value
     */
     tss_base=segGetBase(entry_selected);
     tss_struct=(struct ia32Tss*)a2l(tss_base);
-/*
-    {
-      struct pgASMsg m;
 
-      m.key=tss_struct->cr3;
-      kdsInvoque(spaceClient,3,&m);
-//      space=m.descriptor;
-//      log(KLOG_DEBUG,0,"switching dbpaging to address space %x",space);
-    }
-*/
     _draw(con);
     return;
   }

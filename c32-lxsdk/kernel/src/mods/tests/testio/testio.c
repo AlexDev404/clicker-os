@@ -135,7 +135,7 @@ kError timeTest(void*s, void*m)
 
 void timeBurstUnlock(eId id, dword d1, dword d2)
 {
-  log(KLOG_LOG,0,"timing burst test event %x(%x,%x) received.",id,d1,d2);
+  log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
   ksemSignal(s);
 }
 
