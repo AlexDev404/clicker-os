@@ -93,7 +93,7 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
   char *replace;
   if (!t) return writeTo;
 
-  *(writeTo++)=(kdefSyms){KDSX_GROUP, offset + tank_offset};
+  *(writeTo++)=(kdefSyms){KDSX_GROUP, (void*)offset + tank_offset};
   for(replace=t->name;*replace;replace++) 
     if (*replace=='$') *replace='-';
 
@@ -105,7 +105,7 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
     char *name=(char*)lCar(__sym);
     SymTable *symbol=(SymTable*) lCdr(__sym);
     sign("%s ",name);
-    *(writeTo++)=(kdefSyms){KDSX_SYMPORT, offset + tank_offset, symbol->relocs};
+    *(writeTo++)=(kdefSyms){KDSX_SYMPORT, (void*)offset + tank_offset, (void*)symbol->relocs};
     for(replace=name;*replace;replace++) 
       if (*replace=='$') *replace='-';
     strcpy(tank+tank_offset,name);
@@ -142,7 +142,7 @@ ulong nsProcess(SectionInfo *link, summary *sum)
     link->data=data;
     
     ((kdefModule*)(link->data + (sum->entry-link->base)))->autosyms=
-      link->size+link->base+App.target;
+      (void*)link->size+link->base+App.target;
     link->relocs=lCons(sum->entry + 7*sizeof(ulong), link->relocs);
     link->nbreloc++;
     link->size+=(tank_size + (nsentries+1)*sizeof(kdefSyms));

@@ -5,8 +5,8 @@
  **      (suivis par ENTER et LEAVE) et permet de fournir de plus amples ren-**
  **      -seignements en cas de CRASH.                                       **
  **--------------------------------------------------------------------------**
- ** REMARQUE: on estime que les appels ,A`(B ENTER fournissent des pointeurs vers**
- **           des cha,An(Bnes VALIDES, ce qui est g,Ai(Bn,Ai(Bralement le cas.           **
+ ** REMARQUE: on estime que les appels a ENTER fournissent des pointeurs vers**
+ **           des chaines VALIDES, ce qui est generalement le cas.           **
  **--------------------------------------------------------------------------**
  ** Initial Release: PYPE - a long time ago                                  **
  ** Last Change    : PYPE -12-12-99 - indent()/unindent() added              **
@@ -80,7 +80,7 @@ void enter(int mask, char *name)
 }
 
 //===========================================================================
-//  Signaler la sortie d'une proc,Ai(Bdure.
+//  Signaler la sortie d'une procedure.
 //===========================================================================
 void leave()
 { 
@@ -95,7 +95,7 @@ void leave()
   else DbTop--;
 }
 //===========================================================================
-//  Signaler la sortie d'une proc,Ai(Bdure.
+//  Signaler la sortie d'une procedure.
 //===========================================================================
 int intleave(int r)
 { 
@@ -111,7 +111,7 @@ int intleave(int r)
   return r;
 }
 //===========================================================================
-//  Sous-proc,Ai(Bdure de SIGN: Afficher le contenu du fichier DESC.
+//  Sous-procedure de SIGN: Afficher le contenu du fichier DESC.
 //===========================================================================
 void dump_file(FILE *desc,int pos)
 {  
@@ -125,8 +125,8 @@ void dump_file(FILE *desc,int pos)
 }
 
 //===========================================================================
-//   Sous-procedure de SIGN. Afficher un tableau de NB ,Ai(Bl,Ai(Bments situ,Ai(B ,A`(B 
-//   partir de l'adresse POS et de type TYPE (caract,Ah(Bres ou entiers)
+//   Sous-procedure de SIGN. Afficher un tableau de NB elements situe a
+//   partir de l'adresse POS et de type TYPE (caracteres ou entiers)
 //===========================================================================
 void dump_array(int nb,void *pos,char type)
 {  int j;
@@ -167,7 +167,7 @@ void dump_array(int nb,void *pos,char type)
 
 //===========================================================================
 //   Afficher un message de mise au point. Le format de ce message est 
-//   analogue aux messages trait,Ai(Bs par printf.
+//   analogue aux messages traites par printf.
 //===========================================================================
 void sign(char *s,...)
 { va_list para;              /* pointeur d'acces aux parametres de l'appel */
@@ -187,7 +187,7 @@ void sign(char *s,...)
 	  s+=2;
 	  break;
 	case 'c':
-	  fprintf(stdebug,"%c",va_arg(para,char));
+	  fprintf(stdebug,"%c",va_arg(para,int));
 	  s+=2;
 	  break;
 	case 'i':                      /* integer */

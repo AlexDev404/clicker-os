@@ -199,7 +199,7 @@ main(int argc, char *argv[])
   App.inFile=(FILE*)_open(App.inName);
   if (location) sign("the program will be relocated at %x\n",location);
   else sign("no relocation needed\n");
-  infos=_analyse(App.inFile);
+  infos=(summary*)_analyse(App.inFile);
 
   mod_check(infos);
 

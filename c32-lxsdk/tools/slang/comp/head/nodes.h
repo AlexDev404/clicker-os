@@ -52,6 +52,8 @@ char *ttGetLitteral(tt_node *n);
 // fils et le pointeur de réception de ce noeud.
 #define ttCREATE_STANDARD(v,h,n) n=tCS(v,h);
 
+void ttNodeDump(tt_node *root,int depth);
+
 
 static __inline__ tt_node *tCS(ushort var,tt_node *h) 
 {
