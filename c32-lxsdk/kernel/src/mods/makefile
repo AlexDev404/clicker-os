@@ -27,7 +27,7 @@ $(disk)/modlist2.dat: makefile $(modlist)
 
 %.o: %.c ../head/*
 	@ echo 'src/mods : compiling $< ... '
-	@ $(cc) $< -c -I ../head/ -O2
+	@ $(cc) $< -c -I ../head/ -O2 -ffreestanding
 
 
 clean:

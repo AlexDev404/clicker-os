@@ -85,7 +85,7 @@ while (<>) {
 }
 push @output, "#endif\n\n";
 
-open(<OUTPUT>,$outname) or die("cannot write output file $outname");
+open(OUTPUT,">$outname") or die("cannot write output file $outname");
 foreach (@output) {
   print OUTPUT $_;
 }
