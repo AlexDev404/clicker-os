@@ -149,7 +149,21 @@ typedef struct kdsDomain {
   kStatus (*free)(void*); //!< memory free function (for namers, etc.)
 
   struct kdsNamer *interner; //!< place where strings are interned.
+  struct kdsShare *local;    //!< the local share
+  struct kdsShare *remote;   //!< the remote share.
 } kdsDomain;
+
+
+//! description of a sharing area (either exporting or importing)
+typedef struct kdsShare {
+  
+} kdsShare
+
+//! description of a shared item.
+typedef struct kdsShared {
+
+}
+
 
 
 //! structure of the bindings-registerer (the Namer)

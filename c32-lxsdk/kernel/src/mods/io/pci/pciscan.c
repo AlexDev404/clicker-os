@@ -65,7 +65,7 @@ void pci_enum(void)
 	    kprint("%x    ",d0);
 	  }
 	  kprint("\n");
-
+	  
 	  kprint("w-");
 	  for (i=0;i<16;i+=2) {
 	    pciReadCfgWord(&pci_nfo->pci_id,i,&w0);

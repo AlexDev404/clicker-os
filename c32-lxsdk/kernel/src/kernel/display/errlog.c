@@ -133,14 +133,14 @@ method("backtrace") _bt(void *s,dword *ebp){
 method("actionDiscarded") _ad(void*s, struct log_actionDiscarded_msg *m) 
 {
   log(KLOG_DEBUG,0,"%s %s completed",
-      m->action->_class, m->action->pname);
+      m->action->_class?:"<class>", m->action->pname?:"<action>");
   return KDSE_OK;
 }
 
 method("actionCancelled") _ac(void *s, struct log_actionCancelled_msg *m) 
 {
   log(KLOG_SEVERE,0,"%s %s cancelled",
-      m->action->_class, m->action->pname);
+      m->action->_class?:"<class>", m->action->pname?:"<action>");
   return KDSE_OK;
 }
 end
