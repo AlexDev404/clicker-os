@@ -61,7 +61,7 @@ end
 
      
 //------------------------------------------------------------------
-//! Service D'affichage étendu
+//! Service D'affichage ,Ai(Btendu
 //------------------------------------------------------------------
 extern struct nfoStatus nfoState;
 extern console debugCon;
@@ -133,28 +133,21 @@ temp_memmap_take(void *s,register pgTakeMessage *m)
 
 
 /*-------------------------------------------------------------------
-  service management: "system.policy.defaults"
+  service management: "system.policy.default"
   the default policy always uses the last registered server and
   supports no server-private data.
   -------------------------------------------------------------------*/
-#ifndef __KDS_SERVER_INSTANCE__
-static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no, void **tgt)
+static kdsImplement* _defSendMsg(kdsInterface *itf, 
+				 void *msg, void **tgt, void **next)
 {
-  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
-  anykey();
-  if (tgt) *tgt=NULL;
-  return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
-}
-#else
-static kdsImplement* _defSendMsg(koList *ilist, void *msg, void **tgt, void **next)
-{
+  koList *ilist=itf->implist;
   enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
   anykey();
   if (tgt) *tgt=NULL;
   if (next) *next=NULL;
   return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
 }
-#endif
+
 
 static koList* _defInsert(koList *ilist, kdsImplement *item)
 {
@@ -212,8 +205,9 @@ static koList* _defRemove(koList *ilist, kdsImplement *item)
   return xleave(koList*,ilist);
 }
 
-static kdsImplement* _defSelect(koList *ilist)
+static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
 {
+  koList *ilist=itf->implist;
   enter(DBMISC|DBKDS,"DefaultPolicy::select");
   anykey();
   return xleave(kdsImplement*,(ilist?ilist->data:NULL));

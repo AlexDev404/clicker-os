@@ -7,6 +7,8 @@
  **                         10.12.00 : "wakeup" & "sleep" in servers.     **
  ** Pype - 10.07.01 : asynchronous resources registering in kdsModule     **
  ** Pype - 19.05.03 : multiple server instance support                    **
+ ** Pype - 09.06.03 : give policy.send & policy.select the interface      **
+ **   rather than the implementation list.                                **
  ***************************************************************************/
 
 
@@ -129,15 +131,12 @@ struct kdsInterface {
  *  \param nb:  the method number to be called (for multi-send)
  *  \param tgt: where should we store server's private info ?
  */
-#ifdef __KDS_SERVER_INSTANCE__
+
 /*! \param next: used for iteration. If the call returns a non-null value in
  *  next, then it should be called back for additionnal implmentations.
  *  a null next value as input means we want to start the list.
  */
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, void** tgt, void **next);
-#else
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
-#endif
+typedef kdsImplement* (kdspSendMsg)(kdsInterface *itf, void *msg, void** tgt, void **next);
 
 //!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
@@ -147,7 +146,7 @@ typedef koList* (kdspRemove)(koList *ilist, kdsImplement *item);
 /*!  note that we might want the client pointer in order to 
  *   apply special policies like device selection, etc.
  */
-typedef kdsImplement* (kdspSelect)(koList *ilist, kdsClient *client);
+typedef kdsImplement* (kdspSelect)(kdsInterface *itf, kdsClient *client);
 
 //! network policy
 struct kdsPolicy {

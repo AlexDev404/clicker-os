@@ -66,7 +66,11 @@ kdsService *tester;
 client("timing","wakeup") tiClient;
 client("display","box") boxClient;
 client("sys.showinfo","basic") nfoClient;
-client("dev.disk","block") hddClient;
+//client("dev.disk","block") hddClient;
+
+symbols
+import("services.dev.disk") kdsService *hdd;
+end
 
 // note that we must avoid cyclic definition, so we can't use a "client"
 // instead, we recover the service and will use "send"s
@@ -222,6 +226,7 @@ kError diskReadMbr(void* s, void*m)
   for (i=0;i<4;i++) {
     ioError err;
     static byte sector[512];
+    struct hdd_read_msg m={0,0,1,sector,event};
     kMutex interrupts;
 
     sign("now trying to resolve %s:",names[i]);
@@ -229,10 +234,14 @@ kError diskReadMbr(void* s, void*m)
     sign("%i\n",dev[i]);
     
     kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
-
+    /* XXX : replace this by a eBlock(EVT_CUSTOM) call
+     */
     kSysLock(interrupts);
-    err=hdd_read(dev[i],0,1,sector,event);
-    if (!err) eWait(event,event,NULL);
+    m.dev=dev[i];
+    if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
+      err=m.status;
+      eWait(event,event,NULL);
+    }
     kSysUnlock(interrupts);
 
     switch(err) {
