@@ -34,6 +34,7 @@
 kdsNamer *kdsDisks;
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
+ioBusNfo *ataBus;
 
 client("timing","notify") timing_notifyClient;
 client("timing","wakeup") tiClient;
@@ -345,6 +346,7 @@ kStatus init()
   ataSecondary.handler=&ataSecondaryCtrlIrq;
 
   ioFeatures=ataRegisterFeatures();
+  ataBus=io_createBus("ata");
 
   sign("initializing...\n");
   anykey();
@@ -352,6 +354,8 @@ kStatus init()
   sign("initializing again...\n");
   anykey();
   ataInitController(&ataSecondary);
+
+
   
   sign("all done\n");
   anykey();
