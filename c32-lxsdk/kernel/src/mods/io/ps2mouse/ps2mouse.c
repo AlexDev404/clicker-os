@@ -4,7 +4,7 @@
  ** provide the "input:pointing" interface for PS2 mouse.               **
  **---------------------------------------------------------------------**
  ** Initial release : 15.02.05 : whyme_t importing SANiK code           **
- ** Latest release:   09.03.05 : whyme_t converting to driver + ports   **
+ ** Latest release:   22.03.05 : whyme_t wait/write/read to bda scanner **
  *************************************************************************/
 @plugin "client.pl","symbols.pl","driver.pl"
 
@@ -15,6 +15,7 @@
 #include <sys/kvars.h>
 #include <policy.h>
 #include <api/ioman.sym>
+#include <api/bdacore.sym>
 #include <drivers.h>
 #include <ioerror.h>
 
@@ -92,50 +93,20 @@ kdsService *inpService;
 
 irqHandler mouseHandler={pname:"Mouse"};
 
-void mouse_wait(byte a_type)
-{
-  dword _time_out=100000;
-  if(a_type==0){
-    while(_time_out--) //Data
-      if((inb(0x64) & 1)==1)
-        return;
-    return;
-  } else{
-    while(_time_out--) //Signal
-      if((inb(0x64) & 2)==0)
-        return;
-    return;
-  }
-}
-
-void mouse_write(byte a_write)
-{
-  mouse_wait(1);
-  outb(0xD4,0x64);
-  mouse_wait(1);
-  outb(a_write,0x60);
-}
-
-byte mouse_read()
-{
-  mouse_wait(0);
-  return inb(0x60) ;
-}
-
 static kStatus _setSampleRate(int value)
 {
       byte ack ;
       log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
-      mouse_write(SET_SAMPLERATE) ;
-      ack = mouse_read() ;
+      mouseWrite(SET_SAMPLERATE) ;
+      ack = mouseRead() ;
       if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge set sample rate command") ;
         return FAIL ;
       }
       log(KLOG_DEBUG,0,"Sending mouse sample rate value %i",value) ;
-      mouse_write(value) ;
-      ack = mouse_read() ;
+      mouseWrite(value) ;
+      ack = mouseRead() ;
       if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",value) ;
@@ -148,14 +119,14 @@ static kStatus _getId(int* id)
 {
     byte ack ;
     log(KLOG_DEBUG,0,"Sending mouse get idcommand") ;
-    mouse_write(GET_ID) ;
-    ack = mouse_read() ;
+    mouseWrite(GET_ID) ;
+    ack = mouseRead() ;
     if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge get id command") ;
         return FAIL ;
     }
-    *id=mouse_read() ;
+    *id=mouseRead() ;
     log(KLOG_DEBUG,0,"Mouse sent ID %2x",&id) ;
     return SUCCESS ;
 }
@@ -180,16 +151,16 @@ server "dev.input" {
       byte ack ;
       enter(DBIO,"ps2mouse::setResolution") ;
       log(KLOG_DEBUG,0,"Sending mouse set resolution command") ;
-      mouse_write(SET_RESOLUTION) ;
-      ack = mouse_read() ;
+      mouseWrite(SET_RESOLUTION) ;
+      ack = mouseRead() ;
       if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge set resolution command") ;
         return intleave(FAIL) ;
       }
       log(KLOG_DEBUG,0,"Sending mouse resolution value %i",m->value) ;
-      mouse_write(m->value) ;
-      ack = mouse_read() ;
+      mouseWrite(m->value) ;
+      ack = mouseRead() ;
       if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge resolution %d",m->value) ;
@@ -205,8 +176,8 @@ server "dev.input" {
       log(KLOG_DEBUG,0,"Sending mouse set scalling command") ;
       /* (1 = 1:1, 2 = 2:1) anything else defaults to 1:1 */
       mode=((m->value==1)||(m->value=2))?m->value:1 ;
-      mouse_write(mode==1?SET_SCALLING_1_1:SET_SCALLING_2_1) ;
-      ack = mouse_read() ;
+      mouseWrite(mode==1?SET_SCALLING_1_1:SET_SCALLING_2_1) ;
+      ack = mouseRead() ;
       if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
         log(KLOG_DEBUG,0,"Mouse did not acknowledge set scalling command") ;
@@ -242,20 +213,20 @@ kStatus mouse_reset(ps2mouseDevice* dev)
   byte result ;
 
   log(KLOG_DEBUG,0,"Sending mouse reset command") ;
-  mouse_write(RESET) ;
-  result = mouse_read() ;
+  mouseWrite(RESET) ;
+  result = mouseRead() ;
   if(result != ACKNOWLEDGE) // Acknowledge
   {
     log(KLOG_DEBUG,0,"Mouse did not acknowledge reset command") ;
     return FAIL ;
   }
-  result = mouse_read() ;
+  result = mouseRead() ;
   if(result != SELFTEST_PASS) //self-test passed
   {
     log(KLOG_DEBUG,0,"Mouse did not pass self-test") ;
     return FAIL ;
   }
-  result = mouse_read() ; //mouse ID
+  result = mouseRead() ; //mouse ID
   log(KLOG_DEBUG,0,"Mouse sent ID %2x",result) ;
   dev->id = result;
   return SUCCESS ;
@@ -266,32 +237,32 @@ kStatus mouse_enable()
   byte result ;
   byte status ;
   log(KLOG_DEBUG,0,"Enabling the auxiliary mouse device") ;
-  mouse_wait(1);
+  mouseWait(1);
   outb(0xA8,0x64);
 
   log(KLOG_DEBUG,0,"Enabling the mouse interrupt") ;
-  mouse_wait(1);
+  mouseWait(1);
   outb(0x20,0x64);
-  mouse_wait(0);
+  mouseWait(0);
   status=(inb(0x60) | 2);
   log(KLOG_DEBUG,0,"Mouse status %2x",status) ;
 
-  mouse_wait(1);
+  mouseWait(1);
   outb( 0x60,0x64);
-  mouse_wait(1);
+  mouseWait(1);
   outb(status, 0x60);
 
   log(KLOG_DEBUG,0,"Sending mouse default settings command") ;
-  mouse_write(SET_DEFAULTSETTINGS);
-  result=mouse_read();
+  mouseWrite(SET_DEFAULTSETTINGS);
+  result=mouseRead();
   if(result != ACKNOWLEDGE) // Acknowledge
   {
     log(KLOG_DEBUG,0,"Mouse did not acknowledge default settings command") ;
     return FAIL ;
   }
   log(KLOG_DEBUG,0,"Sending mouse enable command") ;
-  mouse_write(ENABLE);
-  result=mouse_read();
+  mouseWrite(ENABLE);
+  result=mouseRead();
   if(result != ACKNOWLEDGE) // Acknowledge
   {
     log(KLOG_DEBUG,0,"Mouse did not acknowledge enable command") ;
