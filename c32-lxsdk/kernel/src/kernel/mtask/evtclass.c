@@ -299,6 +299,8 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
  *  This will make the process receive a "glocalEvents" structure
  *  if it has none and create a definition allocator that we attach
  *  to that glocalEvents if it has no allocator yet.
+ *  \warning: you should not expect any field other than "from" and "to" 
+ *     to be initialized.
  */
 eDefinition* _newDefinition(int from, int to)
 {

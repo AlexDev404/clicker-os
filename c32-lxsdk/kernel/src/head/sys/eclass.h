@@ -270,4 +270,13 @@ typedef struct glocalEvents {
   dword *saved_esp0; //!< saves the kernel stack pointer while processing a user-level event.
 } glocalEvents;
 
+
+kStatus eRegister(eId from, eId to, 
+		  enum ePriority prio, 
+		  struct eHandler *hndlr, char* key);
+
+kStatus eSetQueue(struct kThread* owner, int clss);
+kStatus eSend(struct kProcess *proc, eId id, dword d1, dword d2);
+
+
 #endif

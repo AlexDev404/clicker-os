@@ -110,7 +110,7 @@ export("register")
       *
       *  \error KTE_EVENTS_NOSTORE: if no store can be found for registration
       */
-kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
+kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
 {
   eDefinition *def=NULL;
   eStore *target=NULL;
@@ -145,7 +145,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
   anykey();
   if (!(def=_newDefinition(from,to))) return intleave(FAIL);
   
-  def->handler=hndlr;
+  def->handler=*hndlr;
   def->priority=prio&EPRIO_MASK;
   sign("definition set up at %x\n",def);
   anykey();

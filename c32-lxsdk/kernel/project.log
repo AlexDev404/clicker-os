@@ -1775,4 +1775,14 @@ Uh?	I have some funny behaviour to report... the event distribution
 	the event reception), but the thread is issuing a "unbalanced enter/
 	leave ..." (DbTop<0) after the event has been planned...
 
+07.03.03
+h34r7	I have the event received and the "urgent thread" selected, but once
+br0|<3n	the event must be processed by its thread, it is resolved as 'wrong
+	type 0' ... i still wonder what's happening.
 	
+	okay, found it. i was assuming eDefinition carried a link to eHandler
+	while it actually carries the whole handler... that wasn't detected
+	because i ommitted to declare my evtapi.c functions in eclass.h
+	
+	It now works pretty fine, except it seems i have 'urgent thread selected'
+	loop in the case 2 events are received in the same time slot :-C
