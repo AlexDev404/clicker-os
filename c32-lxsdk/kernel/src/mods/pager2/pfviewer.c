@@ -10,12 +10,13 @@
  ***************************************************************/
 
 //#define __NO_DEBUG__
-#define __MODULE__
 #define __PAGER2__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <usemod.h>
-#include <mem/pager2.h>
 #include <api/paging.h>
+
+#include <mem/pager2.h>
+
 
 pgTable FrameViewer;
 enum mappingMode {MAP_ONE,MAP_GROUP,MAP_LIST};
@@ -49,7 +50,7 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
 moClass pgFrameViewer=(moClass){
 	id:{name:"PFV-"},
 	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_SHARE|MO_HANDLETERMINATE,
+	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_SHARE|MO_HANDLE_TERMINATE,
 	handler:pfvHandler,
 };
 

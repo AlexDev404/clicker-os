@@ -19,16 +19,18 @@
  **   pype - 1.4.2 - inserting use of memory classes IDs for clone**
  *******************************************************************/
 
-#define __MODULE__
 #define __PAGER2__
+#include <api/kernel.api>
 #include <sys/global.h>
+#include <api/paging.h>
+
 #include <sys/sos.h>
 #include <sys/process.h>
 #include <sys/thread.h>
 #include <x86/descrtbl.h>
-#include <usemod.h>
+
 #include <mem/pager2.h>
-#include <api/paging.h>
+
 #include <api/process.h>
 #include <koLib/setavl.h>
 #include <slang.h>
@@ -45,10 +47,13 @@ typedef int (regjobType)(char*,pmJob*);
 //! tree holding every address space descriptor
 avlTree *addressSpaces;
 
+postjobType procPostJob;
+regjobType procRegisterJob;
+
 symbols
 group("ksyms")
-import("procPostJob") postjobType *procPostJob;
-import("procRegisterJob") regjobType* procRegisterJob;
+     //import("procPostJob") postjobType *procPostJob;
+     //import("procRegisterJob") regjobType* procRegisterJob;
 
 export("pgVirtualCopyTable")
      //------------------------------------------------------------------
@@ -465,7 +470,7 @@ kStatus killProcessJob(struct kMsg *job)
 	  sign("sending the CLEANUP command to %ac\n",4,mc->id.name);
 	  mc->handler(mc,NULL,MOCMD(CLEANUP,space->directory+i));
 	}
-	if (mc && mc->handler && (mc->flags&MO_HANDLETERMINATE)) {
+	if (mc && mc->handler && (mc->flags&MO_HANDLE_TERMINATE)) {
 	  sign("sending the TERMINATE command\n");
 	  mc->handler(mc,NULL,MOCMD(TERMINATE,space->directory+i));
 	} else if (pgIsPresent(space->directory[i])) {

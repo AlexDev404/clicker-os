@@ -17,18 +17,18 @@
  ** pype - 16.02.02 - errors in "undo" of pgClusterRegion       **
  *****************************************************************/
 #define __CLUSTER_C
-#define __MODULE__
 #define __PAGER2__
 
 //#define __DEBUG__
-
+#include <api/kernel.api>
 #include <sys/global.h>
+#include <api/paging.h>
+
 #include <sys/kalloc.h>
 #include <koLib/list.h>
 #include <sys/error.h>
-#include <usemod.h>
 #include <mem/pager2.h>
-#include <api/paging.h>
+
 
 int _magnitude(register int size)
 {

@@ -9,19 +9,20 @@
  ** Initial release : pype - 27.04.01 - extracted from microkernel  **
  ** Last debug : error status was not correctly forwarded in CLUSTER**
  *********************************************************************/
-#define __MODULE__
+
 #define __PAGER2__
 #define __CLUSTER_C
 //#define __NO_DEBUG__
+#include <api/kernel.api>
 #include <sys/global.h>
+#include <api/paging.h>
 
-//#include <mem/paging.h>
 #include <mem/memobj.h>
 #include <sys/interrpt.h>
 #include <mem/cellman.h>
-#include <usemod.h>
+
 #include <mem/pager2.h>
-#include <api/paging.h>
+
 #include <mem/ppos.h>
 #include <slang.h>
 
@@ -43,13 +44,14 @@
  */
 struct cmControl *kolistCellProvider=NULL;
 
-symbols
-group("services-var.sys.paging")
-import("pgGetFrame") kdsProcPtr* pgGetFrame;
-import("pgReleaseFrame") kdsProcPtr* pgReleaseFrame;
-end
-import("ksyms.seg.free") kdsProcPtr* segFree;
-end
+//symbols
+/*group("services-var.sys.paging")
+ *import("pgGetFrame") kdsProcPtr* pgGetFrame;
+ *import("pgReleaseFrame") kdsProcPtr* pgReleaseFrame;
+ *end
+ */
+//import("ksyms.seg.free") kdsProcPtr* segFree;
+//end
 
 cmInit kolistCmInit={
   KMEM_USER,KMEM_USER,
@@ -71,14 +73,15 @@ typedef void* (ppoalloc_fct)(int);
 typedef moClass* (mocln_fct)(moClass*);
 
 symbols group("ksyms")
-     import("ppoAlloc") ppoalloc_fct *ppoAlloc;
-     import("ppoRegister") pporeg_fct *ppoRegister;
-     import("moCloneClass") mocln_fct *moCloneMemoryClass;
+     //  import("ppoAlloc") ppoalloc_fct *ppoAlloc;
+     //  import("ppoRegister") pporeg_fct *ppoRegister;
+import("moCloneClass") mocln_fct *moCloneMemoryClass;
 end
 end
 
 
-moClass *cmClass;
+
+moClass *localCellClass;
 
 /*! function used when cloning the address space to keep a
  *  valid pointer into cellProvider. If you really got interrested
@@ -100,10 +103,10 @@ void _cellProviderClone(struct ppoEntry *pe)
   else {
     moObject *it;
     sign("cloning CELLMAN memory class...");
-    cellMan=moCloneMemoryClass(cmClass);
+    cellMan=moCloneMemoryClass(localCellClass);
     sign("%x\n",cellMan);
     sign("creating a new cell controler\n");
-    it=cmClass->new(cellMan,&kolistCmInit);
+    it=localCellClass->new(cellMan,&kolistCmInit);
     if (it) {
       sign("copy controller to PPO memory...");
       memcpy(x,it->controller,sizeof(cmControl));
@@ -130,10 +133,10 @@ kStatus init()
   enter(DBINIT,"pager2::pager2");
 
   level=0;
-  _init();
+  //  _init();
   level++;
-  cmClass=moFindClass(((kid32){name:"CELL"}).id);
-  if(cmClass && (it=cmClass->new(cmClass,&kolistCmInit))){
+  localCellClass=moFindClass(((kid32){name:"CELL"}).id);
+  if(localCellClass && (it=localCellClass->new(localCellClass,&kolistCmInit))){
     sign("okay, got the memory object...\n");
     kolistCellProvider=(cmControl*)it->controller;
     log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider,
@@ -237,7 +240,9 @@ end
 end
 
 client("sys.process","pidTable") pidClient;
-
+client("sys.error","log") logClient;
+client("sys.paging","table") pgTableClient;
+client("sys.paging","zone") pgZoneClient;
 
 service("sys.paging","default")
      interface("cluster",{"new","kill","get","free","region","setmode"});

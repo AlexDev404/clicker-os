@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 # remember not to use ../process.c because its interfaces are defined here :)
-modsources=pager2.c ../memory.c pgclustr.c pfviewer.c pgcount.c space.c
+modsources=pager2.c pgclustr.c pfviewer.c pgcount.c space.c
 module=pager2
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -19,6 +19,9 @@ all: $(targetdir)/$(module).kmd
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
 	@ objdump -x $(module).mo >$(module).sym
+
+%.e: %.c
+	@ $(cc) -E $< -I ../../head/ -I ../../core/head >$@
 
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__ \

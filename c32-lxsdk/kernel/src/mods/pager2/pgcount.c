@@ -8,13 +8,15 @@
  ** Initial release : pype - 12.07.01                             **
  *******************************************************************/
 
-#define __MODULE__
+
 #define __PAGER2__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <sys/sos.h>
-#include <usemod.h>
-#include <mem/pager2.h>
 #include <api/paging.h>
+
+#include <sys/sos.h>
+#include <mem/pager2.h>
+
 #include <slang.h>
 
 extern pgTable FrameViewer;
@@ -50,12 +52,9 @@ int pgCount(dword pnum, int inc)
 }
 
 end
-group("services-var.sys.paging")
-import("extraHandler") pgExtraHandlerType** pgExtraHandler;
-import("pgGetFrame") pgGetFrameType* pgGetFrame;
-import("pgReleaseFrame") pgReleaseFrameType* pgReleaseFrame;
 end
-end
+extern pgExtraHandlerType* pgExtraHandler;
+
 
 //! Page Faults Handler extension for supporting copy-on-write
 /*! Copy on Write technique consist is an alias technique that allow
@@ -74,7 +73,7 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
   if ((pte->raw & (PG_PRESENT|PG_WRITABLE|PG_USER) == PG_PRESENT|PG_USER)
       && (pte->raw & PG_MIRROR)==PG_MIRROR) {
     enter(DBPAGING,"paging::copy-on-write");
-    if (mc && (mc->flags & MO_HANDLECOPY))
+    if (mc && (mc->flags & MO_HANDLE_COPY))
       return intleave(mc->handler(mc,NULL,MOCMD(COPYPAGE,addr)));
     else {
       dword newpage;
@@ -130,7 +129,7 @@ kStatus pgCountInit()
     pgCountTable=(byte*)a2l((void*)(FrameViewer.idx<<22)+(pos<<12));
     log(KLOG_LOG,0,"%i pages allocated for pgCount system. Table located @%x",
 	toAlloc,pgCountTable);
-    *pgExtraHandler=pgCopyOnWriteHandler;
+    pgExtraHandler=pgCopyOnWriteHandler;
   }
   else 
     errlog(KLOG_ERROR,KERR_NOMEM,"pgCount: Cannot allocate enough memory");
