@@ -283,6 +283,8 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     gp->__gloc=(kGlocals*)(offset+glocals);
     /** gp was buggy 'glocals' before */
     gp->__sys=((sysGlocals*)gp)-1;
+    // just make sure it is wiped out ;)
+    memset(gp->__sys,0,sizeof(sysGlocals));
     *gp->__sys=(sysGlocals) {
       thread:t,
       space:pnfo->space,

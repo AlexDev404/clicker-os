@@ -160,7 +160,8 @@ kStatus eDoEventsProcessing()
 
   sign("current priority=%i, %i events pending\n",
 	events->curr_priority, events->pending_count);
-  for (;i<EVENTS_PRIORITY_CLASSES && i<events->curr_priority && goon;i++) {
+  for (;events->pending_count && i<EVENTS_PRIORITY_CLASSES && 
+	 i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
     sign("dispatching events from class %i:",i);
     for (m=events->pending[i*2];m && goon;m=nxt) {

@@ -110,8 +110,12 @@ private eQueue* _newQueue(kThread *owner)
   enter(DBEALLOC,"eventQueue::eventQueue");
   if (queue=queues->new(queues)) {
     *queue=(eQueue){
-      owner: owner,next:NULL,
-      tail:NULL,messages:NULL,
+      owner: owner,
+      next:NULL,
+      state:EQUEUE_EMPTY,
+      messages:NULL,
+      tail:NULL,
+
     };
     sign("created event@%x = {%x(%x,%x)}");
   } else seterrno(KTE_EVENT_NOMEM);
@@ -261,14 +265,12 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
     if (!sg->thread->pnfo->events) {
       sign(" - allocating an event structure for the current process\n");
       sg->thread->pnfo->events=kalloc(KMEM_USER,sizeof(glocalEvents));
+      memset(sg->thread->pnfo->events,0,sizeof(glocalEvents));
     }
     sign(" - copying to glocals info\n");
     sg->events=sg->thread->pnfo->events;
     *(sg->events)=(glocalEvents){
       defs_allocator:NULL,
-/*      store=NULL,
-      pending_count=0,
-      nested=0,*/
       curr_priority:EVENTS_PRIORITY_NOTHING_RUNNING
     };
     if (!sg->events)

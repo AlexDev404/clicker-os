@@ -1689,3 +1689,9 @@ Shh..	My sweetheart is asleep ... better not wake her up :)
 	reuse)
 
 	This deserves a 0.8.5, now...
+	
+27.01.03
+Aargh.	I'm giving events engine a try, and some parameters seems not
+	to be initialized as i expected them to be :( Among others, the
+	priority of the event is wrong ...)
+	
