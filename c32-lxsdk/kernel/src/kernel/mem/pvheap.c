@@ -1,14 +1,20 @@
 /**************************************************************************
-/*! \file usrheap.c                                                      **
+/*! \file pvheap.c                                                       **
  ** \brief private (not in the microkernel region) memory manager        **
- ** \sa sysheap.c                                                        */
+ **                                                                      **
+ ** The private heap is a kernel-level memory heap which is specific to  **
+ ** the current process. It is meant to store things like address space  **
+ ** definitions, local process objects, etc. It can be accessed through  **
+ ** the KMEM_USER property of kalloc interface.                          **
+ **                                                                      **
+ ** \sa sysheap.c pvheap.nfo                                             */
 /**----------------------------------------------------------------------**
  ** Initial Release : pype - 28.04.01 - Need it for pgCluster management **
  ** Last Changes :                                                       **
  **   pype - 19.07.01 - Added a moClass to define clone response         **
  **   pype - 19.03.02 - Adapted to C version of lostzone                 **
- **--- WARNING ---
- ** fakenew can perform no check as long as me->mo is null :(            **
+ **   pype - 18.03.04 - Renamed as 'pvheap' and ported to the new moclass**
+ **                     infrastructure ...                               **
  **************************************************************************/
 
 #include <sys/global.h>
@@ -21,6 +27,9 @@
 #include <mem/ppos.h>
 #include <api/kpaging.api>
 
+#define PVHEAP_ADDR (vaddr_t)0x00400000
+#define PVHEAP_SIZE PG_SIZE * 1024
+
 /***
  * IMPORT kalloc.
  * PVHeap has to hack with kalloc memory providers list so that
@@ -31,8 +40,6 @@ extern dword kmemPropTabs[KMEM_NBPROPS];
 extern kmemManInfo kmTab[KMEM_NBALLOC];
 extern kMutex kmemLock;
 extern bmClass bmCoreClass;
-
-//kStatus (*pgCopyTable)(union pgEntry*,struct pgTableNfo*);
 
 /***
  * IMPLEMENTS moClass
@@ -81,7 +88,7 @@ bmClass fakeClass={
 
 bmObject fake={
   _class:&fakeClass,
-  base: 0x00400000,
+  base: PVHEAP_ADDR,
   size: PG_SIZE,
   up:NULL,
 };
@@ -148,19 +155,19 @@ kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
   {
     pgfList *frames=NULL;
 
-    if (!pgaSetup(NULL,(vaddr_t)0x00400000,(vaddr_t)0x00800000,&pvHeap))
+    if (!pgaSetup(NULL,PVHEAP_ADDR,PVHEAP_ADDR+PVHEAP_SIZE,&pvHeap))
       errlog(KLOG_SEVERE,0,"page area initialisation failure for PVHEAP");
-    pgSetMap((vaddr_t)0x00400000+PG_SIZE,(vaddr_t)0x00800000,NULL,PGMAP_AUTOZERO);
+    pgSetMap(PVHEAP_ADDR+PG_SIZE,PVHEAP_ADDR+PVHEAP_SIZE,NULL,PGMAP_AUTOZERO);
     sign("allocating first page ...");
     frames=pgListPush(frames,mmAlloc(MM_PAGED),1);
     sign("%x\n",frames->from);
-    pgSetMap((vaddr_t)0x00400000,(vaddr_t)0x00400000+PG_SIZE,frames,PGMAP_SYSTEM);
+    pgSetMap(PVHEAP_ADDR,PVHEAP_ADDR+PG_SIZE,frames,PGMAP_SYSTEM);
     pgListDrop(frames);
   }
 
   sign("preparing blocman construxion...");
   anykey();
-  params.base=a2l((vaddr_t)(0x00400000 + PG_SIZE));
+  params.base=a2l(PVHEAP_ADDR + PG_SIZE);
   params.size=0x3ff000;
   params.bm=&fake;
   params.import=NULL;
@@ -296,7 +303,7 @@ kStatus pvHeapInit()
     errlog(KLOG_SEVERE,0,"Cannot request page table #1 for PVHEAP");
 #endif
 
-  fake.lost=a2l((vaddr_t)0x400000);
+  fake.lost=a2l(PVHEAP_ADDR);
 
 
   if (!pvHeapCtor(&bm,&bmCoreClass))
@@ -305,7 +312,7 @@ kStatus pvHeapInit()
   sign("registering in kalloc system...");
   anykey();
   kmRegister("private heap",KMEM_USER|KMEM_ALIGNED,
-	     a2l(0x400000),0x4000000,
+	     a2l(PVHEAP_ADDR),PVHEAP_SIZE,
 	     bm,
 	     (kmem_allocFct*)bm->_class->alnew,
 	     (kmem_freeFct*)bm->_class->free);
@@ -365,13 +372,13 @@ kStatus pvHeapTest()
   anykey();
   t1=kalloc(KMEM_USER,65536);
   sign("(1) got %x\n",t1);
-  if (l2a(t1)< 0x00400000 || 
-      l2a(t1)>=0x00800000) errsign(0,"weird address");
+  if (l2a(t1)< PVHEAP_ADDR || 
+      l2a(t1)>= PVHEAP_ADDR+PVHEAP_SIZE) errsign(0,"weird address");
   anykey();
   t=kalloc(KMEM_USER,65536);
   sign("(2) got %x\n",t);
-  if (l2a(t)< 0x00400000 || 
-      l2a(t)>=0x00800000) errsign(0,"weird address");
+  if (l2a(t)< PVHEAP_ADDR || 
+      l2a(t)>=PVHEAP_ADDR+PVHEAP_SIZE) errsign(0,"weird address");
   anykey();
   leave();
 

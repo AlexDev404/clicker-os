@@ -306,10 +306,9 @@ void kownSignal(kOwnedSem* s)
 	   s,waked->TSS_ID,waked->next);
       s->waiters=waked->next;
       if (s->waiters) s->waiters->prev=waked->prev;
-      else s->owner=NULL;
       threadActivate(waked);
       sign("%4x activated!",waked->TSS_ID);
-    }
+    } else s->owner=NULL;
   }
   kSysUnlock(&(s->lock));
   leave();
