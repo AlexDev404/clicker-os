@@ -9,6 +9,7 @@
 #include <sys/io.h>
 #include <resource.h>
 #include <buffer.h>
+#include <policy.h>
 #include <disk.h>
 
 /* I/O Ports used by winchester disk controllers. */
@@ -202,11 +203,8 @@ typedef struct ioAtaGeometry {
 typedef struct ioAtaController {
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
-#ifdef __ATACTRL_LOCKS_WITH_SEMAPHORE__
-  kSemaphore *lock; //!< guarantees access to the controller.
-#else
-  kMutex lock;
-#endif
+  kMutex lock;  //!< ?? lock access to the whole controller, but why ??
+
   byte timeout; //!< used to get notified from time outs ...
   byte command; //!< stores the last command issued.
   byte status; //!< stores the lat status read out.
@@ -220,8 +218,8 @@ typedef struct ioAtaController {
   irqHandler *handler;
   ioDiskRequest *request; //!< request being processed.
 
-  kMutex pendinglock;       //!< control access to "pending".
-  ioDiskRequest *pending; //!< the other requests.
+  ioDiskList pending; //!< the other requests.
+
 } ioAtaController;
 
 
@@ -275,3 +273,13 @@ typedef struct ioAtaDeviceNfo {
 ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info, 
 				   ioAtaController *ctrl, int drive);
 kdsNamer* ataRegisterFeatures();
+kStatus ataQueueSetup(ioAtaDeviceNfo *dev, ioAtaController *ctl);
+
+
+typedef struct ataFifoQueue {
+  ioDriver head;
+
+  ioAtaDeviceNfo *dev;
+  ioAtaController *ctl;
+
+} ataFifoQueue;

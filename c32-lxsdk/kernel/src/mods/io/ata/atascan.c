@@ -271,6 +271,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     if (!(nfo=ataCreateDeviceNfo(&info,ctrl,i))) 
       errsign(0,"can't create info structure");
     ataRegister(kdset,drive_name[i],nfo);
+    ataQueueSetup(nfo,ctrl);
   }
   sign("- all done\n");
   anykey();
@@ -304,6 +305,8 @@ kStatus init()
   ioFeatures=ataRegisterFeatures();
   ataBus=io_createBus("ata");
 
+  ataQueueInit();
+
   sign("initializing...\n");
   anykey();
   ataInitController(&ataPrimary);
@@ -318,3 +321,6 @@ kStatus init()
   return intleave(SUCCESS);
 }
 
+service("dev.disk","device")
+  interface("schedule",{"submit","cancel"});
+end

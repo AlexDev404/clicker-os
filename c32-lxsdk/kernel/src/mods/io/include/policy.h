@@ -72,7 +72,7 @@ typedef struct ioPolicyInfo {
   kSemaphore *lock;
   __PS_DECL;
 } ioPolicyInfo;
-#endif
+
 
 kdspSendMsg _devSendMsg;
 kdspInsert _devInsert;
@@ -85,3 +85,5 @@ kdspSelect _devSelect;
  *  what device they support.
  */
 typedef void (ioPolicyCallback)(kdsImplement*, ioPolicyInfo*);
+
+#endif

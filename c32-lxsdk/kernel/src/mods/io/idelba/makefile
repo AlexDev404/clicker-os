@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 modsources=./ide.c
 module=idelba
-modcflags = -O3 -fno-builtin -ffreestanding
+modcflags = -O3 -fno-builtin -ffreestanding -I../include
 targetdir=$(disk)
 moddir=../..
 

@@ -3,6 +3,7 @@ declare {
 #include <sys/events.h>
 #include <drivers.h>
 #include <disk.h>
+#include <ioerror.h>
 } end 
 
 
@@ -34,7 +35,7 @@ declare {
 service dev.disk {
 
   /**
-   * the Block interface is roughly what one could expect 
+   * the Block itf is roughly what one could expect 
    * from the block device: reading and writing to blocks 
    * identified by a (dev,id) couple.
    *
@@ -52,8 +53,8 @@ service dev.disk {
   }
 
   /**
-   * the S(ynchronous) Block interface looks much like the 
-   * regular (asynchronous) block interface, but it will 
+   * the S(ynchronous) Block itf looks much like the 
+   * regular (asynchronous) block itf, but it will 
    * wait until a request is completed before it return,
    * hiding the event handling from the client.
    */
@@ -66,7 +67,7 @@ service dev.disk {
   }
 
   /**
-   * the schedule interface allows queueing of requests for a device.
+   * the schedule itf allows queueing of requests for a device.
    * the implementor may perform any kind of request reordering provided
    * that :
    *   - any request issued before a SYNC request will be completed before
@@ -75,8 +76,8 @@ service dev.disk {
    *     *not* reordered.
    */
   interface schedule {
-    kStatus submit(ioDevID dev; ioDiskRequest *rq) status;
-    kStatus cancel(ioDevID dev; ioDiskRequest *rq) status;
+    kStatus submit(ioDevID dev; ioDiskRequest* rq) status;
+    kStatus cancel(ioDevID dev; ioDiskRequest* rq) status;
   }
 
 }

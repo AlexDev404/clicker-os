@@ -8,6 +8,7 @@
  *****************************************************/
 #include <sys/global.h>
 
+#define __DEV__DISK_SCHEDULE_PREFIX(x) q##x
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
@@ -15,6 +16,7 @@
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <api/ioman.sym>
+#include <api/disk.api>
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
@@ -29,6 +31,77 @@
 extern kdsClient *timing_notifyClient;
 extern kdsClient *tiClient;
 extern kdsClient *ioClient;
+
+ioPolicyInfo *policy_ptr;
+kdsImplement *server_ptr;
+
+
+/**
+ * here comes a very basic queueing policy: FIFO order.
+ */
+server("FIFOQueuer","dev.disk")
+implements("schedule")
+method("submit") _submit(void *instance, register struct q_submit_msg *m) 
+{
+  ataFifoQueue *q=instance;
+  
+  enter(DBIO|DBSTORE,"ataFifo::submit");
+
+  m->status=KERR_IO_UNKNOWN;
+  if (m->dev!=q->dev->ID) 
+    errlog(KLOG_ERROR,0,"I/O request for device %i badly routed to %i",
+	   m->dev, q->dev->ID);
+
+  /** a good scheduler should check the block number isn't bad **/
+  ioDiskListPut(&q->ctl->pending,m->rq);
+  m->status=KERR_IO_OK;
+  return intleave(KDSE_OK);
+}
+method("cancel") _cancel(void* instance, register struct q_cancel_msg *m) 
+{
+  ataFifoQueue *q=instance;
+  ioDiskRequest *list,*p, *tail;
+
+  enter(DBIO|DBSTORE,"ataFifo::cancel");
+  
+  m->status=KERR_IO_UNKNOWN;
+  if (m->dev!=q->dev->ID) 
+    errlog(KLOG_ERROR,0,"I/O request for device %i badly routed to %i",
+	   m->dev, q->dev->ID);
+  
+  sign("accessing the list ...");
+  list=ioDiskListSteal(&q->ctl->pending,&tail);
+  sign("ok\nsweeping[");
+  for (p=list;p && p!=m->rq; p=p->next) sign("-");
+  if (p) {
+    sign("found\n");
+    if (p->next) p->next->prev=p->prev;
+    else tail=p->prev;
+    if (p->prev) p->prev->next=p->next;
+    else list=p->next;
+    m->status=KERR_IO_OK;
+  } else {
+    sign("] no match");
+    m->status=KERR_NOENT;
+  }
+  ioDiskListRestore(&q->ctl->pending,list,tail);
+  return intleave(KDSE_OK);
+}
+end
+
+     /**
+      * according to the "device" policy, the wakeup function will be called
+      * as soon as the server comes on the service and it will receive a 
+      * pointer to the "policy info", which is needed to reclaim devices.
+      */
+_wake_ _wake(kdsImplement *imp, ioPolicyInfo *pol) 
+{
+  log(KLOG_DEBUG,0,"ataDefaultQueuer connected to policy %x",pol);
+  policy_ptr=pol;
+  server_ptr=imp;
+}
+
+end
 
 irqHandler ataPrimaryCtrlIrq={pname:"ata primary controller"};
 irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"};
@@ -46,30 +119,6 @@ ioAtaController ataSecondary={
 };
 
 
-ioPolicyInfo *policy=NULL;
-
-
-server("dev.disk","ataDefaultQueuer")
-implements("schedule")
-method("submit") _submit() {}
-method("cancel") _cancel() {}
-end
-
-     /**
-      * according to the "device" policy, the wakeup function will be called
-      * as soon as the server comes on the service and it will receive a 
-      * pointer to the "policy info", which is needed to reclaim devices.
-      */
-_wake_ _wake(kdsImplement *imp, ioPolicyInfo *pol) 
-{
-  log(KLOG_DEBUG,0,"ataDefaultQueuer connected to policy %x",pol);
-  policy=pol;
-}
-
-end
-
-
-
 //! interrupt handler for the ATA controllers.
 /*! each ata controller has a queue of requests and a current request.
  *  everytime an interrupt arise, the current request's handler is called.
@@ -80,7 +129,7 @@ kStatus _controllerISR(int no, void *c)
 {
   ioAtaController *ctrl=c;
   kStatus next;
-
+  ioDiskRequest *rq;
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
@@ -92,21 +141,30 @@ kStatus _controllerISR(int no, void *c)
     sign("request completed: advance\n");
     ctrl->request=NULL;
   }
-  while (!ctrl->request && ctrl->pending) {
-    ioDiskRequest *rq=ctrl->pending;
-    ctrl->pending=ctrl->pending->next;
+
+  while (!ctrl->request && (rq=ioDiskListGet(&ctrl->pending))) {
     sign("now issuing request with %x",rq->issue);
     if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
   }
+
   return intleave(SUCCESS);
 }
 
-kStatus ataQueueSetup(ioAtaDeviceNfo *dev) 
+kStatus ataQueueSetup(ioAtaDeviceNfo *dev, ioAtaController *ctl) 
 {
+  ataFifoQueue *queue;
+
   enter(DBIO,"ata::queue::setup");
 
-  ioAddInstance(policy,(ioDriver*)NULL);
+  if (!(  queue=kalloc(KMEM_KERNEL,sizeof(ataFifoQueue)) ))
+    errlog(KLOG_ERROR,KERR_NOMEM,"cannot create disk queue scheduler");
+  queue->head.id=dev->ID;
+  queue->dev=dev;
+  queue->ctl=ctl;
+  
+  ioAddInstance(policy_ptr,&queue->head,server_ptr);
 
+  return intleave(SUCCESS);
 }
 
 

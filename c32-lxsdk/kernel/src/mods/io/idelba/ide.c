@@ -5,28 +5,43 @@
  **---------------------------------------------------------**
  ** Initial Release: Pype @ 01.06.03                        **
  *************************************************************/
-
+#define __DEBUG__
 #include <sys/global.h>
 #include <api/kernel.api>
 
-
 #define __DEV_DISK_BLOCK_PREFIX(x) io##x
 
-#include <slang.h>
-#include <sys/io.h>
-#include <sys/driver.h>
-#include <sys/naming.h>
-#include <sys/interrpt.h>
+#include <api/disk.api>
 
-#include "../ata/ata.h"
+#include <sys/io.h>
+#include <drivers.h>
+#include <sys/naming.h>
+#include <ata.h>
+
+#include <slang.h>
 /** enqueues a disk read request.
  */
 kdsError _read(ioAtaDevice *dev, register struct io_read_msg *m)
 {
   enter(DBIO,"ide::read");
 
+  sign("received a read-request for %i, blocks [%i..%i[ -> %x",
+       m->dev,m->id,m->id+m->sectors, m->target);
+
+  
+
   
   return intleave(KDSE_OK);
+
+}
+
+kdsError _write(ioAtaDevice *dev, register struct io_write_msg *m)
+{
+
+}
+
+kdsError _sync(ioAtaDevice* dev, register struct io_sync_msg *m)
+{
 
 }
 
@@ -38,9 +53,6 @@ implements("block")
      method("sync") _sync(ioAtaDevice* dev, register struct io_sync_msg* m);
 end
 end
-
-irqHandler ataPIrq={pname:"ide.c primary"};
-irqHandler ataSIrq={pname:"ide.c secondary"};
 
 symbols
 group("system.device.disk")

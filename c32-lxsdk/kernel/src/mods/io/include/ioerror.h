@@ -1,6 +1,6 @@
 #ifndef __IO_ERROR_H
 #define __IO_ERROR_H
-enum ioError {
+typedef enum ioError {
   KERR_IO_OK,
   //! attempt to use an inexistent device
   KERR_IO_NODEVICE=KERR_IOERROR, 
@@ -18,6 +18,8 @@ enum ioError {
    *  entry for devices info ...
    */
   KERR_IO_DEVCLASS,
+
+  KERR_IO_UNKNOWN,
   
-};
+} ioError;
 #endif

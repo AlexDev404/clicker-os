@@ -115,6 +115,8 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
   sign("creating ioDeviceNfo structure...\n");
   anykey();
 
+  nfo->ldhDefault=ldh_init(drive);
+
 
   {
     koList *features=NULL;
@@ -123,8 +125,10 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
       features=lCons(&_removable,features);
     if (info->capabilities & ATACAP_IORDY)
       features=lCons(&_hasIORDY,features);
-    if (info->capabilities & ATACAP_LBA)
+    if (info->capabilities & ATACAP_LBA) {
       features=lCons(&_hasLBA,features);
+      nfo->ldhDefault|=LDH_LBA;
+    }
     if ((info->extensions & ATAIDENT_HAS_UDMA_INFO) &&
 	info->udma_mode) {
       _hasUDMA.extra=info->udma_mode;
@@ -221,11 +225,18 @@ char *ataToString(kdsRecognizer* oracle, kdsObject obj)
   return xleave(char*, buf);
 }
 
+//! access the description of the device.
+/*! an entry in system.device.disk.<class>.* must at least provide
+ *  device identifier ".ID", logical geometry (".lcylinders", ".lheads" and
+ *  ".lsectors"), sector size (".sector-size") and total sector numbers
+ *  (".disk-size")
+ */
 dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
   dword v=0;
   static char *fields[]={"ID","Serial","Firmware","Model","features",
-			 "lcylinders","lheads","lsectors",NULL};
+			 "lcylinders","lheads","lsectors",
+			 "sector-size","disk-size",NULL};
 
   ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID;
@@ -235,6 +246,9 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   case '*':
     v=(dword) acCtor(fields); t=KDS_ATOMIC|KDSA_POINTER;
     break;
+  case 'd': v=dev->geo->lcylinders*dev->geo->lheads*dev->geo->lsectors;
+    t=KDS_ATOMIC|KDSA_INT; break;
+  case 's': v=512;                   t=KDS_ATOMIC|KDSA_INT;   break;
   case 'I': v=dev->ID;               t=KDS_ATOMIC|KDSA_INT;   break;
   case 'S': v=(dword) dev->serial;   t=KDS_ATOMIC|KDSA_ALPHA; break;
   case 'F': v=(dword) dev->firmware; t=KDS_ATOMIC|KDSA_ALPHA; break;
