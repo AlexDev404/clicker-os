@@ -94,6 +94,13 @@ typedef struct mmManager {
 
 
 //! defines a memory region
+/*! Each region is an association between a physical addresses range 
+ *  [base ... limit[ and a manager that will ensure allocation and 
+ *  desallocation of page frames in this region. Each region also receive 
+ *  an attribute that describes the region capabilities and the use it's 
+ *  reserved for.
+ *  \see mmAttribute
+ */
 typedef struct mmRegion {
   char *pname; //!< a symbolic name for this region.
   mmAddr_t base; //!< where does it begin

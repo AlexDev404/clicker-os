@@ -1,10 +1,11 @@
 /*******************************************************************/
 /*! \file
-** \brief Kolib.share.*                                          **/
+ ** \brief Kolib.share.*                                          **/
 /**---------------------------------------------------------------**
  ** Components library to guarantee shared access at kernel level **
  **---------------------------------------------------------------**
  ** Initial Release : 24.04.01 - by pype.                         **
+ ** last change : 2.09.02 - external datas in message queues      **
  *******************************************************************/
 
 #ifndef __KOLIB_SHARE_H

@@ -47,10 +47,29 @@ int procRegisterJob(char *name,pmJob *job)
 }
 
 export("procPostJob")
+     //! post a job for PROCMAN. 
+     /*! The operation defined by this job will be performed once procman
+      *  will be done with its previous tasks. If the caller set the
+      *  notify bit for the called code, then the notify semaphore of the
+      *  calling thread is added in the external data queue.
+      *
+      *  Notification semaphores are allocated on demand (i.e. by the first
+      *  time the thread calls a job and asks for a notification.
+      */
 procPostJob(int code, void* d0, void* d1, void* d2)
 {
   struct kMsg m={code,{d0,d1,d2}};
-  kmsgPut(procManagerJobList,&m,NULL);
+  int notify=bitGet(getSysGlocals()->pending_ops_mask,code&PROC_MESSAGE);
+  kSemaphore *notifier=NULL;
+  if (notify) {
+    m.code|=PROC_SIGNALWHENDONE;
+    notifier = getSysGlocals()->pending_ops;
+    if (!notifier) { 
+      notifier=ksemNew(0);
+      getSysGlocals()->pending_ops=notifier;
+    }
+  }
+  kmsgPut(procManagerJobList,&m,notifier);
 }
 
 export("procUnregisterJob")
@@ -90,10 +109,10 @@ procRestoreContext(struct pcontext *pctx)
 void procManager()
 {
   struct kMsg job;
-  log(KLOG_LOG,0,"Process Manager %Cready%C",
-	CON_COLOR(15,0),CON_COLOR(7,0));
+  kSemaphore *notify;
+  log(KLOG_LOG,0,"Process Manager %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
-    kmsgGet(procManagerJobList,&job,NULL);
+    kmsgGet(procManagerJobList,&job,&notify);
     enter(DBPROC,"procman::loop");
     sign("procman received job %x\n",job.code);
     switch(job.code&PROC_MESSAGE) {
@@ -118,6 +137,10 @@ void procManager()
       procRestoreContext(&pctx);
       break;
     }
+      if (job.code&PROC_SIGNALWHENDONE) {
+	sign("sending a completion notification to %x",notify);
+	ksemSignal(notify);
+      }
     leave();
   }
   }
@@ -134,11 +157,11 @@ kStatus procInitJobs()
   kdsRegister(_kds("system.procman").set,"job-codes", KDS_SET, kdsNil);
   procManagerJobs=kdsLookup(NULL,"system.procman.job-codes",NULL).set;
   if (!procManagerJobs) {
-	log(KLOG_SEVERE,0,"Cannot create system.procman.job-codes");
-	error("process manager initialisation failure!");
+    log(KLOG_SEVERE,0,"Cannot create system.procman.job-codes");
+    error("process manager initialisation failure!");
   }
-
-
+  
+  
   if (kdsRegister(procManagerJobs,"newProcess",KDS_SERIAL,kdsNil)!=PROC_NEWPROCESS ||
       kdsRegister(procManagerJobs,"killProcess",KDS_SERIAL,kdsNil)!=PROC_KILLPROCESS
       || kdsRegister(procManagerJobs,"killThread",KDS_SERIAL,kdsNil)!=PROC_KILLTHREAD)
@@ -146,6 +169,8 @@ kStatus procInitJobs()
   else return intleave(SUCCESS);
 }
 
+//! the external queue of notifiers.
+kSemaphore* notifiers[16];
 
 /**** modinit_h ****/
 kStatus procInit()
@@ -158,7 +183,8 @@ kStatus procInit()
 
   enter(DBINIT,"process::init");
   sign("joblist for process manager :");
-  procManagerJobList=kmsgNew(16,NULL,0);
+  
+  procManagerJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
   sign("got %x\n",procManagerJobList);
 
   sign("stack for process manager...");

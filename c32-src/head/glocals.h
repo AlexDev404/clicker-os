@@ -12,7 +12,9 @@ struct userResolver {
   dword USSoffset;// resolved offset against USS segment
 };
 
-
+#ifndef __NO_PENDING_OPS_CONTROL__
+#include <koLib/bitfield.h>
+#endif
 
 /*! this structure describe every information "glocal"
  *  to a thread in system-mode.
@@ -27,6 +29,12 @@ typedef struct sysGlocals {
   int _DbTop;
   struct userResolver *userSegments; //!< a cache for selector->offset.
   struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer.
+#ifndef __NO_PENDING_OPS_CONTROL__
+  //! a semaphore to be signalled when a pending async kernel operation is done
+  struct kSemaphore *pending_ops; 
+  //! and now the mask that tells which operations should be signalled.
+  dword pending_ops_mask[bitarray(256,1)]
+#endif
 } sysGlocals;
 
 /*! this structure describe the glocal variable for user-mode.
