@@ -90,23 +90,25 @@ void dbknRefreshCurrent()
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refreshCurrent");
   sign("checking indexes...\n");
 
-  if (currIndex>=maxIndex) currIndex=0;
-  if (currIndex<0) currIndex=(maxIndex)?maxIndex-1:0;
-  sign("building binding copy for %s in %x...",
-	displayedNames[currIndex],currNamer);
-  sign("kdsLookup = %x\n",*kdsLookup);
-  {
-    int l=strlen(suffix);
-    memcpy(request, suffix, l);
-    memcpy(request+l-1, displayedNames[currIndex],
-		strlen(displayedNames[currIndex])+1);
-  }
-
-  currBinding.value=kdsLookup(currNamer,/*displayedNames[currIndex]*/
+  if (maxIndex) {
+    if (currIndex>=maxIndex) currIndex=0;
+    if (currIndex<0) currIndex=(maxIndex)?maxIndex-1:0;
+    sign("building binding copy for %s in %x...",
+	 displayedNames[currIndex],currNamer);
+    sign("kdsLookup = %x\n",*kdsLookup);
+    {
+      int l=strlen(suffix);
+      memcpy(request, suffix, l);
+      memcpy(request+l-1, displayedNames[currIndex],
+	     strlen(displayedNames[currIndex])+1);
+    }
+    
+    currBinding.value=kdsLookup(currNamer,/*displayedNames[currIndex]*/
 				request,&b);
-  sign("returns [%i]",b);
-  currBinding.key.full=maxIndex?displayedNames[currIndex]:NULL;
-  currBinding.key.kdsFlags=b;
+    sign("returns [%i]",b);
+    currBinding.key.full=maxIndex?displayedNames[currIndex]:NULL;
+    currBinding.key.kdsFlags=b;
+  }
   sDismiss();
   leave();
 }
@@ -142,10 +144,12 @@ void dbknRefreshAll()
     if (c) {
     sign("extracting from vset");
     for (i=0,b=c->_class->move(c,SET_SEEKBOF);i<16*3 && b;
-	 i++,b=c->_class->move(c,SET_SEEKNEXT)) {
-	displayedNames[i]=b->key.full;
-	sign(".");
-	}
+	 b=c->_class->move(c,SET_SEEKNEXT)) {
+      
+      displayedNames[i]=b->key.full;
+      if (displayedNames[i]) i++;
+      sign(".");
+    }
     sign("releasing cursor\n");
     c->_class->dtor(c);
     }
@@ -183,74 +187,75 @@ void dbknBottomPannel(console *con)
 
   enter(DBSUB|DBNFO|DBMISC,"dbkn::BottomPannel");
 
-  kprintc(con,"%CFull name:%s",CON_GOTO(2,20),currBinding.key.full);
-  klen=strlen(currBinding.key.full);
-  printhline(con,12+klen,20,
-		 66-klen,196,196,196);
-  kprintc(con,"%C",CON_GOTO(2,21));
-  for (i=2;i<78;i++) kprintc(con," ");
-  kprintc(con,"%C",CON_GOTO(2,22));
-  for (i=2;i<78;i++) kprintc(con," ");
-  kprintc(con,"%Cconstant = %c -- type = %s -- value =",
-	  CON_GOTO(2,21),(currBinding.key.kdsFlags & KDS_CONSTANT)?'Y':'N',
-	  types[currBinding.key.kdsFlags & KDS_TYPEMASK]);
-
-
-
-  switch(currBinding.key.kdsFlags & KDS_TYPEMASK) {
-  case KDS_ATOMIC | KDSA_POINTER:
-    kprintc(con,"0x%x (deref=0x%x)",currBinding.value.i,
-		*(int*)currBinding.value.i);
-    break;
-  case KDS_SERIAL:
-  case KDS_ATOMIC | KDSA_INT:
-	sign("showing integer\n");
-    kprintc(con,"0x%x",currBinding.value.i);
-    break;
-  case KDS_ATOMIC | KDSA_ALPHA:
-	sign("showing string\n");
-    kprintc(con,"\"%s\"",currBinding.value.str);
-    break;
-  case KDS_OBJECT: {
-    char request[klen+2];
-    byte status;
-    char *resp=NULL;
-    mkStringBuffer(response,80);
-    sDefine(&response);
-
-    memcpy(request, currBinding.key.full, klen);
-    request[klen]='$';
-    request[klen+1]=0;
-
-    kprintc(con,"@0x%x",currBinding.value.i);
-
-    resp=kdsLookup(currNamer,request,&status).str;
-
-
-    kprintc(con,"%C%s",CON_GOTO(2,22),
-	(status==KDSA_ALPHA|KDS_ATOMIC)?sString(*sCurrent()):"<tostring() not supported>"
-	);
-    break;
-  }
-  case KDS_SET:    {
-    kdsNamer *x;
-	sign("showing set\n");
-    kprintc(con,"@0x%x",currBinding.value.i);
-    if (x=currBinding.value.set) {
-      kprintc(con,"%C{ user=%s, reversed index=%c, serial=%x, %i entries}",
-	      CON_GOTO(2,22),
-	      kdsUserAccess[x->flags & KDS_ACCESSMASK],
-	      (x->flags & KDS_HAS_REVERSE_INDEX)?'Y':'N',
-	      x->serial,
-	      x->store->items);
+  if (maxIndex) {
+    kprintc(con,"%CFull name:%s",CON_GOTO(2,20),currBinding.key.full);
+    klen=strlen(currBinding.key.full);
+    printhline(con,12+klen,20,
+	       66-klen,196,196,196);
+    kprintc(con,"%C",CON_GOTO(2,21));
+    for (i=2;i<78;i++) kprintc(con," ");
+    kprintc(con,"%C",CON_GOTO(2,22));
+    for (i=2;i<78;i++) kprintc(con," ");
+    kprintc(con,"%Cconstant = %c -- type = %s -- value =",
+	    CON_GOTO(2,21),(currBinding.key.kdsFlags & KDS_CONSTANT)?'Y':'N',
+	    types[currBinding.key.kdsFlags & KDS_TYPEMASK]);
+    
+    
+    
+    switch(currBinding.key.kdsFlags & KDS_TYPEMASK) {
+    case KDS_ATOMIC | KDSA_POINTER:
+      kprintc(con,"0x%x (deref=0x%x)",currBinding.value.i,
+	      *(int*)currBinding.value.i);
+      break;
+    case KDS_SERIAL:
+    case KDS_ATOMIC | KDSA_INT:
+      sign("showing integer\n");
+      kprintc(con,"0x%x",currBinding.value.i);
+      break;
+    case KDS_ATOMIC | KDSA_ALPHA:
+      sign("showing string\n");
+      kprintc(con,"\"%s\"",currBinding.value.str);
+      break;
+    case KDS_OBJECT: {
+      char request[klen+2];
+      byte status;
+      char *resp=NULL;
+      mkStringBuffer(response,80);
+      sDefine(&response);
+      
+      memcpy(request, currBinding.key.full, klen);
+      request[klen]='$';
+      request[klen+1]=0;
+      
+      kprintc(con,"@0x%x",currBinding.value.i);
+      
+      resp=kdsLookup(currNamer,request,&status).str;
+      
+      
+      kprintc(con,"%C%s",CON_GOTO(2,22),
+	      (status==KDSA_ALPHA|KDS_ATOMIC)?sString(*sCurrent()):"<tostring() not supported>"
+	      );
+      break;
     }
-    break;
+    case KDS_SET:    {
+      kdsNamer *x;
+      sign("showing set\n");
+      kprintc(con,"@0x%x",currBinding.value.i);
+      if (x=currBinding.value.set) {
+	kprintc(con,"%C{ user=%s, reversed index=%c, serial=%x, %i entries}",
+		CON_GOTO(2,22),
+		kdsUserAccess[x->flags & KDS_ACCESSMASK],
+		(x->flags & KDS_HAS_REVERSE_INDEX)?'Y':'N',
+		x->serial,
+		x->store->items);
+      }
+      break;
+    }
+    default:
+      kprintc (con,"{ no value }");
+    }
+    sDismiss();
   }
-  default:
-    kprintc (con,"{ no value }");
-  }
-  sDismiss();
-
   leave();
 }
 
