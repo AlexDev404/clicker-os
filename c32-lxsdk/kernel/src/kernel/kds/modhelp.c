@@ -369,7 +369,7 @@ kStatus modRegisterOneClient(kdefClient *c)
   if (!svc) errsign(KERR_MODSVC,"service [%s] not found\n",c->service);
   
   itf=kdsGetInterface(svc,c->interface,KDSS_NONE);
-  if (!itf) fail("unknown interface\n");
+  if (!itf) errsign(KDSE_NOENT,"unknown interface\n");
   sign("computing interfaces size...\n"); anykey();
   if (c->names[0]==NULL) nbmth=itf->nbmethods;
   else for(nbmth=0;c->names[nbmth];nbmth++);

@@ -255,7 +255,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       if (!modRegisterOneClient(clnt)) {
 	koList *w;
 	sign("failed! removing existing clients");
-	log(KLOG_ERROR,0,"Failed to register client \"%s:%s\" \nfor module %s%s (reason: %i)",
+	log(KLOG_ERROR,errno,"Failed to register client \"%s:%s\" \nfor module %s%s (reason: %i)",
 	    clnt->service, clnt->interface, mod->name, 
 	    locals?"(self)":"(extern)",
 	    errno

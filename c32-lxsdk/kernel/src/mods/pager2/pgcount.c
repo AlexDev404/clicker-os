@@ -9,17 +9,17 @@
  *******************************************************************/
 
 
-#define __PAGER2__
+//#define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
-//#include <api/paging.h>
-
+#include <api/kpaging.api>
+#include <mem/pgareas.h>
 #include <sys/sos.h>
-#include <mem/pager2.h>
+//#include <mem/pager2.h>
 
 #include <slang.h>
 
-extern pgTable FrameViewer;
+//extern pgTable FrameViewer;
 byte *pgCountTable;
 
 #define phys_max_size (dword)_Sptr->maxhimem
@@ -53,9 +53,10 @@ int pgCount(dword pnum, int inc)
 
 end
 end
-extern pgExtraHandlerType* pgExtraHandler;
 
+//extern pgExtraHandlerType* pgExtraHandler;
 
+#ifdef __OLDIES__
 //! Page Faults Handler extension for supporting copy-on-write
 /*! Copy on Write technique consist is an alias technique that allow
  *  two (or more) process to share the same physical page for reading
@@ -110,6 +111,14 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
     }
   } else return FAIL;
 }
+#endif
+
+moObject pgcounter_object={
+  _class:&moDefaultClass,
+};
+
+pgAreaInfo *counter_area;
+byte *pgcount_tbl;
 
 //! initializes the copy on write support.
 /*! we register memory to store one byte count for each physical page frame
@@ -119,20 +128,28 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
 kStatus pgCountInit()
 {
   int toAlloc;
-  dword pos;
+  //  dword pos;
+  
+  enter(DBPAGING|DBINIT,"pgcount::init");
+  
   if (!_Sptr) 
     errlog(KLOG_ERROR,KERR_NOENT,"pgCount: Cannot retrieve ksyms.SOSptr");
   toAlloc=(phys_max_size)>>24;
   if (phys_max_size & 0xffffff) toAlloc++;
-  pos=pgGetZone(&FrameViewer,toAlloc);
-  if (pos!=-1) {
-    pgCountTable=(byte*)a2l((void*)(FrameViewer.idx<<22)+(pos<<12));
-    log(KLOG_LOG,0,"%i pages allocated for pgCount system. Table located @%x",
-	toAlloc,pgCountTable);
-    pgExtraHandler=pgCopyOnWriteHandler;
-  }
-  else 
-    errlog(KLOG_ERROR,KERR_NOMEM,"pgCount: Cannot allocate enough memory");
+  //  pos=pgGetZone(&FrameViewer,toAlloc);
+
+  counter_area=pgaSetup(NULL,0xfffff000 - (toAlloc<<12),0xffffffff, 
+			&pgcounter_object);
+  if (!counter_area) 
+    errlog(KLOG_ERROR,0,"cannot setup %i pages from %x for pgcount",
+	   toAlloc, 0xfffff000 - (toAlloc<<12));
+  if (!pgSetMap(0xfffff000 - (toAlloc<<12),0xffffffff,NULL,PGMAP_AUTOZERO))
+    errlog(KLOG_ERROR,0,"cannot setup mapping for pgcount pages");
+
+  pgcount_tbl=a2l(pgaBase(counter_area));
+
+  log(KLOG_LOG,0,"pgcount successfully initialized at %x",pgcount_tbl);
+  return intleave(SUCCESS);
 }
 
 /*! @} */

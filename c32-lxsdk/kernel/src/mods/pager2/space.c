@@ -22,9 +22,9 @@
  **   pype - 1.10.3- allocate a semaphore for locking directory   **
  *******************************************************************/
 
-#define __PAGER2__
+//#define __PAGER2__
 #define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
-#define __SYS__PAGING_SPACE_PREFIX(x) pgViewer##x
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pgViewer##x
 #include <api/kernel.api>
 #include <sys/global.h>
 
@@ -57,13 +57,16 @@ avlTree *addressSpaces;
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-#!type(kdsError)
-#!error(fail)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kdsError,x) //#
+kdsError //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 _spaceCtor(void* s, register struct pgSpace_create_msg* m)
 {
   pgEntry* newtbl=NULL;
   pgSpace *me=NULL;
-  kSemaphore *lock=NULL;
+  kOwnedSem *lock=NULL;
   mmAddr_t dirframe=MM_NOTFOUND;
 
   enter(DBPAGING,"space::space");
@@ -72,7 +75,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   
   if ((dirframe=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
     errlog(KLOG_ERROR,0,"cannot allocate frame for new page directory");
-  sign(" received frame %x",mapping.pages.first);
+  sign(" received frame %x",dirframe);
 
   if (!(me=kalloc(KMEM_KERNEL,sizeof(pgSpace))))
     errlog(KLOG_ERROR,0,"cannot allocate memory for pgSpace descriptor");
@@ -81,32 +84,35 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
     errlog(KLOG_ERROR,0,"cannot map %x in virtual memory");
   sign(" mapped@%x\n",newtbl);
 
-  if (!(lock=ksemNew(1))) goto fail;
+  if (!(lock=kownNew())) goto fail;
 
   sign("copying existing directory...");
   memcpy(newtbl,pgCurrSpace()->directory,PG_SIZE);
-  newtbl[PG_TBL_ENTRIES-2].ia.frame_addr=mapping.pages.first;
+  newtbl[PG_TBL_ENTRIES-2].ia.frame_addr=dirframe;
   sign("done\n");
   anykey();
 
   sign("creating an address space descriptor...\n");
-  *me=*pgCurrSpace();
-  me->pdbr_copy=mapping.pages.first<<12;
-  me->directory=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12));
-  me->FirstTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22));
-  me->LastTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-1)<<12));
-  me->nextFree=0;
-  me->lock=lock;
-  sign("pdbr=%x - ldir@%x - tbl1@%x - tblN@%x",me->pdbr_copy,me->directory,
-	me->FirstTable,me->LastTable);
-  sign("infos @ %x",me->infos);
+  *me=(pgSpace) { //*pgCurrSpace();
+    pdbr_copy:dirframe<<12,
+    directory:a2l(((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12)),
+  //  me->FirstTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22));
+  //  me->LastTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-1)<<12));
+    //  me->nextFree=0;
+    areas:NULL,
+    lock:lock,
+    owner:NULL,
+  };
 
+  sign("pdbr=%x - ldir@%x mapped@%x",me->pdbr_copy,me->directory,newtbl);
 
   sign("delegating address space init to process manager...\n");
   anykey();
-  hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->copyMode),
-	      me,getSysGlocals()->thread->pnfo,m->init);
-  pfvUnmap(NULL,&mapping);
+  hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->mode&PG_SPACEMODE),
+	      me,getSysGlocals()->thread->pnfo,m->init,
+	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
+  pgViewer_unmap(l2a(newtbl));
+
   avlAdd(addressSpaces,me,NULL);
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
      log(KLOG_ERROR,0,"failed to register address space %x",me->pdbr_copy);
@@ -115,8 +121,8 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   //--- failure recovery code
  fail:
   log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
-  if (lock) ksemKill(lock);
-  if (mapping.pages.first) pgReleaseFrame(mapping.pages.first);
+  if (lock) kownKill(lock);
+  if (dirframe!=MM_NOTFOUND) mmPage(dirframe,MM_FREE,MM_PAGED);
   return intleave(errno);
 }
 
@@ -134,37 +140,22 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
  *  If some threads are "shielded" at the moment of LastChance, then
  *  the killing should be re-triggered when the last one finally dies.
  */
-kdsError spaceDtor(void *s, struct pgSKMsg *m)
+kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
 {
   kProcess *tokill=m->process;
   void *lastchance=m->lastchance;
 
   enter(DBPROC,"space::dtor");
   if (m->pid==1) {
-    log(KLOG_LOG,0,"get a request to kill system address space");
-    SOS_exit();
+    fatal("get a request to kill system address space");
   }
   m->process->stat=KPROC_KILLED;
-  hydePostJob(HYDE_KILLPROCESS,tokill,lastchance,(void*)m->pid);
+  hydePostJob(HYDE_KILLPROCESS,tokill,lastchance,(void*)m->pid,
+	      HYDE_SYNC);
   return intleave(KDSE_OK);
   
 }
 
-//! recursive mapper of the memory classes' tree.
-/*! this code shouldn't be kept once the system debugged.
-*/
-_showClasses(moClass *cl)
-{
-#ifdef __DEBUG__
-  if (cl) {
-    sign("%x: [%ac] l=%x, r=%x, bal=%i (up=%x)\n",
-	cl,4,cl->id.name,cl->ptrs.son[0],cl->ptrs.son[1],
-	cl->ptrs.bal,cl->ptrs.up);
-    _showClasses((moClass*)cl->ptrs.son[0]);
-    _showClasses((moClass*)cl->ptrs.son[1]);
-  }
-#endif
-}
 
 
 //! end-of-initialisation for spaceCtor
@@ -174,6 +165,7 @@ _showClasses(moClass *cl)
  */
 kStatus newProcessJob(struct kMsg *job)
 {
+#ifdef __OBSOLETE__
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) {x; goto fail;}
   pgTableNfo* temp=NULL,*old_infos;
@@ -350,10 +342,12 @@ kStatus newProcessJob(struct kMsg *job)
   if (moFlags) kfree(moFlags);
   if (moClasses) kfree(moClasses);
   if (temp) kfree(temp);
+#endif
 }
 
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) return x
+
 
 
 //! Do the real job of killing a process.
@@ -365,6 +359,7 @@ kStatus newProcessJob(struct kMsg *job)
 
 kStatus killProcessJob(struct kMsg *job)
 {
+#ifdef __OBSOLETE__
   kProcess *proc=job->data[0];
   procKillLastChanceFct *lastchance=(procKillLastChanceFct*)job->data[1];
   kPid pid=(kPid)job->data[2];
@@ -477,10 +472,11 @@ kStatus killProcessJob(struct kMsg *job)
 
 
   leave();
+#endif
 }
 
 
-
+#ifdef __OBSOLETE__
 //! retrieve an address space from it's CR3 value.
 kError spaceSearch(void *s, register struct pgASMsg *m)
 {
@@ -489,6 +485,7 @@ kError spaceSearch(void *s, register struct pgASMsg *m)
     return intleave(KERR_OK);
   else return intleave(KERR_NOENT);
 }
+#endif
 
 /* compare method for numeric keys */
 int setIntCompare(void* key1, void* key2)
@@ -520,3 +517,5 @@ kStatus spaceInit()
 }
 
 /*! @} */
+
+client("sys.paging","frameViewer") pgViewerClient=KDS_DEFER_LINK;

@@ -40,11 +40,25 @@ How to do it ?
 
 
 
+--------------------------------------------------------------
+What occurs to a memory class when cloning an address space ?
+----( nowadays )----------------------------------------------
 
+      1. a new frame is allocated for the address space's directory
+	 control structures like pgSpace and its lock are created.
 
+      2. a temporary mapping of the directory frame is created
+	 (using the frameviewer service) and the current content of
+	 the directory is copied in that frame.
 
+      3. The space descriptor is initialized, pointing to the correct
+         directory frame, using the new OwnedSem, etc. owner and areas
+	 fields are to be defined at process initialization procedure.
 
-
+      4. a 'NEWPROCESS' job is enqueued, featuring the new address space
+	 descriptor, the current process structure and the init() function
+	 provided to pgSpaceCtor. The execution of the current thread
+	 is then suspended until that job is completed.
 
 
 -------------------------------------------------------------

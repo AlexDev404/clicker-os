@@ -33,7 +33,7 @@
  *  \see kds://services.sys.paging
  */
 
-
+#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
 //! local cells provider
 /*! note that we need one in each address space, but it must be the
  *  very same. But we want a transparent access! aargh! how to do
@@ -117,7 +117,7 @@ void _cellProviderClone(struct ppoEntry *pe)
   }
   leave();
 }
-
+#endif
 
 //! module initialisation. 
 /*! We create the local cell provider and then calling every sub-module
@@ -134,6 +134,7 @@ kStatus init()
   level=0;
   //  _init();
   level++;
+#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
   localCellClass=moFindClass(CELL_MAGIC);
   if(localCellClass && 
      (it=localCellClass->create(localCellClass,&kolistCmInit))){
@@ -142,6 +143,7 @@ kStatus init()
     log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider);
   } else return intleave(FAIL);
   level++;
+#endif
   kprint("initialising page frame viewer...");
   anykey();
 
@@ -150,12 +152,14 @@ kStatus init()
   kprint("testing...");
   if (!(ok=pageFrameViewerTest())) goto out;
   level++;
+
   kprint("ok\ninitialising page frame counter...");
   if (!(ok=pgCountInit())) goto out;
   level++;
   kprint("ok\ninitialising address spaces support...");
   if (!(ok=spaceInit())) goto out;
   level++;
+#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
   kprint("ok\nallocating PPO memory for cells list...");
   anykey();
   {
@@ -175,7 +179,7 @@ kStatus init()
 
   }
   kdsRegister(NULL,"koLib.cellProvider",KPTR(kolistCellProvider));
-
+#endif
   kprint("ok\n");
   anykey();
 
@@ -183,6 +187,9 @@ kStatus init()
   if (!ok) log(KLOG_ERROR,0,"pager2 init failed at internal level %i",level);
   return intleave(ok);
 }
+
+server("pager II","sys.paging")
+
 /*
   server("pager II","sys.paging")
   implements("cluster")
@@ -229,24 +236,25 @@ kStatus init()
   end // implements cluster
 */
 
+/* -- not yet ported --
 implements("frameViewer")
-     method("map") pfvMap(void *,register struct pgFVMsg*);
-     method("unmap") pfvUnmap(void *,register struct pgFVMsg*);
+     method("map") pfvMap();
+     method("unmap") pfvUnmap();
 end
+*/
 implements("spaces")
-     method("new") spaceCtor(void *s,struct pgSNMsg);
-     method("kill") spaceDtor(void *s,struct pgSKMsg);
-     method("search") spaceSearch(void*s,struct pgASMsg);
+     method("create") _spaceCtor();
+     method("destroy") spaceDtor();
 end
 end
 
-client("sys.process","pidTable") pidClient;
+client("sys.process","pidTable") pidClient=KDS_DEFER_LINK;
 client("sys.error","log") logClient;
-client("sys.paging","table") pgTableClient;
-client("sys.paging","zone") pgZoneClient;
+/*client("sys.paging","table") pgTableClient;
+  client("sys.paging","zone") pgZoneClient;*/
 
 service("sys.paging","default")
      //    interface("cluster",{"new","kill","get","free","region","setmode"});
      interface("frameViewer",{"map","unmap"});
-     interface("spaces",{"new","kill","search"});
+     interface("spaces",{"create","destroy"});
 end
