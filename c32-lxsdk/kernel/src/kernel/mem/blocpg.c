@@ -43,7 +43,7 @@ static void _memmap_give(void* pos,int size, int attr)
   enter(DBMEM|DBPROC|DBMISC,"memmap::give(noKDS)");
   if (size<=0) {
 #ifdef __PARANOIA__
-    log(KLOG_WARNING,0,"ignored request for a 0 page area");
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
 #endif
     leave(); return;
   }
@@ -68,7 +68,7 @@ static void _memmap_take(void* pos, int size, int attr)
   sign("taking %i pages from %x\n",size,pos);
   if (size<=0) { 
 #ifdef __PARANOIA__
-    log(KLOG_WARNING,0,"ignored request for a 0 page area");
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
 #endif
     leave(); return;
   }

@@ -94,7 +94,7 @@ pg_give(void *s, register pgGiveMessage *m)
   enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.give");
   if (m->size<=0) {
 #ifdef __PARANOIA__
-    log(KLOG_WARNING,0,"ignored request for a 0 page area");
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
 #endif
     return intleave(KDSE_REJECTED);
   }
@@ -123,7 +123,7 @@ pg_take(void *s,register pgTakeMessage *m)
   sign("taking %i pages from %x\n",m->size,m->pos);
   if (m->size<=0) {
 #ifdef __PARANOIA__
-    log(KLOG_WARNING,0,"ignored request for a 0 page area");
+    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
 #endif
     return intleave(KDSE_REJECTED);
   }

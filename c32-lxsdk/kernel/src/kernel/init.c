@@ -68,7 +68,7 @@ void kinit()
   // WARNING: do NOT use kprint or any of its childs  (log, enter ...)
   // before this point is met.
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|/*DBKDS|*/DBALLOC);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC);
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
 

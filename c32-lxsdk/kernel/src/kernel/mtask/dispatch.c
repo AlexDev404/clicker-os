@@ -90,11 +90,13 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 
 
       if (from->TSS_ID != to->TSS_ID) {
-	sign("task-switch to %x.%x\n",to->pid,to->id);
+	sign("task-switch from %4x.%4x(%4x) to %4x.%4x(%4x)\n",
+	    from->pid,from->id,from->TSS_ID,to->pid,to->id,to->TSS_ID);
 	asm volatile("nop");
 	task_switch(0,to->TSS_ID,&(from->cpuState));
       } else {
-	sign("stack-switch to %x.%x\n",to->pid,to->id);
+	sign("stack-switch from %x.%x to %x.%x\n",
+	     from->pid,from->id,to->pid,to->id);
 	asm volatile ("nop");
 	stack_switch(&(from->cpuState),&(to->cpuState));
       }

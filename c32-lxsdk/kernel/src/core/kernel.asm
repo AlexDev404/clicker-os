@@ -140,6 +140,7 @@ Cextern kinit			; the kernel components initializer.
 Cextern dspTestKey
 	push dword 1
 .loop:
+	hlt
 	call dspTestKey
 	or al,al
 	jz .loop

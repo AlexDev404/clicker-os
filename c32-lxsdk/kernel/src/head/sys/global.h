@@ -12,7 +12,7 @@
 #define AUTOSIZE 0
 
 #define DEFAULT_SHORT_ENUMS 1
-#define __PARANOIA__
+//#define __PARANOIA__
 //#define __NO_DEBUG__
 // compilation choices
 //! turns on the realtime-debug system

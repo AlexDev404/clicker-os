@@ -102,12 +102,13 @@ inline kStatus modmanRemove(char *n)
 void modmanEventLoop()
 {
   struct kMsg m;
-  log(KLOG_LOG,0,"event loop for Module Manager ready");
+  log(KLOG_LOG,0,"event loop for Module Manager ready on thread %x",
+      kCurrentTask());
   for(;;) {
     sign("waiting for a new message...\n");
     anykey();
     kmsgGet(messages,&m,NULL);
-
+    log(KLOG_LOG,0,"modman:> received one message with code %i\n",m.code);
     enter(DBSUB,"modman::eventLoop");
     switch(m.code) {
     case MM_NONE:
