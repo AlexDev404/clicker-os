@@ -80,6 +80,7 @@ typedef struct kdsBinding{
 } kdsBinding;
 
 
+//! structure for an entry in the reverse index (for rLookup).
 typedef struct kdsReverseBinding{
   dword value;
 #ifdef __OLD_REVERSED_BINDING__
@@ -117,6 +118,8 @@ typedef enum kdsNamerFlags {
   /*!< this is implied if you register an Objects Recognizer... */
 } kdsNamerFlags;
 
+typedef unsigned kdsSerial;
+
 #define kdsGetGlobalType(pnamer) ((pnamer->flags & 0x70)>>4)
 
 //! structure of the bindings-registerer (the Namer)
@@ -126,7 +129,8 @@ typedef struct kdsNamer {
   kdsNamerFlags flags;    //!< namer options and access rights
   vset_object *store;          //!< which is the main (name->value) set
   vset_object *reverse;        //!< the reverse (serial->name) set if any
-  int serial;             //!< highest SERIAL registered
+  kdsSerial serial;             //!< highest SERIAL registered
+  kdsSerial max_serial;         //!< the high-bound for serials.
   struct kdsNamer* serializer; //!< which namer does handle serial numbers?
   /*!< If you build a subset from a namer that has KDS_COMMON_SERIALS flag,
    *   then this field is set to the first set that defined COMMON_SERIALS

@@ -54,16 +54,17 @@ kdsNamer *kdsNamerCtor(kdsNamerFlags rights, int hintsize)
   if (me) {
     sign("initializing the set used for naming\n");
     me->store=vsetCtor(kdsVsetClass,hintsize,kdsNextSize,
-		     sizeof(kdsBinding),sizeof(kdsKey),
-		     (comparer*)kdsCompareKeys);
+		       sizeof(kdsBinding),sizeof(kdsKey),
+		       (comparer*)kdsCompareKeys);
     if (rights & KDS_HAS_REVERSE_INDEX)
       me->reverse=vsetCtor(kdsVsetReverseClass,hintsize,kdsNextSize,
-			 sizeof(kdsReverseBinding),sizeof(dword),
-			 (comparer*)kdsCompareValues);
+			   sizeof(kdsReverseBinding),sizeof(dword),
+			   (comparer*)kdsCompareValues);
     else me->reverse=NULL;
-
+    
     sign("initializing private members\n");
     me->serial=1; // la valeur 0 est exclue de SERIAL.
+    me->max_serial=0xffffffff;
     me->flags=rights;
     me->oracle=NULL;
     me->serializer=me;
@@ -166,23 +167,26 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
   if (!target) err(KDSE_NOPATH);
   sign("target namer is %x,",target); anykey();
 
-  if (*key == '?') {
+  switch(*key) {
+  case '?':
     if (target->oracle) log(KLOG_WARNING,0,"Overriding recognizer %s",path);
     sign("recognizer registering detected\n");
     target->oracle=(kdsRecognizer*)val.ptr;
     sign("recognizer registered\n");
     return intleave(SUCCESS);
-  }
-#ifdef __CUSTOM_REVERSE_INDEX__
-  if (*key == '#') {
+  case '#':
     if (target->serializer->reverse)
     errlog(KLOG_WARNING,0,"Attempt to replace reverse index");
     target->reverse=(vset_object*)val.ptr;
     target->flags|=KDS_HAS_REVERSE_INDEX;
     sign("reverse index set up");
     return intleave(SUCCESS);
+  case '[':
+    return intleave(SUCCESS);
+  case ']':
+    return intleave(SUCCESS);
   }
-#endif
+
   sign("handling special types\n");
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:

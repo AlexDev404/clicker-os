@@ -247,7 +247,7 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
     serializer=(target->flags&KDS_COMMON_SERIALS)?target->serializer:target;
     sign("getting new UID (target=%x, serializer=%x, flags=%x):",
 	  target,serializer,target->flags);
-    if (serializer->serial)
+    if (serializer->serial!=serializer->max_serial)
 	v=serializer->serial++;
     else errlog(KLOG_WARNING,0,"serial: counter overflow on <%x>",target);
 
