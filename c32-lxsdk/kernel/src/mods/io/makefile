@@ -3,7 +3,7 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-SUBDIRS=manager basics
+SUBDIRS=manager basics ata
 IDLfiles=./iobasics.idl ./iobroker.idl
 APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
 

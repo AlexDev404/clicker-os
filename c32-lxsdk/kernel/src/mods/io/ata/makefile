@@ -1,12 +1,12 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./timer.c
-module=iobasics
+modsources=./atascan.c
+module=ata
 modcflags = -O3 -fno-builtin -ffreestanding
 targetdir=$(disk)
 moddir=../..
 
-modname=IO-basics
+modname=ATA-bus
 modtarget=0x200000
 modtype=kernal
 drvnfo=drvnfo.bin

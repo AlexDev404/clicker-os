@@ -5,7 +5,7 @@
  **--------------------------------------------------------------**
  ** Initial release : Pype - 10.02.03                            **
  **    massively inspired from ATA.C driver of The Mobius        **
- **    $Id: atascan.c,v 1.3 2003/03/21 16:43:54 pype Exp $    **
+ **    Id: ata.c,v 1.16 2002/04/12 01:23:47 pavlovskii Exp       **
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
@@ -22,6 +22,8 @@
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
+
+#include "ata.h"
 
 ioOwner ioAtaModule;
 
@@ -46,8 +48,8 @@ objexp("IDE1-ctrl")
 					    REG_BASE1+REG_CTL,&ioAtaModule);
 end
 group("irq")
-objexp("IDE0") ioResource idePrimaryIrq=IO_IRQ_DEF(ATA_IRQ0);
-objexp("IDE1") ioResource ideSecondaryIrq=IO_IRQ_DEF(ATA_IRQ1);
+objexp("IDE0") ioResource idePrimaryIrq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
+objexp("IDE1") ioResource ideSecondaryIrq=IO_IRQ_DEF(AT_IRQ1,&ioAtaModule);
 end
 end
 end
@@ -74,24 +76,25 @@ _nanosleep(unsigned count)
 
 }
 
-ataDeviceNfo* _createDeviceNfo() 
+ioAtaDeviceNfo* _createDeviceNfo() 
 {
-  ataDeviceNfo* nfo=NULL;
+  ioAtaDeviceNfo* nfo=NULL;
   nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
-	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE
-	     ATA_NFO_SERIAl_SIZE+ATA_NFO_FIRMWARE_SIZE);
+	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
+	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE);
   
   if (!nfo) 
-    *nfo=(ioAtaDevice){
+    *nfo=(ioAtaDeviceNfo){
       ID:0, mode:ATA_PHYSICAL_DEVICE,
       info:{
 	physical:{
-	  serial=(nfo+1),
-	  firmware=(nfo+1)+ATA_NFO_SERIAL_SIZE,
-	  model=(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
+	  serial:(char*)(nfo+1),
+	  firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
+	  model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
 	}
       },
-      geo:(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE,
+      geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
+      ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
     };
   return nfo;
 }
@@ -126,7 +129,7 @@ kStatus _waitFor(volatile ioAtaController *ctrl, byte mask, byte value)
   if ((inb(ctrl->base+REG_STATUS)& mask)==value) return intleave(SUCCESS);
 
   sign("programming the time-out: ");
-  notifier=timing_notify_setAfter(5000,&ctrl->timeout);
+  notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
   
   do {
     status=inb(ctrl->base+REG_STATUS);
@@ -137,7 +140,7 @@ kStatus _waitFor(volatile ioAtaController *ctrl, byte mask, byte value)
     _printable_status(status, pstatus);
     log(KLOG_WARNING,0,"ATA[%s]: timeout (guru meditation %s)",
 	ctrl->pname,pstatus);
-    ctrl->needreset++;
+    ctrl->needReset++;
     return intleave(FAIL);
   } else {
     timing_notify_cancel(notifier);
@@ -160,7 +163,7 @@ void ataReset(ioAtaController *ctrl)
   _nanosleep(400);
 
   outb(ctrl->base+REG_CTL,0);
-  sign("\__");
+  sign("\\__");
   leave();
 }
 
@@ -172,7 +175,7 @@ char drive_name[]={"master","slave"};
 
 
 kStatus ataIdentifyDrive(volatile ioAtaController *ctrl, 
-			 int drive, ataIdentify *info)
+			 int drive, struct ataIdentify *info)
 {
   timeID notifier;
 
@@ -193,9 +196,9 @@ kStatus ataIdentifyDrive(volatile ioAtaController *ctrl,
   ctrl->status=STATUS_BSY;
   ksemSignal(ctrl->lock);
 
-  sign("
-  notifier=timing_notify_setAfter(5000,ctrl->timeout);
-  
+  sign("");
+  notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
+}
   
 
 
@@ -215,6 +218,7 @@ kStatus ataInitController(ioAtaController *ctrl)
 {
   byte r;
   kdsNamer *kdset=NULL;
+  int i;
 
   enter(DBIO|DBINIT,"ataCtrl::init");
   sign("initializing controller at %x:\n",ctrl->base);
@@ -236,23 +240,24 @@ kStatus ataInitController(ioAtaController *ctrl)
   } else sign("ok.\n");
 
   sign("- adding controller to KDS");
-  kdset=(kdsNamer*)kdsRegister(_kds("system.device.disk"),ctrl->pname,KSET(NULL));
+  kdset=(kdsNamer*)kdsRegister(_kds("system.device.disk").set,
+			       ctrl->pname,KSET(NULL));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
   for (i=0;i<DRIVES_PER_CONTROLLER;i++) {
     ioAtaDeviceNfo *nfo=NULL;
-    ataIdentify info;
+    struct ataIdentify info;
 
     sign("- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
     if (!ataIdentify(ctrl,i,info)) 
       continue;
-    sign("- creating device info ...\n")
+    sign("- creating device info ...\n");
     if (!(nfo=_createDeviceNfo())) 
       errsign(0,"can't create info structure");
     
   }
-
+  
 }
 
 
@@ -263,13 +268,13 @@ irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"}:
 ioAtaController ataPrimary={
   pname:"ide0",
   base:REG_BASE0,
-  irq:ATA_IRQ0,
+  irq:AT_IRQ0,
 };
 
 ioAtaController ataSecondary={
   pname:"ide1",
   base:REG_BASE1,
-  irq:ATA_IRQ1,
+  irq:AT_IRQ1,
 };
 
 
@@ -285,9 +290,9 @@ kStatus init()
   enter(DBIO|DBINIT,"ATA::scan");
 
   sign("installing IRQ handlers for controller operations...\n");
-  irqSetHandler(irq(ATA_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
+  irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
 		&ataPrimary, IRQ_LEVELBLOCK,IRQ_PHIGH);
-  irqSetHandler(irq(ATA_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
+  irqSetHandler(irq(AT_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
 		&ataSecondary,IRQ_LEVELBLOCK,IRQ_PHIGH);
   
   sign("preparing controller structures...\n");

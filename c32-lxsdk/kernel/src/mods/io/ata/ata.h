@@ -3,7 +3,6 @@
  **----------------------------------------------------------**
  ** Initial Release : import from The Mobius project         **
  **                   mobius.sf.net                          **
- ** $Id: ata.h,v 1.3 2003/03/21 16:43:54 pype Exp $   **
  **************************************************************/
 
 #include <sys/io.h>
@@ -134,7 +133,7 @@ struct ataIdentify
   short curr_cyls; 	   /* current logical cylinders */
   short curr_heads;	/* current logical heads */
   short curr_sectors;	  /* current logical sectors */
-  uint32_t capacity;		  /* capacity in sectors */
+  unsigned capacity;		  /* capacity in sectors */
   short _pad[256-59];	  /* don't need this stuff for now */
 };
 
@@ -191,15 +190,16 @@ typedef enum ioAtaMode {
 #define ATA_NFO_FIRMWARE_SIZE 8
 #define ATA_NFO_MODEL_SIZE 40
 
-typedef ioAtaDeviceNfo {
+typedef struct ioAtaDeviceNfo {
   unsigned ID;
-  ioAtaMode mode;
+  enum ioAtaMode mode;
   union {
     struct {
       char *serial; 
       char *firmware;
       char *model;
     } physical;
+    void *unknown;
   } info;
-  ioAtaGeometry geo*;
+  ioAtaGeometry *geo;
 } ioAtaDeviceNfo;
