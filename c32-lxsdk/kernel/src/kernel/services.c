@@ -1,10 +1,10 @@
 /* -- slang -- */
 /********************************************************************
- ** Décrit les services fournis et utilisés par le micronoyau      **
+ ** Describes services provided by the microkernel.                **
  **----------------------------------------------------------------**
- ** - Display avancé (box)                                         **
- ** - Gestion de la mémoire (paging minimal)                       **
- ** - gestion des objets-mémoire                                   **
+ ** - Advanced display (box interface)                             **
+ ** - Memory management (minimal paging)                           **
+ ** - memory objects management.                                   **
  **----------------------------------------------------------------**
  ** Initial Release : pype 9.2.1                                   **
  ** Last Change : pype 7.3.1 : sys.showinfo server                 **
@@ -258,9 +258,8 @@ kdsClient initialLogClient={
   stat:KDSC_OK,methods:logMethods
 };
 
-
+console* AllConsoles[4];
 server("microkernel","display")
-_private_ console* AllConsoles[4];
  _open_ _dspOpen() {
        AllConsoles[3]=&(nfoState.con);
        AllConsoles[1]=&debugCon;

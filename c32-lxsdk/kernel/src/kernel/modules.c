@@ -189,7 +189,14 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 		   s->service.name);
   sign("found\nbuilding server %s...",s->id.name);
   anykey();
-  me=kdsServerCtor(svc->dom,s->id.name,mod,s->private,s->open, s->close,
+#ifdef __KDS_SERVER_INSTANCE__
+  if (s->private) errlog(KLOG_WARNING,0,"server give obsolete private data!\n")
+#endif
+  me=kdsServerCtor(svc->dom,s->id.name,mod,
+#ifndef __KDS_SERVER_INSTANCE__
+		   s->private,
+#endif
+		   s->open, s->close,
 		   s->respawn,s->wk,s->slp);
   mod->servers=lCons(me,mod->servers);
   sign("%x\nadding into service...",me);

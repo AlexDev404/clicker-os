@@ -325,8 +325,8 @@ int _getPidCall(kResource *res, kresParams *p)
  */
 kresClass processResourceClass={
   "process",7,NULL,NULL,{
-    _exitCall, //!< end a process
-    _openCall, //!< create a resource handle
+    (kresMethod*) _exitCall, //!< end a process
+    (kresMethod*) _openCall, //!< create a resource handle
     _closeCall,//!< remove a resource handle
     _forkCall, //!< duplicate this process
     _threadCall,//!< create a new thread in this process

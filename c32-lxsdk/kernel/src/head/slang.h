@@ -47,7 +47,11 @@
 #define _respawn_ kStatus
 #define _sleep_ void 
 #define _wakeup_ void
+#ifdef __KDS_SERVER_INSTANCE__
+#define _private_ the_use_of_private_is_obsolete_in_kds_2
+#else
 #define _private_
+#endif
 #define _thread_(x) struct kThread*
 #define _queue_(x) struct kQueue*
 #define const(x,y)

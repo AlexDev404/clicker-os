@@ -24,7 +24,6 @@ symbols
  end
 end
 server("test","hello")
-     _private_ int x;
 _open_ _open() {
        print("\n\nhello server starting\n");
        print("Welcome to %s %i.%i.%i\n",sysname,

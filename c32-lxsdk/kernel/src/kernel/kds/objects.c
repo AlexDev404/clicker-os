@@ -36,7 +36,10 @@ kStatus kdsServerNullMethod() { return SUCCESS;}
  *  \param close: desinitialisation (resources returner) function
  *  \param respawn: error recovery function (optionnal)
  *///------------------------------------------------------------
-kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, void *sdata,
+kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, 
+#ifndef __KDS_SERVER_INSTANCE__
+			 void *sdata,
+#endif
 			 kStatus(*opn)(),kStatus(*close)(),kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback* slp)
 {
@@ -45,7 +48,10 @@ kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, void *sdat
   me=dom->alloc(sizeof(kdsServer));
   *me=(kdsServer){
     name:kdsValidate(dom,kdsIntern(dom,name)),
-    from:from,sdata:sdata,
+    from:from,
+#ifndef __KDS_SERVER_INSTANCE__
+    sdata:sdata,
+#endif
     open:opn?opn:kdsServerNullMethod,
     close:close?close:kdsServerNullMethod,
     respawn:respawn?respawn:kdsServerNullMethod,
@@ -73,7 +79,9 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
   enter(DBKDS,"server::provide()");
   svr->implements=lCons(imp,svr->implements);
   imp->server=svr;
+#ifndef __KDS_SERVER_INSTANCE__
   imp->methods[0]=(kdsProcPtr*)svr->sdata;
+#endif
   leave();
 }
 

@@ -6,7 +6,6 @@
 #include "slang.h"
 
 server("test","hello")
-     _private_ int x;
 _open_ HelloOpen();
 _close_ HelloClose();
 implements("default")

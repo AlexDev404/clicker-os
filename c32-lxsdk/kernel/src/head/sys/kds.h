@@ -14,6 +14,7 @@
 
 #define __VIRTUAL_SETS__
 #define __MOD_DEPENDENCIES__
+#define __KDS_SERVER_INSTANCE__
 #include <koLib/rwshare.h>
 #include <koLib/sets.h>
 #include <sys/naming.h>
@@ -262,10 +263,10 @@ struct kdsModule {
 };
 
 /**************************************************************************
- ** Déclaration des méthodes
+ ** Functions declaration
  **************************************************************************/
 #ifndef __MODULE__
-// méthodes pour la classe "kdsInterface".
+// "class kds::Interface" methods
 kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends);
 void kdsInterfaceDtor(kdsInterface *me);
 int kdsGetMethod(kdsInterface *itf, char *method);
@@ -274,13 +275,13 @@ kStatus kdsAddImplement(kdsInterface *itf,kdsImplement *imp);
 kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp);
 
 
-// méthodes pour la classe "Implement"
+// "class kds::implement" methods
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[]);
 void kdsImplementDtor(kdsImplement *me);
 void kdsRegisterClient(kdsImplement *me, kdsClient *client);
 void kdsUnregisterClient(kdsClient *me);
 
-// méthodes pour la classe "Client".
+// "class kds::client" methods
 kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
 void kdsClientDtor(kdsDomain*,kdsClient *me);
 kdsError kdsInvoque(kdsClient *me, int no, void *m);
@@ -288,15 +289,18 @@ kStatus kdsClientRefresh(kdsClient *me);
 kdsError kdsLock(kdsClient *me);
 void kdsUnlock(kdsClient *me);
 
-// méthodes pour la classe "Serveur".
-kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, void *sdata,
+// "class kds::server" methods
+kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, 
+#ifndef __KDS_SERVER_INSTANCE__
+			 void *sdata,
+#endif
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);
 void kdsServerDtor(kdsDomain*,kdsServer *me);
 void kdsServerProvides(kdsServer* svr, kdsImplement *imp);
 
-// méthodes pour un "Service"
+// "class kds::service" methods
 kdsService *kdsSvcCtor(char *path, kdsPolicy *p) ;
 kStatus kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
 kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode);

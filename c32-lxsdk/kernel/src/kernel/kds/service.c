@@ -357,6 +357,11 @@ void kdsRemoveServer(kdsService* me, char* server)
  *  memory 
  *  \ingroup kds
  *///------------------------------------------------------------------------
+#ifdef __KDS_SERVER_INSTANCE__
+/*! The policy has the ability of returning several private info/implementations
+ *  through the help of the "nxt" pointer.
+ */
+#endif
 kdsError kdsSend(kdsService *svc, char *code, void *msg)
 {
   kdsInterface *itf=NULL;
@@ -368,26 +373,31 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
   else {
     mthdname++;
     sign("retrieving interface \"%s\"...\n",code);
-//    anykey();
     if(itf=kdsGetInterface(svc,code,KDSS_GETREAD)) {
       void *prvnfo=NULL;
+      void *nxt=NULL;
       int nb=kdsGetMethod(itf,mthdname);
-      kdsImplement *imp=svc->policy->send(itf->implist,msg,nb,&prvnfo);
-      sign("sending message to interface %x, implementation %x, method %i\n",
-	   itf,imp,nb);
-      if(nb && imp) {
-	if (!(imp->messages))
-	  errn=(imp->methods[nb](prvnfo,msg));
-	else {
-	  struct kMsg m={0,{imp->methods[nb],msg,prvnfo}};
-	  sign("delegating call to queue %x\n",imp->messages);
-	  kmsgPut(imp->messages,&m,NULL);
-	}
-      } else errn=KDSE_NOMETHOD;
+      do {
+#ifdef __KDS_SERVER_INSTANCE__
+	kdsImplement *imp=svc->policy->send(itf->implist,msg, &prvnfo, &nxt);
+#else
+	kdsImplement *imp=svc->policy->send(itf->implist,msg,nb,&prvnfo);
+#endif
+	sign("sending message to interface %x, implementation %x, method %i\n",
+	     itf,imp,nb);
+	if(nb && imp) {
+	  if (!(imp->messages))
+	    errn=(imp->methods[nb](prvnfo,msg));
+	  else {
+	    struct kMsg m={0,{imp->methods[nb],msg,prvnfo}};
+	    sign("delegating call to queue %x\n",imp->messages);
+	    kmsgPut(imp->messages,&m,NULL);
+	  }
+	} else errn=KDSE_NOMETHOD;
+      } while (nxt);
       sign("releasing access\n");
       kReleaseRead(&(itf->sharer));
-      //    return intleave(err);
-    } else errlog(KLOG_WARNING,KDSE_NOENT,"cannot find interface %s",code);//return intleave(KDSE_NOENT);
+    } else errlog(KLOG_WARNING,KDSE_NOENT,"cannot find interface %s",code);
   }
   if (errn!=KDSE_OK)
      log(KLOG_WARNING,errn,"kdsSend error %x processing %s.%s(%x)",
