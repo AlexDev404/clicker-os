@@ -24,7 +24,7 @@ doslink=echo "No DOS linker for this environment"
 # where is PKZIP?
 zip=zip
 
-
+RECODE=.
 
 # main pathes:
 # where did you put the sources ??

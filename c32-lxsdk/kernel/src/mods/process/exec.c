@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************************
  ** Process Resources management                                        **
  **---------------------------------------------------------------------**
@@ -6,25 +5,21 @@
  **---------------------------------------------------------------------**
  **---------------------------------------------------------------------**
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
+ ** Last Change : pype - 02.02.05 - making sure we get PID in return    **
  *************************************************************************/
-#include <api/kernel.api>
-//#define __IMPLEMENTS_PROCESS
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl"
+symbols "process";
 
-#define __SYS__PAGING_SPACE_PREFIX(x) space##x
-#include <api/kpaging.api>
+client "sys.paging":space as space;
+client "sys.files":map as sfs;
+client "sys.binterpreter":program as program=KDS_DEFER_LINK;
 
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
 #include <sys/kds.h>
-#define __NO_SYMBOLS__
-#include <api/process.api>
-#undef __NO_SYMBOLS__
-#include <api/sfs.h>
-#include <koLib/share.h>
 
-#include <slang.h>
+#include <koLib/share.h>
 
 kProcess* procCreate(struct pgSpace*,char *name,kProcFlags flgs);
 void procKill(struct kProcess*, procKillLastChanceFct *lc);
@@ -40,13 +35,7 @@ void procKill(struct kProcess*, procKillLastChanceFct *lc);
  */
 
 void* userAddress(word selector, dword target, int size, int writable);
-/*
-symbols
-import("ksyms.userAddress") userAddressFct* userAddress;
-end
-*/
-client("sys.paging","space") spaceClient;
-client("sys.files","map") sys_filesClient;
+
 
 
 /**
@@ -57,14 +46,16 @@ client("sys.files","map") sys_filesClient;
  */
 kQueue *execQueue;
 
-kdsService *binterpreterSvc=NULL;
 
-
-
+/*! this is the initialization procedure for the 'exec' system call.
+ *  this procedure needs process name and filename which we cannot
+ *  convey directly to parameters of pgspaceCreate(), so we simply
+ *  push them in a queue *before* we call pgspaceCreate() and retrieve
+ *  them here...
+ */
 kStatus execHelper(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  //  kThread *t;
   struct kMsg msg;
 
   enter(DBSCALL,"process::exec::helper");
@@ -84,8 +75,9 @@ kStatus execHelper(struct kMsg *m)
     getSysGlocals()->thread->pnfo=newProc;
     sign("done\n");
     anykey();
-    log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n");
-    kdsSend(binterpreterSvc,"program:init",msg.data[1]);
+    log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n",programClient);
+
+    programInit(msg.data[1]);
     anykey();
     sfsClose(msg.data[1]);
   } else {
@@ -93,7 +85,7 @@ kStatus execHelper(struct kMsg *m)
   }
 
   sign("all done\n");
-  return intleave(SUCCESS);
+  return intleave(newProc?newProc->pid:FAIL);
 }
 
 
@@ -110,10 +102,8 @@ int _execCall(kResource *res, kresParams *p)
 {
   kStatus ok;
   sfsFileImage *img,*kimg;
-  //  struct pgSNMsg mm={PG_CLEANSPACE,execHelper};
   struct kMsg msg;
   char* name=(char*)userAddress(0,KPARAM1(p),KPARAM2(p),0);
-  int size;
 
   enter(DBSCALL|DBFILE,"process:exec()");
 
@@ -122,20 +112,12 @@ int _execCall(kResource *res, kresParams *p)
 	errlog(KLOG_ERROR,KERR_PARAM,"bad filename");
   sign("now opening program file %s",name);
   anykey();
-  img=sfsOpen(name,&size);
+  img=sfsOpen(name);
   if (!(kimg=kalloc(KMEM_KERNEL,sizeof(sfsFileImage))))
 	errlog(KLOG_SEVERE,KERR_NOMEM,"can't copy file descriptor");
   *kimg=*img;
   kfree(img);
 
-  sign("looking for a binterpreter service...\n");
-  if (!binterpreterSvc)
-    binterpreterSvc=(kdsService*)
-      (kdsLookup(NULL,"services.sys.binterpreter",NULL).ptr);
-  if (!binterpreterSvc)
-    errlog(KLOG_ERROR,KERR_NOENT,
-	   "No binary interpreter service provider");
-  
   sign("preparing EXECUTOR message");
   msg.data[0]=kalloc(KMEM_KERNEL,KPARAM2(p));
   memcpy(msg.data[0],name,KPARAM2(p));

@@ -138,7 +138,7 @@ typedef struct pgTable {
 /*! returns the number of the zone's first page or -1 if no zone is 
  *  available
  *///-----------------------------------------------------------------
-dword pgGetZone(pgTable* tbl, int size);
+dword pgGetZone(pgTable* tbl, mmPages_t size);
 
 //------------------------------------------------------------------
 //! frees a memory zone
@@ -149,7 +149,7 @@ dword pgGetZone(pgTable* tbl, int size);
  *  not-present, they'll be ignored by this funcion (and thus 
  *  physical memory got lost :(
  *///---------------------------------------------------------------
-kStatus pgFreeZone(pgTable *tbl, dword idx, int size);
+kStatus pgFreeZone(pgTable *tbl, dword idx, mmPages_t size);
 
 
 #endif

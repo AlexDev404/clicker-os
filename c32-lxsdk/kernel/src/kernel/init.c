@@ -109,13 +109,17 @@ void kinit()
   SOS_print("\n--- kernel initialization ---\n[");
 
   while (initLevel<INIT_STAGE1) {
-    for (i=0;modinitTab[i].modname;i++) {
+
+     
+     for (i=0;modinitTab[i].modname;i++) {
       if (modinitTab[i].priority==initLevel && modinitTab[i].init) {
 	if (!modinitTab[i].init(initLevel)) {
 	  SOS_print(KERROR "early failure\n");
 	  SOS_exit();
 	} 
-      } 
+      }
+	
+	
     }
     initLevel=_minLevel(initLevel);
   }
@@ -124,7 +128,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC/*|DBPAGING*/);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
 
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;

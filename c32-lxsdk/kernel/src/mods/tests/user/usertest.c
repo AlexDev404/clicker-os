@@ -104,14 +104,11 @@ kStatus st1init(struct kMsg *m)
 
   return intleave(SUCCESS);
 }
-/*
-symbols
-import ("system.uptime") int *uptime;
-//import ("services-var.display.banners") console *banners;
-end
-*/
 
-kresClass testResourceClass;
+struct testResourceClass {
+  kresClass _;
+  kresMethod* methods[2];
+} testResourceClass;
 
 //! code to create a console resource
 /*! Seems to be buggy, though
@@ -161,20 +158,6 @@ int _print(console *con, kresParams *p)
   return 0;
 }
 
-kresClass testResourceClass={
-  "userlevel-test",3,_concreate,NULL,{
-    (kresMethod*)_print, //!< end a process
-    (kresMethod*)_getuptime, //!< create a resource handle
-  }
-};
-/*
-typedef kStatus (kresClassRegisterFct)(char *shortid,kresClass* class);
-
-symbols
-import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
-end
-*/
-
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check
  *  it's already there - and then we start a user process running the
@@ -191,13 +174,21 @@ kStatus init()
 
   enter(DBINIT,"userlevel::init");
 
+  testResourceClass=(struct testResourceClass){
+    _:{"userlevel-test",3,_concreate,NULL},
+    methods:{
+      (kresMethod*)_print, 
+      (kresMethod*)_getuptime,
+    }
+  };
+
   sign("program local methods: %x, %x\n",programClient->methods[1],
        programClient->methods[2]);
   sign("interface methods: %x, %x\n",programClient->imp->methods[1],
        programClient->imp->methods[2]);
   anykey();
 
-  if (!kresClassRegister("utst",&testResourceClass) &&
+  if (!kresClassRegister("utst",&testResourceClass._) &&
       !kdsLookup(NULL,"system.resource-class.utst",NULL).ptr)
 	return intleave(FAIL);
 

@@ -11,9 +11,9 @@
  ** pype *.03.02 : adaptated to new memmap component.              **
  ********************************************************************/
 
-#include <sys/svcstruc.h>
+//#include <sys/svcstruc.h>
 #include <sys/error.h>
-//#include <api/paging.h>
+#include <mem/memmap.h>
 
 //===================================================================
 //! check : test if the given page is present or not
@@ -80,18 +80,18 @@ static void _memmap_lock() {}
 
 
 static void _pg_lock() {
-  kdsLock(blocmanPagingClient);
+  kdsLock(pgbClient);
 }
 
 static void _pg_unlock() {
-  kdsUnlock(blocmanPagingClient);
+  kdsUnlock(pgbClient);
 }
 
 /*! i expect 'pos' to be an absolute address !!
  *  and that's what it is in blocman's code.
  */
 static void _pg_check(vaddr_t pos) {
-  pgb_check_(blocmanPagingClient,pos);
+  pgb_check_(pgbClient,pos);
 }
 
 /*! pos is an absolute address. i don't see the point of 'attributes with
@@ -99,11 +99,11 @@ static void _pg_check(vaddr_t pos) {
  */
 static void _pg_give(vaddr_t pos,int size, int attr) {
   if (size > 0)
-    pgb_give_(blocmanPagingClient,pos,size,attr);
+    pgb_give_(pgbClient,pos,size,attr);
 }
 
 static void _pg_take(vaddr_t pos,int size, int attr) {
   if (size >=0)
-    pgb_take_(blocmanPagingClient,pos,size,attr);
+    pgb_take_(pgbClient,pos,size,attr);
 }
 

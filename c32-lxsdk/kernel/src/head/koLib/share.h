@@ -60,11 +60,6 @@ void ksemKill(kSemaphore *me);
 
 #ifndef __MSGQ_H
 #define __MSGQ_H
-//! structure of a message in a MessageQueue.
-struct kMsg {
-  int code;   //!< message identifying code
-  void *data[3]; //!< auxiliary datas
-};
 
 //! behavior of the system when writing in a full queue
 typedef enum kmsgMode{

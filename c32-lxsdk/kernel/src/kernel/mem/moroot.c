@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***************************************************
  ** The default Memory Class                      **
  **-----------------------------------------------**
@@ -10,21 +9,18 @@
  **-----------------------------------------------**
  ** Initial Release : pype@7.11.3                 **
  **************************************************/
-
-// -- todo : add KDS linkage
+@plugin "client.pl","symbols.pl"
 
 #include <sys/global.h>
 #include <mem/moclass.h>
 #include <mem/paging.h>
 #include <mem/momsg.h>
 #include <koLib/bitfield.h>
-#define __SYS__PAGING_ZERO_PREFIX(x) pgZero##x
-#include <api/kpaging.api>
+extern client "sys.paging":zero as pgZero;
 
-#include <slang.h>
 #include "noexport.h"
 
-extern kdsClient *pgZeroClient;
+
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {
@@ -216,13 +212,12 @@ moObject sysObject={
 
 
 
-symbols
-group("system.moclass")
-     export("root")
+group "system.moclass" {
+     
 //! the root of the memory classes hierarchy.
 /*! this will log errors and return 'FAIL' so that the process is terminated.
  */
-struct moClass moRootClass = {
+struct moClass export("root") moRootClass = {
   pname: "root",
   size: sizeof(struct moClass),
   mode: MOCLASS_SINGLETON,
@@ -240,8 +235,7 @@ struct moClass moRootClass = {
 
 
 
-export("system")
-struct moSingletonClass moSystemClass = {
+struct moSingletonClass export("system") moSystemClass = {
   _: {
     pname: "system",
     size:sizeof(moClass),
@@ -264,13 +258,13 @@ struct moSingletonClass moSystemClass = {
   obj: &sysObject,
 };
 
-export("null")
-struct moObject moInvalidObject = {
+
+struct moObject export("null") moInvalidObject = {
   _class:&moRootClass,
 };
 
-export("default")
-struct moClass moDefaultClass = {
+
+struct moClass export("default") moDefaultClass = {
   pname: "default",
   size: sizeof(struct moClass),
   mode: MOCLASS_SINGLETON,
@@ -287,10 +281,9 @@ struct moClass moDefaultClass = {
   }
 };
 
-end
-end
+}
 
-//dword syscommands[bitarray(MOCMDCOUNT,1)];
+
 kStatus moClassesInit() 
 {
   pgfList frames={
@@ -307,12 +300,6 @@ kStatus moClassesInit()
   sign("adding system object...\n"); anykey();
   pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
 
-  // the 'directory' object is declared within pager2.
-  /*  sign("adding directory object...\n"); anykey();
-      pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
-      PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
-      &dirObject);
-  */
   leave();
 }
 

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** Module Manager                                          **
  ** Should be distributed out of the kernel.                **
@@ -16,22 +15,18 @@
  ** Last change :                                           **
  ** pype @ 28.1.4: kill threads with NOWAIT for self-kill ..**
  *************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#include <api/kernel.api>
-#include <sys/global.h>
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.scheduler":default as thread;
+client "sys.kds":module as Modules;
+client "sys.files":map as kFiles;
+client "sys.error":log as log;
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
-
-#include <koLib/share.h>
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
-#include <sys/kds.h>
-#include <api/sfs.h>
-#include <koLib/cursor.h>
-#include <slang.h>
 #include "modman.h"
+#include <sys/kds.h>
+#include <koLib/cursor.h>
 
 /*! \defgroup modmodman modules.modman
  *  Interactive pannel for loading and removing modules 
@@ -41,25 +36,23 @@
  * @{
  */
 
-kThread *backEnd;    //!< Processing thread
+kThread *backEnd;              //!< Processing thread
 kQueue *messages;    //!< Waitqueue for messages - exceeding messages dropped
 void modmanDisplay(console *con);
-int pannel;          //!< display pannel we got
-console *PannelConsole; //!< display console
+int pannel;                    //!< display pannel we got
+console *PannelConsole;        //!< display console
 char *status[2];
 
-int dirsize; //!< amount of entries in the system "directory"
+int dirsize;                   //!< amount of entries in the system "directory"
 SFSdirentry *directory=NULL;
 
 void modmanRefreshList();
 extern char *loadfailmsg[];
 
-client("sys.kds","module",{"load","remove"}) ModulesClient;
-client("sys.files","map",{"map"}) kFilesClient;
 
-symbols
-export("services-var.sys.kds.kext.WARN")
-     kStatus kextWarnings(struct kmodExtension* kext, 
+group "services-var.sys.kds.kext" {
+
+  kStatus export("WARN") kextWarnings(struct kmodExtension* kext, 
 			  kdefModule* def, kdsModule* mod)
 {
   char row[41], *txt=kext->data, rowno;
@@ -84,7 +77,7 @@ export("services-var.sys.kds.kext.WARN")
 
   return SUCCESS;
 }
-end
+}
 
 extern int DbPid;
 
@@ -110,20 +103,6 @@ void modmanStatus(char *message,char *extra)
 
 }
 
-//! just loading the module
-inline kStatus modmanLoad(char *n)
-{
-  kdsModLoadMsg* m=(kdsModLoadMsg*)n;
-  return kdsInvoque(ModulesClient,0,m)==KERR_OK;
-}
- 
-//! just removing the mod, calling the kernel ...
-inline kStatus modmanRemove(char *n)
-{
-  kdsModLoadMsg* m=(kdsModLoadMsg*)n;
-  return kdsInvoque(ModulesClient,1,m)==KERR_OK;
-}
-
 //! main loop for queued messages processing.
 /*! gets a message from the queue, decode it (is it a load or
  *  a remove request?) the perform the name conversions,
@@ -145,13 +124,16 @@ void modmanEventLoop()
     enter(DBSUB,"modman::eventLoop");
     switch(m.code) {
     case MM_NONE:
+      sign("-none- message received\n");
       break;
     case MM_LOAD: {
       char *name=(char*)m.data[0];
+      sign("-load-%s- message received\n",name);
+      anykey();
       modmanStatus("loading ",name);
       anykey();
       threadShield();
-      if (modmanLoad(name)) modmanStatus("Module load Successfull",NULL);
+      if (ModulesLoad(name)) modmanStatus("Module load Successfull",NULL);
       else modmanStatus("Module load failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
       threadUnshield();
@@ -169,7 +151,7 @@ void modmanEventLoop()
         modmanStatus("removing ",name);
         threadShield();
 
-        if (modmanRemove(name)) modmanStatus("Module successfully removed",NULL);
+        if (ModulesRemove(name)) modmanStatus("Module successfully removed",NULL);
         else modmanStatus("Module remove failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
         if (strcmp(name,"ModuleManager")==0) {
@@ -299,10 +281,11 @@ kStatus init()
   level++;
   sign("opening directory... ");
   {
-    struct kfileMsg m={name:"."};
-    kdsInvoque(kFilesClient,0,&m);
-    directory=m.mapped;
-    dirsize=m.size;
+    //    struct kfileMsg m={name:"."};
+    //    kdsInvoque(kFilesClient,0,&m);
+    directory=kFilesMap(".",&dirsize);
+    //    directory=m.mapped;
+    //    dirsize=m.size;
     if (!directory) goto failed;
     log (KLOG_LOG,0,"%i entries in system directory (@%x)",dirsize,directory);
     sign("processing... ");
@@ -419,7 +402,3 @@ void modmanDisplay(console* con)
 
 /*! @} */
 
-client("display","box") printClient;
-client("sys.showinfo","basic") nfoClient;
-client("sys.error","log") logClient;
-client("sys.scheduler","default") threadClient;

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** READ/WRITE access policer (sharer)                          **
  **-------------------------------------------------------------**
@@ -16,13 +15,13 @@
  ** Last change : Pype (about april 2001): resume on kill attemp**
  ** Last Debug  : pype 21.6.3 : inconsitency in semresume.      **
  ****************************************************************/
-//#define __NO_DEBUG__
+
 #include <sys/global.h>
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <koLib/monitor.h>
-#include <slang.h>
 
+@plugin "symbols.pl"
 
 void readEpilog(struct rwStatus *rws);
 kStatus ksemResume(kSemaphore *s,kThread *t);
@@ -170,12 +169,10 @@ void writeEpilog(struct rwStatus *rws)
   leave();
 }
 
-symbols
-group("koLib.share")
-     export("read-write")
-struct rwshare_class rwclass;
-end
-end
+
+group "koLib.share" {
+  extern struct rwshare_class export("read-write") rwclass;
+}
 
 
 

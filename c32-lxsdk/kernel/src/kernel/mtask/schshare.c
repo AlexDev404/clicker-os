@@ -19,7 +19,7 @@ struct rwshare_class schedShareClass;
 void schedRelease(struct rwStatus *rws)
 {
 #ifndef __MULTIPROCESSORS_SUPPORT__
-   { dword __flags=rws->readers;
+   { dword __flags=getSysGlocals()->thread->sched_stat_save;
 #endif
    kSysUnlock(&(rws->mon->lock));
 }
@@ -28,7 +28,7 @@ void schedAccess(struct rwStatus *rws)
 {
    kSysLock(&(rws->mon->lock));
 #ifndef __MULTIPROCESSORS_SUPPORT__
-   rws->readers=__flags;
+   getSysGlocals()->thread->sched_stat_save=__flags;
    }
 #endif
    sign("getting access for scheduler\n");

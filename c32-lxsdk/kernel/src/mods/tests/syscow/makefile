@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=test.c
+modsources=$(RECODE)test.c
 module=cowtest
 
 targetdir=$(disk)

@@ -1,8 +1,7 @@
-/* -- slang -- */
 /**************************************************************
  ** Mr Hyde -- the background executor ...                   **
  **----------------------------------------------------------**
- ** The so-called "Mr Hyde" is a system thread that  **
+ ** The so-called "Mr Hyde" is a system thread that          **
  ** can move in any address space to perform some actions .  **
  ** You ask it to do some actions by putting some messages in**
  ** its messages queue and it'll process them asap.          **
@@ -13,12 +12,12 @@
  ** Last change:                                             **
  ** pype - 28.01.04 : rewriten for explicit notification     **
  **************************************************************/
+@plugin "client.pl","symbols.pl"
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/process.h>
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
-#include <api/kthread.api>
+
+extern client "sys.scheduler":events as thread;
 
 #include <koLib/share.h>
 #include <mem/paging.h>
@@ -26,7 +25,7 @@
 #include <sys/display.h>
 #include <x86/descrtbl.h>
 #include "noexport.h"
-#include <slang.h>
+
 
 kQueue *mrHydeJobList;
 kdsNamer *mrHydeJobs;
@@ -34,9 +33,9 @@ kdsNamer *mrHydeJobs;
 hydeJob* mrHydeDynamicRegistered[HYDE_MAXDYNJOBS];
 
 //! semaphore for accessing hyde_internal_notifier :)
-kOwnedSem *hyde_internal_lock;
+//kOwnedSem *hyde_internal_lock;
 //! hyde's internal semaphore for notification of HYDE_SYNC jobs
-kSemaphore *hyde_internal_notifier;
+//kSemaphore *hyde_internal_notifier;
 
 kThread *mrHydeThread;
 
@@ -55,27 +54,28 @@ void hydeRestoreContext(struct pcontext *pctx)
 
 }
 
-static void hydeInvoke(int code, struct kMsg *job)
+static kStatus hydeInvoke(int code, struct kMsg *job)
 {
   struct pcontext pctx;
-    
+  kStatus ok=FAIL;
   hydeSaveContext(&pctx);
   
   if (mrHydeDynamicRegistered[code&HYDE_MESSAGE]) {
     sign("transmitting request to dynamic register handler %x\n",
 	 mrHydeDynamicRegistered[code&HYDE_MESSAGE]);
-    mrHydeDynamicRegistered[code&HYDE_MESSAGE](job);
+    ok=mrHydeDynamicRegistered[code&HYDE_MESSAGE](job);
   } else {
     log(KLOG_WARNING,0,"unknown command %x to hyde manager",code);
   }
   
   hydeRestoreContext(&pctx);
+  return ok;
 }
 
 
-symbols group("ksyms")
-     export("hydeRegisterJob")
-int hydeRegisterJob(char *name,hydeJob *job)
+group "ksyms" {
+  
+int export("hydeRegisterJob") hydeRegisterJob(char *name,hydeJob *job)
 {
   int i=0;
   enter(DBPROC,"mrHyde::registerJob");
@@ -92,7 +92,7 @@ int hydeRegisterJob(char *name,hydeJob *job)
   return intleave(i);
 }
 
-export("hydePostJob")
+
      //! post a job for MRHYDE. 
      /*! The operation defined by this job will be performed once mrhyde
       *  will be done with its previous tasks. If the caller set the
@@ -102,30 +102,34 @@ export("hydePostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
+kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
 {
   struct kMsg m={code,{d0,d1,d2}};
+  kStatus ok=SUCCESS;
 
   enter(DBSYNC,"hyde::postJob");
   switch((unsigned)hc) {
   case (unsigned)HYDE_NOWAIT:
     kmsgPut(mrHydeJobList,&m,NULL);
     break;
-  case (unsigned)HYDE_SYNC:
-    log(KLOG_DEBUG,0,"thread %x calls hyde: SYNC@%x",
-	getSysGlocals()->thread->TSS_ID,hyde_internal_notifier);
-    if (getSysGlocals()->thread==mrHydeThread) {
+  case (unsigned)HYDE_SYNC: {
+    kThread *th=getSysGlocals()->thread;
+    kport_id port=kpDefault();
+    struct _Msg reply;
+
+    log(KLOG_DEBUG,0,"thread %x calls hyde: SYNC@%i", th->TSS_ID,port);
+    if (th==mrHydeThread) {
       logBackTrace(NULL);
       errlog(KLOG_SEVERE,KERR_PARAM,"mrHyde can't submit SYNC jobs to itself");
     }
-    kownWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;
-    kmsgPut(mrHydeJobList,&m,&hyde_internal_notifier);
-    ksemWait(hyde_internal_notifier);
-    log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
-    kownSignal(hyde_internal_lock);
-    log(KLOG_DEBUG,0,"thread %x release SYNC access to hyde",getSysGlocals()->thread);
+    kmsgPut(mrHydeJobList,&m,&port);
+    kpReceive(port,&reply);
+    log(KLOG_DEBUG,0,"thread %x notified of hyde job completion (%i)",getSysGlocals()->thread,reply.data[0]);
+    ok=reply.data[0];
+    seterrno(reply.data[1]);
     break;
+  }
   case (unsigned)HYDE_NESTED: {
     hydeInvoke(code,&m);
     break;
@@ -133,29 +137,30 @@ kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
   default:
     m.code|=HYDE_SIGNALWHENDONE;
     hc->pending_ops++;
-    kmsgPut(mrHydeJobList,&m,hc->notifier);
+    kmsgPut(mrHydeJobList,&m,&hc->notifier);
   }
-  return intleave(SUCCESS);
+  return intleave(ok);
 }
 
-export("hydeWaitJobs")
-     //! wait for asynchronous jobs to complete.
-kStatus hydeWaitJobs(hydeContext *hc)
+
+//! wait for asynchronous jobs to complete.
+kStatus export("hydeWaitJobs") hydeWaitJobs(hydeContext *hc)
 {
+  struct _Msg reply;
   enter(DBSYNC,"mrhyde::waitJobs");
   if (getSysGlocals()->thread==mrHydeThread)
     errlog(KLOG_WARNING,KERR_PARAM,"mrHyde cannot wait jobs by itself");
   while(hc->pending_ops) {
-    log(KLOG_DEBUG,0,"%i pending operations on %x...",
+    log(KLOG_DEBUG,0,"%i pending operations on %i...",
 	hc->pending_ops, hc->notifier);
-    ksemWait(hc->notifier);
+    kpReceive(hc->notifier,&reply);
     hc->pending_ops--;
   } 
   return intleave(SUCCESS);
 }
 
-export("hydeUnregisterJob")
-void hydeUnregisterJob(char *name)
+
+void export("hydeUnregisterJob") hydeUnregisterJob(char *name)
 {
   int i;
   i=kdsLookup(mrHydeJobs,name,NULL).i;
@@ -164,8 +169,7 @@ void hydeUnregisterJob(char *name)
     kdsUnregister(mrHydeJobs,name);
   }
 }
-end
-end
+}
 
 
 
@@ -178,9 +182,10 @@ void mrHyde()
 {
   int code;
   struct kMsg job;
-  kSemaphore *notify;
+  kport_id notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
+    kStatus ok=FAIL;
     kmsgGet(mrHydeJobList,&job,&notify);
     code=job.code;
 
@@ -188,12 +193,13 @@ void mrHyde()
     log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
 	job.data[0],job.data[1],job.data[2],notify);
 
-    hydeInvoke(code, &job);
+    ok=hydeInvoke(code, &job);
 
-    sign("job done. Considering notifying for %x (using %x)",code,notify);
+    log(KLOG_DEBUG,0,"job done (%i). Considering notifying for %x (using %x)",ok,code,notify);
     if (code&HYDE_SIGNALWHENDONE) {
+      struct _Msg reply={code:0,data:{ok,geterrno(),job.code}};
       log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
-      ksemSignal(notify);
+      kpSend(notify,&reply);
     }
     leave();
   }
@@ -247,13 +253,15 @@ kStatus hydeInit()
   enter(DBINIT,"MrHyde::init");
   sign("joblist for Mr Hyde :");
 
-  hyde_internal_lock=kownNew();
-  hyde_internal_notifier=ksemNew(0);
-
-  if (!hyde_internal_lock || !hyde_internal_notifier) 
+  /*
+    hyde_internal_lock=kownNew();
+    hyde_internal_notifier=ksemNew(0);
+    
+    if (!hyde_internal_lock || !hyde_internal_notifier) 
     errsign(0,"cannot create internal sems");
-  
-  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
+  */
+
+  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kport_id));
   sign("got %x\n",mrHydeJobList);
 
   sign("stack for Mr Hyde...");

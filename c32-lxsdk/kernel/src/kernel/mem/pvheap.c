@@ -1,4 +1,4 @@
-/**************************************************************************
+/*************************************************************************/
 /*! \file pvheap.c                                                       **
  ** \brief private (not in the microkernel region) memory manager        **
  **                                                                      **
@@ -161,7 +161,7 @@ pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
   params.base=a2l(PVHEAP_ADDR + PG_SIZE);
   params.size=0x3ff000;
   params.bm=bootstrapper;
-  params.import=NULL;
+  params.importer=NULL;
 
   sign("building...");
   anykey();

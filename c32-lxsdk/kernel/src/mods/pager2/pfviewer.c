@@ -9,16 +9,12 @@
  ** Initial release : pype - 11.07.01 - need it for aspace    **
  ** Last Change : pype - 4.3.4 - moved to moclass framework   **
  ***************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-#define __SYS__PAGING_MULTIFRAMEVIEWER_PREFIX(x) pfv##x
-#include <api/kernel.api>
-#include <sys/global.h>
+using "sys.paging":multiFrameViewer as pfv;
 #include <mem/moclass.h>
-#include <api/kpaging.api>
 #include <mem/pgareas.h>
 #include <sys/sos.h>
-#include <slang.h>
 
 
 #include "noexport.h"
@@ -41,9 +37,9 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg);
 extern moObject frameViewerPagesPool;
 
 
-symbols
-import("ksyms.SOSptr") struct SOSptr *_Sptr;
-end
+group "ksyms" {
+  struct SOSptr* import("SOSptr") _Sptr;
+}
 
 moSingletonClass pfvClass={
   _:{
@@ -144,15 +140,17 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
  *  @{
  */
 
+server "sys.paging" {
+
+  implements multiFrameViewer {
 //! get an alias on a physical page frame.
 /*! this implementation is limitted to single frame mapping.
  */
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kError,x) //#
-kError //#!type
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
-pfv_Map(void *s, register struct pfv_map_msg *m)
+method map(void *s, message m)
 {
   unsigned free=PG_NIL;
   pgfList lst={from:m->tomap, to:m->tomap+1, next:NULL};
@@ -190,7 +188,7 @@ pfv_Map(void *s, register struct pfv_map_msg *m)
 }
 
 
-kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
+method unmap(void *s, message m)
 {
   mmAddr_t real=MM_NOTFOUND;
   unsigned tofree;
@@ -226,8 +224,7 @@ kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
   return errno;
 }
 
-
-kError pfv_Replace(void *s, register struct pfv_replace_msg *m)
+method replace(void *s, message m)
 {
   unsigned free=PG_NIL;
   mmAddr_t frame=MM_NOTFOUND;
@@ -291,8 +288,7 @@ pgTable pfvAlloc={
   datas:NULL,
 };
 
-
-kError pfv_RangeMap(void *s, register struct pfv_rangeMap_msg *m)
+method rangeMap(void *s, message m)
 {
   unsigned free=PG_NIL;
   pgfList lst={from:m->tomap, to:m->tomap+m->nb, next:NULL};
@@ -332,8 +328,7 @@ kError pfv_RangeMap(void *s, register struct pfv_rangeMap_msg *m)
  *  size of the required region is computed on the fly by summing
  *  all the pgListCount of the list components.
  */
-
-kError pfv_ListMap(void *s, register struct pfv_listMap_msg *m) 
+method listMap(void *s, message m)
 {
   unsigned free;
   vaddr_t mapped;
@@ -381,7 +376,7 @@ kError pfv_ListMap(void *s, register struct pfv_listMap_msg *m)
  *  pages allocated with map() may *not* be dellocated with munmap()
  *  but should use unmap() instead.
  */
-kError pfv_mUnmap(void *s, register struct pfv_munmap_msg *m)
+method munmap(void *s, message m)
 {
   //  mmAddr_t real=MM_NOTFOUND;
   unsigned tofree;
@@ -411,6 +406,8 @@ kError pfv_mUnmap(void *s, register struct pfv_munmap_msg *m)
   return errno;
 
 
+}
+}
 }
 //#!!
 #undef __FAIL_RETURN(x)  //#
@@ -458,7 +455,7 @@ kStatus pageFrameViewerTest()
   pgGetMap(va,va+PG_SIZE,&frame);
   if (frame==MM_NOTFOUND) errlog(KLOG_ERROR,0,"cannot get mapping for logical %x",va);
   msg.tomap=frame;
-  if (pfv_Map(NULL,&msg)!=KDSE_OK)
+  if (_pfv_map(NULL,&msg)!=KDSE_OK)
     errlog(KLOG_ERROR,0,"cannot map the page");
 
   if (( alias=a2l(msg.mapped) )) {
@@ -471,7 +468,7 @@ kStatus pageFrameViewerTest()
 	       *alias,*reference);
       sign(".");
     }
-    pfv_Unmap(NULL,&m2);
+    _pfv_unmap(NULL,&m2);
   } else errlog(KLOG_ERROR,0,"impossible to create the alias\n");
   return intleave(SUCCESS);
 }

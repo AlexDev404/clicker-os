@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***
  * I/O subsystem test module.
  * This is quite a high-level one, using services internally to
@@ -14,24 +13,19 @@
  *   pype@15.07.03 - unlocking buffer after the MBR test is completed
  *   pype@15.07.03 - fixing stupid display bug.
  */
+@plugin "client.pl","symbols.pl"
 
-#include <api/kernel.api>
+client "timing":wakeup as ti;
+using  "dev.disk":block as hdd;
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+using  "showers":iocheck as testio;
 
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __DEV__DISK_BLOCK_PREFIX(x) hdd##x
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <sys/global.h>
-
-#include <api/display.api>
-#include <api/iobasics.api>
-#include <api/ioman.sym>
-#include <api/disk.api>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
 #include <sys/eclass.h>
-#include <slang.h>
+#include <sys/ports.h>
 
 char *customerror;
 
@@ -47,37 +41,182 @@ char* ioerrmsg[]={
 };
 
 
-/***************
-** GENERAL MODULE DEFINITIONS
-****************/
+extern int DbMsk;
 
-#define TEST_CASES 3
+kSemaphore *s=NULL;
 
-server("iotest","showers")
-_thread_("self-owned") myThread;
-_queue_("default") myQueue;
+void timeUnlock(eId id, dword d1, dword d2)
+{
+  enter(DBINIT,"time::unlock");
+  log(KLOG_LOG,0,"timing test event %x received.",id);
+  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s?s->count:-1,s?s->waiters:0);
+  DbMsk|=DBSYNC;
+  ksemSignal(s);
+  DbMsk&=~DBSYNC;
+  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s?s->count:-1,s?s->waiters:0);
+  leave();
+}
 
-// this is our test-server. Functions will be called to start tests.
-implements("io-check")
-method("timeout") timeTest(void*,void*);
-method("timeburst") timeBurstTest(void*,void*);
-method("readmbr") diskReadMbr(void*, void*);
-end
-end
+
+
+kSemaphore *s2=NULL;
+
+void timeBurstUnlock(eId id, dword d1, dword d2)
+{
+  log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
+  ksemSignal(s2);
+}
+
 
 int pannel;
 
 nfoDisplayCallback display;
 kdsService *tester;
 
-client("timing","wakeup") tiClient;
-client("display","box") printClient;
-client("sys.showinfo","basic") nfoClient;
-//client("dev.disk","block") hddClient;
+group "services.dev" {
+  kdsService* import("disk") hdd;
+}
 
-symbols
-import("services.dev.disk") kdsService *hdd;
-end
+
+
+/***************
+** GENERAL MODULE DEFINITIONS
+****************/
+
+#define TEST_CASES 3
+
+server "showers" {
+  with thread myThread="self-owned";
+  with queue  myQueue ="default";
+
+// this is our test-server. Functions will be called to start tests.
+  implements iocheck {
+
+/************
+** SERVER METHODS
+** these are all the "true" tests.
+*************/
+
+    method timeout(void*srv ,void*m) {
+      kport_id port=kpDefault();
+      struct _Msg msg;
+      
+      seterrno(0);
+      tiSetAfter(100,port);
+      log(KLOG_LOG,0,"timing test planned on port %i",port);
+      kpReceive(port, &msg);
+      log(KLOG_LOG,0,"test completed, code=%i, {%i,%i,%i}",
+	  msg.code, msg.data[0], msg.data[1], msg.data[2]);
+      
+      return errno?errno:KERR_UNKNOWN;
+    }
+
+    method timeburst(void*srv,void*m) {
+      kport_id port=kpCreate(KPORT_BUSY);
+      struct _Msg msg;
+      int i;
+      
+      seterrno(0);
+      for (i=0;i<3;i++)
+	tiSetAfter(100,port);
+      log(KLOG_LOG,0,"burst test planned on port %i",port);
+      while (i) {
+	kpReceive(port, &msg);
+	i--;
+	log(KLOG_LOG,0,"still waiting %i msg, code=%i, {%i,%i,%i}",
+	    i,msg.code, msg.data[0], msg.data[1], msg.data[2]);
+      }
+      kpRelease(port);
+
+      return KERR_OK;
+    }
+
+    method readmbr(void*s, void*m) {
+      int dev[4]={},i;
+      console *con=(console*) m;
+      byte *sector=kalloc(KMEM_USER,2048);
+      ioPagesList *pl=NULL;
+      kdsNamer *disks=NULL;
+      static char *names[]={
+	"ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
+      };
+      kport_id port=kpDefault();
+      enter(DBIO,"read disks MBR");
+      
+      if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
+      
+      sign("locked buffer: %i pages starting with %x +%x",
+	   pl->npages, pl->frames[0], pl->offset);
+      anykey();
+      
+      printBox(con,22,13,36,6,smallBox);
+      kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
+      
+      disks=kdsLookup(NULL,"system.device.disk",NULL).set;
+      if (!disks) {
+	customerror="kds://system.device.disk.* not found";
+	return intleave(-1);
+      }
+      
+      for (i=0;i<4;i++) {
+	ioError err;
+	byte *sect;
+	struct hdd_read_msg m={0,0,1,pl,512*i, done:port };
+	
+	memset(sector+512*i, 0,512);
+	sect=sector+512*i;
+	
+	sign("now trying to resolve %s:",names[i]);
+	anykey();
+	dev[i]=kdsLookup(disks,names[i],NULL).i;
+	sign("%i\n",dev[i]);
+	
+	kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
+	kpPrepare(port,0);
+	anykey();
+	m.dev=dev[i];
+	if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
+	  struct _Msg msg;
+	  err=m.status;
+	  
+	  kpReceive(port,&msg);
+	  anykey();
+	  
+	  log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
+	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+		  sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+		  (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
+	}
+	anykey();
+	
+	switch(err) {
+	case KERR_IO_OK:
+	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+		  sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+		  (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
+	  break;
+	case KERR_PARAM:
+	  kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
+	  break;
+	case KERR_HARDWARE:
+	  kprintc(con,"%C|34|) 5e|<70R",CON_GOTO(42,14+i));
+	  break;
+	case KERR_IOERROR ... KERR_IOLASTERROR:
+	  kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
+	  break;
+	default:
+	  kprintc(con,"%C--no driver--",CON_GOTO(42,14+i));
+	  break;
+	}
+	kpDiscardAll(port);
+      }
+      ioBufferUnlock(pl,sector, 512*4);
+      return intleave(KDSE_OK);
+    }
+  }
+}
+
+
 
 // note that we must avoid cyclic definition, so we can't use a "client"
 // instead, we recover the service and will use "send"s
@@ -123,180 +262,7 @@ char *testsInfos[]={
 
 
 
-/************
-** SERVER METHODS
-** these are all the "true" tests.
-*************/
 
-extern int DbMsk;
-
-kSemaphore *s=NULL;
-
-void timeUnlock(eId id, dword d1, dword d2)
-{
-  enter(DBINIT,"time::unlock");
-  log(KLOG_LOG,0,"timing test event %x received.",id);
-  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s->count,s->waiters);
-  DbMsk|=DBSYNC;
-  ksemSignal(s);
-  DbMsk&=~DBSYNC;
-  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s->count,s->waiters);
-  leave();
-}
-
-
-kError timeTest(void*x, void*m)
-{
-  /* we can safely declare the handler locally: it will be 
-   * copied to the definition during eRegister
-   */
-  struct eHandler handler={ 
-    type:EVT_KERNEL,
-    code:timeUnlock 
-  };
-
-  eId id=eCUSTOM(getSysGlocals()->thread->id,
-		 ++getSysGlocals()->thread->events.UID);
-  if (!(s=ksemNew(0))) errlog(KLOG_ERROR,0,"cannot create semaphore!");
-  if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
-      && tiSetAfter(100,id)) {
-    log(KLOG_LOG,0,"timing test event %x sent, waiting on %x",id,s);
-    ksemWait(s);
-    log(KLOG_LOG,0,"timing test completed. return to the test loop.");
-    ksemKill(s);
-    s=NULL;
-    return KERR_OK;
-  }
-  
-  return errno?errno:KERR_UNKNOWN;
-}
-
-kSemaphore *s2=NULL;
-
-void timeBurstUnlock(eId id, dword d1, dword d2)
-{
-  log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
-  ksemSignal(s2);
-}
-
-kError timeBurstTest(void *s, void *m)
-{
-
-  struct eHandler handler={ 
-    type:EVT_KERNEL,
-    code:timeBurstUnlock 
-  };
-
-  eId id=eCUSTOM(getSysGlocals()->thread->id,
-		 ++getSysGlocals()->thread->events.UID);
-  s2=ksemNew(0);
-
-  if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
-    int i;
-    for (i=0;i<3;i++)
-      if (!tiSetAfter(100,id)) break;
-    log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
-    while (i) {
-      log(KLOG_LOG,0,"still waiting for %i events",i);
-      ksemWait(s2);
-      i--;
-    }
-    log(KLOG_LOG,0,"burst test completed successfully");
-  }
-  ksemKill(s2);
-  s2=NULL;
-  return KERR_OK;
-}
-
-kError diskReadMbr(void* s, void*m)
-{
-  int dev[4]={},i;
-  console *con=(console*) m;
-  byte *sector=kalloc(KMEM_USER,2048);
-  ioPagesList *pl=NULL;
-  kdsNamer *disks=NULL;
-  static char *names[]={
-    "ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
-  };
-  eId event=eCUSTOM(getSysGlocals()->thread->id,
-		    ++getSysGlocals()->thread->events.UID);
-
-
-  enter(DBIO,"read disks MBR");
-
-  if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
-
-  sign("locked buffer: %i pages starting with %x +%x",
-       pl->npages, pl->frames[0], pl->offset);
-  anykey();
-
-  printBox(con,22,13,36,6,smallBox);
-  kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
-
-  disks=kdsLookup(NULL,"system.device.disk",NULL).set;
-  if (!disks) {
-    customerror="kds://system.device.disk.* not found";
-    return intleave(-1);
-  }
-
-  for (i=0;i<4;i++) {
-    ioError err;
-    byte *sect;
-    struct hdd_read_msg m={0,0,1,pl,512*i,event};
-    //    kMutex interrupts;
-
-    memset(sector+512*i, 0,512);
-
-    sect=sector+512*i;
-
-    sign("now trying to resolve %s:",names[i]);
-    anykey();
-    dev[i]=kdsLookup(disks,names[i],NULL).i;
-    sign("%i\n",dev[i]);
-    
-    kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
-    /* XXX : replace this by a eBlock(EVT_CUSTOM) call
-     */
-
-    eBlock(event,event);
-
-    m.dev=dev[i];
-    if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
-      err=m.status;
-      anykey();
-      if (eWait(event,event,NULL)==event) err=KERR_IO_OK;
-
-      
-      log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
-      kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
-	      sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
-	      (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
-    }
-    anykey();
-
-    switch(err) {
-    case KERR_IO_OK:
-      kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
-	      sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
-	      (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
-      break;
-    case KERR_PARAM:
-      kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
-      break;
-    case KERR_HARDWARE:
-      kprintc(con,"%Cb4|) $ekt0R  ",CON_GOTO(42,14+i));
-      break;
-    case KERR_IOERROR ... KERR_IOLASTERROR:
-      kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
-      break;
-    default:
-      kprintc(con,"%C--no driver--",CON_GOTO(42,14+i));
-      break;
-    }
-  }
-  ioBufferUnlock(pl,sector, 512*4);
-  return intleave(KDSE_OK);
-}
 
 
 
@@ -359,8 +325,8 @@ void launch(console *con, char k)
   int err;
 
   enter(DBMISC|DBNFO|DBINT,"testio::launch");
-  strcpy(buffer,"io-check:");
-  strcpy(buffer+9,testsNames[selected]);
+  strcpy(buffer,"iocheck:");
+  strcpy(buffer+8,testsNames[selected]);
   kprintc(con,"%C testing ...                                   ",CON_GOTO(2,22));
 
   err=kdsSend(tester,buffer,con);
@@ -391,10 +357,3 @@ void display(console *con)
   nfoSetAction(sc(MVDN),move);
   nfoSetAction(sc(ENTER),launch);
 }
-
-service("showers","default")
-     interface("io-check",{"timeout","timeburst","readmbr"});
-end
-service("dev.disk","device")
-     interface("block",{"read","write","sync"});
-end

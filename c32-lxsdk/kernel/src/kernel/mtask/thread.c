@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***********************************************************************
  ** Threads Management                                                **
  **-------------------------------------------------------------------**
@@ -22,21 +21,19 @@
  ** pype - 29.09.02 - The deletion was removing GTD entry #thread_id  **
  ** pype - 02.02.04 - procRemoveThread() invoked even when not OWNER  **
  ***********************************************************************/
-
+@plugin "client.pl","symbols.pl"
 #include <sys/global.h>
 #include <sys/process.h>
 #include <mem/paging.h>
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
-#include <api/kthread.api>
+
+client "sys.scheduler":events as thread;
+
 #include <mem/moclass.h>
 #include <x86/descrtbl.h>
 #include <mem/stack.h>
 #include <sys/display.h>
 #include <sys/interrpt.h>
 #include "noexport.h"
-
-#include <slang.h>
 
 #include <sys/kvars.h>
 
@@ -396,7 +393,7 @@ static void _threadSetupEntry(kThread *me, void* entry, int tpl,
 /****************************************************************************
  ** SPI THREADS
  ****************************************************************************/
-symbols group("ksyms.thread")
+group "ksyms.thread" {
 
      //-----------------------------------------------------------------------
      //! allows a process to request a new execution context (TSS)
@@ -404,9 +401,9 @@ symbols group("ksyms.thread")
       *  \param to: where to store informations about the allocated process
       *  \param extra: ask for extra space in TSS ?
       *///--------------------------------------------------------------------
-     export("context")
+     
 
-kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
+kStatus export("context") threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
 {
   int tpl;
   enter(DBTSS,"thread::context");
@@ -423,7 +420,7 @@ kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
   return intleave(SUCCESS);
 }
 
-     export("create")
+     
 //---------------------------------------------------------------------------
 //! Builds a new thread
 /*! \param pnfo: informations structure from the host process.
@@ -436,7 +433,7 @@ kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
  *///-- TODO ----------------------------------------------------------------
  /* Correct the resource free to take effective stack classes in account.
   *------------------------------------------------------------------------*/
-kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
+kThread* export("create") threadCreate(kProcess *pnfo,void *entry, ktFlags present,
 		      ktInit *params)
 {
 #undef __FAIL_LEAVE
@@ -500,6 +497,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
     ustack:(moObject*)ustack,
     sstack:(moObject*)sstack,
     pnfo:pnfo,
+    replyPort:NIL_KPORT,
   };
 
   sign("preparing stacks...");
@@ -557,15 +555,15 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   return NULL;
 }
 
-export("shield")
-void threadShield()
+
+void export("shield") threadShield()
 {
   kThread *me=getSysGlocals()->thread;
   me->shield++;
 }
 
-export("unshield")
-void threadUnshield()
+
+void export("unshield") threadUnshield()
 {
   kThread *me=getSysGlocals()->thread;
   me->shield--;
@@ -578,7 +576,7 @@ void threadUnshield()
 }
 
 
-export("kill")
+
      //-----------------------------------------------------------------------
      //! Deletes the thread.
      /*! The thread is put in a zombie list for its process. This list will
@@ -589,7 +587,7 @@ export("kill")
       *  the process' thread set to retrieve the kThread from tssid (so if
       *  we're in the bad process, we just won't find the thread :)
       *///--------------------------------------------------------------------
-kStatus threadKill(threadID_t id,hydeContext *hc)
+kStatus export("kill") threadKill(threadID_t id,hydeContext *hc)
 {
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
@@ -677,12 +675,12 @@ kStatus threadKill(threadID_t id,hydeContext *hc)
   return intleave(SUCCESS);
 }
 
-export("terminate")
+
      //! No-way-back destruction of a thread.
      /*! We release stacks, TSS datas and thread descriptor
       *  remark: we can't call this from the dying thread. 
       */
-void threadTerminate(kThread *me)
+void export("terminate") threadTerminate(kThread *me)
 {
   enter(DBTSS,"thread::~thread");
   if (me->sg->dsp_buffer) kfree(me->sg->dsp_buffer);
@@ -691,9 +689,10 @@ void threadTerminate(kThread *me)
   sign("killing stacks\n");
   _freeStack((stkObject*)me->ustack);
   _freeStack((stkObject*)me->sstack);
+#ifdef __USING_EVENTS__
   sign("deleting pending & incoming events");
   eDiscardAll(me);
-
+#endif
   // THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS
   if (me->TSS_ID && (me->stat & KT_TSSOWNER)) {
     sign("killing selector %x\n",me->TSS_ID);
@@ -706,10 +705,7 @@ void threadTerminate(kThread *me)
   sign("nothing left.\n");
   leave();
 }
-end
-end
-
-//#include "../tests/thread.c"
+}
 
 #include <sys/sos.h>
 static void _crashTask()
@@ -850,29 +846,26 @@ kStatus threadInit()
   return intleave(SUCCESS);
 }
 
-symbols group("system.templates")
-group("thread")
-export("kernal") 
-kThread* _defaultThreadCtor(void (*entry)()) {
-  return threadCreate(NULL,entry,0,NULL);
+group "system.templates" {
+  group "thread" {
+    kThread* export("kernal") _defaultThreadCtor(void (*entry)()) {
+      return threadCreate(NULL,entry,0,NULL);
+    }
+    kThread* export("self-owned") _selfOwnedThreadCtor(void (*entry)()) {
+      return threadCreate(NULL,entry,KT_MAKECPUSTATE,NULL);
+    }
+  }
+  group "queue" {
+    kQueue* export("default") _defaultQueueCtor() {
+      return kmsgNew(10,NULL,0);
+    }
+    kQueue* export("nolock") _nolockQueueCtor() {
+      kQueue *q=kmsgNew(10,NULL,0);
+      if (q) q->mode=KMSG_DROPNLOG;
+      return q;
+    }
+  }
 }
-export("self-owned")
-     kThread* _selfOwnedThreadCtor(void (*entry)()) {
-  return threadCreate(NULL,entry,KT_MAKECPUSTATE,NULL);
-}
-end
-group("queue")
-     export("default") kQueue* _defaultQueueCtor() {
-  return kmsgNew(10,NULL,0);
-}
-export("nolock") kQueue* _nolockQueueCtor() {
-  kQueue *q=kmsgNew(10,NULL,0);
-  if (q) q->mode=KMSG_DROPNLOG;
-  return q;
-}
-end
-end
-end
 
 /**** modinit ****
  {"system threads",INIT_STAGE4|INIT_CORE,threadInit},

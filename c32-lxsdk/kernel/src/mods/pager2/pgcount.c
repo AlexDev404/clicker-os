@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Page Reference count                                          **
  **---------------------------------------------------------------**
@@ -7,22 +6,19 @@
  **---------------------------------------------------------------**
  ** Initial release : pype - 12.07.01                             **
  *******************************************************************/
+@plugin "client.pl","symbols.pl"
 
 
-#include <api/kernel.api>
-#include <sys/global.h>
-#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-#define __SYS__PAGING_COW_PREFIX(x) cow##x
-#include <api/kpaging.api>
+using "sys.paging":cow as cow;
+client "sys.paging":frameViewer as pfv=KDS_DEFER_LINK;
+
 #include <mem/pgareas.h>
 #include <sys/sos.h>
 
-#include <slang.h>
 
 byte *pgCountTable;
 #define phys_max_size (dword)_Sptr->maxhimem
 
-client("sys.paging","frameViewer") pfvClient= KDS_DEFER_LINK;
 
 /*! \addtogroup modpager2
  * @{ 
@@ -32,13 +28,14 @@ client("sys.paging","frameViewer") pfvClient= KDS_DEFER_LINK;
 /* we need SOS informations about memory map to be sure
  * we use the 'correct' amount of physical memory
  */
-symbols group("ksyms")
-     import("SOSapi") struct SOSapi *_Sapi;
-     import("SOSptr") struct SOSptr *_Sptr;
-end
-end
+group "ksyms" {
+  struct SOSapi* import("SOSapi") _Sapi;
+  struct SOSptr* import("SOSptr") _Sptr;
+}
 
 
+server "sys.paging" {
+  implements cow {
 
      //! share a range of pages through COW.
      /*! this call will change the attributes of the table entries so
@@ -54,200 +51,113 @@ end
       *  untouched.
       */
 
-kdsError _pgCowShare(void *s, register struct cow_share_msg *m)
-{
-  vaddr_t systart=m->from,start=m->from;
-  vaddr_t sys=0,usr=0;
-  vaddr_t to=m->to;
-
-  enter(DBPAGING,"cow::share");
-
-  sign("scanning [%x..%x]:\n",m->from,to);
-  while (systart<to || start<to) {
-    sys=pgFilter(&systart,to,PGMAP_SYSTEM,0xffffffff);
-    usr=pgFilter(&start  ,to,PGMAP_READWRITE,0xffffffff);
-    sign("SYS: found [%x..%x]...",sys,systart);
-    if (sys<to) {
-      sign("switching to SYSCOW\n");
-      if (!pgSetMap(sys,systart,NULL,PGMAP_SYSCOPYONWRITE))
-	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to SYSCOW",sys,systart);
-    } else sign("noop\n");
-    sign("URW: found [%x..%x]...",usr,start);
-    if (usr<to) {
-      sign("switching to COW\n");
-      if (!pgSetMap(usr,start,NULL,PGMAP_COPYONWRITE)) 
-	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to COW",usr,start);
-    } else sign("noop\n");
-    anykey();
-  }
-  sign("all done\n");
-  anykey();
-  return intleave(KDSE_OK);
-}
+    method share(void *s, message m) {
+      vaddr_t systart=m->from,start=m->from;
+      vaddr_t sys=0,usr=0;
+      vaddr_t to=m->to;
+      
+      enter(DBPAGING,"cow::share");
+      
+      sign("scanning [%x..%x]:\n",m->from,to);
+      while (systart<to || start<to) {
+	sys=pgFilter(&systart,to,PGMAP_SYSTEM,0xffffffff);
+	usr=pgFilter(&start  ,to,PGMAP_READWRITE,0xffffffff);
+	sign("SYS: found [%x..%x]...",sys,systart);
+	if (sys<to) {
+	  sign("switching to SYSCOW\n");
+	  if (!pgSetMap(sys,systart,NULL,PGMAP_SYSCOPYONWRITE))
+	    errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to SYSCOW",sys,systart);
+	} else sign("noop\n");
+	sign("URW: found [%x..%x]...",usr,start);
+	if (usr<to) {
+	  sign("switching to COW\n");
+	  if (!pgSetMap(usr,start,NULL,PGMAP_COPYONWRITE)) 
+	    errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to COW",usr,start);
+	} else sign("noop\n");
+	anykey();
+      }
+      sign("all done\n");
+      anykey();
+      return intleave(KDSE_OK);
+    }
+  
 
 #undef __FAIL_LEAVE(x)
 #define __FAIL_LEAVE(x) xleave(kdsError,errno)
 
-//! get an alias for a list of (already mapped as COW) pages.
-/*! this is to be called in a new (forked) address space
- *  to inform the system the pages have one more reference.
- *  the caller is expected to have a lock on the address space.
- */
-kdsError _pgCowMap(void *s, register struct cow_map_msg *m)
-{
-  mmAddr_t *pages;
-  int i;
-  enter(DBPAGING,"pager2.cow::map");
-  sign("mapping [%x..%x] one more time\n",m->from,m->to);
-  if (m->to<=m->from) 
-    errsign(KERR_PARAM,"invalid vaddr range");
-  if (!(pages=pgGetMap(m->from, m->to, NULL)))
-    errsign(0,"cannot extract pages for this vaddr");
-
-  for (i=0;i<(m->to - m->from);i++) {
-    if (pgCountTable[pages[i]]==255)
-      errlog(KLOG_PANIC,KERR_PARAM,"page %x has too many references",pages[i]);
-    pgCountTable[pages[i]]++;
-  }
-  return intleave(KDSE_OK);
-}
-
-kdsError _pgCowTake(void *s,register struct cow_take_msg *m)
-{
-  mmAddr_t page=MM_NOTFOUND;
-  enter(DBPAGING,"pager2.cow::take");
-
-  sign("reading mapping for vaddr %x...",m->addr);
-  pgGetMap(m->addr,m->addr+1,&page);
-
-  if (page==MM_NOTFOUND) 
-    errsign(0,"nothing mapped here.");
-  
-  sign("%x\n",page);
-
-  if (pgCountTable[page]) {
-    mmAddr_t newpage=MM_NOTFOUND;
-    vaddr_t newmap;
-
-    sign("this page still has %i additionnal reference(s).\n",
-	 pgCountTable[page]);
-
-    if ((newpage=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
-      errsign(0,"cannot allocate a new page for cloning");
-    
-    if ((newmap=pfvMap(newpage))==INV_VADDR)
-      errsign(0,"cannot map new page for cloning");
-
-    sign("ready to copy pages [%x->%x]...",m->addr,newmap); anykey();
-    memcpy(a2l(newmap),a2l(m->addr),PG_SIZE);
-    sign("done\n"); anykey();
-    
-    pfvUnmap(newmap,newpage);
-    
-    sign("now replacing old frame %x with %x", page, newpage);
-    {
-      pgfList pl={newpage,newpage+1,NULL};
-      pgSetMap(m->addr,m->addr+1,&pl,PGMAP_ALLOWRITES);
-    }
-  } else {
-    sign("this page has no other references. Free for use.\n");
-    pgSetMap(m->addr,m->addr+1,NULL,PGMAP_ALLOWRITES);
-  }
-  return intleave(KDSE_OK);
-}
-
-
-kdsError _pgCowRelease(void *s, register struct cow_release_msg *m)
-{
-  return KERR_NOTYET;
-}
-
-
-#ifdef __OBSOLETE__
-     //     export("pgCount")
-     //! adds _inc_ references to the physical page frame _pnum_
-     /*! _inc_ might be negative or even zero. 
-      *  note that even so, we will never go down from zero.
-      *  \return: the number of references before the modification
-      */
-int pgCount(dword pnum, int inc)
-{
-  byte oldCount=0;
-  enter(DBPAGING,"paging::count");
-  sign("testing pnum=%x...\n",pnum);
-  if ((pnum*PG_SIZE)<phys_max_size){
-    oldCount=pgCountTable[pnum];
-    if (oldCount || inc>0) pgCountTable[pnum]+=inc;
-    sign("%i aliases for physical address %x\n",oldCount+inc,pnum*PG_SIZE);
-  }
-  leave();
-  return oldCount;
-}
-#endif
-
-
-
-
-
-
-//extern pgExtraHandlerType* pgExtraHandler;
-
-#ifdef __OLDIES__
-//! Page Faults Handler extension for supporting copy-on-write
-/*! Copy on Write technique consist is an alias technique that allow
- *  two (or more) process to share the same physical page for reading
- *  until one of them tries to write in it. Then, the writer process
- *  gets its own copy of the page and can write in it without influencing
- *  other processes' address space content.
- *  It's widely used to FORK efficiently under un*x system.
- *  Since the introduction of CR0.PW on Pentium processor, we should also
- *  be able to use it at kernel level
- *
- * -- NOT YET TESTED --
- */
-kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
-{
-  if ((pte->raw & (PG_PRESENT|PG_WRITABLE|PG_USER) == PG_PRESENT|PG_USER)
-      && (pte->raw & PG_MIRROR)==PG_MIRROR) {
-    enter(DBPAGING,"paging::copy-on-write");
-    if (mc && (mc->flags & MO_HANDLE_COPY))
-      return intleave(mc->handler(mc,NULL,MOCMD(COPYPAGE,addr)));
-    else {
-      dword newpage;
-      dword oldpage;
-      sign("default handling for copy-on-write:\n");
-      oldpage=pte->ia.frame_addr;
-      sign("- decrementing reference count for frame %x",oldpage*PG_SIZE);
-      if (pgCount(oldpage,-1)) {
-	char* from;
-	char* to=(char*)l2a((void*)(((dword)addr)&0xfffff000));
-	struct pgFVMsg m={nb:1};
-	sign("\n- allocating a new pageframe...");
-	newpage=pgGetFrame();
-	if (!newpage) 
-	  errlog(KLOG_SEVERE,KERR_NOMEM,"COW:No more physical pages");
-	sign("%x\n",newpage);
-	pte->ia.frame_addr=newpage*PG_SIZE;
-	pte->raw|=PG_WRITABLE;
-	pgFlushOneTlb(a2l(addr));
-	sign("mapping old page somewhere else...\n");
-	m.pages.first=oldpage;
-	pfvMap(NULL,&m);
-	from=(char*)m.logical;
-	sign("copying one page from %x to %x...\n",from,to);
-	memcpy(to,from,PG_SIZE);
-	sign("unmapping old page...\n");
-	pfvUnmap(NULL,&m);
-      } else {
-	sign("\n this was the last alias: unlocking...");
-	pte->raw|=PG_WRITABLE;
-	sign("done\n");
+    //! get an alias for a list of (already mapped as COW) pages.
+    /*! this is to be called in a new (forked) address space
+     *  to inform the system the pages have one more reference.
+     *  the caller is expected to have a lock on the address space.
+     */
+    method map(void *s, message m) {
+      mmAddr_t *pages;
+      int i;
+      enter(DBPAGING,"pager2.cow::map");
+      sign("mapping [%x..%x] one more time\n",m->from,m->to);
+      if (m->to<=m->from) 
+	errsign(KERR_PARAM,"invalid vaddr range");
+      if (!(pages=pgGetMap(m->from, m->to, NULL)))
+	errsign(0,"cannot extract pages for this vaddr");
+      
+      for (i=0;i<(m->to - m->from);i++) {
+	if (pgCountTable[pages[i]]==255)
+	  errlog(KLOG_PANIC,KERR_PARAM,"page %x has too many references",pages[i]);
+	pgCountTable[pages[i]]++;
       }
-      return intleave(SUCCESS);
+      return intleave(KDSE_OK);
     }
-  } else return FAIL;
+
+    method take(void *s, message m) {
+      mmAddr_t page=MM_NOTFOUND;
+      enter(DBPAGING,"pager2.cow::take");
+      
+      sign("reading mapping for vaddr %x...",m->addr);
+      pgGetMap(m->addr,m->addr+1,&page);
+      
+      if (page==MM_NOTFOUND) 
+	errsign(0,"nothing mapped here.");
+      
+      sign("%x\n",page);
+      
+      if (pgCountTable[page]) {
+	mmAddr_t newpage=MM_NOTFOUND;
+	vaddr_t newmap;
+	
+	sign("this page still has %i additionnal reference(s).\n",
+	     pgCountTable[page]);
+	
+	if ((newpage=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
+	  errsign(0,"cannot allocate a new page for cloning");
+	
+	if ((newmap=pfvMap(newpage))==INV_VADDR)
+	  errsign(0,"cannot map new page for cloning");
+	
+	sign("ready to copy pages [%x->%x]...",m->addr,newmap); anykey();
+	memcpy(a2l(newmap),a2l(m->addr),PG_SIZE);
+	sign("done\n"); anykey();
+	
+	pfvUnmap(newmap,newpage);
+	
+	sign("now replacing old frame %x with %x", page, newpage);
+	{
+	  pgfList pl={newpage,newpage+1,NULL};
+	  pgSetMap(m->addr,m->addr+1,&pl,PGMAP_ALLOWRITES);
+	}
+      } else {
+	sign("this page has no other references. Free for use.\n");
+	pgSetMap(m->addr,m->addr+1,NULL,PGMAP_ALLOWRITES);
+      }
+      return intleave(KDSE_OK);
+    }
+
+
+    method release(void *s, message m) {
+      return KERR_NOTYET;
+    }
+    
+  }
 }
-#endif
 
 extern moObject pgcounter_object;
 

@@ -118,6 +118,7 @@ struct kdsInterface {
   kdsInterface *extends;  //!< base interface (if extension is used)
   vset_object methods;    //!< methods name-to-id mapper
   koList *implist;        //!< available implementations
+  char *pname;            //!< for debug purpose, interface name.
 };
 
 
@@ -175,7 +176,7 @@ typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
 
 //! interface implementation
 struct kdsImplement {
-  kdsServer *server;        //!< server that provides this implementation
+  kdsServer *srvr;        //!< server that provides this implementation
   kdsInterface *itf;        //!< implemented interface.
   kdsClient *clients;       //!< registered clients list
 #ifndef __NO_ASYNC_SERVERS__
@@ -188,6 +189,7 @@ struct kdsImplement {
 };
 
 #define KDS_DEFER_LINK ((void*) 0xffffffff)
+#define KDS_LOCAL_LINK ((void*)0x5e1f5e1f)
 
 //! client structure states
 typedef enum kdsClientStatus {

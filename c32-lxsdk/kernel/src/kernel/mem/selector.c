@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** selector.c                                                         **
  **--------------------------------------------------------------------**
@@ -16,9 +15,9 @@
  **     (because chaos and madness awaits thee at its end)             **
  ************************************************************************/
 //#define __NO_DEBUG__
+@plugin "symbols.pl"
 
 #include <sys/global.h>
-#include <slang.h>
 #ifndef __IA32__
 #error "this file cannot be used with this architecture"
 #endif
@@ -230,11 +229,10 @@ static ia32_descriptor *_segTable(word ldt)
  *  \see kds://ksyms.seg.*
  *  @{
  */
-symbols
-group("ksyms.seg")
+group "ksyms.seg" {
 
-     export("ldt")
-word createLdt(int nbentries)
+     
+word export("ldt") createLdt(int nbentries)
 {
   void *mem;
   word selector;
@@ -264,8 +262,8 @@ word createLdt(int nbentries)
 }
 
 
-export("init")
-void segTblInit(ia32_descriptor *tbl,int nbentries)
+
+void export("init") segTblInit(ia32_descriptor *tbl,int nbentries)
 {
   word last=0;
   int free,i;
@@ -285,11 +283,11 @@ void segTblInit(ia32_descriptor *tbl,int nbentries)
   leave();
 }
 
-export("getType")
+
      //=================================================================
      //! returns the type of the selector-given segment
      //=================================================================
-int segGetType(word sel)
+int export("getType") segGetType(word sel)
 {
   ia32_descriptor *d=NULL;
   enter(DBMEM|DBALLOC,"segment::gettype");
@@ -298,11 +296,11 @@ int segGetType(word sel)
   return intleave(d?d->any.type:0);
 }
 
-export("getBase")
+
      //=================================================================
      //! returns the base address of the selector-given segment
      //=================================================================
-vaddr_t segGetBase(word sel)
+vaddr_t export("getBase") segGetBase(word sel)
 {
   ia32_descriptor *d=NULL;
   vaddr_t p;
@@ -315,13 +313,13 @@ vaddr_t segGetBase(word sel)
   return intleave(p);
 }
 
-export("getSize")
+
      //=================================================================
      //! returns the size of the selector-given segment
      /*! If the selector is EXPAND-DOWN mode, the return value is
       *  negative
       *///==============================================================
-int segGetSize(word sel)
+int export("getSize") segGetSize(word sel)
 {
   ia32_descriptor *d;
   int l;
@@ -340,14 +338,14 @@ int segGetSize(word sel)
   return intleave(l);
 }
 
-export("select")
+
      //--------------------------------------------------------------------
      //! allocates a selector in a table
      /*! returns the reserved entry or 0 if no more entry is available.
       *  The allocated entry is locked in invalid type 8
       * \error : KERR_NOMEM if no more selector is available
       *///-----------------------------------------------------------------
-word segSelect(word ldt)
+word export("select") segSelect(word ldt)
 {
   ia32_descriptor *table;
   word i=0;
@@ -367,14 +365,14 @@ word segSelect(word ldt)
   return intleave(i);
 }
 
-export("free")
+
      //-----------------------------------------------------
      //! frees a selector
      /*! trying to free a free selector is an error.
       *  We also check the table exist and that the selector
       *  number is within its bounds.
       *///--------------------------------------------------
-kStatus segFree(word ldt, word sel)
+kStatus export("free") segFree(word ldt, word sel)
 {
   ia32_descriptor *table;
   kStatus ok=FAIL;
@@ -403,9 +401,9 @@ kStatus segFree(word ldt, word sel)
   return intleave(ok);
 }
 
-export("lock")
+
 //! locks an descriptor table entry (reset PRESENT bit to 0)
-kStatus segLock(word ldt, word sel)
+kStatus export("lock") segLock(word ldt, word sel)
 {
   ia32_descriptor *table;
   kStatus ok=FAIL;
@@ -424,9 +422,9 @@ kStatus segLock(word ldt, word sel)
   return intleave(ok);
 }
 
-export("unlock")
+
 //! unlocks a descriptor table entry (set PRESENT bit to 1)
-kStatus segUnlock(word ldt, word sel)
+kStatus export("unlock") segUnlock(word ldt, word sel)
 {
   ia32_descriptor *table;
   kStatus ok=FAIL;
@@ -447,14 +445,14 @@ kStatus segUnlock(word ldt, word sel)
   return intleave(ok);
 }
 
-export("set")
+
      //----------------------------------------------------------------------
      //! Changes parameters for a descriptor table entry.
      /*! WARNING!  : the given type will change the interpretation of 
       *              remaining parameters. Please use segSetXYZ macros
       * \param sel : descriptor number to be modifed (not the selector!)
       *///-------------------------------------------------------------------
-kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
+kStatus export("set") segSet(word ldt, word sel, enum ia32_descrtype type,...)
 {
 #undef throw
 #define throw(x,y,z...) {log(x,y,##z); goto catch;}
@@ -590,5 +588,4 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
 }
 /* @} */
 
-end // group
-end //symbols
+}

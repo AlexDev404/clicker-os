@@ -2471,3 +2471,74 @@ Hmm.	Fixed, but now the binterpreter cannot find "program" thread template...
 
 Yeah.	Works, added the "objexp" in *very* little seconds ;)
 	iobasic now uses the @plugin style aswel ;)
+
+10.01.05
+Yeeks.	Seems that there's something wrong with the "module" interface: only the
+	extended "modulex" interface seems to be present in .exports.c for the 
+	kernel :(
+	
+12.01.05
+Gosh!	Client/servers seems to be no longer connected ?? The "logopen"
+	method shows some "cowardly refusing to use sys.error:log"
+	messages (note that connections may not be completed by that time)
+
+13.01.05
+Okay.	Finally found it.
+	- there was two clients using "logClient" (one for sys.error:log
+	  and the other for sys.error:logcontrol) in the kernel, so the
+	  'log' client was no longer connected :(
+	- the modman was still using manual "invoques" and wrongly invoked
+	  method #0 (which is invalid)
+	  
+	Now, it appears that procman has problems ...
+Yeekz!  Yet another bug ??
+
+	Something was wrong in the makemod.any : mkexports was called with
+	no input file as parameters, which means nothing at all was produced
+	in the .exports.c file :'(
+	
+	now fixed ;)
+      
+17.01.05
+Hmm	finally have the ioman loading with all busdrivers scanning devices
+	again. It still says something bad about "missing policy" somewhere
+	in ioAddInstance. 
+	
+	Weirdly enough, i fail to see *where* ioAddInstance is eventually
+	called ... it appears that no implementation is given at the time
+	the fucntion is called.
+	
+	We certainly need an extension of the ".idl" files parser to save
+	information about the policy of services created.
+
+18.01.05
+Nice.	The whole 'testio' now works again... testp2, however, seems to
+	have troubles: when procCreate is invoked, it stalls the processor
+	in the newly created thread ... Interrupts don't respond anymore.
+
+19.01.05
+Hmm	Investigating the 'procCreate' trouble. It appears that interrupts
+	are disabled in the new process... i don't exactly know why nor if
+	they're disabled right from the start ... I'll try to figure out.
+
+25.01.05
+okay	The new message passing subsystem is ready. IO subsystem already
+	uses it ;)
+	
+	
+27.01.05
+><LNT	User process can now exchange messages ... Haven't tried to do
+	anything with those messages, but here they are.
+	
+	-=-=-=-=-=-=-=-=-=-=- this is 0.9.0 -=-=-=-=-=-=-=-=-=-=-=-=-=-
+	
+	Okay, what's next ?
+	
+	- continue cleaning up the code (get rid of FAIL_LEAVE etc)
+	- use ports in/atop of mrHyde so that it can leave responses, 
+	  including the PID of newly-created process etc.
+	- build kResources for KDS access from userland
+	- build (memory objects?) for swapping larger messages.
+	
+	-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+	

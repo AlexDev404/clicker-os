@@ -12,3 +12,22 @@ service test {
     void video(void);
   }
 }
+
+service showers {
+  interface process {
+    void refresh();
+    void dokill();
+  }
+  interface iocheck {
+    void timeout();
+    void timeburst();
+    void readmbr();
+  }
+  interface pagercheck {
+    void pageFrameViewer();
+    void virtualCopyTable();
+    void spaceCtor();
+    void procCreate();
+    void spaceDtor();
+  }
+}

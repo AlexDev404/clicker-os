@@ -1,11 +1,12 @@
-/* -- slang -- */
 /**
  * A stupid test module that shows "hello world" on screen
  */
+@plugin "symbols.pl"
+
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <x86/descrtbl.h>
-#include <slang.h>
+
 
 #include "bios32.h"
 
@@ -76,8 +77,4 @@ kStatus init() {
 
   return intleave(SUCCESS);
 }
-
-service("hello","default")
-     interface("default",{"hello","bye"});
-end
 

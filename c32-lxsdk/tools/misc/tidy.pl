@@ -20,8 +20,8 @@ $QUIET=0;
 
 $mode=0;
 
-dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0666
-  or die "cannot access/create bin/kdsidl DBM";
+dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0644
+  or die "cannot access/create $ENV{CLICKER}/.kdsidl DBM";
 
 open (OUT,">$ARGV[0]") or die("cannot create output file $ARGV[0]");
 select OUT;
@@ -29,6 +29,7 @@ $outname=shift @ARGV;
 $outname=~ s:.*/([^/]+)$:$1:;
 
 
+print STDERR "cleaning up $outname:".$dbm{"<api/$outname>"}."\n";
 foreach my $x (split /,/,$dbm{"<api/$outname>"}) {
   print STDERR "cleaning up $x\n";
   foreach (split /,/,$dbm{$x}) {
@@ -71,13 +72,14 @@ while (<>) {
     # allowed tokens are 'service <name> { ... }' and 'declare { ... } end'
 
 
-    if (/service ($reKdsName) {/) {
+    if (/service ($reKdsName)( using ($reKdsName))? {/) {
       # we have the start of a service definition. Enter service mode,
       # get back the policy if any (not yet supported)
       $QUIET or print STDERR "* analyzing service $1 -- policy is $2\n";
       $mode = 1;
       $service = $1;
-      $policy = $2?$2:"default";
+      $policy = $3?$3:"default";
+      $dbm{"policy-$service"}=$policy;
       &start_service;
     }
 

@@ -2,24 +2,24 @@
 # a dbm file built from the .IDL files ...
 
 use Tokens::Filter;
+use Tokens::Context;
 
 $ENV{C32QUIET} or print STDERR "[client.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
+my $export_file_name=".exports";
+$export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}
+  if exists $ENV{CMSYMBOLS_EXPORT_FILE};
+
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
 
-exists $context->{hooks}->{'using'} and 
-  die "client.pl: keyword 'using' already registered";
+my $ctx=new Tokens::Context('CLIENT');
 
-exists $context->{hooks}->{client} and
-  die "client.pl: keyword 'client' already registered";
-
-$context->{hooks}->{client}=['CLIENT.DECL', \&client_declaration_hook];
-$context->{hooks}->{using}=['CLIENT.USING', \&client_using_hook];
-$context->{hooks}->{server}=['CLIENT.SERVER', \&server_hook];
-
-push @{$context->{terminators}},['CLIENT.EXPORTS', \&write_back_exports];
+$ctx->sethook(\&client_using_hook,'using');
+$ctx->sethook(\&client_declaration_hook,'client');
+$ctx->sethook(\&server_hook,'server');
+$ctx->terminator(\&write_back_exports);
 
 # lists the clients we've met. 
 %kdefClient=();
@@ -34,9 +34,10 @@ true;
 
 sub write_back_exports {
   unshift @{$context->{init}}, "#include <sys/global.h>\n";
-  unshift @{$context->{init}}, "#include <api/kernel.api>\n";
+  unshift @{$context->{init}}, "#include <api/kernel.api>\n"
+    if exists $ENV{module};
 
-  dbmopen %exports, ".exports",0666;
+  dbmopen %exports, $export_file_name, 0600;
 
   $QUIET or print STDERR "writing exports for $context->{name}\n";
 
@@ -93,11 +94,15 @@ sub check_service {
   $kdefService{$service}={} if (!exists $kdefService{$service});
   
   if (! ($context->{kds_api}=~ /$apiname/) ) {
+    # we cannot simply rewrite $code->content as we may have modifiers like
+    # 'extern ...' in front of client ... command :(
+    # but we also need to keep the $api where it is (so that we don't break
+    # any fine-tuned dependencies)
     $context->{kds_api}.=$apiname;
-    $code->content(0,"#include $apiname\n");
-  } else {
-    $code->content(0,"");
+    push @{$context->{body}}, "#include $apiname\n";
   }
+  $code->content(0,"");
+
   return ($service, $interface, $prefix, $svc);
 }
 
@@ -122,7 +127,7 @@ sub server_hook {
 
   $mode eq 'BLOCK' or die "unexpected 'server' in mode '$mode'";
 
-  die "client in context $context->{name} is not allowed"
+  die "'server' in context ".$ctx->names." is not allowed"
     if exists $context->{upper}->{upper};
 
   if ($code->match(0,qw(THIS LITT SBLK))) {
@@ -130,15 +135,16 @@ sub server_hook {
     $service =~ s/"(.*)"/$1/;
 
     $context->{servername}=$context->{upper}->{name};
+    $ctx->sethook(\&server_vars_hook,'with');
+    $ctx->sethook(\&server_control_hook,'on');
+    $ctx->sethook(\&server_implements_hook,'implements');
+
     $context->{servername}=~s/\.c//;
     $context->{servername}.=keys %kdefServer;
     $kdefServer{$context->{servername}}={};
 
-    $context->{hooks}->{with}=['SERVER.WITH', \&server_vars_hook];
-    $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
-    $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
-    $context->{naked}='yes';
+    $context->{naked}='server';
     $code->content(0,'','');
   } else {
     die "invalid construct with 'server'";
@@ -235,15 +241,16 @@ sub server_implements_hook {
     if !exists $context->{upper}->{servicename};
 
   if ($code->match(0,qw(THIS WORD SBLK))) {
-    $context->{servicename}=$context->{upper}->{servicename};
+    $ctx->inherits qw(servicename servername);
+
     $context->{interface}=$code->content(1);
-    $context->{naked}='yes';
+    $context->{naked}='implements';
     $code->content(0,"/* methods for $context->{servicename}:$context->{interface} */",'','');
 
     $context->{prefix}=
       $kdefService{$context->{servicename}}->{$context->{interface}};
 
-    my $servername=$context->{upper}->{servername};
+    my $servername=$context->{servername};
     $QUIET or print STDERR "processing '$servername'\n";
 
     push @{$kdefServer{$servername}->{interface}},
@@ -267,12 +274,15 @@ sub method_hook {
   my $code=new Tokens::Filter((@_)[2,3]);
 
   if ($mode eq 'BLOCK') {
+    $ctx->inherits qw(prefix interface servername);
+
     die "'method' not allowed out of 'implements' block"
-      if !exists $context->{upper}->{interface};
+      if !exists $context->{interface};
 
-    my $prefix=$context->{upper}->{prefix};
 
-    $prefix or die "no prefix in $context->{upper}->{name}";
+    my $prefix=$context->{prefix};
+
+    $prefix or die "no prefix in $context->{servername}";
 
     if ($tagname eq 'CLIENT.METHODS') {
       $code->match(0,qw(THIS FUNC LIST SBLK)) or 

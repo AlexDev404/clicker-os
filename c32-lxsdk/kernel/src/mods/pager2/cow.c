@@ -10,29 +10,25 @@
  **---------------------------------------------------------------**
  ** Initial Release : Pype @ 16.02.04                             **
  ******************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#include <api/kernel.api>
-#define __SYS__PAGING_COW_PREFIX(x) pgCow##x
-#include <api/kpaging.api>
-
-
-client("sys.paging","cow") pgCowClient=KDS_DEFER_LINK;
+symbols "paging";
 
 /** the sys.paging:cow service is implemented in pgcount.c **/
+client "sys.paging":cow as cow=KDS_DEFER_LINK;
 
-symbols
-group("ksyms")
 
-export("pgVirtualCopyTable")
-     //------------------------------------------------------------------
-     //! Virtually copy (using Copy-on-write protection) a table
-     /*! Builds a new page table (on a new physical page) and set present
-      *  pages as being in "copy-on-write" mode (meaning unwritable plus
-      *  a system-specific bit (called MIRROR))
-      *  \TODO: choose to use copy on write at system level too or not.
-      *  \sa pgCopyOnWriteHandler()
-      *///---------------------------------------------------------------
-kStatus virtualCopyTable(pgEntry *e, pgTableNfo* n)
+group "ksyms" {
+
+  //------------------------------------------------------------------
+  //! Virtually copy (using Copy-on-write protection) a table
+  /*! Builds a new page table (on a new physical page) and set present
+   *  pages as being in "copy-on-write" mode (meaning unwritable plus
+   *  a system-specific bit (called MIRROR))
+   *  \TODO: choose to use copy on write at system level too or not.
+   *  \sa pgCopyOnWriteHandler()
+   *///---------------------------------------------------------------
+kStatus public pgVirtualCopyTable(pgEntry *e, pgTableNfo* n)
 {
   pgEntry *oldTable;
   pgEntry *newTable;
@@ -75,17 +71,15 @@ kStatus virtualCopyTable(pgEntry *e, pgTableNfo* n)
   return intleave(SUCCESS);
 }
 
-export("pgDiscardTable")
-     //! Destroys a page table.
-     /*! We do not free the physical page of the table (as pgFreeTable would
-      *  have done) because it's still used in the old process' address space.
-      *  To be used as primitive for CLONE response from memory classes
-      */
-discardTable(pgEntry *e, pgTableNfo* n)
+//! Destroys a page table.
+/*! We do not free the physical page of the table (as pgFreeTable would
+ *  have done) because it's still used in the old process' address space.
+ *  To be used as primitive for CLONE response from memory classes
+ */
+void public pgDiscardTable(pgEntry *e, pgTableNfo* n)
 {
   *e=pgMkEntry(PG_FREE,0,0);
   *n=(pgTableNfo){NULL,0,0};
   return SUCCESS;
 }
-end
-end
+}

@@ -1,23 +1,18 @@
-/* -- slang -- */
 /**********************************************************
  ** device control policy.                               **
  ** This policy is intended to help the use of services  **
  ** to connect to device drivers, by the mean of a driver**
  ** selection through the Device UniqueID.               **
  *********************************************************/
+@plugin "client.pl"
+extern client "sys.iobroker":ondemand as brk;
 
-#define __SYS__IOBROKER_ONDEMAND_PREFIX(x) brk##x
-
-#include <api/kernel.api>
-#include <sys/global.h>
-#include <api/iobroker.api>
 #include <sys/kds.h>
 #include <drivers.h>
 #include <resource.h>
 #include <koLib/list.h>
 #include <koLib/share.h>
 #include <koLib/arrays.h>
-#include <slang.h>
 #include <sys/io.h>
 #include "policy.h"
 
@@ -45,6 +40,9 @@ kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
    p->drv=instance;
    p->imp=srv;
    sign("created (%i -> %x, %x)\n",p->id, p->drv, p->imp);
+   if (!pol) errlog(KLOG_SEVERE,0,"missing policy for service %s:%s",
+		    srv?srv->itf->svc->name:"<noimp>",
+		    srv?srv->itf->pname:"<noimp>");
 
    ksemWait(pol->lock);
    p->backup=krtLookup(&(pol->tbl),instance->id);
@@ -212,7 +210,7 @@ _devInsert(koList *ilist, kdsImplement *imp)
    * ioAddInstance from him ...
    */  
   sign("waking up <imp@%x> and making it use <pol@%x>\n",imp,pol);
-  imp->server->wakeup(imp,pol);
+  imp->srvr->wakeup(imp,pol);
   pol->implst=lCons(imp, pol->implst);
   return xleave(koList*, pol);
 }
@@ -230,7 +228,7 @@ koList* _devRemove(koList *ilist, kdsImplement *imp)
    koList *itm,*prev;
    enter(DBIOSTORE,"policy.device::remove");
    if (pol) {
-      imp->server->sleep(imp,pol);
+      imp->srvr->sleep(imp,pol);
       if (imp->methods[0]) 
          errlog(KLOG_WARNING, KERR_IO_DEVICESLEFT, 
 		"cannot remove server: %i remaining devices",

@@ -86,6 +86,10 @@ void kommDestroy(kommObject *me)
   leave();
 }
 
+//! builds the KOMMunikator memory object. 
+/*! we get an area of virtual memory, set it to auto-zero and create a
+ *  pgzone allocator on top of it.
+ */
 moObject *kommCreate(moClass *_class, kommInit *params)
 {
   kommObject *me=kalloc(KMEM_USER,sizeof(kommObject));
@@ -100,7 +104,6 @@ moObject *kommCreate(moClass *_class, kommInit *params)
   {
     mmPages_t size=params->size?:KOMM_DEFAULT_SIZE;
     
-    
     sign("allocating %x pages (using %s@%x) ...",size,
 	 params->pool?params->pool->_class->pname:"<null>",params->pool);
     anykey();
@@ -111,6 +114,13 @@ moObject *kommCreate(moClass *_class, kommInit *params)
   }
 
   pgSetMap(me->base,me->limit,NULL,PGMAP_AUTOZERO);
+
+  me->tbl={
+    idx:-1, free:PG_NIL, single: PG_NIL, 
+    datas: pgCurrSpace()->directory+(PG_DIRIDX(me->base)*1024)+PG_TBLIDX(me->base)
+  };
+  
+  pgFreeZone(&me->tbl,0,(me->limit-me->base)/PG_SIZE);
 
   return xleave(moObject*,me);
  fail:

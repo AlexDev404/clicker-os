@@ -1,4 +1,3 @@
-/* -- slang -- */
 /**
  * This is the client part of asynchronous servers demo.
  * it just sends a message to the server. If installed, 
@@ -7,16 +6,14 @@
  * the animation ends, which means it is run on another 
  * thread...
  */
-#define __MODULE__
-#include <sys/global.h>
-#include <usemod.h>
-#include <slang.h>
 
-client("test","check") testClient;
+@plugin "client.pl"
+#include <sys/display.h>
+client "test":check as test;
 
-init() {
+kStatus init() {
   enter(DBINIT,"asynchronous::client");
   kprint("sending a video check message");
-  kdsInvoque(testClient,1,NULL);
+  testVideo();
   return intleave(SUCCESS);
 }

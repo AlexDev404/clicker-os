@@ -29,7 +29,8 @@
  **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
  **  pype 11.8.3 : modules are typed '0' while loading ...          **
  *********************************************************************/
-//#define __NO_DEBUG__
+@plugin "client.pl"
+client "sys.files":map as sfs;
 
 #include <sys/global.h>
 #include <sys/display.h>
@@ -37,16 +38,9 @@
 #include <version.h>
 #include <sys/sos.h>
 #include <sys/modules.h>
-#ifndef __DIRECT_SOS__
-#include <api/sfs.h>
-#endif
 #include <sys/kdsobj.h>
 #include <sys/tracking.h>
 #include "kds/noexport.h"
-
-#define __NO_SLANG__
-#include <slang.h>
-
 
 //! structure of entries in the core KDS tree definition
 typedef struct _entry {
@@ -196,8 +190,10 @@ modServiceLoad(kdefService *def)
   
   sign("now checking interfaces:");
   for (i=0,iname=&(def->interfaces->name); i<def->nbitf; i++) {
+    sign("[%x]",iname);
+    anykey();
     if(!(iname=modCheckInterfaces(svc,iname))) {
-      errsign(0,"trouble with interface %x",*iname);
+      errsign(0,"trouble with interface #%i",i);
     } else sign(".");
     anykey();
   }
@@ -258,7 +254,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 
   enter(DBKDS|DBINIT,"mod::registerClients");
   while (clnt->service) {
-    if (((*clnt->target==LOCAL)?1:0)==locals) {
+    if (((*clnt->target==KDS_LOCAL_LINK)?1:0)==locals) {
       sign("service   = (%x) '%s'\n",clnt->service,clnt->service);
       sign("interface = (%x) '%s'\n",clnt->interface,clnt->interface);
       sign("registering %s:%s(@%x)...\n",clnt->service,clnt->interface,clnt);
@@ -284,7 +280,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       sign("ok\n");
       anykey();
       registered=lCons(*(clnt->target),registered);
-    } else if (clnt->target==LOCAL) 
+    } else if (clnt->target==KDS_LOCAL_LINK) 
       log(KLOG_DEBUG,0,"delaying LOCAL client %s:%s",clnt->service, 
 	  clnt->interface);
     sign("advancing to next definition");
@@ -340,12 +336,14 @@ kStatus modInit()
     errsign(0,"cannot export symbols");
 
   sign("processing services definitions...\n");
+  anykey();
   kprint("\nservices: ");
   anykey();
   for (svc=define_services;ok && svc->name;) {
-    kprint("[%s",svc->name);
+    char *sname=svc->name;
+    kprint("[%s",sname);
     if (!(svc=modServiceLoad(svc)))
-      errsign(0,"failed to create service %s",svc->name);
+      errsign(0,"failed to create service %s",sname);
     anykey();
     kprint("%c",ok?']':'!');
   }
@@ -653,6 +651,7 @@ kStatus modLoadList(char* listfile)
 
   list=sfsMap(listfile,&filesize);
 
+  kprint("%i modules in '%s'\n",filesize/8,listfile);
   if (list) {
 #ifdef __PARANOIA__
     /** just to force a check of ALLOCATOR coherency */

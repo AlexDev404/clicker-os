@@ -6,8 +6,9 @@ aflags=-fcoff -i ../../head/
 cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall
 rulebody=../rule.mak
 
-objects=$(bin)/thread.o $(bin)/dispatch.o $(bin)/defsched.o $(bin)/events.o \
-	$(bin)/process.o $(bin)/schshare.o $(bin)/mrhyde.o
+objects=$(patsubst %,$(bin)/$(RECODE)%, \
+	thread.o dispatch.o defsched.o ports.o process.o schshare.o mrhyde.o)
+
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 

@@ -14,31 +14,23 @@
 #----------------------------------------------------------------------------
 # Last change : pype - 23.09.01 - use GCC before SLANG 
 #----------------------------------------------------------------------------
+export CMSYMBOLS_EXPORT_FILE:=.exports
 
-slangsources=$(shell $(slangfilter) $(modsources))
+#slangsources=$(shell $(slangfilter) $(modsources))
 deps=$(modsources:.c=.d)
 cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestanding -Wall $(C32TARGET)
 rulebody=$(moddir)/rule.mak
 bin=.
 
-
-$(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
-	@ echo 'converting $< with $(modmaker)'
-	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
-	$(modtarget) --x-auto $(kextoptions)
-
-$(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
-	@ echo 'converting $< with $(modmaker)'
-	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
-	$(modtarget) --x-auto --x-hdr KDRV $(drvnfo)
+__default__: all
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker
 # -d	assign space to COMMON symbols despite RELOCATABLE output
-$(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) \
-	$(modothers) exports.o
+$(module).mo: $(moddir)/modlx.ld $(patsubst %.c,%.o,$(modsources)) \
+	$(modothers) .exports.o
 	@ echo 'mod-linking $(module)...'
-	@ objcopy exports.o --rename-section ".rodata\*=.strs"\
+	@ objcopy .exports.o --rename-section ".rodata\*=.strs"\
 			    --rename-section .data=.link
 	@ ld -T $(moddir)/modlx.ld -o $@ -n -r \
 	$(patsubst %.c,%.o,$(modsources)) $(modothers) \
@@ -46,24 +38,13 @@ $(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) \
 	@ objcopy $(module).mo --remove-section .note\
 	 --remove-section .comment --remove-section .eh_frame
 
-exports.c: $(slangsources) $(slang)
-	@ echo 'slang analyzing'
-	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m \
-	$(slang-extra)
 
-%.d:	%.c
-	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags) | $(depend) $<
-
--include $(deps)
-
-
-%.o: %.c 
-	@ echo 'compiling $< ... '
-	@ $(cc) $< -c $(cflags)
 
 modclean:
-	@ -$(rm) *.o
-	@ -$(rm) *.d
+	@echo "RECODE is '$(RECODE)'"
+	@ -$(rm) *.o $(RECODE)*.o
+	@ -$(rm) *.d $(RECODE)*.d
 	@ -$(rm) *.mo
-	@ -$(rm) exports.c
+	@ -$(rm) exports.c .exports.* $(RECODE)*.c
+
+include $(moddir)/makemod.any

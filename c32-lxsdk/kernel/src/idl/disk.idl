@@ -1,10 +1,18 @@
 /* -*- C -*- */
 declare {
-#include <sys/events.h>
+#include <api/ioman.sym>
+  //#include <sys/events.h>
+#include <sys/ports.h>
 #include <drivers.h>
 #include <buffer.h>
 #include <disk.h>
 #include <ioerror.h>
+
+enum msgcodes {
+  // timeout comes with ID=0.
+  HDD_FAILED=1, HDD_COMPLETED,
+};
+
 } end 
 
 
@@ -33,7 +41,7 @@ declare {
  * the block device they want to use an be connected to it.
  *
  */
-service dev.disk {
+service dev.disk using device {
 
   /**
    * the Block itf is roughly what one could expect 
@@ -47,10 +55,10 @@ service dev.disk {
    */
   interface block {
     ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  
-		 ioPagesList* target; dword offset; eId done) status; 
+		 ioPagesList* target; dword offset; kport_id done) status; 
     ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
-		  ioPagesList* target; dword offset; eId done) status; 
-    ioError sync(ioDevID dev; eId done) status;
+		  ioPagesList* target; dword offset; kport_id done) status; 
+    ioError sync(ioDevID dev; kport_id done) status;
   }
 
   /**

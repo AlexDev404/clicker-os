@@ -27,6 +27,7 @@
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
 #include <sys/events.h>
+#include <sys/ports.h>
 
 #define DBTSS 8192
 //! tells the state in which the thread is, i.e. if it's eligible for CPU.
@@ -76,7 +77,6 @@ typedef word threadID_t;
 typedef kStatus (ktResumer)(void*,struct kThread*);
 
 
-
 //----------------------------------------------------------------------------
 //! thread descriptor.
 /*! 
@@ -123,7 +123,7 @@ typedef struct kThread {
   kCpuCtx cpuState;           //!< stored cpu state.
   word TSS_ID;               //!< identifier of the actual TSS.
 
-
+  unsigned sched_stat_save;  //!< we need this in schedAccess :-/
 
 
   //--- dispatching ------------
@@ -139,6 +139,10 @@ typedef struct kThread {
   //--- events -------------
   struct kThread *e_prev, *e_next;
   kMutex e_lock; //!< synchronize access to the events list
+
+  unsigned replyPort;
+  struct kHolder mbox;
+
 } kThread;
 
 
@@ -233,7 +237,7 @@ kStatus threadKill(threadID_t id,hydeContext *hc);
   #define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
   #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
 */
-#define threadSuspend() threadSuspendAny(NULL)
+#define threadSuspend() __SYS__SCHEDULER_DEFAULT_PREFIX(SuspendAny)(NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
 kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra);

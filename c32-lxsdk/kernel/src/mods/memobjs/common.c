@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***********************************************
  ** initialisator for memory object module.   **
  **-------------------------------------------**
@@ -9,7 +8,6 @@
 #include <sys/global.h>
 #include <sys/display.h>
 
-#include <slang.h>
 #include "noexport.h"
 
 /*! \defgroup modmemobjs modules.memobjs

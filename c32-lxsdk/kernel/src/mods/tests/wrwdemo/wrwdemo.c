@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************************
  ** Threads testing...                                                       **
  **--------------------------------------------------------------------------**
@@ -16,32 +15,22 @@
  ** Initial release : pype - 18.06.01                                        **
  ** Last Change : pype - 28.01.04 : notified of thread operations by mrHyde()**
  *****************************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#include <api/kernel.api>
 #include <api/koshare.api>
-#include <sys/global.h>
 
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
+client "sys.scheduler":default as thread;
 
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
 #include <glocals.h>
 
-#include <slang.h>
 
-
-
-symbols group("ksyms")
-     group("demo")
-     group("rw")
-     import("status") struct rwStatus *rw=NULL;
-     import("writers") int nb=5;
-     end //rw
-     end //demo
-     end //ksyms
-     end
+group "ksyms.demo.rw" {
+  struct rwStatus* import("status") rw=NULL;
+  int import("writers") nb=5;
+}
 
 kThread *threads[20];
 
@@ -117,4 +106,3 @@ kStatus reset()
   return SUCCESS;
 }
 
-client("sys.scheduler","default") threadClient;

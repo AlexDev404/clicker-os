@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=procman.c
+modsources=$(RECODE)procman.c
 module=procman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)

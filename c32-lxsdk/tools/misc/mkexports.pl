@@ -3,18 +3,38 @@
 # we assume we have a list of source files in ARGV.
 
 
-dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444
+dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0400
   or die "cannot open KDS/IDL binary database";
 
-dbmopen %exports,".exports",0444 or 
+dbmopen %exports,".exports",0400 or 
   die "cannot open binary .exports";
 
-open OUT,">exports.c" or die "cannot create exports.c";
+my $outname=".exports";
+$outname=$ENV{CMSYMBOLS_EXPORT_FILE} if 
+  exists $ENV{CMSYMBOLS_EXPORT_FILE};
+
+open OUT,">$outname.c" or die "cannot create exports.c";
 
 my @files=@ARGV;
 
-
+# this hash collects all the service declaration from the .export database. 
+# In the database, services are grouped by source file and consist of a ,separated
+# list of "path.to.service:interface"
+# &collect_services() group this list on a by-service basis. 
+# $all_services{service.name}->{itfname} contains the whole "path.to.service:interface"
 %all_services=();
+
+print OUT <<___
+/* THIS FILE HAS BEEN GENERATED AUTOMATICALLY
+ * --- PLEASE DO NOT MODIFY ---
+ * by: tools/misc/mkexports.pl (c) S. Martin 2004
+ * on: @ARGV
+ * 4 : $ENV{USER}\@$ENV{HOSTNAME}
+___
+  ;
+
+print OUT " * at: ".scalar(localtime)."\n */\n";
+
 
 
 
@@ -90,6 +110,15 @@ foreach (@files) {
 print OUT "   {KDSX_END}\n";
 
 print OUT "\n};\n\n";
+close OUT;
+
+if ($exports{__target_filename}) {
+  print STDERR "invoking mksyms for $exports{__target_filename}.sym\n";
+  system 'perl', "$ENV{CLICKER}/tools/misc/mksyms.pl",
+    $exports{__target_filename},
+      "$ENV{CLICKER}/kernel/src/head/api/$exports{__target_filename}.sym",
+	"$outname.c";
+}
 
 
 # we have one 'implement' entry per server. It may contain any number
@@ -105,25 +134,34 @@ print OUT "\n};\n\n";
 sub write_implements {
   my $filename=shift;
   my @servers=split /,/,$exports{"servers-$filename"};
-  my @structure=();
-  my @value=();
-  my @declarations=();
   my $imp=1;
   local $"="\n";
 
   foreach $s (@servers) {
-#    my $itf=1;
+    my @structure=();
+    my @value=();
+    my @declarations=();
+
     my @interfaces=split /,/,$exports{$s};
     my @prefixes  =split /,/,$exports{"prefix-$s"};
-
+    my @methods=();
     push @declarations, $exports{"details-decls-$s"};
 
     foreach $i (@interfaces) {
-      my @methods=split /,/,$kdsidl{$i};
+      @methods=split /,/,$kdsidl{$i};
+      $i =~ /([^:]*):(.*)/;
+      my ($svc,$itf,$base)=($1,$2,$kdsidl{"base-$i"});
+
+      print STDERR "(server $s) $i uses base '$base'\n";
+      while ($base) {
+	print STDERR "processing base interface $base for server $s $i\n";
+	unshift @methods,split /,/,$kdsidl{"$svc:$base"};
+	$base=$kdsidl{"base-$svc:$base"};
+      }
+
       my $nrmethods=$#methods+1;
-      $i =~ /[^:]*:(.*)/;
       push @structure, "   kdefImplement h$imp;\n   kdefMethod m$imp\[$nrmethods];\n";
-      push @value,     "   h$imp:\ { {name:\"$1\"}, $nrmethods}, m$imp:\{";
+      push @value,     "   h$imp:\ { {name:\"$2\"}, $nrmethods}, m$imp:\{";
       foreach (@methods) {
 	push @value,   "      {{name:\"$_\"}, proc: _$prefixes[0]_$_},";
 	push @declarations, "kdsProcPtr _$prefixes[0]_$_;";
@@ -137,14 +175,22 @@ sub write_implements {
   }
 }
 
+
+%all_clients;
+
+# !! note: we should make sure that we won't have several declaration for the same
+#    target variable. I dunno what i'd actually do but i guess it won't be good :(
+
 sub write_clients {
   my $filename=shift;
   my @clients =split /,/, $exports{"clients-$filename"};
 
   foreach $c (@clients) {
+    next if exists $all_clients{$c};
     push @all_clients, "   { {$exports{$c}}, NULL },";
     $exports{$c}=~ /([a-zA-Z0-9]+Client)$/;
     print OUT "extern kdsClient* $1;\n";
+    $all_clients{$c}=$c;
   }
 }
 
@@ -175,13 +221,36 @@ sub write_services {
 
   foreach $s (@services) {
     my $itf=1;
+    print STDERR "policy for $s is '". $kdsidl{"policy-$s"}."'\n";
     my $policy=$kdsidl{"policy-$s"};
 
     $policy='default' if !$policy;
     push @structure, "   kdefService h$svc;";
-    push @values,    "   h$svc\: { name:\"$s\", policy:\"$policy\", ".(keys %{$all_services{$s}})."},";
 
-    foreach $i (keys %{$all_services{$s}}) {
+    # from the collection of interfaces in $all_services{$s}, we need to extract a list
+    # of interfaces we will declare (recursing base classes if needed.    
+    my @interfaces=();
+    if (!($ENV{CMSYMBOLS_OPTIONS}=~/recursive/)) {
+      @interfaces=(keys %{$all_services{$s}});
+    } else {
+      foreach $i (keys %{$all_services{$s}}) {
+	$all_services{$s}->{$i} eq 'auto' and next;
+	push @interfaces,$i;
+	my $base=$kdsidl{"base-$s:$i"};
+	while ($base) {
+	  $all_services{$s}->{$base}='auto';
+	  unshift @interfaces,$base;
+	  $base=$kdsidl{"base-$s:$base"};
+	}
+      }
+    }
+
+    push @values,    "   h$svc\: { name:\"$s\", policy:\"$policy\", ".
+      ($#interfaces+1)."},";
+
+
+
+    foreach $i (@interfaces) {
       my $base=$kdsidl{"base-$s:$i"};
 
       push @structure, "    kdefInterface i$svc\_$itf;";
@@ -190,9 +259,12 @@ sub write_services {
 
       # recurse through the description of base interfaces
       # and arranges the methods list so that top-level interface appears first.
-      while ($base) {
-	unshift @methods,split /,/,$kdsidl{"$s:$base"};
-	$base=$kdsidl{"base-$s:$base"};
+      # note that we will *only* do that if we aren't declaring services recursively
+      if (!($ENV{CMSYMBOLS_OPTIONS}=~/recursive/)) {
+	while ($base) {
+	  unshift @methods,split /,/,$kdsidl{"$s:$base"};
+	  $base=$kdsidl{"base-$s:$base"};
+	}
       }
       push @structure, "    char* m$svc\_$itf\[".(2+$#methods)."];";
       
@@ -212,7 +284,7 @@ sub write_services {
 
 sub write_servers {
   my $filename=shift;
-  my @servers=$exports{"servers-$filename"};
+  my @servers=split /,/,$exports{"servers-$filename"};
   
   foreach $s (@servers) {
     $s or next;

@@ -99,3 +99,37 @@ sub wrfini {
   }
   push @{$href->{cleanup}},@values;
 }
+
+
+# copy a collection of context variables from parent context in this context
+sub inherits {
+  my $self=shift;
+  my $ctx=$main::context;
+  my @vars=@_;
+  
+  foreach (@vars) {
+    my $parent=$ctx->{upper};
+    while ($parent && !exists $parent->{$_}) {
+      $parent=$parent->{upper};
+    }
+    $parent or die "cannot inherit $_ at $ctx->{name}";
+    $ctx->{$_}=$parent->{$_};
+  }
+}
+
+
+#return the context names from current downto toplevel
+sub names {
+  my $self=shift;
+  my $ctx=$main::context;
+  my @names=();
+  while ($ctx) {
+    if ($ctx->{naked}) {
+      push @names,"<".$ctx->{naked}.">";
+    } else {
+      push @names,"'". $ctx->{name}."'";
+    }
+    $ctx=$ctx->{upper};
+  }
+  return "(".join(',',@names).")";
+}

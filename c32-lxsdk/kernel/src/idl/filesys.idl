@@ -1,0 +1,17 @@
+/* -*- C -*- */
+declare {
+#include <file/sfs.h>
+
+} end
+
+
+
+service sys.files {
+
+  interface map {
+    sfsFileImage* open(char* name;) mapped;
+    status close(sfsFileImage* fi;);
+    void* map(char* name; int* size;) mapped; 
+    status list();
+  }
+}

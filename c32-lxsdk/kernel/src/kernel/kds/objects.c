@@ -79,7 +79,7 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
 {
   enter(DBKDS,"server::provide()");
   svr->implements=lCons(imp,svr->implements);
-  imp->server=svr;
+  imp->srvr=svr;
 #ifndef __KDS_SERVER_INSTANCE__
   imp->methods[0]=(kdsProcPtr*)svr->sdata;
 #endif
@@ -144,24 +144,34 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
       kReleaseRead(&(me->itf->sharer));
       errlog(KLOG_ERROR,KDSE_NOSERVER,
 	  "ERROR:cannot use the client %x anymore!\n",me);
-      //      return intleave(KDSE_NOSERVER);
     }
   case KDSC_OK:
     sign("invoking : %x[%i] = ",me->methods,no);
     sign("%x",me->methods[no]);
-    if (!(me->imp) || !(me->imp->messages))
-      //       err=me->methods[no](me->imp->methods[0],msg);
-      err=me->methods[no](me->selected,msg);
-    else {
-      struct kMsg m={0, {
-	me->methods[no],
-	msg,
-	me->selected,//	me->imp->methods[0]
+
+    if (me->methods[no]) {
+      if (!(me->imp) || !(me->imp->messages))
+	err=me->methods[no](me->selected,msg);
+      else {
+	struct kMsg m={0, {
+	  me->methods[no],
+	  msg,
+	  me->selected,
+	}
+	};
+	sign("queuing call for method %x into %x",me->methods[no],
+	     me->imp->messages);
+	kmsgPut(me->imp->messages,&m,NULL);
       }
-      };
-      sign("queuing call for method %x into %x",me->methods[no],
-	   me->imp->messages);
-      kmsgPut(me->imp->messages,&m,NULL);
+    } else {
+      kprint("missing implementation of method %i(%s) on %s:%s",
+	   no, me->names[no], me->itf->svc->name, me->itf->pname);
+      /*      anykey();
+	      errlog(KLOG_SEVERE,KDSE_NOSERVER,
+	      "missing implementation of method %i(%s) on %s:%s",
+	      no, me->names[no], me->itf->svc->name, me->itf->pname);
+      */
+      fatal("missing implementation");
     }
     break;
   default:
@@ -224,7 +234,7 @@ kStatus kdsClientRefresh(kdsClient *me)
   }
   if(me->imp) {
     sign("got implementation %x from server %s\n",
-	 me->imp,me->imp->server->name);
+	 me->imp,me->imp->srvr->name);
     if (me->names && me->names[0]) {
       sign("building local table from %x:",me->names);
       for(i=0;me->names[i];i++) {

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************************
  ** Name:	Systack        						    **
  ** Class:	Memory Object						    **
@@ -22,7 +21,7 @@
 #include <api/kpaging.api>
 
 #include <x86/descrtbl.h>
-#include <slang.h>
+
 
 
 

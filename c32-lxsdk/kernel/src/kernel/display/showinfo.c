@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Name:      ShowInfo (nfo)                                     **
  **---------------------------------------------------------------**
@@ -17,7 +16,6 @@
 #include <sys/sos.h>
 #include <sys/showinfo.h>
 #include <sys/mutex.h>
-#include <slang.h>
 
 
 int _swapper(int no, void *data);

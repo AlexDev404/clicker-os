@@ -60,18 +60,12 @@ typedef struct sfsImageClass {
 
 //! message sent to the SFS server
 /*
-typedef struct sfsMessage {
-  char *filename; // which file is required ?
-  void *retval;   // the return value (usually a sfsImage)
-  int size; // optionnal file size (for map call).
-} kfileMsg;
-*/
-typedef struct kfileMsg {
+  typedef struct kfileMsg {
   char *name;
   void *mapped;
   int size;
-} kfileMsg;
-
+  } kfileMsg;
+*/
 #define SFS_NAME_LENGTH 8
 
 

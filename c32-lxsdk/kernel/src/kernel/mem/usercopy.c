@@ -1,16 +1,16 @@
-/* -- slang -- */
 /*******************************************************
  ** Give kernel access to User addresses, with proper **
  ** protection tests, etc.                            **
  **---------------------------------------------------**
  ** Initial release : pype - 16.03.02                 **
  *******************************************************/
-
+@plugin "symbols.pl"
 
 #include <sys/global.h>
+#include <sys/kalloc.h>
 #include <x86/descrtbl.h>
 //#include <einstein.h>
-#include <slang.h>
+
 #define CACHE_ENTRIES 4
 
 //! Internal function.
@@ -73,9 +73,9 @@ static dword _putCache(word selector,dword USSoffset)
   leave();
 }
 
-symbols
-group("ksyms")
-     export("userAddress")
+
+group "ksyms" {
+  
 //! translates a user-space address in to a kernel-space address.
 /*! it also checks that the selector is a DATA selector, that it has
  *  the writable property if needed and that bytes between target and
@@ -84,7 +84,7 @@ group("ksyms")
  */
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) xleave(void*, x)
-void* userAddress(word selector, dword target, int size, int writable)
+void* export("userAddress") userAddress(word selector, dword target, int size, int writable)
 {
   dword offset,l;
   struct ia32_segDescriptor *d;
@@ -92,9 +92,10 @@ void* userAddress(word selector, dword target, int size, int writable)
   enter(DBSUB|DBSTORE,"usercopy::getUserOffset");
 
   if (!selector) selector=segUser();
+  d=(struct ia32_segDescriptor*)_segGet(selector, 0);
   offset=_checkCache(selector);
   if (offset==-1) {
-    d=(struct ia32_segDescriptor*)_segGet(selector, 0);
+
     if (!d)
 	errlog(KLOG_SECURITY,KERR_DENIED,"no descriptor found for user datas");
     if (!iaSeg_isData((ia32_descriptor*)d) || (d->type&IADATA_RW)<writable)
@@ -122,5 +123,4 @@ void* userAddress(word selector, dword target, int size, int writable)
 
 }
 #undef __FAIL_LEAVE
-end
-end
+}

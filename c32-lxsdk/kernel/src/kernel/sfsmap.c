@@ -1,4 +1,3 @@
-/* -- slang -- */ 
 /******************************************************************
  ** Small File System server                                     **
  **--------------------------------------------------------------**
@@ -13,12 +12,11 @@
  **--------------------------------------------------------------**
  ** Intial release : pype 11.2.2 - first brick for the FileSystem**
  ******************************************************************/
+@plugin "client.pl"
+using "sys.files":map as sfs;
 
 #include <sys/global.h>
-#include <file/sfs.h>
 #include <sys/sos.h>
-#include <sys/svcstruc.h>
-#include <slang.h>
 
 
 /* used for the "write" call : our files are read only! */
@@ -84,85 +82,77 @@ struct sfsdircursor_object {
 */
 #endif
 
-server("sfs-boot-dir","sys.files")
-     implements("map")
+server "sys.files" {
+  implements map {
+    //! create a file image from a given filename.
      
-     method("open") 
-     //! create a file image from a given filename.
-     
-_sfsOpen(void *s, struct kfileMsg *m) 
-{
-  void *mapped=NULL;
-  char shortname[8]={0,0,0,0,0,0,0,0};
-  int i,fullsize;
-  enter(DBFILE,"sfs(/boot)::open");
+    method open(void *s, message m) {
+      void *mapped=NULL;
+      char shortname[8]={0,0,0,0,0,0,0,0};
+      int i,fullsize;
+      enter(DBFILE,"sfs(/boot)::open");
+      
+      sign("preparing filename %s\n",m->name);
+      
+      for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
+      
+      sign("mapping file ...");
+      mapped=SOS_map(shortname,&fullsize);
+      sign("%x\n",mapped);
+      if (mapped) {
+	sfsFileImage* img=kalloc(KMEM_USER,sizeof(sfsFileImage));
+	sign("initializing file image structure");
+	*img=(sfsFileImage){
+	  _class:&sfsBootDirClass,
+	  filesize:fullsize,
+	  buffer:mapped,
+	};
+	m->mapped=img;
+      } else return intleave(KERR_NOENT);
+      
+      return intleave(KDSE_OK);
+    }
 
-  sign("preparing filename %s\n",m->name);
-  
-  for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
+    method close(void *s, message m) {
+      enter(DBFILE,"sfs(/boot)::close");
+      kfree(m->fi);
+      return intleave(KDSE_OK);
+    }
 
-  sign("mapping file ...");
-  mapped=SOS_map(shortname,&fullsize);
-  sign("%x\n",mapped);
-  if (mapped) {
-    sfsFileImage* img=kalloc(KMEM_USER,sizeof(sfsFileImage));
-    sign("initializing file image structure");
-    *img=(sfsFileImage){
-      _class:&sfsBootDirClass,
-      filesize:fullsize,
-      buffer:mapped,
-    };
-    m->mapped=img;
-  } else return intleave(KERR_NOENT);
-  
-  return intleave(KDSE_OK);
-}
-method("close") 
-_sfsClose(void *s, struct sfsFileImage *fi) 
-{
-  enter(DBFILE,"sfs(/boot)::close");
-  kfree(fi);
-  return intleave(KDSE_OK);
-}
+    method map(void *s, message m) {
+      void *mapped=NULL;
+      char shortname[8]={0,0,0,0,0,0,0,0};
+      int i,fullsize;
+      enter(DBFILE,"sfs(/boot)::map");
+      
+      sign("preparing filename %s\n",m->name);
+      
+      for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
+      
+      sign("mapping file [%ac] using %x ...",8,shortname, Sapi.map);
+      mapped=SOS_map(shortname,&fullsize);
+      sign("%x\n",mapped);
+      if (mapped) {
+	m->mapped=mapped;
+	if (m->size) *m->size=fullsize;
+      } else return intleave(KERR_NOENT);
+      return intleave(KDSE_OK);
+    }
 
-method("map") 
-_sfsMap(void *s, struct kfileMsg *m) 
-{
-  void *mapped=NULL;
-  char shortname[8]={0,0,0,0,0,0,0,0};
-  int i,fullsize;
-  enter(DBFILE,"sfs(/boot)::map");
 
-  sign("preparing filename %s\n",m->name);
-  
-  for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
-
-  sign("mapping file [%ac] using %x ...",8,shortname, Sapi.map);
-  mapped=SOS_map(shortname,&fullsize);
-  sign("%x\n",mapped);
-  if (mapped) {
-    m->mapped=mapped;
-    m->size=fullsize;
-  } else return intleave(KERR_NOENT);
-  return intleave(KDSE_OK);
-}
-
-method("list") 
      /*! return a "cursor" object to browse the directory. */
-_sfsList(void *s, struct kfileMsg *m) 
-{
-  return intleave(KDSE_NOIMP);
-}
-end
+    method list(void *s, message m) {
+      return intleave(KDSE_NOIMP);
+    }
+  }
 
-_open_ sfs_server_start() {
-  struct kfileMsg m={name:"."};
+  on open() {
+    struct sfs_map_msg m={name:"."};
 #ifdef __SFS_LIST_READY__
-  _sfsMap(NULL,&m);
-  directory.mapped=m.mapped;
+    sfsMap(NULL,&m);
+    directory.mapped=m.mapped;
 #endif
-  return SUCCESS;
+    return SUCCESS;
+  }
 }
-
-end
 

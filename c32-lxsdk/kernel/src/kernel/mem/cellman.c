@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Name:	Cell Manager.					  **
  ** Class:	Memory Object (Hosted)			          **
@@ -17,13 +16,13 @@
  ** Pype - 26.11.03 - using moclass rather than memobj            **
  ** Pype - 09.08.04 - don't give back the last block.             **
  *******************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
 
 #include <sys/global.h>
 #include <mem/cellman.h>
 #include <sys/display.h>
 #include <sys/error.h>
-#include <slang.h>
+
 
 #define __PROFILE__
 #define __PARANOIA__
@@ -38,17 +37,16 @@ int pushback=0;
 
 //! memory objects class for "cells manager"
 /*! \ingroup einstein */
-symbols
-export("system.moclass.cell")
-     //! the 'reference' cell class.
-     /*! sane components should not use the core class. Instead,
-      *  they should call moFindClass(CELL_MAGIC) and they'll
-      *  receive the kds://local.moclass.cell (if this local
-      *  class descriptor doesn't exists, it will be cloned
-      *  from the core class)
-      *  The 'core' class has a handler for the sake of cloning only :)
-      */
-cmClass cmCoreClass={
+group "system.moclass" {
+  //! the 'reference' cell class.
+  /*! sane components should not use the core class. Instead,
+   *  they should call moFindClass(CELL_MAGIC) and they'll
+   *  receive the kds://local.moclass.cell (if this local
+   *  class descriptor doesn't exists, it will be cloned
+   *  from the core class)
+   *  The 'core' class has a handler for the sake of cloning only :)
+   */
+cmClass export("cell") cmCoreClass={
   _:{
     pname:CELL_MAGIC,
     size:sizeof(cmCoreClass),
@@ -66,12 +64,12 @@ cmClass cmCoreClass={
   reusable:(avlTree)
   setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare),
 };
+}
 
-group("ksyms.mo.cell")
-export("new") void* cmNew(cmObject *me);
-export("free") void cmFree(cmObject *me,void *ptr);
-end
-end
+group "ksyms.mo.cell" {
+  void* export("new") cmNew(cmObject *me);
+  void  export("free")cmFree(cmObject *me,void *ptr);
+}
 
 //==================================================================
 // DEFAULT BLOCK POLICY
@@ -204,19 +202,19 @@ _getBlock(cmObject *me)
 // METHODS FOR MEMORY CLASS
 //==================================================================
 
-symbols
-group("ksyms.mo.cell")
+
+group "ksyms.mo.cell" {
 /*! \addtogroup einstein
  * @{
  */
 
 
-export("Create")
+
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(cmObject *,x) //#
 cmObject * //#!type
 //! builds a new cell manager
-cmCreate(cmClass *class,cmInit *p)
+export("Create") cmCreate(cmClass *class,cmInit *p)
 {
   int bs,cs;
   cmObject *me=NULL;
@@ -280,13 +278,13 @@ cmCreate(cmClass *class,cmInit *p)
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
-export("Destroy")
+
 //------------------------------------------------------------------
 //! destroys a cells manager.
 /*! We call to the imported method "KILL" to free definitively all
  *  blocks, including those laying in the "pool"
  *///---------------------------------------------------------------
-kStatus cmDestroy(cmClass *class,cmObject *me)
+kStatus export("Destroy") cmDestroy(cmClass *class,cmObject *me)
 {
   cmBlockHead *a,*b;
   enter(DBMEM,"cellman::~cellman");
@@ -310,7 +308,7 @@ kStatus cmDestroy(cmClass *class,cmObject *me)
   leave();
 }
 
-export("reuse")
+
 //! find an object that will provide the "right" size
 /*! look up the objects tree of the class to locate a provider that will
  *  have the correct cell size. If none exist, well, ... create it ;)
@@ -319,7 +317,7 @@ export("reuse")
  *  Note: only managers that have been build with the 'reuse' function will
  *  be allowed to be reused ;)
  */
-cmObject *cmReuse(cmClass *clss, int size)
+cmObject* export("reuse") cmReuse(cmClass *clss, int size)
 {
   cmObject *me=NULL;
 
@@ -354,8 +352,7 @@ cmObject *cmReuse(cmClass *clss, int size)
 
 
 /*! @} */
-end
-end
+}
 
 //==================================================================
 // UTILITY METHODS

@@ -1,7 +1,7 @@
 include ../../../makefile.$(OSTYPE)
 
 CFLAGS=-g 
-modsources=./atascan.c ./atakds.c ./atacore.c ./ataqueue.c
+modsources=$(RECODE)atascan.c $(RECODE)atakds.c $(RECODE)atacore.c $(RECODE)ataqueue.c
 module=ata
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include $(C32TARGET)
 targetdir=$(disk)
@@ -20,19 +20,6 @@ include ../../makemod.$(OSTYPE)
 
 %.bin: %.asm
 	nasm -fbin $< -o $@
-
-dis: $(module).mo
-	@ objdump -d $(module).mo >$(module).dis
-	@ objdump -x $(module).mo >$(module).sym
-
-exports.o: exports.c
-	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
-	  -fno-builtin
-$(apipath)/atacore.sym: $(toolpath)/misc/mkapi.pl exports.c
-	perl $(toolpath)/misc/mkapi.pl atacore $(srcpath)/src/head/api/atacore.sym exports.c
-
-exports.s: exports.c
-	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
 
 clean: modclean
 	@ $(clean_backup)

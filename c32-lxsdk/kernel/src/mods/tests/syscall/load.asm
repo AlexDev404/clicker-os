@@ -16,6 +16,8 @@ section .text
 %define PROC_PID  0x00060000
 %define CON_PRINT 0x00000000
 %define CON_GETTIME 0x00010000
+%define CON_CREATEPORT 0x00020000
+%define CON_RETRIEVEPORT 0x00030000
 
 _start:
 
@@ -26,20 +28,35 @@ _start:
 	mov ebx,'uts2'
 	int 0x31
 
-	mov esi,eax ; esi will keep the CON resourceID.
-	cmp esi,0xffffffff
+	mov edi,eax ; edi will keep the CON resourceID.
+	cmp edi,0xffffffff
 	je _error
 
 	mov ecx,_end_of_message-message ; KPARAM2 == string to be displayed
 	mov ebx,message ; KPARAM1 == string to display
 	mov eax,CON_PRINT
-	add eax,esi
+	add eax,edi
 	int 0x31
 
+	mov eax,CON_CREATEPORT
+	add eax,edi
+	int 0x31
+	mov esi, eax    ; we created a port and we have it's 
+
+	push edi
         mov eax,PROC_EXEC
         mov ebx,child
         mov ecx, _end_of_child - child
         int 0x31
+
+	int 0x34	; read on the created port.
+	
+	pop edi
+	mov ecx, _end_of_donemsg - donemsg
+	mov ebx, donemsg
+	mov eax, CON_PRINT
+	add eax, edi
+	int 0x31
 _loop:
 	jmp _loop
 
@@ -48,5 +65,7 @@ _error:
 
 message db 'Loading...',0
 _end_of_message
+donemsg db 'Loaded ^_^',0
+_end_of_donemsg
 child   db 'testprg',0
 _end_of_child

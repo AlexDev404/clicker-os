@@ -76,7 +76,11 @@ intable dd exc0,exc1,exc2,exc3,exc4,exc5,exc6,exc7,exc8,exc9,exca,excb,excc
 	dd int_ntsup
 %endif
 	dd int_ntsup
+%ifdef __USING_EVENTS__
 	dd event_resume
+%else
+	dd int_ntsup
+%endif
 %rep 13
 	dd int_ntsup
 %endrep

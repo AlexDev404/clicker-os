@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Name:       Display	(dsp)					  **
  ** Class:	Embedded module 				  **
@@ -25,7 +24,7 @@
  **    Pype -- 12.04.01 interrupt-safe printing. 		  **
  **    Pype -- 24.11.01 introducing kprints                       **
  ******************************************************************/
-
+@plugin "symbols.pl"
 
 #include <sys/global.h>
 #include <sys/args.h>
@@ -41,7 +40,6 @@
 #endif
 
 #include <glocals.h>
-#include <slang.h>
 
 //#define __PARANOIA__
 #ifdef __PARANOIA__
@@ -61,18 +59,19 @@ static int _clearDebug(int no, void *data);
 extern char HexTable[16];// asm("HexTable");
 extern console logCon;
 
-symbols
-export("services-var.display.banners")
+// @_@ KDS mismatch
+group "services-var.display" {
+
 //! Banners consoles (oneliners, just for console titles)
 /*! MUST be aligned before used.
 */
-console banners[4]={
-  CONSOLE(0,0,0,BLUE*16+WHITE),
-  CONSOLE(1,0,0,GREEN*16+WHITE),
-  CONSOLE(2,0,0,CEYLAN*16+WHITE),
-  CONSOLE(3,0,0,MAGENTA*16+WHITE)
-};
-end
+  console export("banners") banners[4]={
+    CONSOLE(0,0,0,BLUE*16+WHITE),
+    CONSOLE(1,0,0,GREEN*16+WHITE),
+    CONSOLE(2,0,0,CEYLAN*16+WHITE),
+    CONSOLE(3,0,0,MAGENTA*16+WHITE)
+  };
+}
 
 char dsp_buffer[257];
 
@@ -294,13 +293,13 @@ int __kprint_internal(va_list args, char *msg, char *target)
  */
 
 
-symbols
+
 //==================================================================
 //! Display a message on the "default console"
 //==================================================================
-group("ksyms")
-     export("kprint")
-void kprint(char *msg, ...)
+group "ksyms" {
+
+void public kprint(char *msg, ...)
 {
   va_list args;
   register sysGlocals *sg=getSysGlocals();
@@ -358,8 +357,8 @@ void kprint(char *msg, ...)
 //==================================================================
 //! Displays a message on the given console
 //==================================================================
-export("kprintc")
-void kprintc(console *con,char *msg,...)
+
+void public kprintc(console *con,char *msg,...)
 {
   va_list args;
   int j=(int)con;
@@ -428,8 +427,8 @@ void kprintc(console *con,char *msg,...)
 }
 
 
-export("kprints")
-int kprints(char *buffer,int size,char *msg,...)
+
+int public kprints(char *buffer,int size,char *msg,...)
 {
   int n;
   va_list args;
@@ -441,8 +440,7 @@ int kprints(char *buffer,int size,char *msg,...)
   return n;
 }
 
-end // group ksyms
-end // symbols
+}
 
 /*! \@} */
 

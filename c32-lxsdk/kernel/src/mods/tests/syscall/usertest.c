@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -9,13 +8,10 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-#include <api/kernel.api>
+@plugin "client.pl","symbols.pl"
 
-#include <sys/global.h>
-#include <api/process.api>
-
-#define __SYS__PAGING_SPACE_PREFIX(x) space##x
-#include <api/kpaging.api>
+client "sys.binterpreter":program as program;
+client "sys.paging":space as space;
 
 #include <sys/kvars.h>
 #include <file/program.h>
@@ -24,23 +20,17 @@
 #include <sys/display.h>
 #include <sys/resource.h>
 
-#include <slang.h>
-
-kStatus kresClassRegister(char *shortid,kresClass* class);
-void* userAddressFct(word selector, dword target, int size, int writable);
-
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID
 } syscodes;
 
-
-
-
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
 extern char prog_end[] asm("_prog_end");
 extern char prog_data[] asm("_prog_data");
+
+kport_id parent_port;
 
 int fakeFail()
 {
@@ -72,8 +62,8 @@ sfsFileImage fakeFile={
 };
 
 
-client("sys.binterpreter","program") programClient;
-client("sys.paging","space") spaceClient;
+
+
 
 /**
  * Function to be called when the new address space will be created
@@ -85,10 +75,10 @@ kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
   //  kThread *t;
-  
-  skiplevel=-1;
-  DbPid=kCurrentTask();
-
+  /*
+    skiplevel=-1;
+    DbPid=kCurrentTask();
+  */
   enter(DBMISC,"newspace test init");
   anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
@@ -97,7 +87,7 @@ kStatus st1init(struct kMsg *m)
   if (newProc) {
     getSysGlocals()->thread->pnfo=newProc;
 
-    kdsInvoque(programClient,2,&fakeFile);
+    programInit(&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }
@@ -105,7 +95,12 @@ kStatus st1init(struct kMsg *m)
   return intleave(SUCCESS);
 }
 
-kresClass testResourceClass;
+
+struct testResourceClass {
+  kresClass _;
+  kresMethod* methods[4];
+} testResourceClass;
+
 
 //! code to create a console resource
 /*! Seems to be buggy, though
@@ -136,16 +131,10 @@ kStatus _conkill(kresDescriptor *d)
 /* what time is it, kernel ? */
 int _getuptime(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
+  //  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
   return uptime;
 }
 
-/*
-symbols
-import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
-import("ksyms.userAddress") userAddressFct* userAddress;
-end
-*/
 /***
  *  Well, we still have no console, so we just use the system console
  *  for display, and the kernel itself will now what to print.
@@ -153,18 +142,23 @@ end
  */
 int _print(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"print to console %x",con);
+  //  log(KLOG_DEBUG,0,"print to console %x",con);
   kprint("%s\n",userAddress(0,KPARAM1(p),KPARAM2(p),0));
   return 0;
 }
 
-kresClass testResourceClass={
-  "userlevel-test",3,_concreate,NULL,{
-    (kresMethod*)_print, //!< end a process
-    (kresMethod*)_getuptime, //!< create a resource handle
-  }
-};
+int _createPort(console *con, kresParams *p)
+{
+  parent_port=kpCreate(KPORT_BUSY);
+  log(KLOG_DEBUG,0,"created port %i",parent_port);
+  return parent_port;
+}
 
+int _retrievePort(console *con, kresParams *p)
+{
+  log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
+  return parent_port;
+}
 
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check
@@ -178,13 +172,17 @@ kresClass testResourceClass={
  */
 kStatus init()
 {
-  //  kStatus ok=FAIL;
-  //  int f;
-  //struct pgSNMsg mm={PG_CLEANSPACE,st1init};
-
-
   enter(DBINIT,"userlevel::init");
-
+  testResourceClass=(struct testResourceClass){
+    _:{ "userlevel-test",5,_concreate,NULL},
+    methods:{
+      (kresMethod*)_print,
+      (kresMethod*)_getuptime,
+      (kresMethod*)_createPort,
+      (kresMethod*)_retrievePort,
+    }
+  };
+  
   if (!kresClassRegister("uts2",&testResourceClass) &&
       !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
     return intleave(FAIL);
@@ -192,7 +190,6 @@ kStatus init()
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();
-  //  ok=kdsInvoque(spaceClient,1,&mm);
   return intleave(spaceCreate(PG_CLEANSPACE,st1init));
 
 }
@@ -200,8 +197,4 @@ kStatus init()
 
 
 
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
 

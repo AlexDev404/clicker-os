@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************
  ** Input/Output subsystem ...                                   **
  ** Ata drivers scanning                                         **
@@ -9,24 +8,16 @@
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
+@plugin "client.pl","symbols.pl"
+client "timing":wakeup as tiw;
+client "sys.iobroker":manager as io;
+using "dev.disk":block as hdd;
 
-#include <api/kernel.api>
-
-#include <sys/global.h>
-
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __TIMING_CLOCK_PREFIX(x) ti##x
-#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/iobasics.api>
-#include <api/iobroker.api>
-#include <api/ioman.sym>
-#include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <drivers.h>
 #include <resource.h>
 
 #include "noexport.h"
@@ -39,41 +30,27 @@ extern int fastClock;
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 #define __MOBIUS_ATA_CONTROLLER_DETECTION
 
-//kdsNamer *kdsDisks;
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
 ioBusNfo *ataBus;
 
-client("timing","notify") timing_notifyClient;
-client("timing","wakeup") tiClient;
-client("sys.iobroker","manager") ioClient;
 
-symbols 
-/*import("koLib.cellProvider")
-  struct cmObject* kolistCellProvider=NULL;
-*/
-/*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
- *  if the system doesn't know it ;)
- */
-group("system.io")
-group("port")
-objexp("IDE0") 
-  ioResource ide0Port=IO_PORTS_DEF(REG_BASE0, REG_BASE0+15, &ioAtaModule);
-objexp("IDE0ctrl")
-  ioResource ide0Ctrl=IO_PORTS_DEF(REG_BASE0+REG_CTL, 
-				      REG_BASE0+REG_CTL,&ioAtaModule);
-objexp("IDE1") 
-  ioResource ide1Port=IO_PORTS_DEF(REG_BASE1, REG_BASE1+15, &ioAtaModule);
-objexp("IDE1ctrl")
-  ioResource ide1Ctrl=IO_PORTS_DEF(REG_BASE1+REG_CTL, 
-				   REG_BASE1+REG_CTL,&ioAtaModule);
-end
-group("irq")
-objexp("IDE0") ioResource ide0Irq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
-objexp("IDE1") ioResource ide1Irq=IO_IRQ_DEF(AT_IRQ1,&ioAtaModule);
-end
-end
-end
+group "system.io" {
+  group "port" {
+    ioResource objexp("IDE0") ide0Port=
+      IO_PORTS_DEF(REG_BASE0, REG_BASE0+15, &ioAtaModule);
+    ioResource objexp("IDE0ctrl") ide0Ctrl=
+      IO_PORTS_DEF(REG_BASE0+REG_CTL, REG_BASE0+REG_CTL,&ioAtaModule);
+    ioResource objexp("IDE1")  ide1Port=
+      IO_PORTS_DEF(REG_BASE1, REG_BASE1+15, &ioAtaModule);
+    ioResource objexp("IDE1ctrl") ide1Ctrl=
+      IO_PORTS_DEF(REG_BASE1+REG_CTL, REG_BASE1+REG_CTL,&ioAtaModule);
+  }
+  group "irq" {
+    ioResource objexp("IDE0") ide0Irq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
+    ioResource objexp("IDE1") ide1Irq=IO_IRQ_DEF(AT_IRQ1,&ioAtaModule);
+  }
+}
 
 //! identifies drives on a given controller within KDS.
 /*! the ioAtaDeviceNfo for primary slave will be in
@@ -106,9 +83,9 @@ static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
   //  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
-  if (r->header.requestor) 
-    eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
-  return FAIL;
+  enter(DBIO|DBSYNC,"atascan::identified");
+  kpSend2(r->header.replyport,HDD_COMPLETED,r->command, stat);
+  return intleave(FAIL);
 }
 
 
@@ -127,10 +104,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 			 int drive, struct ataIdentify *info)
 {
   timeID notifier;
-  kThread *tthis=getSysGlocals()->thread;
-  enum eId e,restore=tthis->events.UID;
-  enum eId TimeOut=eCUSTOM(tthis->id,restore+1);
-  enum eId CtrlComplete=eCUSTOM(tthis->id,restore+2);
+
+  kport_id port=kpDefault();
+  struct _Msg msg;
+
   ioAtaNoticeRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaNoticeRequest));
 
   enter(DBIO,"ataCtrl::identify");
@@ -155,11 +132,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
       block: DISKBLK_NONE,
       issue:NULL, 
       handle:_identified, 
-      requestor:tthis, 
+      replyport:port,
 
     },
     command:ATA_IDENTIFY,
-    event:CtrlComplete,
   };
   ctrl->status=STATUS_BSY;
   
@@ -171,18 +147,16 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
-  notifier=tiSetAfter(ATA_STATUS_WAITTIME,TimeOut);
+  notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
+  sign("waiting for a message");
+  kpReceive(port,&msg);
 
-  sign("waiting for event");
-  e=eWait(TimeOut,CtrlComplete,NULL);
   ctrl->pending.request=NULL;
   kSysUnlock(&ctrl->lock);
-  tiCancel(notifier);
-
-  if (e==TimeOut) {
+  tiwCancel(notifier);
+  if (!msg.code) {
     errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
-  }
-  else if(e==CtrlComplete) {
+  } else if(msg.code==HDD_COMPLETED) {
     short *ptr=(short*) info;
     int i;
 
@@ -199,8 +173,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
-  } else 
-    log(KLOG_WARNING,0,"ATA_IDENTIFY interrupted by unexpected event %x (err=%i)",e,errno);
+  } else {
+    log(KLOG_WARNING,0,"ATA_IDENTIFY FAILED with message %i (err=%i)",
+	msg.code, errno);
+  }
   return intleave(FAIL);
 }
 
@@ -317,12 +293,6 @@ kStatus init()
 
   enter(DBIO|DBINIT,"ATA::scan");
 
-  /*  sign("- creating namespace");
-      anykey();
-      kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KMKSET(KDS_HAS_REVERSE_INDEX|
-      KDS_COMMON_SERIALS,0));
-      kdsDisks->serial=1;
-  */
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
 
@@ -344,7 +314,3 @@ kStatus init()
   anykey();
   return intleave(SUCCESS);
 }
-
-service("dev.disk","device")
-  interface("schedule",{"submit","cancel"});
-end

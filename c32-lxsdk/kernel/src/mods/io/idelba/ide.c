@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** First "real" driver ever for Clicker, will be massively **
  ** inspired from The Mobius driver.                        **
@@ -11,17 +10,13 @@
  ** Last Change: Pype @ 29.06.03 : asynchronous calls need  **
  **    a pre-generated IO buffer.                           **
  *************************************************************/
-#define __DEBUG__
-#include <api/kernel.api>
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl"
 
+using "dev.disk":block as io;
+client "dev.disk":schedule as ioq;
 
-#define __DEV__DISK_BLOCK_PREFIX(x) io##x
-#define __DEV__DISK_SCHEDULE_PREFIX(x) ioq##x
-
-#include <api/ioman.sym>
 #include <api/atacore.sym>
-#include <api/disk.api>
+#include <api/ioman.sym>
 #include <sys/io.h>
 #include <sys/thread.h>
 #include <drivers.h>
@@ -29,13 +24,25 @@
 #include <sys/naming.h>
 #include <ata.h>
 
-#include <slang.h>
-
 int buffer_unlock_event;
 
 ioDiskIssueRequestFct _issueRead;
 ioDiskProcessIrqFct _handleRead;
 
+/**
+ *  This pointer remembers the location of the "policy info structure"
+ *  of the service, which is necessary to add/delete instances.
+ */
+ioPolicyInfo *policy_ptr;
+
+/**
+ *  This pointer remembers the location of our own implementation 
+ *  structure, which is necessary to add/delete instaces.
+ */
+kdsImplement *server_ptr;
+
+server "dev.disk" {
+  implements block {
 
 //! performs a "read block" 
 /*! a new request is constructed from the message parameters.
@@ -62,114 +69,93 @@ ioDiskProcessIrqFct _handleRead;
  *  \exception
  *    KERR_IO_LOCKING if two request are issued for the same pages.
  */
-int doRead(ataDevice *dev, register struct io_read_msg *m)
-{
-  struct ioq_submit_msg mm;
-  ioAtaDataRequest *rq=NULL;
-  //  int count;
-
-
-  enter(DBIO,"ide::read");
-
-  if (!m->target) {
-    sign("creating a buffer (none provided)");
-    m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
-    if (!m->target) {
-
-      /** ?? what is this good for ? **/
-      ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
-      m->offset=0;
-      goto fail;
+    method read(ataDevice *dev, message m) {
+      struct ioq_submit_msg mm;
+      ioAtaDataRequest *rq=NULL;
+      //  int count;
+      
+      
+      enter(DBIO,"ide::read");
+      
+      if (!m->target) {
+	sign("creating a buffer (none provided)");
+	m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
+	if (!m->target) {
+	  
+	  /** ?? what is this good for ? **/
+	  ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
+	  m->offset=0;
+	  goto fail;
+	}
+      }
+      
+      sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
+	   m->dev,m->id,m->id+m->sectors, m->target);
+      
+      if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
+      sign("pages list@%x. initializing request@%x\n",m->target,rq);
+      *rq=(ioAtaDataRequest) {
+	header: {
+	  block:m->id,
+	  replyport: m->done,
+	  issue: _issueRead,
+	  handle: _handleRead,
+	},
+	pages: m->target,
+	offset: m->offset,
+	count: m->sectors,
+	dev:dev,
+	completed: m->done,
+	failed: m->done,
+      };
+      
+      sign("preparing queuer request\n");
+      mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
+      sign("submitting request to %x\n",dev->queue);
+      m->status=geterrno();
+      return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
+      
+    fail:
+      log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
+      if (rq) kfree(rq);
+      m->status=geterrno();
+      return intleave(KDSE_OK);
     }
+    
+
+    //! perform a write access.
+    /*! \todo  not implemented 
+     */
+    method write(ataDevice *dev, message m) {
+      return KERR_IO_UNKNOWN;
+    }
+
+
+    //! perform a synchronization request
+    /*! \todo not implemented 
+     */
+    method sync(ataDevice* dev, message m) {
+      return KERR_IO_UNKNOWN;
+    }
+
   }
 
-  sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
-       m->dev,m->id,m->id+m->sectors, m->target);
 
-  if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
-  sign("pages list@%x. initializing request@%x\n",m->target,rq);
-  *rq=(ioAtaDataRequest) {
-    header: {
-      block:m->id,
-      requestor: getSysGlocals()->thread,
-      issue: _issueRead,
-      handle: _handleRead,
-    },
-    pages: m->target,
-    offset: m->offset,
-    count: m->sectors,
-    dev:dev,
-    completed: m->done,
-    failed: m->done,
-  };
-  
-  sign("preparing queuer request\n");
-  mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
-  sign("submitting request to %x\n",dev->queue);
-  m->status=geterrno();
-  return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
- fail:
-  log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
-  if (rq) kfree(rq);
-  m->status=geterrno();
-  return intleave(KDSE_OK);
+  /*! conforming to system.policy.device, our driver catch the policy and
+   *  implementation pointers at wake-up
+   */
+  on wakeup(kdsImplement *imp, ioPolicyInfo *pol) {
+    policy_ptr=pol;
+    server_ptr=imp;
+  }
 }
 
 
-//! perform a write access.
-/*! \todo  not implemented 
- */
-int doWrite(ataDevice *dev, register struct io_write_msg *m)
-{
-  return KERR_IO_UNKNOWN;
+group "system.device.disk" {
+  ioAtaController* import("ide0.controller") primary=NULL;
+  ioAtaController* import("ide1.controller") secondary=NULL;
 }
-
-
-//! perform a synchronization request
-/*! \todo not implemented 
- */
-int doSync(ataDevice* dev, register struct io_sync_msg *m)
-{
-  return KERR_IO_UNKNOWN;
-}
-
-
-/**
- *  This pointer remembers the location of the "policy info structure"
- *  of the service, which is necessary to add/delete instances.
- */
-ioPolicyInfo *policy_ptr;
-
-/**
- *  This pointer remembers the location of our own implementation 
- *  structure, which is necessary to add/delete instaces.
- */
-kdsImplement *server_ptr;
-
-server("ide-lba","dev.disk")
-implements("block")
-     method("read") doRead(ataDevice* dev, register struct io_read_msg* m);
-     method("write") doWrite(ataDevice* dev, register struct io_write_msg* m);
-     method("sync") doSync(ataDevice* dev, register struct io_sync_msg* m);
-end
-
-/*! conforming to system.policy.device, our driver catch the policy and
- *  implementation pointers at wake-up
- */
-_wake_ _wakeup(kdsImplement *imp, ioPolicyInfo *pol)
-{
-  policy_ptr=pol;
-  server_ptr=imp;
-}
-end
-
-symbols
-group("system.device.disk")
-     import("ide0.controller") ioAtaController* primary=NULL;
-     import("ide1.controller") ioAtaController* secondary=NULL;
-end
-end
 
 
 
@@ -218,8 +204,8 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
 
  fail:
   ctrl->needReset++;
-  eSend(request->header.requestor->pnfo, 
-	request->failed, ctrl->status+request->count*256, request->header.block);
+  kpSend2(request->header.replyport,HDD_FAILED,
+	  ctrl->status+request->count*256, request->header.block);
   return SUCCESS;
 }
 //#!!
@@ -242,8 +228,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);
-    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
-	  rq->header.block);
+    kpSend2(rq->header.replyport, HDD_FAILED, stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_ERROR);
 
   } else {
@@ -255,8 +240,8 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
     if(--rq->count) return intleave(IO_DISK_CONTINUE);
 
     log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
-    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
-	  rq->header.block);
+    kpSend2(rq->header.replyport, HDD_COMPLETED,
+	    stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_DONE);
   }
 }
@@ -312,8 +297,8 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
 
  fail:
   ctrl->needReset++;
-  eSend(request->header.requestor->pnfo, 
-	request->failed, ctrl->status+request->count*256, request->header.block);
+  kpSend2(request->header.replyport,HDD_FAILED,
+	    ctrl->status+request->count*256, request->header.block);
   return SUCCESS;
 }
 //#!!
@@ -339,8 +324,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
 
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);
-    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
-	  rq->header.block);
+    kpSend2(rq->header.replyport, HDD_FAILED, 
+	    stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_ERROR);
 
   } else {
@@ -352,8 +337,8 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
     if(--rq->count) return intleave(IO_DISK_CONTINUE);
 
     log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
-    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
-	  rq->header.block);
+    kpSend2(rq->header.replyport, HDD_FAILED, 
+	    stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_DONE);
   }
 }
@@ -410,7 +395,3 @@ kStatus init()
 }
 
  
-service("disk","device")
-  interface("block",{"read","write","sync"});
- interface("schedule",{"submit","cancel"});
-end

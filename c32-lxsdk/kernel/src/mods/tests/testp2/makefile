@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=testp2.c #../../memory.c ../../shwr.c ../../threads.c ../../process.c
+modsources=$(RECODE)testp2.c
 module=testp2
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*! \file events.c ********************************************
  ** \brief Events handling and management                    **
  **                                                          **
@@ -9,11 +8,12 @@
  ** Last debug : pype@15.07.03 : make discardAll support no- **
  **    events threads                                        **
  *************************************************************/
+--plugin "symbols.pl"
 #define __DEBUG__
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/thread.h>
-#include <slang.h>
+
 
 #include <sys/events.h>
 #include <sys/eclass.h>
@@ -21,10 +21,6 @@
 
 #include "noexport.h"
 
-
-
-#include "evtclass.c"
-#include "evtapi.c"
 
 
 /*********************************************************************
@@ -422,21 +418,19 @@ int eNested()
 
 kdsNamer* wellknown_events=NULL;
 
-symbols group("ksyms.events") export("ignore")
-//! the default "ignore" handler. Used by the kernel to drop some requests.
-void eHandlerIgnore(eId id, dword d1, dword d2) 
-{
-  char *pname;
-  log(KLOG_LOG,0,"kernel received event #%i",id);
-  pname = kdsRLookup(wellknown_events,"*",id,NULL);
-  log(KLOG_LOG,0,"ignoring event %x (%s)",id,pname);
+group "ksyms.events" {
+  //! the default "ignore" handler. Used by the kernel to drop some requests.
+  void export("ignore") eHandlerIgnore(eId id, dword d1, dword d2) 
+    {
+      char *pname;
+      log(KLOG_LOG,0,"kernel received event #%i",id);
+      pname = kdsRLookup(wellknown_events,"*",id,NULL);
+      log(KLOG_LOG,0,"ignoring event %x (%s)",id,pname);
+    }
 }
-end
-end
 
 
-
-/**** modinit_h ****/
+/**** obsolete-modinit_h ****/
 kStatus eInit()
 {
   enter(DBINIT,"events::init");
@@ -458,7 +452,7 @@ kStatus eInit()
   return intleave(SUCCESS);
 }
 
-/**** modinit_h ****/
+/**** obsolete-modinit_h ****/
 kStatus eTest()
 {
   int welcome;
@@ -493,6 +487,6 @@ kStatus eTest()
   return intleave(SUCCESS);
 }
 
-/**** modinit ****
+/**** obsolete-modinit ****
  {"events processing engine",INIT_STAGE4|INIT_MISC,eInit,eTest},
 *****************/

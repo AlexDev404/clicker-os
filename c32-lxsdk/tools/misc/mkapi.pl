@@ -1,4 +1,4 @@
-#!g:/djgpp/bin/perl.exe
+#!/usr/bin/perl
 # translates a exports.c file into a .api file at will...
 
 

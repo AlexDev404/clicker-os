@@ -23,7 +23,6 @@
 #ifndef __BLOCMAN_H
 #define __BLOCMAN_H
 #include <mem/lostzone.h>
-//#include <mem/memobj.h>
 #include <mem/moclass.h>
 #include <sys/kalloc.h>
 
@@ -77,7 +76,7 @@ struct bmObject {
   lzObject *lost;  //!< LostZone controller used for blocs
   vaddr_t base;    //!< absolute base address of the object.
   int size;
-  struct bmImport import; //!< imported methods
+  struct bmImport importer; //!< imported methods
   bmObject *up;  //!< super-object
   /*!< the super-allocator is used to get system zones of the current 
    * memory object (i.e. its *LOST* controller, etc.) it must be known
@@ -106,7 +105,7 @@ typedef struct bmInit {
 #ifdef __BLOCMAN_USES_KALLOC
   kmemProp flags; //!< unused
 #endif
-  struct bmImport *import;
+  struct bmImport *importer;
   /*!< controls page table access. 
    *   if none is given, the _defaultImports are used instead, which
    *   calls "GIVE" method on the blocmanPagingClient.

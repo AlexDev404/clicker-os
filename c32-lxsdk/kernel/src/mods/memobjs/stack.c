@@ -10,6 +10,7 @@
  **  Pype - 9.10.3 - moved to KDS2                                          **
  **  Pype * 13.1.4 - moved to moclass                                       **
  ****************************************************************************/
+@plugin "symbols.pl"
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/stack.h>

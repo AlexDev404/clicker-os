@@ -23,6 +23,7 @@ my %option_names=
    "plug" => "defines a comma-separated list of"
    ." plugins that should be used",
    "out" => "names the default output file",
+   "autoprefix" => "names each output file as <prefix>inputfile",
    "-x" => "<stream>=<file>: catch a specific output"
    ." <stream> into a specific <file>."
   );
@@ -73,6 +74,7 @@ our $context=
    "body"=>[],
    "cleanup"=>[],
    "hooks"=>{},
+   "naked"=>"top level",
   };
 
 # this is the collection of tokens we have so far.
@@ -95,7 +97,29 @@ my $lists_depth=0;
 
 die "### no input files" if !@input;
 
+my $nicein="";
 foreach my $in (@input) {
+  $context={name=>$in,
+	    init=>[],
+	    body=>[],
+	    cleanup=>[],
+	    hooks=>{},
+	   };
+
+  if (exists $options{autoprefix}) {
+    $in =~ m:(.*)/([^/]+):;
+    my ($dirname,$basename)=($1,$2);
+    $nicein=$basename;
+    $options{out}=$dirname.'/'.$options{autoprefix}.$basename;
+    $context->{name}=$basename;
+#    print STDERR "batch transcoding $in => $options{out} ...";
+    do {
+      print STDERR "$options{out} up to date\n";
+      next;
+    } if (stat $options{out})[9] > (stat $in)[9];
+  } else {
+    $nicein=$in;
+  }
 
   # this is the context hash. !name gives the context's name and !up
   # is a reference towards the upper level hash (if exists)
@@ -103,12 +127,6 @@ foreach my $in (@input) {
   # - hooks is a hash of 'taggers'. Each hook name is the name of
   #   a WORD that will trigger the tagging of the @running list.
   #   the value associated is a [handler, tagname] list.
-  $context={name=>$in,
-	    init=>[],
-	    body=>[],
-	    cleanup=>[],
-	    hooks=>{},
-	   };
 
   my $fhin=new IO::Handle;
   open $fhin,"<$in" or die "### cannot open input file $in\n";
@@ -126,10 +144,10 @@ foreach my $in (@input) {
   # this function also handles 
   while (defined $_) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
-    &process($prefix,("#line ",$fhin->input_line_number,"\"$in\""));
+    &process($prefix,("#line ",$fhin->input_line_number,"\"$nicein\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
-      print STDERR "\nCTX=".$context->{name}.",".$context->{naked};
+      print STDERR "\nCTX=(".$context->{name}.",".$context->{naked}.")";
       print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
       print STDERR "STK>";
       foreach (@running) {
@@ -154,6 +172,11 @@ foreach my $in (@input) {
   print OUT "/* -- body -- */\n";
   &print_output('body');
 
+  if (@running) {
+    print OUT "/* -- trailing input: ".join(" ",&return_code(\@running))."-- */\n";
+    print OUT &flatten(\@running);
+  }
+
   print OUT "/* -- cleanup -- */\n";
   &print_output('cleanup');
 }
@@ -161,13 +184,23 @@ exit 0;
 
 sub print_output {
   my $key=shift;
-  foreach (@{$context->{$key}}) {
-    #the 'hash' rule is mandatory to keep things working with the preprocessor
-    s/^\s*#/\#/g;
-    # but those other rulez are just here for prettyness...
-    s/\s*\(/(/g if !/^#/;
-#    s/\s*,/,/g;
-    print OUT ;
+  my ($last,$here)=(0,0);
+  foreach my $e(@{$context->{$key}}) {
+    foreach (split /\n/,$e) {
+      if (/#line\s+(\d+)/) {
+	$last=$here;
+	$here=$1;
+	next if $here==$last;
+      } else {
+	$here++;
+      }
+      #the 'hash' rule is mandatory to keep things working with the preprocessor
+      s/^\s*#/\#/g;
+      # but those other rulez are just here for prettyness...
+      s/\s*\(/(/g if !/^#/;
+      #    s/\s*,/,/g;
+      print OUT "$_\n";
+    }
   }
 }
 
@@ -228,7 +261,7 @@ sub parse_input {
     while ($insert=~/(.*)\\$/) {
       $insert=$1 . &get_input();
     }
-    return ('',$insert."\n",'');
+    return ('',"\n".$insert."\n",'');
   }
 
   # try to isolate as much 'non-separated' stuff as possible
@@ -245,15 +278,24 @@ sub parse_input {
       return ($prefix, "'$1'", $2);
     } elsif ($separator eq '"') {
       #string 
-      while (! ($suffix=~/^"/ || $suffix=~/(.*?[^\\])"(.*)/)) {
+      # this REGEXP has troubles whith "|/-\\|/-\\" ...
+      #      while (! ($suffix=~/^"/ || $suffix=~/(.*?[^\\])"(.*)/)) {
+      
+      # trick is to allow any escaped char (\\.) and to reject quote
+      # We also ne to reject escaping char from 'not quote' or the
+      # escaped char may not work for \" :P
+
+      while (! ($suffix=~/^"/ || $suffix=~/(([^"\\]|[\\].)*)"(.*)/)) {
 	$suffix.=&get_input();
       }
 
       if ($suffix=~/^"(.*)/) {
 	return ($prefix,'""',$1);
       } else {
-	$suffix=~/(.*?[^\\])"(.*)/;
-	return ($prefix, "\"$1\"", $2);
+#	$suffix=~/(.*?[^\\])"(.*)/;
+#	return ($prefix, "\"$1\"", $2);
+	$suffix=~/(([^"\\]|[\\].)*)"(.*)/;
+	return ($prefix, "\"$1\"", $3);
       }
     } elsif ($separator eq '//') {
       #single-line comment
@@ -382,50 +424,57 @@ sub process {
     # we create it, process any tag and use the remaining 
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
-      push @{$context->{body}}, "@lineno\n";
+      if (not $lists_depth) {
+	push @{$context->{body}}, "@lineno\n";
 #	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
 #      @lastlineno=@lineno;
       
-      &create_new_block();
-      #      push @{$context->{body}}, "// entering BLOCK on $input\n";
-      $context->{indent}=$indent;
-      $indent.=$options{indent};
-      push @running, {type=>'SBLK', content=>''};
-      if (@tagged) {
-	&process_tags('BLOCK');
-	push @{$context->{upper}->{body}},&flatten(\@running);
+	&create_new_block();
+	#      push @{$context->{body}}, "// entering BLOCK on $input\n";
+	$context->{indent}=$indent;
+	$indent.=$options{indent};
+	push @running, {type=>'SBLK', content=>''};
+	if (@tagged) {
+	  &process_tags('BLOCK');
+	  push @{$context->{upper}->{body}},&flatten(\@running);
+	} else {
+	  $context->{name}=&flatten(\@running);
+	}
       } else {
-	$context->{name}=&flatten(\@running);
+	push @running,{type=>'LSEP',content=>'{'};
       }
     }
 
     # the block is complete. We can now add the 'template'
     # to the upper block's body.
     if ($input=~s/^\}[\s\t]*//) {
-      my $upper = $context->{upper};
-
-      # blocks like enums, structure initialization, etc. does not
-      # end with an instruction, so we need to operate on remaining
-      # things in such cases ...
-      &process_tags('EBLCK') if @tagged;
-      push @{$context->{body}}, $indent . &flatten(\@running);
-      &{$context->{whendone}} if exists $context->{whendone};
-
-      #      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
-      push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
-	if !$context->{naked};
-      push @{$upper->{body}}, "@{$context->{init}}";
-      push @{$upper->{body}}, "@{$context->{body}}\n";
-      push @{$upper->{body}}, "@{$context->{cleanup}}";
-      push @{$upper->{body}}, $context->{indent}."}\n"
-	if !$context->{naked};
-      $indent=$context->{indent};
-      $context=$upper;
+      if (not $lists_depth) {
+	my $upper = $context->{upper};
+	
+	# blocks like enums, structure initialization, etc. does not
+	# end with an instruction, so we need to operate on remaining
+	# things in such cases ...
+	&process_tags('EBLCK') if @tagged;
+	push @{$context->{body}}, $indent . &flatten(\@running);
+	&{$context->{whendone}} if exists $context->{whendone};
+	
+	#      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
+	push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
+	  if !$context->{naked};
+	push @{$upper->{body}}, "@{$context->{init}}";
+	push @{$upper->{body}}, "@{$context->{body}}\n";
+	push @{$upper->{body}}, "@{$context->{cleanup}}";
+	push @{$upper->{body}}, $context->{indent}."}\n"
+	  if !$context->{naked};
+	$indent=$context->{indent};
+	$context=$upper;
+      } else {
+	push @running,{type=>'LSEP',content=>'}'};
+      }
     }
-
     push @running, {type=>'LSEP', content=>','}
       if ($input =~ s/^,[\s\t]*//);
-
+    
     if ($l == length $input) {
       $input =~ s/([^\s\ta-zA-Z_0-9\(\)\{\},;]+)[\s\t]*//;
       push @running, {type=>'OPER', content=>$1};
@@ -524,6 +573,23 @@ sub create_new_block {
     };
   $context=$new_context;
 }
+
+sub return_code {
+  my @strlst=();
+    my $coderef=shift;
+  push @strlst, "[";
+  foreach my $i (@{$coderef}) {
+    push @strlst, $i->{type}.":";
+    if ($i->{type} eq 'LIST') {
+      return_code($i->{content});
+    } else {
+      push @strlst, $i->{content};
+    }
+  }
+  push @strlst, "]";
+  return @strlst;
+}
+
 
 sub dump_code {
   my $coderef=shift;

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** This is the main part of the Memmory Mapping service.         **
  ** it just holds the memory regions list and defers requests to  **
@@ -15,6 +14,7 @@
  **   pype - 1.3.2 - region state moved to region structure       **
  **   pype - 10.3.2- using a per-attribute resolver.              **
  *******************************************************************/
+@plugin "symbols.pl"
 
 #define __MEMMAP_C
 #include <sys/global.h>
@@ -22,7 +22,7 @@
 #include <koLib/share.h>
 #include <mem/memmap.h>
 #include <mem/pglist.h>
-#include <slang.h>
+
 
 //#define MM_NOTFOUND -1
 
@@ -118,9 +118,9 @@ static int _findProp(mmAttribute attr, mmPages_t pages, int start)
 /*! \addtogroup einstein 
  * @{ */
 
-symbols group ("ksyms.memregion")
+group "ksyms.memregion" {
 
-     export("register")
+     
 //-------------------------------------------------------------------------
 /*! we will ask the user to give us the region description to be registered
  *  and the manager structure. The mmRegion is copied into a slot of the
@@ -135,7 +135,7 @@ symbols group ("ksyms.memregion")
  *
  *   We let _find deal with the coverage test.
  *///----------------------------------------------------------------------
-kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man)
+kStatus export("register") mmRegionRegister(mmRegion *toRegister, mmManager *man)
 {
   int i=MM_NOTFOUND;
   enter(DBMEM|DBALLOC|DBINIT,"mmRegion::register");
@@ -157,10 +157,10 @@ kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man)
   return intleave(i!=MM_NOTFOUND);
 }
   
-export("lookup")
+
 /*! returns properties of the region holding a given address.
  */
-kStatus mmRegionLookup(mmAddr_t where, mmRegion *result)
+kStatus export("lookup") mmRegionLookup(mmAddr_t where, mmRegion *result)
 {
   int index;
   enter(DBMEM|DBALLOC,"mmRegion::lookup");
@@ -171,10 +171,10 @@ kStatus mmRegionLookup(mmAddr_t where, mmRegion *result)
   }
   return intleave(index!=MM_NOTFOUND);
 }
-end
+}
 
 
-group("ksyms")
+group "ksyms" {
      //----------------------------------------------------------------
      //! selects the usage of a memory page.
      /*! if this command changes the usage of the given page, then the 
@@ -182,8 +182,8 @@ group("ksyms")
       *
       *  \warning: this locks the whole memmap while processing the call.
       *///---------------------------------------------------------------
-     export("mmPage")
-void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
+  
+void export("mmPage") mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -215,8 +215,8 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
  *
  *  \warning: this locks the whole memmap if during the call.
  *///--------------------------------------------------------------------
-export("mmArea")
-void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
+
+void export("mmArea") mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -240,7 +240,7 @@ void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
   leave();
 }
 
-export("mmList")
+
      //-----------------------------------------------------------------
      //! sets up the usage of a list of frames.
      /*! we expect the list of frames to be compatible with the pgfList
@@ -249,7 +249,7 @@ export("mmList")
       *  \todo: implement this such that we don't need to discover the
       *         owner at *each* page.
       */
-void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
+void export("mmList") mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
 {
   mmAddr_t which;
 
@@ -276,7 +276,7 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
   leave();
 }
 
-export("mmAlloc")
+
      //---------------------------------------------------------------------
      //! Allocates a page frame having attribute attr.
      /*! Due to the unpredictible nature of such a call, we can't afford to
@@ -291,7 +291,7 @@ export("mmAlloc")
       *  release the lock on the regions list, we're sure we won't have a
       *  concurrent allocator trying to allocate the same last page.
       *///------------------------------------------------------------------
-mmAddr_t mmAlloc(mmAttribute attr)
+mmAddr_t export("mmAlloc") mmAlloc(mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -310,14 +310,14 @@ mmAddr_t mmAlloc(mmAttribute attr)
   return intleave(ret);
 }
 
-export("mmAllocM")
+
 //! allocates a collection of pages
 /*! so far, all of the pages come from the same manager, but we
  *  do not necessarily require that they're consecutive.
  *  The returned list is built by pgListPush'ing successively
  *  obtained pages...
  */
-pgfList *mmAllocMulti(mmAttribute attr, mmPages_t count)
+pgfList* export("mmAllocM") mmAllocMulti(mmAttribute attr, mmPages_t count)
 {
   int rg=MM_NOTFOUND;
   mmManager* man=NULL;
@@ -355,7 +355,7 @@ pgfList *mmAllocMulti(mmAttribute attr, mmPages_t count)
 }
 
 
-export("mmChunked")
+
 //! Allocates a group of consecutive pages frames.
 /*! This will repeat the search until no manager can provide the memory
  *  or until one gives the memory.
@@ -368,7 +368,7 @@ export("mmChunked")
  *  The allocated page frames are used to fill the target[] array.
  *  
  */
-kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
+kStatus export("mmChunked") mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
 {
   int rg=MM_NOTFOUND;
   mmManager *man;
@@ -406,7 +406,7 @@ kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
   return intleave(ret);
 }
 
-export("mmLock")
+
 //! locks a manager for exclusive use.
 /*! this can be very useful when you have a single manager that does all the 
  *  on-demand paged memory management and you just want *this* one to be used.
@@ -416,7 +416,7 @@ export("mmLock")
  *  other purpose.
  *  \param min : the minimal amount of pages we'd like to get.
  */
-mmManager* mmLock(mmAttribute attr, mmPages_t min) 
+mmManager* export("mmLock") mmLock(mmAttribute attr, mmPages_t min) 
 {
   int idx;
   mmManager *man=NULL;
@@ -433,8 +433,8 @@ mmManager* mmLock(mmAttribute attr, mmPages_t min)
 
 }
 
-export("mmUnlock")
-void mmUnlock(mmManager* man) 
+
+void export("mmUnlock") mmUnlock(mmManager* man) 
 {
   int idx;
   
@@ -453,8 +453,7 @@ void mmUnlock(mmManager* man)
   kSysUnlock(regions.lock);
   leave();
 }
-end //group
-end //symbols
+}
 
 /*! @} */
 

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** Pager v1.1                                              **
  **---------------------------------------------------------**
@@ -9,11 +8,11 @@
  ** Last Change :                                           **
  ** pype @ 03.05.04 - no longer require ASM for PG enable   **
  ************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#include <sys/global.h>
-#define __SYS__PAGING_ZERO_PREFIX(x) pgz##x
-#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
-#include <api/kpaging.api>
+using "sys.paging":zero as pgz;
+using "sys.paging":blocman as pgb;
+
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 #include <sys/kalloc.h>
@@ -22,7 +21,7 @@
 #include <sys/sos.h>      // for the "paging" flag & memory report.
 #include <mem/momsg.h>
 #include <sys/display.h>
-#include <slang.h>
+
 #include "noexport.h"
 
 //! the system address space descriptor.
@@ -137,14 +136,11 @@ int irqPageHandler (int no, void *data)
 
 #define paging (SOS_env()->flags & KFLG_PAGING)
 
-client("sys.paging","zero") pgzClient;
 
-symbols
-group("services-var.sys.paging")
-export("FirstTable") pgEntry *FirstTable=NULL;
-export("LastTable") pgEntry *LastTable=NULL;
-end
-end
+group "services-var.sys.paging" {
+  pgEntry* export("FirstTable") FirstTable=NULL;
+  pgEntry* export("LastTable") LastTable=NULL;
+}
 
 //! initializes the core of the paging system
 /*! - builds the paging directory
@@ -228,20 +224,21 @@ kStatus pgCoreInit()
       {"Paging (contd)",INIT_STAGE3|INIT_USES,pgMoreInit},
 ******************/
 
-symbols
-objexp("system.moclass.pool")
-moClass moPoolClass = {
+group "system.moclass" {
+
+moClass objexp("pool") moPoolClass = {
   pname:"pool",
   size: sizeof(moClass),
   mode: MOCLASS_POOL,
   super: &moRootClass,
 };
+}
 
-export("ksyms.mo.defaultPool")
-moObject moDefaultPool={
+group "ksyms.mo" {
+moObject export ("defaultPool") moDefaultPool={
   _class:&moPoolClass
 };
-end
+}
 
 extern mmManager bitMemMan;
 
@@ -303,13 +300,12 @@ kStatus pgMoreInit()
 
 }
 
-server("k-pager","sys.paging") 
-     /** the k-pager server provide the basic pgZero interface, but does not
-      *  cache nor pre-wipe pages. It just does all the job on demand.
-      *  Kernel Is Simple and Stupid :)
-      */
-  implements("zero") 
-    method("get")
+server "sys.paging" {
+  /** the k-pager server provide the basic pgZero interface, but does not
+   *  cache nor pre-wipe pages. It just does all the job on demand.
+   *  Kernel Is Simple and Stupid :)
+   */
+  implements zero {
       
 //----------------------------------------------------------
 /*! modify the PTE entry (for address addr) to allocate a
@@ -318,137 +314,130 @@ server("k-pager","sys.paging")
  *  Allocated pages will be system writable. Sue me if that
  *  doesn't fit your need (or better: extend the service ;)
  *///-------------------------------------------------------
-     _zeroPage(void *server, register struct pgz_get_msg *m)
-{
-  pgEntry *pte;
-
-  enter(DBALLOC|DBPAGING,"paging::zero");
-  m->page=0;
-  sign("allocating a m->page.\n");
-  m->addr=(m->addr)&0xfffff000;
-  pte=pgMapEntry(m->addr);
-  m->page=mmAlloc(MM_PAGED);
-
-  if (m->page!=MM_NOTFOUND) {
-    sign("setting page %x frame to %x\n",m->addr,m->page);
-    pte->raw=(pte->raw&0xfff)|(m->page<<12)|PG_PRESENT|PG_WRITABLE;
-    /* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(m->addr).
-     * the page is a page frame and invlpg requires a logical address!
-     */
-    pgFlushOneTlb(a2l(m->addr));
-    sign("wiping...");
-    memset(a2l(m->addr),0,PG_SIZE);
-    pte->raw=(pte->raw&~(PG_ACCESSED|PG_DIRTY));
-    sign("done\n");
-    return intleave(KDSE_OK);
-  } else {
-    dword ebp;
-    log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",m->addr);
-    asm volatile("movl %%ebp,%0":"=g"(ebp));
-    logBackTrace(ebp);
-  }
-  return intleave(FAIL);
-}
-
-method("release")
-     _zeroRelease(void *server, register struct pgz_release_msg *msg) {
-  pgEntry *pte=pgMapEntry(msg->addr);
-  mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
-  return KDSE_OK;
-}
-end // done with sys.paging:zero  
-  
-implements("blocman")
-     method("check")
-     //----------------------------------------------------------
-     //! checks the page m->pos is present
-     /*! If it was in AUTO-ZERO mode, we allocate it
-      *  Checking a free (non-allocated) page is an error
-      *///-------------------------------------------------------
-pg_check(void *s, register struct pgb_check_msg *m)
-{
-  kMutex interrupts;
-  pgEntry *pte=pgMapEntry(m->pos);
-
-  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.check");
-  kSysLock(&interrupts);
-  sign("checking %x...",m->pos);
-  if (!pgIsPresent(*pte)) {
-    sign("zero-check (raw=%x)...",pte->raw);
-    if (pgIsZero(*pte)) {
-      pgzGet(m->pos);
-    }
-  }
-  kSysUnlock(&interrupts);
-  return intleave(KDSE_OK);
-}
-
-
-method("give")
-     //-----------------------------------------------------------
-     //! frees physical memory group of pages
-     /*! These pages goes into a mode defined by m->attr.
-      *  Physical pages will go back in mmUSERFREE or mmSYSFREE
-      *  according to the PGBLOC_SYSTEM bit of m->attr
-      *///--------------------------------------------------------
-pg_give(void *s, register struct pgb_give_msg *m)
-{
-  pgEntry *pte;
-  int size=m->size;
-  kMutex interrupts;
-  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.give");
-  if (m->size<=0) {
-#ifdef __PARANOIA__
-    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
-#endif
-    return intleave(KDSE_REJECTED);
-  }
-  sign("releasing");
-
-  kSysLock(&interrupts);
-  for (pte=pgMapEntry(m->pos);size;size--,pte++){
-    if (pgIsPresent(*pte)) {
-      sign("(%x)",pgAddress(*pte));
-      mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
-      anykey();
-    }
-    pte->raw=(pte->raw&~PGBLOC_ATTRMASK)|/*(m->attr & PGBLOC_ATTRMASK)*/
-      PG_ZERO;
-    pgFlushOneTlb(a2l(m->pos));
-  }
-  kSysUnlock(&interrupts);
-  leave();
-}
-
-method("take")
-pg_take(void *s,register struct pgb_take_msg *m)
-{
-  pgEntry *pte;
-
-  int size=m->size;
-  enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.take");
-  sign("taking %i pages from %x\n",m->size,m->pos);
-  if (m->size<=0) {
-#ifdef __PARANOIA__
-    log(KLOG_DEBUG,0,"ignored request for a 0 page area");
-#endif
-    return intleave(KDSE_REJECTED);
-  }
-  sign("zeroing pages and setting attributes...\n");
-  {
-    int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
-    int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
-    for (pte=pgMapEntry(m->pos);size;size--,pte++){
-      pgzGet(m->pos);
-      pte->ia.flags|=ia_flags;
-      pte->ia.avl|=ia_avl;
-      m->pos+=PG_SIZE;
+    method get(void *srv, message m) {
+      pgEntry *pte;
       
-      pgFlushOneTlb(a2l(m->pos));
+      enter(DBALLOC|DBPAGING,"paging::zero");
+      m->page=0;
+      sign("allocating a m->page.\n");
+      m->addr=(m->addr)&0xfffff000;
+      pte=pgMapEntry(m->addr);
+      m->page=mmAlloc(MM_PAGED);
+      
+      if (m->page!=MM_NOTFOUND) {
+	sign("setting page %x frame to %x\n",m->addr,m->page);
+	pte->raw=(pte->raw&0xfff)|(m->page<<12)|PG_PRESENT|PG_WRITABLE;
+	/* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(m->addr).
+	 * the page is a page frame and invlpg requires a logical address!
+	 */
+	pgFlushOneTlb(a2l(m->addr));
+	sign("wiping...");
+	memset(a2l(m->addr),0,PG_SIZE);
+	pte->raw=(pte->raw&~(PG_ACCESSED|PG_DIRTY));
+	sign("done\n");
+	return intleave(KDSE_OK);
+      } else {
+	dword ebp;
+	log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",m->addr);
+	asm volatile("movl %%ebp,%0":"=g"(ebp));
+	logBackTrace(ebp);
+      }
+      return intleave(FAIL);
+    }
 
+    method release(void *srv, message msg) {
+      pgEntry *pte=pgMapEntry(msg->addr);
+      mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
+      return KDSE_OK;
     }
   }
-  leave();
-}
-end // interface blocman
-end // server
+  
+  implements blocman {
+
+    //----------------------------------------------------------
+    //! checks the page m->pos is present
+    /*! If it was in AUTO-ZERO mode, we allocate it
+     *  Checking a free (non-allocated) page is an error
+     *///-------------------------------------------------------
+    method check(void *s, message m) {
+      kMutex interrupts;
+      pgEntry *pte=pgMapEntry(m->pos);
+      
+      enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.check");
+      kSysLock(&interrupts);
+      sign("checking %x...",m->pos);
+      if (!pgIsPresent(*pte)) {
+	sign("zero-check (raw=%x)...",pte->raw);
+	if (pgIsZero(*pte)) {
+	  pgzGet(m->pos);
+	}
+      }
+      kSysUnlock(&interrupts);
+      return intleave(KDSE_OK);
+    }
+
+
+    //-----------------------------------------------------------
+    //! frees physical memory group of pages
+    /*! These pages goes into a mode defined by m->attr.
+     *  Physical pages will go back in mmUSERFREE or mmSYSFREE
+     *  according to the PGBLOC_SYSTEM bit of m->attr
+     *///--------------------------------------------------------
+    method give(void *s, message m) {
+      pgEntry *pte;
+      int size=m->size;
+      kMutex interrupts;
+      enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.give");
+      if (m->size<=0) {
+#ifdef __PARANOIA__
+	log(KLOG_DEBUG,0,"ignored request for a 0 page area");
+#endif
+	return intleave(KDSE_REJECTED);
+      }
+      sign("releasing");
+      
+      kSysLock(&interrupts);
+      for (pte=pgMapEntry(m->pos);size;size--,pte++){
+	if (pgIsPresent(*pte)) {
+	  sign("(%x)",pgAddress(*pte));
+	  mmPage(pgFrameNo(*pte),MM_FREE,MM_PAGED);
+	  anykey();
+	}
+	pte->raw=(pte->raw&~PGBLOC_ATTRMASK)|/*(m->attr & PGBLOC_ATTRMASK)*/
+	  PG_ZERO;
+	pgFlushOneTlb(a2l(m->pos));
+      }
+      kSysUnlock(&interrupts);
+      leave();
+    }
+    
+    method take(void *s, message m) {
+      pgEntry *pte;
+      
+      int size=m->size;
+      enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.take");
+      sign("taking %i pages from %x\n",m->size,m->pos);
+      if (m->size<=0) {
+#ifdef __PARANOIA__
+	log(KLOG_DEBUG,0,"ignored request for a 0 page area");
+#endif
+	return intleave(KDSE_REJECTED);
+      }
+      sign("zeroing pages and setting attributes...\n");
+      {
+	int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
+	int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
+	for (pte=pgMapEntry(m->pos);size;size--,pte++){
+	  pgzGet(m->pos);
+	  pte->ia.flags|=ia_flags;
+	  pte->ia.avl|=ia_avl;
+	  m->pos+=PG_SIZE;
+	  
+	  pgFlushOneTlb(a2l(m->pos));
+	  
+	}
+      }
+      leave();
+    }
+  } // end of interface 
+} // end of server
