@@ -1908,3 +1908,11 @@ gee	i had many trouble with my main computer ... including melting
 	Err, btw, when one tries to enter the "master" kdsObject in
 	system.device.disk.ide0.*, it raises an invalid page table :-/
 
+29.5.3
+ouch	added table-based policy for devices, and added a recognizer for
+	ioAtaDeviceNfo, but so far, when i try to display toString(),
+	i just get a black output (likes if it reconfigured the printing
+	arguments...)
+
+	deeper investigation needed.
+	too tired to drive them :(

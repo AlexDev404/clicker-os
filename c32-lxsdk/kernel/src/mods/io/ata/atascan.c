@@ -92,99 +92,6 @@ _nanosleep(unsigned count)
 
 }
 
-ioFeature _removable={IOF_REQUEST};
-ioFeature _hasIORDY={IOF_SUPPORT};
-ioFeature _hasLBA={ IOF_SUPPORT};
-ioFeature _hasUDMA={ IOF_PROVIDE};
-
-static _strswapb(char *dst, char *src, int size)
-{
-  int i;
-  for (i=0;i<size-1; i+=2) {
-    dst[0]=src[1];
-    dst[1]=src[0];
-    dst+=2;
-    src+=2;
-  }
-}
-
-//! creates the device information structure for the ata drive.
-/*! We allocate the structure and fills it from what we read at
- *  the drive during the IDENTIFY command.
- *  note that all the strings and the geometry structure are
- *  allocated together with the deviceNfo memory.
- */
-ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info) 
-{
-  ioAtaDeviceNfo* nfo=NULL;
-  char *p;
-  enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
-  nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
-	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
-	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE);
-  
-  if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
-  sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
-  anykey();
-  sign("- device info created (empty) @ %x\n",nfo);
-  memset(nfo,0,sizeof(ioAtaDeviceNfo));
-
-  *nfo=(ioAtaDeviceNfo){
-    ID:0, mode:ATA_PHYSICAL_DEVICE,
-    serial:(char*)(nfo+1),
-    firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
-    model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
-    geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
-			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
-  };
- sign("- copying ASCII info\n");
-  anykey();
-
-  _strswapb(nfo->serial, info->serial, ATA_NFO_SERIAL_SIZE);
-  _strswapb(nfo->model, info->model, ATA_NFO_MODEL_SIZE);
-  _strswapb(nfo->firmware, info->firmware, ATA_NFO_MODEL_SIZE);
-
-  sign("- copying geometry CHS=(%i, %i, %i)\n",info->cylinders,info->heads, info->sectors);
-  nfo->geo->pcylinders=info->cylinders;
-  nfo->geo->psectors=info->sectors;
-  nfo->geo->pheads=info->heads;
-
-  if (info->extensions&ATAIDENT_HAS_LOGICAL_GEOMETRY) {
-    nfo->geo->lcylinders=info->curr_cyls;
-    nfo->geo->lheads=info->curr_heads;
-    nfo->geo->lsectors=info->curr_sectors;
-  } else {
-    nfo->geo->lcylinders=nfo->geo->pcylinders;
-    nfo->geo->lheads=nfo->geo->pheads;
-    nfo->geo->lsectors=nfo->geo->psectors;
-  }
-  sign("creating ioDeviceNfo structure...\n");
-  anykey();
-
-
-  {
-    koList *features=NULL;
-
-    if (info->config & ATACONFIG_REMOVABLE) 
-      features=lCons(&_removable,features);
-    if (info->capabilities & ATACAP_IORDY)
-      features=lCons(&_hasIORDY,features);
-    if (info->capabilities & ATACAP_LBA)
-      features=lCons(&_hasLBA,features);
-    if ((info->extensions & ATAIDENT_HAS_UDMA_INFO) &&
-	info->udma_mode) {
-      _hasUDMA.extra=info->udma_mode;
-      features=lCons(&_hasUDMA,features);
-    }
-    sign("features list ready.\n");
-    anykey(); 
-    io_addDevice("ata","GIMMEANAME",nfo,features);
-    sign("done\n");
-  }
-  sign("device ready");
-  anykey();
-  return xleave(ioAtaDeviceNfo*, nfo);
-}
 
 void _printable_status(byte status, char *target)
 {
@@ -408,9 +315,9 @@ kStatus ataInitController(ioAtaController *ctrl)
       continue;
     sign("- creating device info ...\n");
     anykey();
-    if (!(nfo=_createDeviceNfo(&info))) 
+    if (!(nfo=ataCreateDeviceNfo(&info,ctrl,i))) 
       errsign(0,"can't create info structure");
-    kdsRegister(kdset,drive_name[i],KOBJ(nfo));
+    ataRegister(kdset,drive_name[i],nfo);
   }
   sign("- all done\n");
   anykey();
@@ -463,7 +370,6 @@ kStatus init()
   sign("- creating namespace");
   anykey();
   kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(NULL));
-  ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set;
 
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
@@ -478,11 +384,7 @@ kStatus init()
   ataPrimary.handler=&ataPrimaryCtrlIrq;
   ataSecondary.handler=&ataSecondaryCtrlIrq;
 
-  _removable.serial= kdsRegister(ioFeatures,"ataARMD",KDS_REUSE|KSERIAL());
-  _hasIORDY.serial=  kdsRegister(ioFeatures,"ataIORDY",KDS_REUSE|KSERIAL());
-  _hasLBA.serial=    kdsRegister(ioFeatures,"ataLBA",KDS_REUSE|KSERIAL());
-  _hasLBA.extra=32;
-  _hasUDMA.serial=   kdsRegister(ioFeatures,"ataUDMA",KDS_REUSE|KSERIAL());
+  ioFeatures=ataRegisterFeatures();
 
   sign("initializing...\n");
   anykey();

@@ -1,3 +1,4 @@
+/* -- slang -- */
 /***********************************************************
  ** KoLib arrays (sort of ...)                            **
  **-------------------------------------------------------**
@@ -18,12 +19,9 @@
 #include <sys/kalloc.h>
 #include <sys/naming.h>
 
-struct item {
-  struct kdsBinding bind;
-  char **curr;
-};
+#include "arrays.h"
 
-
+#include <slang.h>
 
 //! enumerates an array
 /*! Each step will return a pointer to the local kdsBindings
@@ -55,8 +53,9 @@ void *acMove(setcursor_object *obj, setMove move)
 
 setcursor_class arraycursor_class=setcursor_init(0, NULL, kfree, NULL, acMove);
 
-
-
+symbols
+group("koLib.set.array")
+     export("map")
 //! creates an enumerator for the given array.
 /*! in order to make the destruction easier, the item and setcursor_object
  *  structures are merged in a single kalloc() call.
@@ -76,7 +75,7 @@ setcursor_object *acCtor(char **array) {
   
   return obj;
 }
-
-
+end
+end
   
   

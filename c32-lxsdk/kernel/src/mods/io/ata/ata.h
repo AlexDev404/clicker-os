@@ -219,6 +219,7 @@ typedef enum ioAtaMode {
   ATA_DEAD_DEVICE,
   ATA_PHYSICAL_DEVICE,
   ATA_PARTITION_DEVICE,
+  ATA_INVALID_MODE,
 } ioAtaMode;
 
 
@@ -234,3 +235,8 @@ typedef struct ioAtaDeviceNfo {
   char *model;
   ioAtaGeometry *geo;
 } ioAtaDeviceNfo;
+
+
+ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info, 
+				   ioAtaController *ctrl, int drive);
+kdsNamer* ataRegisterFeatures();

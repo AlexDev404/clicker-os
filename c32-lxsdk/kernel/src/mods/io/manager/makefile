@@ -23,8 +23,11 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
 	  -fno-builtin
+	@ perl $(toolpath)/misc/mkapi.pl ioman exports.c >$(srcpath)/src/head/api/ioman.sym
+
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
+
 
 clean: modclean
 	@ $(clean_backup)

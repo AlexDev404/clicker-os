@@ -114,7 +114,7 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
     break;
   }
   if (type) *type=tp;
-  return v;
+  return intleave(v);
 }
 
 //! internal resource-checking tree.
@@ -247,6 +247,8 @@ typedef void ioPolicyInfo;
 typedef void ioDriver;
 
 symbols
+/*group("services.dev")
+  end*/
 group("ksyms.io")
 export("addInstance") 
      kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
