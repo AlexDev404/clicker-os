@@ -25,6 +25,7 @@ typedef void kdsClient;
 typedef void kdsModule;
 typedef void kdsMessage;
 typedef void (kdsActivityCallback)(kdsImplement *,...);
+typedef void (kdsProcPtr)(void*,void*);
 #endif
 
 //! describe a method for a server
