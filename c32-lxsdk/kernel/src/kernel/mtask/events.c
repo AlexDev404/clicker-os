@@ -313,6 +313,7 @@ kStatus eDispatch(eMsg* m)
     log(KLOG_WARNING,0,"event %x(%x,%x) has wrong type %i in handler@%x",
 	m->id,m->data[0],m->data[1],def->handler.code,
 	def->handler.type&EVT_TYPEMASK,def->handler);
+
   }
   events->curr_priority=old_p;
   events->nested--;

@@ -1786,3 +1786,9 @@ br0|<3n	the event must be processed by its thread, it is resolved as 'wrong
 	
 	It now works pretty fine, except it seems i have 'urgent thread selected'
 	loop in the case 2 events are received in the same time slot :-C
+
+09.03.03
+@l0n3	fixed a small typo in defsched (the way i checked the event mask
+	wasn't correct. i should remeber that x&y==z is not (x&y)==z but
+	rather x&(y==z) ... weird enough, but that's the way it appears 
+	to be.

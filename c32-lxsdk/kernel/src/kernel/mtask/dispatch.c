@@ -57,7 +57,7 @@ int switching;
 void resume_switch();
 void stack_switch(void*, void*);
 void task_switch(int, int, void*);
-//extern int dbDisableThreadRecovery;
+
 irqHandler dispatchGpf_handler;
 #include <x86/descrtbl.h>
 #include <sys/sos.h>
@@ -181,17 +181,20 @@ symbols group("ksyms.thread")
       *  scheduler waitqueue or if it's already in another (semaphore)
       *  wait queue.
       *
-      *  Note : we should prevent threads from the "urgent" queue to return
-      *  if they're not ready.
+      *  Note : we prevent threads from the "urgent" queue to return
+      *  if they're not ready by looping in the "dispatch next" function
+      *  until we found a thread that has some non-urgent task to perform.
       * \ingroup threads
       *///----------------------------------------------------------------
 void dispatchNext(kDispatcher *me, int backme)
 {
-  kThread *old=me->curr;
-  me->old=old;
+  kThread *old;
   enter(DBDISPATCH,"dispatch::next");
 
   do {
+    old=me->curr;
+    me->old=old;
+
     if (old && old!=haltTask && backme) {
       sign("pushing back thread %x ",old->TSS_ID);
       me->curr->quantum=me->quantum;
@@ -223,18 +226,13 @@ void dispatchNext(kDispatcher *me, int backme)
 	leave();
 	return;
       }
+      me->quantum+=me->curr->quantum;
+      
+      if ((me->curr->stat&KT_STATEMASK)==KT_READY)
+	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
+      me->curr->dispatch=me;
     }
-    me->quantum+=me->curr->quantum;
-#ifdef __PARANOIA__
-    /*  if (me->curr->stat & KT_STATEMASK == KT_ZOMBIE) {
-	log(KLOG_ERROR,0,"Skipping zombie task %4x (will be dropped)",me->curr->TSS_ID);
-	dispatchNext(me,0);
-	}*/
-#endif
-    if ((me->curr->stat&KT_STATEMASK)==KT_READY)
-      me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
-    me->curr->dispatch=me;
-    
+     
     do_switch(me,old,me->curr);
   } while((me->curr->stat&KT_STATEMASK)!=KT_RUNNING);
   leave();

@@ -151,7 +151,7 @@ kError timeBurstTest(void *s, void *m)
 
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
     int i;
-    for (i=0;i<10;i++)
+    for (i=0;i<3;i++)
       if (!ti_setAfter(100,id)) break;
     log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
   }

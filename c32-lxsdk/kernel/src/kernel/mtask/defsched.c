@@ -96,7 +96,11 @@ method("event")
     it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
-  if (it->stat&KT_EVENTMASK!=KT_NOEVENT) return intleave(FAIL);
+  if ((it->stat&KT_EVENTMASK)!=KT_NOEVENT) {
+    log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
+	it->pnfo->pid,it->id);
+    return intleave(FAIL);
+  }
 
   it->e_next=NULL;
   it->stat=(it->stat&(~KT_EVENTMASK))|KT_PENDINGEVENT;

@@ -77,7 +77,7 @@ void free(timeRequest* rq)
 }
 static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
 {
-  timeRequest* req, *prev;
+  timeRequest* req, *prev, *ptr;
   enter(DBIO|DBSTORE,"timer::setup");
   ksemWait(uid_sync);
   if (!(req=alloc())) {
@@ -95,13 +95,15 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   };
   
   sign("looking for the target place:\n"); 
-  for (prev=queue; prev && prev->deadline < req->deadline; prev=prev->next) {
+  for (ptr=queue;ptr && ptr->deadline<=req->deadline; prev=ptr,ptr=ptr->next) {
     sign("[%i]",req->deadline);
     req->deadline-=prev->deadline;
-    if (!prev->next) break;
   }
+
+  
+
   sign("\ninstalling after %x...",prev?prev->id:0);
-  if (prev && prev->deadline >= req->deadline) {
+  if (prev) {
     req->next=prev->next;
     prev->next=req;
     sign("done\n");
