@@ -8,6 +8,8 @@
 #include <sys/global.h>
 #include <c32/syscall.h>
 #include <api/iodisplay.api>
+#include <api/ioinput.api>
+
 #define STR(x) (unsigned)x,sizeof(x)
 #define WORD(__w) (__w[0]+256*__w[1]+65536*__w[2]+65536*256*__w[3])
 
@@ -17,12 +19,30 @@ void init()
 {
   unsigned video=
     syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
+  unsigned mport=
+    syscall1(0,OPEN,WORD("port"));
+  unsigned mouse=
+    syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
+
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
 
   font_init();
 
-  if (!video) *((unsigned*)0xdeadbeaf)=1;
+  if (!video || !mouse) *((unsigned*)0xdeadbeaf)=1;
+
+  {
+    struct dev__input_pointing_listen_msg m={
+      dev:1,
+      port:mport,
+    };
+    syscall2(mouse, __DEV__INPUT_POINTING_LISTEN, (unsigned) &m, sizeof(m));
+  }
+  {
+    unsigned code,d0,d1;
+    /* wait for a mouse event before we switch mode ... */
+    sysrecv3(mport,&code,&d0,&d1);
+  }
   {
     struct dev__display_modes_setMode_msg m={
       mode:0x115
@@ -47,7 +67,14 @@ void init()
   font_test(vram);
   {
     int i;
-    for(i=0;;i++)
-      stupid_test(vram,255,i&255,i&255);
+    unsigned x=64,y=64;
+    for(i=0;;i++) {
+      unsigned code,d0,d1;
+      sysrecv3(mport,&code,&d0,&d1);
+      if (code==2) {
+	x+=d0; y+=d1;
+      }
+      stupid_test(vram+x*3+y*2400,255,i&255,i&255);
+    }
   }
 }

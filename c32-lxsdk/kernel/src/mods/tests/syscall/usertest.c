@@ -12,7 +12,9 @@
 
 client "sys.binterpreter":program as program;
 client "sys.paging":space as space;
+
 using "dev.display":modes as videomodes;
+using "dev.input":pointing as inpoint;
 
 #include <sys/kvars.h>
 #include <file/program.h>

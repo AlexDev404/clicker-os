@@ -1,11 +1,12 @@
-include ../../../makefile.$(OSTYPE)
+moddir=../..
+include $(moddir)/../makefile.$(OSTYPE)
 
 modsources=$(RECODE)usertest.c
 modothers=embed.o
 module=scalltst
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -I $(moddir)/io/include
 targetdir=$(disk)
-moddir=../..
+
 
 modname=systemcall-test
 modtarget=0x200000
@@ -14,7 +15,7 @@ modtype=kernal --x-mihdr MDEP user
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
 
-include ../../makemod.$(OSTYPE)
+include $(moddir)/makemod.$(OSTYPE)
 
 PRGSIZE=256
 

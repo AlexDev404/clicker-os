@@ -3,7 +3,6 @@ declare {
 #include <api/ioman.sym>
 #include <sys/ports.h>
 #include <drivers.h>
-#include <buffer.h>
 #include <ioerror.h>
 } end
 

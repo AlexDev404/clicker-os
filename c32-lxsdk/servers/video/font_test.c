@@ -1,3 +1,14 @@
+/**********************************************************
+ ** embedded font-rendering engine                       **
+ **------------------------------------------------------**
+ ** Display texts using (possibly restricted) font embed-**
+ ** ed in the server's code.                             **
+ **------------------------------------------------------**
+ ** Initial release: DasCandy, 02.03.05                  **
+ ** Last change: Pype, 15.03.05 -- make it suit clicker  **
+ **********************************************************/
+
+
 struct ch {
   int x, y;
   unsigned char data[0];
@@ -68,7 +79,7 @@ static void draw_char(unsigned char *background, unsigned char* screen,
 }
 
 void stupid_test(unsigned char *vram, unsigned char r, unsigned char g, unsigned char b) {
-  unsigned char *where = vram + 64*2400+64*3;
+  unsigned char *where = vram;
   int i,j;
   for (i=0;i<8;i++) {
     for (j=0;j<8;j++) {

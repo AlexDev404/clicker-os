@@ -242,6 +242,7 @@ extern kresClass processResourceClass;
 extern kresClass memobjResourceClass;
 extern kresClass programResourceClass;
 extern kresClass portResourceClass;
+
 kStatus kresInit()
 {
   enter(DBINIT,"kResource::init");
@@ -343,8 +344,11 @@ kresClass memobjResourceClass={
 kresDescriptor* _newPort(kResource* kr, kresParams* p)
 {
   enter(DBSCALL,"kres(port)::new");
-  if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT)
+  if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT) {
+    /** HACK : immediately prepare and allow any process **/
+    kpPrepare(kr->extra,0);
     return xleave(kresDescriptor*,SUCCESS);
+  }
   else return xleave(kresDescriptor*,FAIL);
 }
 

@@ -1,11 +1,9 @@
 /* -*- C -*- */
 declare {
 #include <api/ioman.sym>
-  //#include <sys/events.h>
 #include <sys/ports.h>
 #include <drivers.h>
 #include <buffer.h>
-#include <disk.h>
 #include <ioerror.h>
 } end
 

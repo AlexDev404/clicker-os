@@ -4,7 +4,7 @@ target=$(CLICKER)/kernel/disk
 all: $(target)/video.prg
 
 %.o: %.c Makefile
-	$(cc) -o $@ $< -I $(CLICKER)/include -I $(CLICKER)/kernel/src/head/ -ffreestanding -g -c -fwritable-strings -O2
+	$(cc) -o $@ $< -I $(CLICKER)/include -I $(CLICKER)/kernel/src/head/ -I$(CLICKER)/kernel/src/mods/io/include -ffreestanding -g -c -fwritable-strings -O2
 
 %.o: %.asm
 	nasm -felf $< -o $@

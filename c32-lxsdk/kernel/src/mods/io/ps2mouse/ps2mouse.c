@@ -8,8 +8,6 @@
  *************************************************************************/
 @plugin "client.pl","symbols.pl","driver.pl"
 
-using "dev.input":pointing as in;
-
 #include <sys/global.h>
 #include <sys/display.h>
 #include <sys/interrpt.h>
@@ -17,6 +15,12 @@ using "dev.input":pointing as in;
 #include <sys/kvars.h>
 #include <policy.h>
 #include <api/ioman.sym>
+#include <drivers.h>
+#include <ioerror.h>
+
+using "dev.input":pointing as in;
+
+
 
 #define PRESSED 0x1
 #define MOVING  0x2
@@ -170,6 +174,8 @@ int _mouseHandler(int no, void *data)
   if(d->bytes>=3){
     d->bytes=0;
 
+    kprintc(&(banners[1]),"%C.:mouseport=%x:.",CON_GOTO(42,0),d->port);
+
     if (d->lft != d->packet.data.lft){
        kpSend2(d->port,PRESSED,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP,uptime) ;
        d->lft = d->packet.data.lft ;
@@ -196,13 +202,16 @@ kStatus attachDevice(ioDeviceNfo *dev)
 {
   ps2mouseDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ps2mouseDevice));
   enter(DBIO,"ps2mouse::attachDevice");
+  memset(d,0,sizeof(*d));
   d->dev=dev;
   d->head.id=*(unsigned*)dev->data;
   sign("adding instance for inp#%i",d->head.id);
-  mouse_enable() ;
-  irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)(&d),IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
+  anykey();
+  irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)d,IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
 
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
+  mouse_enable();
+  kprintc(&(banners[1]),"%C.:has mouse:.",CON_GOTO(42,0),d->port);
   return intleave(SUCCESS);
 }
 
