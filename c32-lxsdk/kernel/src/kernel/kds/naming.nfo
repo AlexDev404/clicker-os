@@ -1,0 +1,94 @@
+<!-- -*- html -*- -->
+<info cast="KDS" author="Pype" date="29.01.03">
+    <class name="kdsNamer">
+      <topic name="">
+      </topic>
+      <topic title="big diagram">
+	<gfx mode="v" alias="'|'='-|','+'='[]'">
+	  [kdsLookup]
+	  |
+	  +-+-- target=kdsFindPath(path) : "resolve the 'leaf' kdsNamer"
+	  | |-- "<path-to-subset>.*" : return vsetMap(target.store)
+	    | +-- b = target.find(key)
+	    | 
+	    < >-isObject?--> [_objectLookup]
+	    |                   |
+	    v 		      |-- "<object>$" : oracle.toString(obj)
+	      return	              +-- "<object>.key : oracle.lookup(obj,key)
+		
+	</gfx>
+	
+	<gfx mode="v" alias="'|'='-|','+'='[]'">	
+	  [kdsRegister]	
+	  |
+	  +-- path.to.subset?,kdsRecognizer* --> target->oracle=val
+	  +-- path.to.subset#,(vset_object*) --> target->reverse=val
+	  +-- SERIAL || SERIAL_REQUEST --> registerSerial
+	  +-- SET --> createSubset
+	  +-- vsetAdd(kdsMakeBinding)
+	</gfx>	
+      </topic>
+      
+      <use topic="objects" title="KDS Objects">
+	
+      </use>
+      
+      <use topic="common" title="sharing serial keys among a name hierarchy">
+	KDS can allocate automatically unique integer identifiers for some
+	registered strings. This is done by having each namer storing the 
+	last allocated ID in \field@serial{\struct@kdsNamer}.
+
+	Sometimes, it's useful to have the serial keys scattered among a
+	naming subtree (like koLib.* collects the registered IDs of both
+	koLib.share.*, koLib.set.*, etc.)
+	In order to have this feature working, the sub-namers will receive
+	the 'root' namer (the one which collects ID requests) address when
+	created using KDS_COMMON_SERIALS
+
+	This way, 
+	<codeline>
+	  kdsRegister("koLib.share.semaphore",KDS_OBJECT|KDS_SERIAL_REQUEST);
+	</codeline>
+	will just refer to "koLib.share"->serializer->serial++ and 
+	"koLib.share"->serializer == "koLib".
+
+	<note>
+	  We might also wish the root subset to split the keys it manage
+	  accross the subsets on a statical manner so that, for instance,
+	  "events.errors" receive identifiers ranging from 0xe0000000 to
+	  0xefffffff. This means that the we need a new 
+	  \field@max_serial{struct@kdsNamer} field.
+
+	  register ("events.errors["),0xe000000) would restrict events
+	  to [serial .. 0xdfffffff] and events.error to [e0000000 .. events.max_serial].
+	  register ("events.errors]"),0xeffffff) will further restrict
+	  events.errors to [e0000000 .. efffffff]. It should not be expected
+	  that [f000000 .. events.max_serial] is made free again, so using
+	  shared serials should be made with care.
+	</note>
+      </use>
+
+
+      <use topic="wrappers" title="wrapping KDS objects">
+	Wrappers intend to provide a common interface to both objects and
+	classic namers. The idea is to generate a temporary namer that will
+	use a special 'store' so that lookups made to 
+	kds://wrapper("object"), "subpath" will have similar result as 
+	kds://"object.subpath".
+	
+	Because the wrapper allocate some memory, it is necessary to make that
+	process visible to the user so that it can free memory when he's done
+	with the object. Therefore, kdsLookup("object") will not return a
+	wrapper automatically, but rather the kdsObject itself (the structure).
+	
+	In order to receive a wrapper, the client must know the namer that ownz
+	the object and do an explicit call to kdsWrapObject(owner, object).
+	
+	<todo> provide an extension so that kds://path.to.object@ returns a 
+	  wrapper for kds://path.to.object
+	</todo>
+      </use>
+    </class>
+  </info>
+  
+      
