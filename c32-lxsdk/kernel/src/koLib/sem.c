@@ -212,7 +212,6 @@ kownNew()
 #ifdef __DEBUG__
     me->pname=DbNam[getSysGlocals()->_DbTop-1];
     me->holder=NULL;
-    me->dbmask=DbStk[getSysGlocals()->_DbTop-1];
 #endif
   } else errlog(KLOG_SEVERE,KERR_NOMEM,"cannot create a new kOwned");
   return xleave(kOwnedSem*,me);
@@ -232,7 +231,7 @@ export("wait")
      void kownWait(kOwnedSem* s)
 {
   kThread *me=getSysGlocals()->thread;
-  enter(s->dbmask,"kOwned::wait");
+  enter(DBSYNC,"kOwned::wait");
 
    kSysLock(&(s->lock));
 
@@ -286,7 +285,7 @@ export("signal")
 void kownSignal(kOwnedSem* s)
 {
 
-  enter(s->dbmask,"kOwned::signal");
+  enter(DBSYNC,"kOwned::signal");
   kSysLock(&(s->lock));
    
   if (s->deep) s->deep--;

@@ -13,6 +13,9 @@
  ** To ensure good responsiveness from the system, a backend**
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
+ **---------------------------------------------------------**
+ ** Last change:                                            **
+ ** pype@17.5.4: no longer needed to xmap the threads tree  **
  *************************************************************/
 
 
@@ -255,19 +258,25 @@ void displayThreadsPannel(console *con)
 	avl_object *thrds=NULL;
 	avlcursor_object *lister=NULL;
 
-	if (proc->space!=pgCurrSpace()) {
+	/*	if (proc->space!=pgCurrSpace()) {
 		sign("mapping threads tree from %x to %x",
-			proc->space,pgCurrSpace);
-
+		proc->space,pgCurrSpace);
+		
 		thrds=xMapPage(proc->space,l2a(proc->threads));
 		mapping=1;
-	} else thrds=proc->threads;
+		} else
+	*/
+	thrds=proc->threads;
 
+	kprintc(con,"%Cchecking threads [%x:%x]",CON_GOTO(2,23),
+		thrds,thrds->root);
+	
 	lister=(avlcursor_object*)avlMap(thrds);
 
 	for (athread=(kThread*)lister->_class->move(lister,SET_SEEKBOF),max=0;
 	     athread && max<10;
 	     athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),max++){
+	  kprintc(con,"%C#",CON_GOTO(20+max,23));
 	     kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
 		athread->TSS_ID,athread->ptrTss->eip,athread->stack,
 		threadStatus[athread->stat&KT_STATEMASK],
@@ -278,6 +287,7 @@ void displayThreadsPannel(console *con)
 	     );
 	}
 	if (mapping) xUnmap(thrds);
+	kprintc(con,"%C]",CON_GOTO(20+max,23));
   }
   leave();
 }
