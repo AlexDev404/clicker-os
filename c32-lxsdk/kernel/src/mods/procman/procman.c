@@ -305,7 +305,7 @@ kStatus displayResourcesPannel(console *con)
 
   if (showed[viewed].proc && showed[viewed].proc->resources) {
      int max;
-
+#ifdef __PORTED__
      res=showed[viewed].proc->resources;
      if (showed[viewed].proc->space!=pgCurrSpace()) {
        kresSegment *resmap=NULL;
@@ -322,7 +322,6 @@ kStatus displayResourcesPannel(console *con)
      }
      kprintc(con,"%C%i resources used on %i",CON_GOTO(42,13),res->avl,res->max);
 
-
      for (i=0,max=0;i<res->avl && max<10;i++) {
        switch(res->handle[i].state & KRES_USED) {
        case KRES_FREE:
@@ -337,6 +336,8 @@ kStatus displayResourcesPannel(console *con)
      }
 
      if (mapping) xUnmap(res);
+#endif
+
   }
   return intleave(SUCCESS);
 }
@@ -429,17 +430,28 @@ void sliderg(console* con, char k)
 }
 
 
-void killpid(console *con, char k)
+void _killpid(console *con, char k)
 {
-#ifdef __DEL_KILLS__
+  enter(DBNFO|DBPROC,"procman::[DEL]");
+  kprintc(con, "%Cprocess kill request received (%i)",
+	  CON_GOTO(2,23),viewed);
+  sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
   if (dbPagingSetSpace) {
+    sign("changing viewed address space\n");
     dbPagingSetSpace(showed[0].proc->space);
   }
-  if (viewed)
+  if (viewed) {
+    sign("killing process #%i",viewed);
+    log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
     procKill(showed[viewed].proc,NULL);
+  } else sign("cowardly refusing to kill process #%i",viewed);
+  sign("sending cursor to proc#0\n");
   viewed=0;
-#endif
   sendRefresh(con,0);
+  kprintc(con, "%Cprocess kill request processed (%i)",
+	  CON_GOTO(2,23),viewed);
+  leave();
+  
 }
 
 void viewAS(console *con,char k)
@@ -462,12 +474,15 @@ void procmanDisplay(console *con)
    printHline(con,40,12,40,195,182,196);
 
 
-   nfoSetAction(sc(HOME),sendRefresh);
+   //   nfoSetAction(sc(HOME),sendRefresh);
    nfoSetAction(sc(MVUP),prevpid);
    nfoSetAction(sc(MVDN),nextpid);
    nfoSetAction(sc(MVLF),slidelf);
    nfoSetAction(sc(MVRG),sliderg);
-   nfoSetAction(sc(DELETE),killpid);
+   nfoSetAction(sc(DELETE),_killpid);
+   nfoSetAction(sc(END),_killpid);
+   nfoSetAction(sc(PGUP),_killpid);
+   nfoSetAction(sc(PGDN),_killpid);
    nfoSetAction(sc(ENTER),viewAS);
 
    leave();

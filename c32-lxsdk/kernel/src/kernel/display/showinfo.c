@@ -140,6 +140,34 @@ void nfoSetAction(char k,void (*action)(console *con,char k))
   leave();
 }
 
+void _printAvlKeys(struct nfoStatus *d)
+{
+  char tested[]={sc(INSERT),sc(DELETE),
+		 sc(HOME),sc(END),
+		 sc(PGUP),sc(PGDN),
+		 sc(ENTER),sc(PLUS),sc(MINUS)};
+  char *pnames[]={
+    "INS","DEL","H0M","END","PGu","PGd","RET","KP+","KP-"
+  };
+  int i=0, fk=0;
+
+  kprintc(banners+3,"%C%s .", 
+	  CON_CLEAR,nfoState.list[CurrentPannel].name?:"<noname>");
+
+
+  for (fk=0;fk<d->nbActions;fk++) {
+    for (i=0;i<9;i++) {
+      if (d->keyz[fk].key == tested[i]) {
+	kprintc(banners+3,":%s:",pnames[i]);
+      }
+    }
+  }
+   
+  kprintc(banners+3,".");
+
+
+}
+
 //===========================================================
 //! multi-console handler.
 /*! Will select one of the informations provider from a 
@@ -148,11 +176,7 @@ void nfoSetAction(char k,void (*action)(console *con,char k))
 int _swapper(int no, void *data)
 {
   struct nfoStatus *d=(struct nfoStatus*)data;
-#ifdef __PARANOIA__
-  int ctrl=1;
-#else
   int ctrl=dspTestKey(sc(CTRL));
-#endif
   int fkeys;
 
   enter(DBINT|DBNFO,"nfo::swap");
@@ -165,13 +189,14 @@ int _swapper(int no, void *data)
     if (fkeys!=NFO_MAX_SHOWERS) {
       CurrentPannel=fkeys;
       log(KLOG_DEBUG,0,"swapping to shower %i (%s)",fkeys,
-	    nfoState.list[fkeys].name?:"<noname>");
+	  nfoState.list[fkeys].name?:"<noname>");
       d->nbActions=0;
       if (d->list[fkeys].print) {
 	d->list[fkeys].print(&(d->con));
+	_printAvlKeys(d);
       } else {
-      sign("No shower registered on pannel %i",fkeys);
-      kprintc(&(nfoState.con),"%C No shower registered on pannel %i",
+	sign("No shower registered on pannel %i",fkeys);
+	kprintc(&(nfoState.con),"%C No shower registered on pannel %i",
 		CON_CLEAR,fkeys);
       }
       SOS_show(4); // seems to be useless !?
@@ -192,6 +217,9 @@ int _swapper(int no, void *data)
   }
   return intleave(FAIL);
 }
+
+
+
 
 /**** modinit ****
       {"info shower",INIT_MISC,nfoInit,NULL},

@@ -45,7 +45,7 @@ void irqDumpState(struct excCpuState *st);
 // for dispatch.c
 #define __NO_DEFER__
 #define DBDISPATCH DBINT|DBPROC|DBSYNC
-#define DBSCHED 16384
+#define DBSCHED DBPROC|DBSYNC|DBEVENT
 
 extern kProcess sysProcess;
 extern struct kDispatchParams _defaultScheduler;

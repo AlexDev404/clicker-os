@@ -22,6 +22,7 @@
 #include <mem/paging.h>
 #include <mem/stack.h>
 #include <sys/display.h>
+#include <x86/descrtbl.h>
 #include <koLib/cursor.h>
 #include <sys/resource.h>
 
@@ -289,16 +290,38 @@ kStatus procLastChance(kProcess *tokill)
 
 export("kill")
 //! destroys a given process.
-void procKill(kProcess* proc, procKillLastChanceFct *lc)
+/*! this function takes care of checking the process and 
+ *  releases LDT and kProcess once mrHyde() has completed
+ *  the address space creation.
+ *  Those last steps will only be taken if no threads are left.
+ */
+kStatus procKill(kProcess* proc, procKillLastChanceFct *lc)
 {
-
   enter(DBPROC,"proc::kill");
+  if (!proc || proc == &sysProcess)
+    errlog(KLOG_ERROR,KERR_PARAM,"refusing to kill process %x\n",proc);
   proc->stat=KPROC_KILLED;
   proc->lastchance=lc?lc:procLastChance;
   sign("sending PROC_KILLSPACE back\n");
   hydePostJob(HYDE_KILLSPACE,proc,lc?:procLastChance,(void*)proc->pid,
 	      HYDE_SYNC);
-  leave();
+  
+  if (proc->stat == KPROC_KILLED && proc->nbthreads == 0) {
+    if (sysProcess.ldt!=proc->ldt) {
+      sign("releasing LDT %x\n",proc->ldt);
+      segFree(0,proc->ldt);
+    } else sign("cowardly refusing to release system LDT\n");
+    
+    sign("releasing PID\n");
+    anykey();
+    pidStore(proc->pid,NULL);
+    
+    sign("releasing proc descriptor\n");
+    anykey();
+    kfree(proc);
+  }    
+
+  return intleave(SUCCESS);
 }
 
 end

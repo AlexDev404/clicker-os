@@ -35,7 +35,7 @@
 
 #include <api/kpaging.api>
 #include <sys/process.h>
-#include <sys/thread.h>
+//#include <sys/thread.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
 #include <mem/pgareas.h>
@@ -507,7 +507,7 @@ kStatus newSpaceJob(struct kMsg *job)
  *  some other function to re-trigger the kill later.
  */
 
-kStatus killProcessJob(struct kMsg *job)
+kStatus killSpaceJob(struct kMsg *job)
 {
 
   kProcess *proc=job->data[0];
@@ -515,7 +515,7 @@ kStatus killProcessJob(struct kMsg *job)
   kPid pid=(kPid)job->data[2];
   bits tables[bitarray(PG_TBL_ENTRIES,1)];
   
-  enter(DBPROC,"killProcessJob");
+  enter(DBPROC,"killSpaceJob");
   memset(tables,0,bitarray(PG_TBL_ENTRIES,1)*sizeof(bits));
   /* protect system areas */
   bitSet(tables,0,1);
@@ -596,25 +596,6 @@ kStatus killProcessJob(struct kMsg *job)
       kProcess *sysP=&sysProcess;
       pgSpace *deleted;
 
-#ifdef __PORTED__
-      sign("looking up for process having PID 1 (pidLookup=%x):",pidLookup);
-      sysP=pidLookup(1);
-      sign("%x\n",sysP);
-
-      // the LDT memory is allocated in KMEM_USER, so we just have to free
-      // the LDT selector in GDT and all will be done ;)
-
-      if (!sysP) fatal("no system process found\n");
-
-      /** TODO:
-       *  these operations should rather be part of a "kill process" 
-       *  operation... they're not related to address space management.
-       **/
-      if (sysP->ldt!=proc->ldt) {
-	sign("releasing LDT (segFree=%x)\n",segFree);
-	segFree(0,proc->ldt);
-      } else sign("cowardly refusing to release system LDT\n");
-#endif
       sign("switching back to address space %x",sysP->space);
       anykey();
       pgSwitchSpace(sysP->space);
@@ -635,13 +616,6 @@ kStatus killProcessJob(struct kMsg *job)
       kownKill(proc->space->lock);
       kfree(proc->space);
 #ifdef __PORTED__
-      sign("releasing PID\n");
-      anykey();
-      pidStore(proc->pid,NULL);
-
-      sign("releasing proc descriptor\n");
-      anykey();
-      kfree(proc);
 #endif
       sign("all done\n");
     }
@@ -670,7 +644,7 @@ kStatus spaceInit()
   sign("registering newSpace job for ProcessManager...\n");
   if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
   ok=hydeRegisterJob("newSpace",newSpaceJob);
-  ok=ok && hydeRegisterJob("killProcess",killProcessJob);
+  ok=ok && hydeRegisterJob("killSpace",killSpaceJob);
 
   sign("creating a new AVL tree for address spaces (avlNew=%x)...\n",
 	avlNew);
