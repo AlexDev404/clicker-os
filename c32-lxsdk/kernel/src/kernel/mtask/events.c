@@ -41,8 +41,8 @@
 void eDefer(eMsg** q,eMsg *m)
 {
   ePriority p=m->info.def->priority;
-  enter(DBEVENT|DBSTORE,"event::defer");
-  
+  enter(DBESTORE,"event::defer");
+
   m->next=NULL;
   if (q[p*2+1]) {
     sign("%x queued in class[%i]\n",m->id,p);
@@ -60,15 +60,15 @@ void eDefer(eMsg** q,eMsg *m)
 //! Decodes event request for the current thread.
 /*! For every event message we find in the active queues, we will resolve
  *  it into an event task (find back the descriptor) and defer it.
- *  
+ *
  *  "Emergency" Messages are processed immediately after decoding.
  *
  *  kMutex kThread.e_lock is locked during the preprocessing so that no
  *  queue can be activated while we're working on them.
  *
- *  The state of the 
+ *  The state of the
  *///-------------------------------------------------------------------
-int ePreprocess(glocalEvents* events) 
+int ePreprocess(glocalEvents* events)
 {
   eStore *store=events->store;
   eQueue *q;
@@ -76,12 +76,12 @@ int ePreprocess(glocalEvents* events)
 
   kThread *th=getSysGlocals()->thread;
 
-  
-  enter(DBPROC|DBEVENT,"events::preprocess");
+
+  enter(DBEVENT,"events::preprocess");
 
   sign("decoding events with %x",store);
   kSysLock(&(th->e_lock));
-  
+
   sign("checking emergency messages");
   for(q=th->events.queues; q; q=q->next) {
     eMsg m;
@@ -148,7 +148,10 @@ kStatus eDoEventsProcessing()
     return intleave(SUCCESS);
   }
   // flush the queues and do the decoding job.
+  sign("pre-processing events using %x...",events);
+  anykey();
   ePreprocess(events);
+  sign("done\n");
 
   for (;i<EVENTS_PRIORITY_CLASSES && i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
@@ -160,6 +163,7 @@ kStatus eDoEventsProcessing()
       _disposeMsg(m);
       events->pending_count--;
     }
+    sign("pending[%i].head=%x",i,nxt);
     events->pending[i*2]=nxt;
     if (!events->pending[i*2]) {
       sign("done\n");
@@ -219,12 +223,12 @@ eDefinition* eResolve(eStore* s,eMsg *m)
   struct {
     eId from,to;
   } key={m->id,m->id};
-  enter(DBEVENT|DBSTORE,"event::resolve");
+  enter(DBESTORE,"event::resolve");
   
-  sign("scanning stores");
+  sign("scanning stores for %i",m->id);
   for (;!def && s;s=s->more) {
     sign("[%s]",s->pname);
-    if (!(s->mask&m->id)) continue;
+//    if (!(s->mask&m->id)) continue;
     def=(eDefinition*) avlFind(s->store,&key);
   }
 
@@ -262,21 +266,25 @@ kStatus eDispatch(eMsg* m)
   ePriority old_p;
 
 
-  enter(DBEVENT|DBSYNC,"event::dispatch");
+  enter(DBEVENT,"event::dispatch");
   
   th->stat|=KT_PROCESSINGEVENT;
   events->nested++;
   old_p=events->curr_priority;
   events->curr_priority=def->priority;
+  sign("dispatching %x using definition %x\n",m,m->info.def);
+  anykey();
   switch(def->handler.type&EVT_TYPEMASK) {
   case EVT_KERNEL:
     sign("kernel dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    anykey();
     def->handler.code(m->id,m->data[0],m->data[1]);
     break;
   case EVT_OWNSTACK: {
     eHandler *hnd=&(def->handler);
     kThread *th=getSysGlocals()->thread;
     sign("own stack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    anykey();
     events->saved_esp0=(void*)th->ptrTss->esp0;
     user_callback(&(th->ptrTss->esp0),
 		  hnd->code,hnd->codeSeg,IA32_INITFLAGS|IA32_INTERRUPT,
@@ -338,7 +346,8 @@ kStatus eInit()
   wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,
 			       (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
   if (!wellknown_events) return intleave(FAIL);
-  
+  getSysGlocals()->events=NULL;
+
   intleave(SUCCESS);
 }
 
@@ -371,6 +380,7 @@ kStatus eTest()
   anykey();
   if (!(q=_newQueue(getSysGlocals()->thread))) return intleave(FAIL);
   eEnqueue(q,welcome,0,0);
+  return intleave(SUCCESS);
 }
 
 /**** modinit ****

@@ -27,6 +27,10 @@
  */
 
 
+#define DBEALLOC DBEVENT
+#define DBESTORE DBEVENT
+
+
 
 extern moClass cmClass;
 cmControl *messages=NULL;
@@ -45,7 +49,7 @@ cmInit messagesInit = {
 private eMsg* _newMsg(eId id, dword data1, dword data2) 
 {
   eMsg* msg=NULL;
-  enter(DBEVENT|DBALLOC,"eventMsg::eventMsg");
+  enter(DBEALLOC,"eventMsg::eventMsg");
   if (msg=messages->new(messages)) {
     msg->id=id;
     msg->data[0]=data1;
@@ -54,10 +58,10 @@ private eMsg* _newMsg(eId id, dword data1, dword data2)
   } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eMsg*,msg);
 }
-    
-private void _disposeMsg(eMsg *m)   
+
+private void _disposeMsg(eMsg *m)
 {
-  enter(DBEVENT|DBALLOC,"eventMsg::~eventMsg");
+  enter(DBEALLOC,"eventMsg::~eventMsg");
   if (m)
     messages->free(messages,m);
   leave();
@@ -85,7 +89,7 @@ cmInit defsInit = {
   16
 };
 
-private kStatus _initEventClass() 
+private kStatus _initEventClass()
 {
   moObject *it=NULL;
   sign("creating cells allocator for messages");
@@ -100,10 +104,10 @@ private kStatus _initEventClass()
 }
 
 
-private eQueue* _newQueue(kThread *owner) 
+private eQueue* _newQueue(kThread *owner)
 {
   eQueue* queue=NULL;
-  enter(DBEVENT|DBALLOC,"eventQueue::eventQueue");
+  enter(DBEALLOC,"eventQueue::eventQueue");
   if (queue=queues->new(queues)) {
     *queue=(eQueue){
       owner: owner,
@@ -116,10 +120,10 @@ private eQueue* _newQueue(kThread *owner)
 private void eFlush(eQueue *q) {
   fatal("eFlush not yet implemented");
 }
-    
-private void _disposeQueue(eQueue *m)   
+
+private void _disposeQueue(eQueue *m)
 {
-  enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
+  enter(DBEALLOC,"eventQueue::~eventQueue");
   if (m) {
     eFlush(m);
     queues->free(queues,m);
@@ -140,8 +144,8 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
 {
   eMsg *m=NULL;
   kStatus ok=FAIL;
-  enter(DBEVENT|DBSTORE,"eventQueue::enqueue");
-  
+  enter(DBESTORE,"eventQueue::enqueue");
+
   kSysLock(queue->lock);
 
   if (m=_newMsg(id,d1,d2)) {
@@ -154,7 +158,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
     ok=SUCCESS;
   } else {
     sign("cannot enqueue %x in %x ...",id,queue);
-    if (queue->ecount < EQUEUE_EMERGENCY_SIZE && 
+    if (queue->ecount < EQUEUE_EMERGENCY_SIZE &&
 	((id & EID_TYPEMASK == EID_WELLKNOWN) && (id&EIDW_CLASSMASK==0))) {
       queue->emergency[queue->ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
       sign("enqueued as emergency[%i]\n",queue->ecount);
@@ -175,8 +179,8 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
 
 kStatus eActivate(eQueue *queue)
 {
-  enter(DBEVENT|DBSTORE,"eventQueue::activate");
-  
+  enter(DBESTORE,"eventQueue::activate");
+
   if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
   if (!queue->owner) errsign(KERR_PARAM,"no queue owner");
 
@@ -190,7 +194,7 @@ kStatus eActivate(eQueue *queue)
 
 kStatus eEmergency (eQueue *queue, eMsg *target) 
 {
-  enter(DBEVENT|DBSTORE,"eventQueue::EmergencyCheck");
+  enter(DBESTORE,"eventQueue::EmergencyCheck");
 
   if (queue->ecount) {
     sign("%i emergency events awaiting ...",queue->ecount);
@@ -205,13 +209,13 @@ kStatus eEmergency (eQueue *queue, eMsg *target)
     queue->ecount--;
     return intleave(SUCCESS);
   } return intleave(FAIL);
-  
+
 }
 
-eMsg* eDequeue(eQueue *queue) 
+eMsg* eDequeue(eQueue *queue)
 {
   eMsg *msg=NULL;
-  enter(DBEVENT|DBSTORE,"eventQueue::dequeue");
+  enter(DBESTORE,"eventQueue::dequeue");
   
   if (queue->messages) {
     msg=queue->messages;
@@ -227,9 +231,9 @@ eMsg* eDequeue(eQueue *queue)
 
 
 
-//! comparison function for eStores. 
+//! comparison function for eStores.
 /*! Keys for eStore are interval of events that is supported by the
- *  handler. Note that when adding a new event, you might need to 
+ *  handler. Note that when adding a new event, you might need to
  *  replace a [x..y] with [x..n0[ [n0..n1] ]n1..y]
  */
 private int eCompare(void* k1, void* k2)
@@ -245,18 +249,28 @@ private int eCompare(void* k1, void* k2)
 
 kStatus _checkEventGlocals(struct sysGlocals* sg)
 {
+  sign("sysGlocals @ %x\n",sg);
+  anykey();
   if (!sg->events) {
     sign("(!) no event structure present for the current thread!\n");
     if (!sg->thread->pnfo->events) {
       sign(" - allocating an event structure for the current process\n");
       sg->thread->pnfo->events=kalloc(KMEM_USER,sizeof(glocalEvents));
-    } 
+    }
     sign(" - copying to glocals info\n");
     sg->events=sg->thread->pnfo->events;
     *(sg->events)=(glocalEvents){
+      defs_allocator:NULL,
+/*      store=NULL,
+      pending_count=0,
+      nested=0,*/
       curr_priority:EVENTS_PRIORITY_NOTHING_RUNNING
     };
-    if (!sg->events) errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
+    if (!sg->events)
+      errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
+    sign("sg->events@%x=[%ac]",sg->events,sizeof(glocalEvents),sg->events);
+    anykey();
+
   }
 }
 
@@ -273,19 +287,28 @@ eDefinition* _newDefinition(int from, int to)
 {
   struct sysGlocals* sg=getSysGlocals();
   eDefinition* def=NULL;
-  enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
- 
+  enter(DBEALLOC,"eventDefinition::eventDefinition");
+
+  sign("[ ] checking presence for sg->events...\n");
+  anykey();
   if (!_checkEventGlocals(sg)) return xleave(eDefinition*,NULL);
-
+  sign("sg->events = %x\n",sg->events);
   if (!sg->events->defs_allocator) {
-    moObject *it=cmClass.new(&cmClass,&defsInit);
+    moObject *it=NULL;
     sign("(!) no definition allocator for the current process\n");
-    if (it) sg->thread->pnfo->events->defs_allocator=
-	      (cmControl*) it->controller;
+    sign("    building one using CELL<%x>.new=\n",&cmClass,cmClass.new);
+    anykey();
+    it=cmClass.new(&cmClass,&defsInit);
+    if (it)
+      sg->thread->pnfo->events->defs_allocator=(cmControl*) it->controller;
     else errlog(KERR_NOMEM,KLOG_WARNING,"no memory for event description");
-    sign(" - new cell manager created at %x",it);
+    sign("(x) new cell manager created at %x\n",it->controller);
+    sign("    new=%x, free=%x\n",
+	sg->thread->pnfo->events->defs_allocator->new,
+	sg->thread->pnfo->events->defs_allocator->free);
   }
-
+  sign("[-] allocating a new def using %x",sg->events->defs_allocator->new);
+  anykey();
   def=sg->events->defs_allocator->new(sg->events->defs_allocator);
   *def=(eDefinition){from:from, to:to};
   return xleave(eDefinition*,def);
@@ -321,6 +344,9 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
   if ((store=kalloc(KMEM_USER,sizeof(eStore))) && _checkEventGlocals(sg)) {
 
     struct eStore *prev;
+
+    sign(" - memory allocated. Now building AVL tree.\n");
+    anykey();
     *store=(eStore) {
       owner:owner,
       pname:pname?pname:"kernel",
@@ -330,15 +356,15 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
 		    eCompare),
     };
     sign("created event store @%x",store);
-    
-    
-    
+    anykey();
+
+
   } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eStore*,store);
 }
-    
+
 //! discard the current store and returns the next store.
-private eStore* _disposeStore(eStore *st)   
+private eStore* _disposeStore(eStore *st)
 {
   eStore *next=NULL;
   enter(DBEVENT|DBALLOC,"eventStore::~eventStore");
@@ -348,7 +374,7 @@ private eStore* _disposeStore(eStore *st)
 #ifndef __NO_RECURSIVE_DISPOSE__
     avlcursor_object *c=avlMap(st->store);
     eDefinition *item=NULL;
-    sign("dispose all events ...");
+    sign("dispose all events using %x...",c);
     for (item=c->_class->move(c,SET_SEEKBOF);item;
 	 item=c->_class->move(c,SET_SEEKNEXT)) {
       avlDel(st->store,item);
@@ -358,7 +384,10 @@ private eStore* _disposeStore(eStore *st)
 #endif
     next=st->more;
 
+    sign("now it's time to delete the store\n");
+    anykey();
     avlDtor(st->store);
+    kfree(st);
   }
   return xleave(eStore*,next);
 }

@@ -12,12 +12,12 @@
 #define AUTOSIZE 0
 
 #define DEFAULT_SHORT_ENUMS 1
-#define __PARANOIA__
+//#define __PARANOIA__
 //#define __NO_DEBUG__
 // compilation choices
 //! turns on the realtime-debug system
 #ifndef __NO_DEBUG__
-//#define __DEBUG__
+#define __DEBUG__
 #endif
 
 //! display enhancement inside kernel
