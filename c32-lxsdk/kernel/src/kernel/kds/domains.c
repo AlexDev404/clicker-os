@@ -213,7 +213,7 @@ group "ksyms.kds" {
    *  Once created, the domain is registered into kds://system.domains.*
    *  as an object.
    */
-  kdsDomain* public buildDomain(char *pname, enum kdsDomainPreferences pflags, kdsDomain* pdata, unsigned size)
+  kdsDomain* public domainCreate(char *pname, enum kdsDomainPreferences pflags, kdsDomain* pdata, unsigned size)
 {
   kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
   enter(DBKDS,"domain::domain");
@@ -270,7 +270,7 @@ group "ksyms.kds" {
    *
    *  Only namers under the domain's root can be altered this way.
    */
-  kdsNamer* public mountDomain(kdsDomain *dom,
+  kdsNamer* public domainMount(kdsDomain *dom,
 			char* lname, kdsNamer* target, char* tname) {
     byte type;
     kdsNamer *from=kdsLookup(dom->root,lname,&type).set;
