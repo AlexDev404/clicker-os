@@ -66,6 +66,7 @@ _entry toAdd[]={
   {"ksyms",SET},
   {"services-var",SET},
   {"services-var.sys",SET},
+  {"services-var.sys.kds",SET},
   {""}
 };
 
@@ -76,7 +77,8 @@ kSemaphore *moduleSemaphore;
 
 //! namers stack that is the reflect of lexical coverage of declarations
 koList *modNamers=NULL;
-kdsNamer *kdsPolicies;
+kdsNamer *kdsPolicies=NULL;
+kdsNamer *kdsModules=NULL;
 #define KOLIST_ITEM_TYPE kdsNamer*
 
 //--------------------------------------------------------------------
@@ -88,16 +90,19 @@ void modCreateDefaultSets()
   int i;
   enter(DBKDS|DBINIT,"mod::createDefaults");
   for (i=0;*(toAdd[i].name);i++) {
-    sign("registering %s",kdsValidate(kdsIntern(toAdd[i].name)));
+    char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
+    sign("registering %s",s);
     anykey();
     kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value);
   }
   sign("all registrations performed\n");
   kdsPolicies=(kdsNamer*)
-    kdsRegister(NULL,"system.policy",KDS_SET,(kdsValue){i:0});
+  kdsRegister(NULL,"system.policy",KDS_SET,(kdsValue){i:0});
   kdsRegister(NULL,"ksyms.code32a",KPTR(code32a));
   kdsRegister(NULL,"koLib.misc.listCellProvider",
 	      KPTR(kolistCellProvider));
+  kdsRegister(NULL,"services-var.sys.kds.root",KPTR(kdsMain.root));
+  
   anykey();
   leave();
 }
@@ -133,12 +138,12 @@ kdefService *modServiceLoad(kdefService *def)
     sign("building up service.\n");
     p=(kdsPolicy*)kdsLookup(kdsPolicies,def->policy,NULL).ptr;
     if (!p) errsign(KERR_MODPOLICY,"unkonwn policy\n");
-    interned=kdsIntern(def->name);
+    interned=kdsIntern(kdsPolicies->dom,def->name);
     if (!(svc=kdsSvcCtor(interned,p))) {
-      kdsDiscard(interned);
+      kdsDiscard(kdsPolicies->dom, interned);
       fail("cannot build\n");
     }
-    kdsValidate(interned);
+    kdsValidate(kdsPolicies->dom, interned);
     sign("service built\n");
     anykey();
   }
@@ -173,7 +178,7 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 		   s->service.name);
   sign("found\nbuilding server %s...",s->id.name);
   anykey();
-  me=kdsServerCtor(s->id.name,mod,s->private,s->open, s->close,
+  me=kdsServerCtor(svc->dom,s->id.name,mod,s->private,s->open, s->close,
 		   s->respawn,s->wk,s->slp);
   mod->servers=lCons(me,mod->servers);
   sign("%x\nadding into service...",me);
@@ -210,8 +215,9 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
 
       anykey();
       for (w=registered;w;w=lCdr(w)) {
+	kdsService *svc=lCar(w)->itf->svc;
 	kdsUnregisterClient(lCar(w));
-	kdsClientDtor(lCar(w));
+	kdsClientDtor(svc->dom,lCar(w));
 	sign(".");
       }
       fail("impossible to register :(\n");
@@ -258,11 +264,14 @@ kStatus modInit()
     sign("%x",moduleSemaphore);
   else return intleave(FAIL);
 
+  sign("looking up sysstem.modules.*:");
+  kdsModules=_kds("system.modules").set;
+
   // reminder: if an operation gets NULL as namer, it will use
   // the GLOBAL (root) namer.
   modNamers=lCons(NULL,NULL);
 
-  kdsFlushInterner();
+  kdsFlushInterner(kdsModules->dom);
   modCreateDefaultSets();
   rmodInit();
   sign("exporting symbols...\n");
@@ -298,7 +307,7 @@ kStatus modInit()
   if (ok)
     ok&=modRegisterClients(&microKernel,define_clients);
   if (ok)
-    ok&=kdsRegister(_kds("system.modules").set,"microKernel",
+    ok&=kdsRegister(kdsModules,"microKernel",
 		    KDS_OBJECT,(kdsValue){ptr:&microKernel});
   sign("registering module recognizer");
   anykey();
@@ -369,7 +378,7 @@ kStatus modLoad(char *name)
     anykey();
     mod=(kdsModule*)kalloc(KMEM_KDS,sizeof(kdsModule));
     *mod=(kdsModule){
-      name:kdsIntern(head->name),
+      name:kdsIntern(kdsModules->dom,head->name),
       base:placed,
       size:head->runsize,
       level:initLevel,
@@ -432,7 +441,7 @@ kStatus modLoad(char *name)
  moveout:
   sign("something went wrong : recovering ...");
   if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
-  if (mod && mod->name) kdsDiscard(mod->name);
+  if (mod && mod->name) kdsDiscard(kdsModules->dom,mod->name);
   /* we should have a rmodDel() too ... */
   if (mod) kfree(mod);
   if (placed) kfree(placed);

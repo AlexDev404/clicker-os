@@ -32,14 +32,14 @@ kStatus modExportOneSymbol(kdefSyms *def)
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("interning ...");
-  interned=kdsIntern(def->name);
+  interned=kdsIntern(lCar(modNamers)->dom,def->name);
   sign("registering ...");
   anykey();
   if(!kdsRegister(lCar(modNamers),interned,kdsExportType(def->type),
 		  (kdsValue){ptr:def->value})) {
     sign("discarding ...");
     anykey();
-    kdsDiscard(interned);
+    kdsDiscard(lCar(modNamers)->dom,interned);
     kdsLookup(lCar(modNamers),def->name,&type);
     if (type!=KDS_INVALID)
       log(KLOG_WARNING,KERR_SYMDUP,"symbol %s already registered\n",def->name);
@@ -47,7 +47,7 @@ kStatus modExportOneSymbol(kdefSyms *def)
   } else {
     sign("validating ...");
     anykey();
-    kdsValidate(interned);
+    kdsValidate(lCar(modNamers)->dom,interned);
   }
   sign("all done\n");
   return intleave(SUCCESS);
@@ -88,12 +88,12 @@ kStatus modCreateGroup(kdefSyms *def)
   case  KDS_INVALID:
     sign("creating...\n");
     if(!(n=(kdsNamer*)kdsRegister(lCar(modNamers),
-				  c=kdsIntern(def->name),
+				  c=kdsIntern(lCar(modNamers)->dom,def->name),
 				  KDS_SET,(kdsValue){i:0}))) {
-      kdsDiscard(c);
+      kdsDiscard(lCar(modNamers)->dom,c);
       fail("cannot create group\n");
     }
-    kdsValidate(c);
+    kdsValidate(lCar(modNamers)->dom,c);
     type=KDS_SET;
     /* continues as a KDS_SET */
  case  KDS_SET:
@@ -168,8 +168,8 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
   sign("returned value %x",v.ptr);
   if (type==KDS_ATOMIC|KDSA_POINTER)
 	rmodFindOwner(v.ptr,mod);
-/*    errlog(KLOG_ERROR,KERR_SYMMISS,
-	   "symbol %s belongs to no module!",def->name);
+  /*    errlog(KLOG_ERROR,KERR_SYMMISS,
+	"symbol %s belongs to no module!",def->name);
   */
   sign("linking to %s",def->name);
   for (relocs=(dword*)def->value; relocs!=KMOD_RELOC_ENDOFLIST ;
@@ -177,10 +177,10 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
     sign("reloc = %x+%x -- ",relocs,mod->base);
     anykey();
     relocs=(dword*)(((void*)relocs)+(dword)mod->base);
-    if (relocs<mod->base || relocs>mod->base+mod->size) {
-	errlog(KLOG_SEVERE,KERR_SYMMISS,
-		"invalid relocation %x out of %x..%x",
-		relocs,mod->base,mod->base+mod->size);
+    if ((void*)relocs<mod->base || (void*)relocs>mod->base+mod->size) {
+      errlog(KLOG_SEVERE,KERR_SYMMISS,
+	     "invalid relocation %x out of %x..%x",
+	     relocs,mod->base,mod->base+mod->size);
     }
     xr.raw=*relocs;
     sign("read value %x\n",xr.raw);
@@ -323,18 +323,18 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
     sign("interface created: adding methods");
     for(mname=iname+2,j=0;*mname;mname++) {
-      kdsAddMethod(itf,interned=kdsIntern(*mname));
-      kdsValidate(interned);
+      kdsAddMethod(itf,interned=kdsIntern(svc->dom,*mname));
+      kdsValidate(svc->dom,interned);
       sign("%s.",interned);
       anykey();
     }
 
     // then add it to the service.
     sign("\nadding to service\n");
-    if (!kdsAddInterface(svc,kdsIntern(*iname),itf)) 
+    if (!kdsAddInterface(svc,kdsIntern(svc->dom,*iname),itf)) 
       errsign(KERR_MODUNKNOWN,"something wrong :(\n");
 
-    kdsValidate(interned);
+    kdsValidate(svc->dom,interned);
   }
   sign("all done\n");
   leave();

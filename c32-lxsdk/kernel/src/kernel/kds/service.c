@@ -27,9 +27,6 @@
 #include <sys/kds.h>
 #include <sys/error.h>
 
-#define new() kalloc(KMEM_KDS,sizeof(kdsService))
-#define delete(x) kfree(x);
-
 
 /**** modinit ****
       {"KDS:Services",INIT_STAGE3|INIT_MEM,kdsSvcInit},
@@ -67,7 +64,7 @@ int kdsSvcInit()
  *///---------------------------------------------------------------------
 kdsService *kdsSvcCtor(char *path, kdsPolicy *p) 
 {
-  kdsService *me=new();
+  kdsService *me=NULL;
   kdsNamer *target;
   char *name;
 
@@ -75,9 +72,11 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
   target=kdsFindPath(kdsServices,path,&name,0);
   if (target) {
     sign("initializing\n");
+    me=target->dom->alloc(sizeof(kdsService));
+    me->dom=target->dom;
     me->name=name;
     me->servers=NULL;
-    vsetInit(&(me->interfaces),&kdsDefaultClass,0,kdsNextSize,
+    vsetInit(&(me->interfaces),target->dom->vset,0,target->dom->sizeup,
 	     sizeof(kdsBinding),sizeof(kdsKey),(comparer*)kdsCompareKeys);
     me->policy=p;
     sign("registering\n");
@@ -88,7 +87,7 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
       vsetUninit(&(me->interfaces));
     }
   } else ("cannot find a target-namer\n");
-  delete(me);
+  if (target && me) target->dom->free(me);
   errlog (KLOG_ERROR,KDSE_NOPATH,"cannot find a target-namer for service %s\n",
 	  path);
 }
@@ -197,7 +196,8 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       sign("adding methods");
       anykey();
       for (mth=def->methods,i=0;i<def->nbmethods;i++,mth++) {
-	if (mth->id.no=kdsAddMethod(itf,interned=kdsIntern(mth->id.name))) {
+	interned=kdsIntern(svc->dom,mth->id.name);
+	if (mth->id.no=kdsAddMethod(itf,interned)) {
 	  names=lCons(interned,names);
 	  sign(".");
 	  anykey();
@@ -206,14 +206,15 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       }
       sign("ok\nnow adding interface into service");
       anykey();
-      if (!kdsAddInterface(svc,interned=kdsIntern(def->interface.name),itf))
+      interned=kdsIntern(svc->dom,def->interface.name);
+      if (!kdsAddInterface(svc,interned,itf))
 	throw(KDSE_BUILD);
       def->interface.ptr=itf;
       sign("validating all symbols up to here");
       anykey();
-      kdsValidate(interned);
+      kdsValidate(svc->dom,interned);
       for (work=names;work;work=lCdr(work)) {
-	kdsValidate(lCar(work));
+	kdsValidate(svc->dom,lCar(work));
 	sign(".");
 	anykey();
       }
@@ -285,9 +286,9 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     sign("no way to delete interfaces :(\n");
     lDiscard(newz);
     sign("discarding all symbols up to here");
-    kdsDiscard(interned);
+    kdsDiscard(svc->dom,interned);
     for (work=names;work;work=lCdr(work)) {
-      kdsDiscard(lCar(work));
+      kdsDiscard(svc->dom,lCar(work));
       sign(".");
     }
     lDiscard(names);
@@ -339,7 +340,7 @@ void kdsRemoveServer(kdsService* me, char* server)
     sign("discarding list...\n");
     lDiscard(srv->implements);
     sign("deleting descriptor...\n");
-    kdsServerDtor(srv);
+    kdsServerDtor(me->dom,srv);
   }
   leave();
 }
@@ -428,13 +429,13 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
 	int nbmth=itf->nbmethods;
 	tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
     }
-    me=kdsClientCtor(itf,names,tbl);
+    me=kdsClientCtor(svc->dom,itf,names,tbl);
 
     sign("registering...");
     if (kdsClientRefresh(me))
       sign("ok\n");
     else {
-        kdsClientDtor(me);
+        kdsClientDtor(svc->dom,me);
         me=NULL;
     }
     kReleaseRead(&(itf->sharer));

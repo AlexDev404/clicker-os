@@ -27,37 +27,33 @@
 
 
 
-kdsNamer *kdsNamerCtor(kdsNamerFlags rights, int hintsize);
+kdsNamer *kdsNamerCtor(kdsDomain*, kdsNamerFlags rights, int hintsize);
 void kdsNamerDtor(kdsNamer *n);
 
-//! the ROOT namer
-kdsNamer *kdsMain;
 
 #include "namehelp.c"
 
 
-#define new() (kdsNamer*)kalloc(KMEM_KDS,sizeof(kdsNamer))
-#define delete(x) kfree(x)
 //---------------------------------------------------------------------
 //! builds a new "namer".
 /*! the "namer" can receive at least _hintsize_ records without needing
  *  conversions. _rights_ defines namer properties and access rights for
  *  application programs
  *///------------------------------------------------------------------
-kdsNamer *kdsNamerCtor(kdsNamerFlags rights, int hintsize) 
+kdsNamer *kdsNamerCtor(kdsDomain* dom, kdsNamerFlags rights, int hintsize) 
 {
   kdsNamer *me;
 
   enter(DBKDS,"namer::namer");
   sign("allocating a new namer\n");
-  me=new();
+  me=dom->alloc(sizeof(kdsNamer));
   if (me) {
     sign("initializing the set used for naming\n");
-    me->store=vsetCtor(kdsVsetClass,hintsize,kdsNextSize,
+    me->store=vsetCtor(dom->vset,hintsize,dom->sizeup,
 		       sizeof(kdsBinding),sizeof(kdsKey),
 		       (comparer*)kdsCompareKeys);
     if (rights & KDS_HAS_REVERSE_INDEX)
-      me->reverse=vsetCtor(kdsVsetReverseClass,hintsize,kdsNextSize,
+      me->reverse=vsetCtor(dom->reverse,hintsize,dom->sizeup,
 			   sizeof(kdsReverseBinding),sizeof(dword),
 			   (comparer*)kdsCompareValues);
     else me->reverse=NULL;
@@ -68,6 +64,7 @@ kdsNamer *kdsNamerCtor(kdsNamerFlags rights, int hintsize)
     me->flags=rights;
     me->oracle=NULL;
     me->serializer=me;
+    me->dom=dom;
   }
   return xleave(kdsNamer *,me);
 }
@@ -78,7 +75,7 @@ void kdsNamerDtor(kdsNamer *n)
   
   if (n->store) vsetDtor(n->store);
   if (n->reverse) vsetDtor(n->reverse);
-  delete(n);
+  n->dom->free(n);
 
   leave();
 }
@@ -106,6 +103,8 @@ void kdsNamerDtor(kdsNamer *n)
  *  used through the API.
  *  if "user" is 1, we also checks the terminal namer is accessible at
  *  user level
+ *
+ *  \todo: handle domain crossing.
  *///-----------------------------------------------------------------
 kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
 {
@@ -161,7 +160,7 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
   kStatus ok;
   dword v;
 
-  if (!n) n=kdsMain;
+  if (!n) n=kdsMain.root;
   enter(DBKDS,"namer::register");
   target=kdsFindPath(n,path,&key,0);
   if (!target) err(KDSE_NOPATH);
@@ -233,7 +232,7 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
   
   enter(DBKDS,"namer::lookup");
   
-  if (!n) n=kdsMain;
+  if (!n) n=kdsMain.root;
   sign("looking for %s into %x\n",path, n);
   target=kdsFindPath(n,path,&key,0);
   sign("target namer is %x, final key is %x(%s)\n",
@@ -277,7 +276,7 @@ kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val)
   byte type;
 
   enter(DBKDS,"namer::update");
-  if (!n) n=kdsMain;
+  if (!n) n=kdsMain.root;
   target=kdsFindPath(n,path,&key,0);
   if (!target) return intleave(FAIL);
 
@@ -310,7 +309,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
   char *ret=NULL;
   enter(DBKDS,"namer::Rlookup");
   
-  if (!n) n=kdsMain;
+  if (!n) n=kdsMain.root;
   target=kdsFindPath(n,path,NULL,0);
   sign("reverse-lookup %x into %x\n",uid,target);
   if (!target)
@@ -383,7 +382,7 @@ kStatus kdsUnregister(kdsNamer *n, char *path)
   kdsBinding b;
 
   enter(DBKDS,"namer::unregister");
-  if (!n) n=kdsMain;
+  if (!n) n=kdsMain.root;
   target=kdsFindPath(n,path,&key,0);
   if (!target)// return intleave(FAIL);
     err(KDSE_NOPATH);
@@ -436,13 +435,13 @@ kStatus kdsInit()
     bitSet(kdsValidChars,*c,1);
   sign("ok\n");
   sign("starting the kdsVsetClass\n");
-  vset_addClass(&kdsVsetClass,&kdsDefaultClass);
-  vset_addClass(&kdsVsetReverseClass,&kdsReverseClass);
+  vset_addClass(&(kdsMain.vset),&_kdsDefaultClass);
+  vset_addClass(&(kdsMain.reverse),&_kdsReverseClass);
 
   sign("building main namer\n");
-  kdsMain=kdsNamerCtor(KDS_USRNONE,0);
+  kdsMain.root=kdsNamerCtor(&kdsMain,KDS_USRNONE,0);
   leave();
-  return  (int)kdsMain;
+  return  (int)kdsMain.root;
 }
 
 /**** modinit ****

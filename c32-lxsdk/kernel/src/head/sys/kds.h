@@ -70,6 +70,7 @@ typedef enum kdsShare{
 //! informations representing an "object network"
 struct kdsService { 
   char *name;            //!< service name
+  kdsDomain *dom;        //!< the domain this service belongs to.
   vset_object interfaces;//!< interfaces for this service
   koList *servers;       //!< list of registered servers
   kdsPolicy *policy;     //!< messages management policy
@@ -258,19 +259,19 @@ void kdsRegisterClient(kdsImplement *me, kdsClient *client);
 void kdsUnregisterClient(kdsClient *me);
 
 // méthodes pour la classe "Client".
-kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
-void kdsClientDtor(kdsClient *me);
+kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
+void kdsClientDtor(kdsDomain*,kdsClient *me);
 kdsError kdsInvoque(kdsClient *me, int no, void *m);
 kStatus kdsClientRefresh(kdsClient *me);
 kdsError kdsLock(kdsClient *me);
 void kdsUnlock(kdsClient *me);
 
 // méthodes pour la classe "Serveur".
-kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
+kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, void *sdata,
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);
-void kdsServerDtor(kdsServer *me);
+void kdsServerDtor(kdsDomain*,kdsServer *me);
 void kdsServerProvides(kdsServer* svr, kdsImplement *imp);
 
 // méthodes pour un "Service"

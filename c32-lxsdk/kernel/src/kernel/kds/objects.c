@@ -20,13 +20,13 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
-
+/*
 #define newserver() (kdsServer*)kalloc(KMEM_KDS,sizeof(kdsServer))
 #define deleteserver(x) kfree(x)
 
 #define newclient() (kdsClient*)kalloc(KMEM_KDS,sizeof(kdsClient))
 #define deleteclient(x) kfree(x)
-
+*/
 /*******************************************************
  **  SERVEURS                                         **
  *******************************************************/
@@ -41,15 +41,15 @@ kStatus kdsServerNullMethod() { return SUCCESS;}
  *  \param close: desinitialisation (resources returner) function
  *  \param respawn: error recovery function (optionnal)
  *///------------------------------------------------------------
-kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
+kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, void *sdata,
 			 kStatus(*opn)(),kStatus(*close)(),kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback* slp)
 {
   kdsServer* me;
   enter(DBKDS,"server::server");
-  me=newserver();
+  me=dom->alloc(sizeof(kdsServer));
   *me=(kdsServer){
-    name:kdsValidate(kdsIntern(name)),
+    name:kdsValidate(dom,kdsIntern(dom,name)),
     from:from,sdata:sdata,
     open:opn?opn:kdsServerNullMethod,
     close:close?close:kdsServerNullMethod,
@@ -65,14 +65,9 @@ kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
 //! destroys the 'server' object
 /*!
  *///-----------------------------------------------------------------
-void kdsServerDtor(kdsServer *me) {
+void kdsServerDtor(kdsDomain* dom, kdsServer *me) {
   enter(DBKDS,"server::~server");
-/*  sign("close function : %x",me->close);
-  anykey();
-  if (me->close) me->close();
-  sign("closed\n");
-*/
-  deleteserver(me);
+  dom->free(me);
   sign("deleted\n");
   leave();
 }
@@ -95,11 +90,12 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
 //! Builds a reference structure for a client.
 /*! The descriptor is not directly usable, while it still has no impl.
  *///-------------------------------------------------------------------
-kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[])
+kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf, 
+			 char *names[], kdsProcPtr *ptr[])
 {
   kdsClient *me=NULL;
   enter(DBKDS,"client::client");
-  me=newclient();
+  me=dom->alloc(sizeof(kdsClient));
   if(me) *me=(kdsClient){
     stat:KDSC_BUILDING,
     itf:itf,names:names,
@@ -110,10 +106,10 @@ kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[])
 }
 
 //! removes the client reference
-void kdsClientDtor(kdsClient *me)
+void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 {
   enter(DBKDS,"client::~client");
-  deleteclient(me);
+  dom->free(me);
   leave();
 }
 

@@ -69,11 +69,11 @@ group("services-var")
      extern export("smallBox") dspBoxPattern smallBox;
      extern export("bigBox") dspBoxPattern bigBox;
      end
-     group("sys")
-     group("kds")
-     extern export("root") kdsNamer *kdsMain;
-     end
-     end
+     /*     group("sys")
+	    group("kds")
+	    //     extern export("root") kdsNamer *kdsMain;
+	    end
+	    end*/
 end
 group("ksyms")
      export("kds-all") kdsProcPtr *kds_all_functions[]={

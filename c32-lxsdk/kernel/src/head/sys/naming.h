@@ -17,6 +17,8 @@
 #define __VIRTUAL_SETS__
 #include <koLib/sets.h>
 
+extern struct kdsDomain kdsMain;
+
 #define KDS_BINDINGS_NUMBER 20
 #define KDS_BINDINGS_BITS 2
 #define __KDS_COMMON_SERIALIZER__
@@ -122,10 +124,28 @@ typedef unsigned kdsSerial;
 
 #define kdsGetGlobalType(pnamer) ((pnamer->flags & 0x70)>>4)
 
+
+//! rules for a namespace domain.
+typedef struct kdsDomain {
+  char *name; //!< a symbolic name for identification purposes.
+  
+  struct kdsNamer* root; //!< the root namer for this domain.
+  vset_class *vset; //!< the preference for storage classes
+  vset_class *reverse; //!< the preference for reverse index 
+  
+  int (*sizeup)(int); //!< the size-increaser to be given to VSETs.
+  void* (*alloc)(int size); //!< memory allocation function (for namers, etc.)
+  kStatus (*free)(void*); //!< memory free function (for namers, etc.)
+
+  struct kdsNamer *interner; //!< place where strings are interned.
+} kdsDomain;
+
+
 //! structure of the bindings-registerer (the Namer)
 typedef struct kdsNamer {
   char *name; //!< identifier of this namer in 
   struct kdsNamer *parent; //!< namer we're attached to.
+  struct kdsDomain *dom;  //!< the domain this namer belongs to.
   kdsNamerFlags flags;    //!< namer options and access rights
   vset_object *store;          //!< which is the main (name->value) set
   vset_object *reverse;        //!< the reverse (serial->name) set if any
@@ -181,9 +201,9 @@ char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
 kStatus kdsUnregister(kdsNamer *n, char *path);
 
-char *kdsIntern(char *ext);
-char* kdsValidate(char *i);
-void kdsDiscard(char*i);
+char *kdsIntern(kdsDomain*, char *ext);
+char* kdsValidate(kdsDomain*, char *i);
+void kdsDiscard(kdsDomain*, char* i);
 #endif
 #endif
 

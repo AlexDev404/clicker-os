@@ -51,7 +51,7 @@ kdsKey kdsMinkey={full:"", hash:0};
 int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2)
 {
   int r;
-kdsAllCompare++;
+  kdsAllCompare++;
   sign("cmp: %x(%s) vs %x(%s)",
 	k1->key.full,k1->key.full,k2->key.full,k2->key.full);
   if ((r=k1->key.hash-k2->key.hash)) {
@@ -138,7 +138,7 @@ struct btXinit kdsBtInit={
 	_kds_alloc
 };
 
-vset_class kdsDefaultClass={
+vset_class _kdsDefaultClass={
   (xset_class*) &setBtreeClass,
   &kdsBtInit,
   0xffffffff
@@ -163,7 +163,7 @@ struct btXinit kdsBtRevInit={
 	_kds_alloc
 };
 
-vset_class kdsReverseClass={
+vset_class _kdsReverseClass={
   (xset_class*) &setBtreeClass,
   &kdsBtRevInit,
   0xffffffff
@@ -171,9 +171,17 @@ vset_class kdsReverseClass={
 
 #endif
 
-
-vset_class *kdsVsetClass=NULL;
-vset_class *kdsVsetReverseClass=NULL;
+kdsDomain kdsMain = {
+  name:"kds://",
+  root: NULL,
+  vset: NULL,
+  reverse: NULL,
+  sizeup: kdsNextSize,
+  alloc: _kds_alloc,
+  free: kfree,
+  interner: NULL,
+};  
+  
 
 
 /********************************************************************
@@ -311,7 +319,7 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   if (target->flags & KDS_COMMON_SERIALS)
     ctorflags&=(~KDS_HAS_REVERSE_INDEX);
 
-  built=kdsNamerCtor(ctorflags,val.i>>8);
+  built=kdsNamerCtor(target->dom,ctorflags,val.i>>8);
   if (!built) return intleave(FAIL);
 
   else if (target->flags & KDS_COMMON_SERIALS) {
@@ -380,6 +388,12 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
 
 #define KOLIST_ITEM_TYPE char*
 //! builds the path between 'from' and 'to' by following parent links.
+/*! This function is used when a COMMON_SERIAL is reverse-looked up. 
+ *  \todo : find out who's calling it :)
+ *  The long name is created in the glocal string buffer (see kdsObjects
+ *  and koLib.string), which should be long enough (or the returned name
+ *  will be truncated).
+ */
 static void _createLongName(kdsNamer *from, kdsNamer *to)
 {
   kdsNamer *n;

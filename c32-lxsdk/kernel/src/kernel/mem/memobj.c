@@ -107,7 +107,9 @@ kStatus moRegisterClass(moClass *me)
   if (moCommonClasses && (((dword)l2a(me)) < 0x400000)) {
      memcpy(name,&(me->id),4);
      name[4]=0;
-     kdsRegister(moCommonClasses,kdsIntern(name),KOBJ(me));
+     kdsRegister(moCommonClasses,
+		 kdsIntern(moCommonClasses->dom,name),
+		 KOBJ(me));
   }
   return intleave(avlAdd(pgCurrSpace()->moClasses,me,NULL));
 }
