@@ -489,7 +489,7 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   Elf32_Rel temp;
   enter(DBSUB,"elf::relocate");
   //#ifdef PORTED
-  sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
+  sign("-----  RELOCATING SECTION IMAGE %x (base=%x)----\n",s,s->base);
   fseek(f,s->relocshdr->sh_offset,SEEK_SET);
   for (i=0;i<s->relocshdr->sh_size/s->relocshdr->sh_entsize;i++) {
     fread(&temp,sizeof(Elf32_Rel),1,f);
@@ -504,10 +504,10 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
       case R_386_32: {
 	/* absolute relocation : adding target. */
 	sign("  old value was %x -- relocated to %x\n",
-	     *((ulong*)(s->data+(temp.r_offset-s->base))),
-	     *((ulong*)(s->data+(temp.r_offset-s->base)))+target);
-	*((ulong*)(s->data+(temp.r_offset-s->base)))+=target;
-	s->relocs=lCons(temp.r_offset,s->relocs);
+	     *((ulong*)(s->data+(temp.r_offset))),
+	     *((ulong*)(s->data+(temp.r_offset)))+target);
+	*((ulong*)(s->data+(temp.r_offset)))+=target;
+	s->relocs=lCons(s->base+temp.r_offset,s->relocs);
 	s->nbreloc++;
 	break;
       }
@@ -526,7 +526,7 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
       }
       }
     } else {
-      sign("detected relocation to an external symbol");
+      sign("-- detected relocation to an external symbol\n");
       /*    if (temp.r_type!=RELOC_ADDR32) {
       //	coff_relocate_external_relative(sum,s,temp,sum->symbols+temp.r_symndx);
       } else {
