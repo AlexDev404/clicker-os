@@ -84,12 +84,15 @@ kdsService *diskService;
 kStatus ataAddDevice(ioDeviceNfo *dev) 
 {
   ataDevice* d=kalloc(KMEM_KERNEL,sizeof(ataDevice));
+
+  enter(DBIO,"idelba(kdrv)::addDevice");
   d->nfo=(ioAtaDeviceNfo*)(dev->data);
   d->head.id=d->nfo->ID;
   d->queue=kdsAddClient(diskService,"schedule",NULL,NULL);
   d->queue->preferences=(void*)d->head.id;
 
   ioAddInstance(policy_ptr, d, server_ptr);
+  return intleave(SUCCESS);
 }
 
 ioDriverControl driver={
@@ -101,7 +104,7 @@ ioDriverControl driver={
 
 kStatus init()
 {
-  if (!(diskService=kdsLookup(NULL,"service.dev.disk",NULL).ptr))
+  if (!(diskService=kdsLookup(NULL,"services.dev.disk",NULL).ptr))
     return FAIL;
   return (kStatus) &driver;
 }

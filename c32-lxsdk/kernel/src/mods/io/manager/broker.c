@@ -9,7 +9,7 @@
  **     appeared when the SFS service will be update with more content...**
  **----------------------------------------------------------------------**
  ** Initial release : Pype, 18.03.03                                     **
- ** Last Debug: --none--                                                 **
+ ** Last Debug: pype@25.6.3 : 'support' accepted by 'request'            **
  ** Last Change: Pype@23.6.3 : load driver and attach device.            **
  **************************************************************************/
 
@@ -69,7 +69,7 @@ kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
     if (r->mode!=IOF_REQUEST) continue;
     sign("checking request for %i (%s)",r->serial, r->description);
     for (p=provider;p->mode!=IOF_END; p++)
-      if ((p->mode == IOF_PROVIDE) &&
+      if ((p->mode == IOF_PROVIDE || p->mode==IOF_SUPPORT) &&
 	  p->serial == r->serial) break;
     if (p->mode==IOF_END) errsign(0,"missing.");
   }
@@ -118,7 +118,7 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
   koList *l;
   int i;
   
-  enter(DBIO|DBSTORE,"ioBroker::addDevice");
+  enter(DBIO,"ioBroker::addDevice");
 
   if ((bus=kdsLookup(ioBuses,m->busname,NULL).ptr) &&
       (m->dev=kalloc(KMEM_USER,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
@@ -154,7 +154,7 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
 
 method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
 {
-  enter(DBIO|DBSTORE,"broker::createBus");
+  enter(DBIO,"broker::createBus");
   
   m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
   if (!m->bus) {
@@ -162,7 +162,7 @@ method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
     if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
       errsign(KERR_NOMEM,"!bus");
     *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
-    if (!kdsRegister(ioBuses,m->busname,KOBJ(m->bus))) {
+    if (!kdsRegister(ioBuses,m->bus->name,KOBJ(m->bus))) {
       kdsDiscard(ioBuses->dom,m->bus->name);
       errsign(0,"can't register");
     }
@@ -180,6 +180,8 @@ implements("ondemand")
   kdsNamer *devclass=NULL;
   byte type;
   ioDeviceNfo *dev=NULL;
+
+  m->driver=NULL;
 
   enter(DBIO,"broker::load");
   log(KLOG_DEBUG,0,"requested to load driver for device #%i in class %s",
@@ -227,11 +229,13 @@ implements("ondemand")
      ******/
     sign("loading the driver\n");
     _loadDriver(bestdrv);
-    sign("adding device\n");
-    bestdrv->ctrl->add(dev);
+    if (bestdrv->ctrl) {
+      sign("adding device\n");
+      if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
+    } else errlog(KLOG_ERROR,0,"failed to load driver");
   } else errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
 		m->device);
-
+  return intleave(KDSE_OK);
 }
 //#!!
 
