@@ -233,7 +233,7 @@ enum scheduler_methods{
 #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
-
+kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra);
 
 #ifdef __KDS_H
 #define threadTemplate(str) ((threadCtor*) _kds_("system.templates.thread",str).ptr)

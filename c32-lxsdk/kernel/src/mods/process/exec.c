@@ -18,8 +18,9 @@
 #include <sys/thread.h>
 #include <sys/process.h>
 #include <sys/kds.h>
-
+#define __NO_SYMBOLS__
 #include <api/process.api>
+#undef __NO_SYMBOLS__
 #include <api/sfs.h>
 #include <koLib/share.h>
 
@@ -149,7 +150,8 @@ int _execCall(kResource *res, kresParams *p)
 /**
  * prepare usage of EXEC system call.
  */
-execDoInit() {
+kStatus execDoInit() {
   execQueue=kmsgNew(1,NULL,0);
+  return (execQueue!=NULL);
 }
 

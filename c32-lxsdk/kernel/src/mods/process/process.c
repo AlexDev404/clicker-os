@@ -18,6 +18,9 @@
 #include <api/kpaging.api>
 #include <sys/syscall.h>
 #include <slang.h>
+
+#include "noexport.h"
+
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID

@@ -138,7 +138,7 @@ kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
     return SUCCESS;
   case MOCMD_RESTORE: {
     moSingletonClass *msc=(moSingletonClass*)class;
-    return msc->obj;
+    return (kStatus)msc->obj;
   }
   case MOCMD_COPYPAGE:
     log(KLOG_SEVERE,0,"Attempt to copy a system page");
@@ -199,11 +199,11 @@ struct moSingletonClass moDirectoryClass = {
 
 
 moObject dirObject={
-  _class: &moDirectoryClass
+  _class: (moClass*) &moDirectoryClass
 };
 
 moObject sysObject={
-  _class: &moSystemClass,
+  _class: (moClass*) &moSystemClass,
 };
 
 

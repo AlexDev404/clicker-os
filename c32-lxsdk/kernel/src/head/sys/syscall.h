@@ -2,7 +2,7 @@
 #define __SYSCALL_H
 
 #define __sc(rid,mid) "int $0x31":"=a"(ret):"0"(rid+((mid)<<16))
-#define __scbegin(n,x...) static inline syscall##n(word rid,word mid , ## x) { dword ret;
+#define __scbegin(n,x...) static inline dword syscall##n(word rid,word mid , ## x) { dword ret;
 #define __scend return ret;}
 __scbegin(0)
   asm volatile(__sc(rid,mid));
