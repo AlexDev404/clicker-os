@@ -28,6 +28,8 @@
 #include <mem/ppos.h>
 #include <slang.h>
 
+#include "noexport.h"
+
 /*! \defgroup modpager2 modules.pager2
  *  extensions to the microkernel-embedded paging system.
  *  \see kds://services.sys.paging
@@ -110,8 +112,8 @@ void _cellProviderClone(struct ppoEntry *pe)
 kStatus init() 
 {
   mmPages_t counters;
-  moObject *it;
-  kStatus ok;
+  //  moObject *it;
+  kStatus ok=FAIL;
   int level;
 
   enter(DBINIT,"pager2::pager2");

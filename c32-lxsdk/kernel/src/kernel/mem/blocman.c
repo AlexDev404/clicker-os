@@ -36,13 +36,12 @@
 #define __NO_SYS_PAGING_TABLE
 #define __NO_SYS_PAGING_ZONE
 
-//#define __NO_DEBUG__
+
 #include <sys/global.h>
 #include <sys/display.h>
 #include <slang.h>
 #include <mem/blocman.h>
-//#include <einstein.h>
-//#include <api/paging.h>
+
 #define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
 #include <api/kpaging.api>
 

@@ -293,7 +293,7 @@ kStatus moClassesInit()
 
   enter(DBMEM|DBINIT,"moclass(root)::init");
 
-  moPackVtable(&moSystemClass);
+  moPackVtable(&moSystemClass._);
   
 
   sign("adding system object...\n"); anykey();

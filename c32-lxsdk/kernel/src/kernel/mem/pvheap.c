@@ -23,7 +23,6 @@
 #include <mem/blocman.h>
 #include <mem/momsg.h>
 #include <mem/paging.h> 
-//#include <sys/kds.h>
 #include <mem/ppos.h>
 #include <api/kpaging.api>
 
@@ -116,7 +115,7 @@ moSingletonClass phpClass={
 
 // + pvheap.autozero should allocate *system* pages ...
 moObject pvHeap={
-  _class:&phpClass,
+  _class:&phpClass._,
 };
 
 static
@@ -320,7 +319,7 @@ kStatus pvHeapInit()
   sign("done\n");
   anykey();
 
-  moRegisterClass(&phpClass);
+  moRegisterClass((moClass*)&phpClass);
   sign("all done\n");
 
 

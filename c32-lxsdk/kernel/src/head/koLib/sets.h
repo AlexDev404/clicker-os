@@ -54,7 +54,7 @@ typedef struct setBinding{
 //======================================================================
 
 
-typedef struct set_object* (set_constructor)(set_object *, int , set_compareFct*);
+typedef struct set_object* (set_constructor)(int, int, set_compareFct*);
 typedef void (set_destructor)(set_object*);
 
 //! adds an item to a set.
@@ -79,8 +79,10 @@ typedef struct setcursor_object* (set_mapMethod)(set_object *me);
  *///-------------------------------------------------------------------
 typedef struct set_class{
   int id;               /* class identifier */
-  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
-  void (*kill)(struct set_object *me);
+  //  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
+  set_constructor *new;
+  set_destructor *kill;
+  //  void (*kill)(struct set_object *me);
 
   setFlags flag;        /* general infos about the sub-classes */
   set_addMethod *add;

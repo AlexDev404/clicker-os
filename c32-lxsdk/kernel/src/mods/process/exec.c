@@ -64,7 +64,7 @@ kdsService *binterpreterSvc=NULL;
 kStatus execHelper(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  kThread *t;
+  //  kThread *t;
   struct kMsg msg;
 
   enter(DBSCALL,"process::exec::helper");
@@ -93,7 +93,7 @@ kStatus execHelper(struct kMsg *m)
   }
 
   sign("all done\n");
-  leave();
+  return intleave(SUCCESS);
 }
 
 

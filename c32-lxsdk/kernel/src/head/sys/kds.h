@@ -267,22 +267,22 @@ struct kdsMessage {
  *  a module from the address of a symbol it has exported.
  */
 struct kdsModule {
-  char *name;   //!< module name (must be unique)
-  void *base;   //!< memory used by the module
+  char *name;         //!< module name (must be unique)
+  void *base;         //!< memory used by the module
   int size;
   short int level;    //!< runlevel when module came in
-  byte type;     //!< module type (kernel, system, user-level ...)
+  byte type;          //!< module type (kernel, system, user-level ...)
   kStatus (*reset)(); //!< halting function
   koList *clients;    //!< clients identifiers list
   koList *servers;    //!< servers provided
 #ifdef __MOD_DEPENDENCIES__
-  koList *depends; //!< list of kdsModule this module depends on
-  int refcount; //!< amount of modules that depends on this one.
-  char *filename; //!< used to get exports list on unload to remove entries
+  koList *depends;    //!< list of kdsModule this module depends on
+  int refcount;       //!< amount of modules that depends on this one.
+  char *filename;     //!< used to get exports list on unload to remove entries
 #endif
 #ifndef __NO_ASYNC_SERVERS__
-  koList *threads; //!< threads built for server management
-  koList *queues; //!< message queues built
+  koList *threads;    //!< threads built for server management
+  koList *queues;     //!< message queues built
 #endif
 };
 
@@ -291,27 +291,28 @@ struct kdsModule {
  **************************************************************************/
 #ifndef __MODULE__
 // "class kds::Interface" methods
-kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends);
-void kdsInterfaceDtor(kdsInterface *me);
-int kdsGetMethod(kdsInterface *itf, char *method);
-int kdsAddMethod(kdsInterface *itf, char *method);
-kStatus kdsAddImplement(kdsInterface *itf,kdsImplement *imp);
-kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp);
+kdsInterface* kdsInterfaceCtor (int nbMethods, kdsInterface *extends);
+void          kdsInterfaceDtor (kdsInterface *me);
+int           kdsGetMethod     (kdsInterface *itf, char *method);
+int           kdsAddMethod     (kdsInterface *itf, char *method);
+kStatus       kdsAddImplement  (kdsInterface *itf,kdsImplement *imp);
+kStatus       kdsDelImplement  (kdsInterface *itf, kdsImplement *imp);
 
 
 // "class kds::implement" methods
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[]);
-void kdsImplementDtor(kdsImplement *me);
-void kdsRegisterClient(kdsImplement *me, kdsClient *client);
-void kdsUnregisterClient(kdsClient *me);
+void          kdsImplementDtor(kdsImplement *me);
+void          kdsRegisterClient(kdsImplement *me, kdsClient *client);
+void          kdsUnregisterClient(kdsClient *me);
 
 // "class kds::client" methods
-kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
-void kdsClientDtor(kdsDomain*,kdsClient *me);
-kdsError kdsInvoque(kdsClient *me, int no, void *m);
+kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], 
+			 kdsProcPtr *ptr[]);
+void       kdsClientDtor(kdsDomain*,kdsClient *me);
+kdsError   kdsInvoque   (kdsClient *me, int no, void *m);
 kStatus kdsClientRefresh(kdsClient *me);
-kdsError kdsLock(kdsClient *me);
-void kdsUnlock(kdsClient *me);
+kdsError   kdsLock      (kdsClient *me);
+void       kdsUnlock    (kdsClient *me);
 
 // "class kds::server" methods
 kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, 
@@ -321,23 +322,26 @@ kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from,
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);
-void kdsServerDtor(kdsDomain*,kdsServer *me);
-void kdsServerProvides(kdsServer* svr, kdsImplement *imp);
+void       kdsServerDtor(kdsDomain*,kdsServer *me);
+void   kdsServerProvides(kdsServer* svr, kdsImplement *imp);
 
 // "class kds::service" methods
-kdsService *kdsSvcCtor(char *path, kdsPolicy *p) ;
-kStatus kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
+kdsService*        kdsSvcCtor(char *path, kdsPolicy *p) ;
+kStatus       kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
 kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode);
-kStatus kdsAddServer(kdsService *svc, kdsServer *me, kdefImplement implementations[],struct kQueue *msgqueue);
-void kdsRemoveServer(kdsService* me, char* server);
-kdsError kdsSend(kdsService *svc, char *code, void *msg);
-kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
-			kdsProcPtr **tbl);
-kdsClient *kdsLazyClient(kdsService *svc,char *interface, char **names,
-			 kdsProcPtr **tbl);
+kStatus          kdsAddServer(kdsService *svc, kdsServer *me, 
+			      kdefImplement implementations[],
+			      struct kQueue *msgqueue);
+void          kdsRemoveServer(kdsService* me, char* server);
+kdsError      kdsSend        (kdsService *svc, char *code, void *msg);
+kdsClient*    kdsAddClient   (kdsService *svc,char *interface,char **names,
+			      kdsProcPtr **tbl);
+kdsClient*    kdsLazyClient  (kdsService *svc,char *interface, char **names,
+			      kdsProcPtr **tbl);
 #endif
 #define _kds(x) kdsLookup(NULL,x,NULL)
 #define _kds_(x,y) kdsLookup(_kds(x).set,y,NULL)
+
 
 
 #endif  /* KDS.H */

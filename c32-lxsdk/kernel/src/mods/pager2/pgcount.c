@@ -255,14 +255,14 @@ moSingletonClass pgCounterClass={
   _: {
     pname:"frameCounter",
     mode: MOCLASS_SINGLETON,
-    super: &moSystemClass,
+    super: &moSystemClass._,
     handler: NULL,
   },
   obj: &pgcounter_object
 };
 
 moObject pgcounter_object={
-  _class:&pgCounterClass,
+  _class:&pgCounterClass._,
 };
 
 pgAreaInfo *counter_area;
@@ -302,7 +302,7 @@ mmPages_t pgCountInit()
   
   pgcount_tbl=a2l(pgaBase(counter_area));
 
-  moRegisterClass(&pgCounterClass);
+  moRegisterClass(&pgCounterClass._);
 
   log(KLOG_LOG,0,"pgcount successfully initialized at %x, %iMB -> %i pages",
       pgcount_tbl, phys_max_size>>20, toAlloc);

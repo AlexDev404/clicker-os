@@ -3,10 +3,18 @@ declare {
   /** warning: the 'process' module need to have successfully compiled
    *  in order to have 'api/process.sym' generated ...
    */
+#include <sys/process.h>
 #ifndef __NO_SYMBOLS__
 #include <api/process.sym>
+kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs);
+kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss);
+kStatus procLastChance(kProcess *tokill);
+void procKill(kProcess* proc, procKillLastChanceFct *lc);
 #endif
-#include <sys/process.h>
+
+  
+
+
 } end
 
 

@@ -202,7 +202,10 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
  *  If the record is found, its address is returned so that the 
  *  caller can release its memory if needed.
  */// ---------------------------------------------------------------
-avlNode* avlDel(avlTree *tree,void *rec)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(avlNode*,x) //#
+avlNode* //#!type
+avlDel(avlTree *tree,void *rec)
 { 
   avlNode ghostNode={{tree->root,NULL},NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
 
@@ -289,6 +292,10 @@ avlNode* avlDel(avlTree *tree,void *rec)
   tree->nbitems--;
   return xleave(avlNode*,pn);
 }
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 //  --------------------------------------------------------
 //! Balances the tree again

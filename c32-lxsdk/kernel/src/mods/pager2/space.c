@@ -35,6 +35,8 @@
 #include <mem/pgareas.h>
 #include <slang.h>
 
+#include "noexport.h"
+
 /*! \addtogroup modpager2
  * @{ 
  */
@@ -86,6 +88,8 @@ kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos)
   return intleave(SUCCESS);
 }
 
+extern moClass moPoolClass;
+
 static 
 kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
 {  
@@ -96,7 +100,10 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
   enter(DBMEM|DBPAGING|DBMISC,"pager2::restore");
 
   for (i=0;i<nbmos;i++) {
-    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+    if (mos[i].classname == MO_DISCARDED_MAGIC) {
+      moo=NULL;
+      moc=&moPoolClass;
+    } else if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
       sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
       anykey();
       
@@ -314,9 +321,10 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
       anykey();
       if (moSend(area->k.uid->owner,MOCMD(PREPARESPACE,&(mos[i])))) {
 	sign("@%x\n",mos[i].args);
-	i++;
-      } else sign("discarded\n");
-      
+      } else {
+	mos[i].classname=MO_DISCARDED_MAGIC;
+	sign("discarded\n");
+      }
     }
     cur->_class->kill(cur);
     if (count) *count=i;
@@ -348,7 +356,7 @@ kStatus newProcessJob(struct kMsg *job)
   //  int *moFlags=NULL;
 
   moSerialized *mos=NULL;
-  int nbmos,i;
+  int nbmos;//,i;
 
   pgSpace *newSpace=(pgSpace*)job->data[0];
   kProcess *parent=(kProcess*)job->data[1];
@@ -538,17 +546,6 @@ kStatus killProcessJob(struct kMsg *job)
 #endif
 }
 
-
-#ifdef __OBSOLETE__
-//! retrieve an address space from it's CR3 value.
-kError spaceSearch(void *s, register struct pgASMsg *m)
-{
-  enter(DBPAGING|DBSUB,"space::search");
-  if (m->descriptor=avlFind(addressSpaces,&m->key))
-    return intleave(KERR_OK);
-  else return intleave(KERR_NOENT);
-}
-#endif
 
 /* compare method for numeric keys */
 int setIntCompare(void* key1, void* key2)

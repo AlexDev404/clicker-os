@@ -2284,3 +2284,14 @@ HEhe	Faery coming back yet tomorrow ... quickly committing before i
 	
 04.05.04
 Pfew.	Moved the 'sys.scheduler' to IDL was not piece of cake ...
+
+04.06.04
+Woow	Trying to make the new processes *really* work ... something
+	*really* needs to be done to release/clone page tables while
+	the new space is created.
+	
+	Maybe one option could consist of checking if the table is
+	'fresh' or not before calling the object functions and creating
+	a 'clone' of the table if this is not the case. 
+	All the tables that haven't been refreshed when the objects have
+	all been restored will simply be discarded.

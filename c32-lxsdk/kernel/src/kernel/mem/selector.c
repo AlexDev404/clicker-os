@@ -72,8 +72,6 @@ int irqGpfHandler (int no, void *data)
 }
 #endif
 
-word createLdt(int nbentries);
-
 //-------------------------------------------------------------------
 //! Descriptor management initialisation
 /*! We mainly have to build an empty list for descriptors and set 

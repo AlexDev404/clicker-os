@@ -14,7 +14,7 @@ typedef void* kdsObject;
 struct kdsRecognizer;
 
 typedef char* (kdsToStringFct)(struct kdsRecognizer*, kdsObject);
-typedef void (kdsSetIdFct)(struct kdsRecognizer*, kdsObject, int serial);
+typedef void  (kdsSetIdFct)   (struct kdsRecognizer*, kdsObject, int serial);
 typedef dword (kdsLookupFct)(struct kdsRecognizer*,kdsObject, char* , byte *);
 
 /*! The object recognizer can be bound to a struct kdsNamer and allow
@@ -68,11 +68,13 @@ typedef struct kdsStdRecognizer {
   char *_class;
   char *(*tostring)(struct kdsRecognizer*, kdsObject); //<! shortcut string
   //! accessor.
-  dword (*lookup)(struct kdsRecognizer*, kdsObject, char* field, byte *type ); 
+  dword (*lookup)  (struct kdsRecognizer*, kdsObject, 
+		    char* field, byte *type ); 
   //! Not Yet Supported
-  int (*execute)(struct kdsRecognizer*, kdsObject, char* action, void *args);
+  int (*execute)   (struct kdsRecognizer*, kdsObject, 
+		    char* action, void *args);
   //! set up the ID field of a newly registered object.
-  void (*setid)(struct kdsRecognizer*, kdsObject, int serial);
+  void (*setid)    (struct kdsRecognizer*, kdsObject, int serial);
 
   //! description namer.
   /*! this set will have an entry for every "visible" part of the object will

@@ -11,6 +11,8 @@
  *************************************************************/
 
 #include <sys/global.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
 #include <api/kthread.api>
 #include <sys/sched.h>
 #include <sys/mutex.h>
@@ -85,13 +87,13 @@ server("default-scheduler","sys.scheduler")
       *  The dispatcher has a default pushback function that is used with
       *  this minimalistic scheduler
       *///---------------------------------------------------------------
-_activate(void *sdata, void *thread)
+_activate(void *sdata, struct thread_activate_msg *m)
 {
-  kThread *it=thread;
+  kThread *it=m->t;
   if ((it->stat&KT_STATEMASK)==KT_READY)
      log(KLOG_WARNING,0,"ignoring attempt to activate a READY thread %4x.%4x",
 	 it->pnfo->pid,it->id);
-  else _defaultPushBack((kThread*) thread);
+  else _defaultPushBack(it);
   return KDSE_OK;
 }
 
@@ -103,10 +105,10 @@ method("event")
       *  pointers free for another usage.
       *  Threads that were already in an 'emergency' queue are dropped
       */
-     _evtactivate(void *sdata, void* thread)
+     _evtactivate(void *sdata, struct thread_event_msg *m)
 {
   kStatus ok=FAIL;
-  kThread* it=thread;
+  kThread* it=m->t;
   enter(DBSCHED,"scheduler::event");
    
   kSysLock(&schedulerLock);
@@ -172,8 +174,9 @@ method("suspendAny")
       *  if t!=NULL, this call removes a thread from the dispatcher  
       *  wait queue where it lies.
       *///--------------------------------------------------------------
-_defaultSuspend(void* Sdata,kThread* t)
+_defaultSuspend(void* Sdata, struct thread_suspendAny_msg *m)
 {
+  kThread *t=m->t;
   enter(DBSCHED,"mk-scheduler::suspend");
   if(t) {
     sign("remote-suspend detected. state=%x\n",t->stat&KT_STATEMASK);
@@ -209,7 +212,7 @@ method("resched")
      /*! This forces context switching on the dispatcher that handles
       *  the current thread (well, anyway, there's only one dispatcher).
       *///--------------------------------------------------------------
-_defaultResched(void *Sdata, void* nope)
+_defaultResched(void *Sdata, void* noarg)
 {
   enter(DBSCHED,"mk-scheduler::resched");
   dispatchNext(&sysDispatcher,1);

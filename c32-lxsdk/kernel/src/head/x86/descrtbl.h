@@ -278,5 +278,6 @@ static __inline__ word segUser()
 extern struct ia32_gateDescriptor* idtbase;
 #define IDT idtbase
 
+word createLdt(int nbentries);
 
 #endif

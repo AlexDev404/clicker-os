@@ -34,6 +34,7 @@
 #ifndef __NO_PROCESS__
 #define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
 #include <api/process.api>
+#include <mem/pgareas.h>
 #endif
 
 #include <slang.h>
@@ -173,6 +174,18 @@ kStatus st1init(struct kMsg *m)
 }
 
 
+/*
+ *  this is the "init" function for the new spaces. It just log a few
+ * infos and then create a new thread running "nope"
+ */
+struct kProcessClass testProgramClass = {
+  flags: KPROC_KERNAL,
+  ldt_size: 0,
+  kres_size: 0,
+  max_threads:1,
+};
+
+
 int row=0;
 void st3thread()
 {
@@ -196,11 +209,11 @@ kStatus st3init(struct kMsg *m)
   kThread *thr=NULL;
   enter(DBMISC,"proccreate test init");
   log(KLOG_LOG,0,"O_O new address space ready. building process.");
-  proc=procCreate(pgCurrSpace,"testp2:procCreate",
+  proc=procCreate(pgCurrSpace(),"testp2:procCreate",
 		  KPROC_KERNAL|KPROC_DONTKEEPZOMBIES);
   pgaSetup(NULL,0x01000000,0xFEFFFFFF,NULL);
   if (!proc) errlog(KLOG_LOG,0,">_< process creation failed.");
-  
+  procSetClass(proc,&testProgramClass);
   thr=threadCreate(proc, st3thread,KT_NONE,NULL);
   if (!thr) errlog(KLOG_LOG,0,">_< demonstration thread failed.");
   sign("activating thread ...");

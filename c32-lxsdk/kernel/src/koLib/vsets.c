@@ -3,16 +3,15 @@
  **---------------------------------------------------------------**
  *******************************************************************/
 
-//#define __NO_DEBUG__
 #define __VIRTUAL_SETS__
 #include <sys/global.h>
 #include <koLib/sets.h>
 #include <sys/kalloc.h>
 #include <koLib/cursor.h>
 #include <sys/error.h>
-
+#include <sys/display.h>
 #include <sys/naming.h>
-
+#include <sys/kdsobj.h>
 // some macros for easy alloc/free.
 #define new() kalloc(KMEM_KDS,sizeof(vset_object))
 #define delete(x) kfree(x);
@@ -194,7 +193,7 @@ kStatus vsetsKdsSetup()
   kdsRegister(class,"find",offset(KDSA_POINTER,find));
   kdsRegister(class,"map",offset(KDSA_POINTER,map));
 
-  return kdsSetClass("koLib.set.class","koLib.set",NULL,NULL);
+  return kdsSetClass("koLib.set.class","koLib.set",NULL,NULL)!=NULL;
 }
 
 

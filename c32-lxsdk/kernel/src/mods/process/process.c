@@ -36,7 +36,7 @@ kdsClient *pidClient;
 kStatus init()
 {
   kStatus ok=FAIL;
-  int f;
+  //  int f;
 
   enter(DBINIT,"userlevel::init");
   sign("performing internal initialisations ...");

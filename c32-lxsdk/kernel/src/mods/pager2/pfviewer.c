@@ -12,18 +12,16 @@
 
 #define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
 
-//#define __NO_DEBUG__
-//#define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/moclass.h>
 #include <api/kpaging.api>
 #include <mem/pgareas.h>
-
-//#include <api/paging.h>
-//#include <mem/pager2.h>
 #include <sys/sos.h>
 #include <slang.h>
+
+
+#include "noexport.h"
 
 #define phys_max_size (dword)_Sptr->maxhimem
 
