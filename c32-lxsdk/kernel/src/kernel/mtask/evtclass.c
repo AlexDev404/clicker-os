@@ -71,14 +71,15 @@ cmInit queuesInit = {
   16
 };
 
-private eQueue* _newQueue(eId id, dword data1, dword data2) 
+private eQueue* _newQueue(kThread *owner) 
 {
   eQueue* queue=NULL;
   enter(DBEVENT|DBALLOC,"eventQueue::eventQueue");
   if (queue=queues->new(queues)) {
-    queue->ecount=0;
-    queue->messages=NULL;
-    sign("created event@%x = {%x(%x,%x)}",queue,id,data1,data2);
+    *queue=(eQueue){
+      owner: owner,
+    };
+    sign("created event@%x = {%x(%x,%x)}");
   } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eQueue*,queue);
 }
@@ -190,3 +191,28 @@ eMsg* eDequeue(eQueue *queue)
   return xleave(eMsg*,msg);
 }
 
+
+
+private eStore* _newStore(struct kProcess *owner) 
+{
+  eStore* store=NULL;
+  enter(DBEVENT|DBALLOC,"eventStore::eventStore");
+  if (store=kalloc(KMEM_USER,sizeof(eStore))) {
+    *store=(eStore) {
+      owner:owner,
+      store:avlCtor(sizeof(eDefinition),
+		    sizeof(eId)*2,
+		    eCompare),
+    };
+    sign("created event store @%x",queue,id,data1,data2);
+  } else seterrno(KTE_EVENT_NOMEM);
+  return xleave(eQueue*,queue);
+}
+    
+private void _disposeStore(eQueue *m)   
+{
+  enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
+  if (m)
+    queues->free(queues,m);
+  leave();
+}
