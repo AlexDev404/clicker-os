@@ -13,6 +13,7 @@
  ** Initial release: Pype - 13.10.00                              **
  ** Last Change: Pype - 17.10.00 : support blocman fake alignement**
  **                                handler & find doesn't stop k. **
+ ** Pype - 26.11.03 - using moclass rather than memobj
  *******************************************************************/
 //#define __NO_DEBUG__
 
