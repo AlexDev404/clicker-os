@@ -1,0 +1,829 @@
+<html>
+<title> files in Clicker 32 /src/head/sys directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/head/sys </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="args.h">args.h</a></td>
+<td>C header</td><td>
+<table>
+(), 
+(), 
+(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>__gnuc_va_list, 
+va_list, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__ARGS_H, 
+__va_rounded_size(TYPE), 
+va_start(AP,, 
+va_arg(AP,, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="debug.h">debug.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>enum, 
+, 
+debugField, 
+typedef, 
+, 
+debugEnum, 
+, 
+, 
+enter, 
+leave, 
+dump_array, 
+sign, 
+anykey, 
+intleave, 
+, 
+fatal, 
+error, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>DbMsk, 
+DbLvl, 
+DbTop, 
+DbStk, 
+DbNam, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__DEBUG_H, 
+__DEBUG__, 
+DEBUGMAXDEPTH, 
+DEBUGMAXFIELDS, 
+DEBUG_NBCLASSES, 
+enter(m,n), 
+leave(), 
+intleave(x), 
+sign(s...), 
+anykey(), 
+enter(m,n), 
+leave(), 
+sign(s...), 
+anykey(), 
+intleave(x), 
+xleave(__type,x), 
+fail(fmt,, 
+__FAIL_RETURN(x), 
+__FAIL_DEFAULT(x), 
+__FAIL_LEAVE(x), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="display.h">display.h</a></td>
+<td>C header</td><td>
+<table>
+(), 
+(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>console, 
+)+\, 
+)+\, 
+dspAtom, 
+dspArea, 
+dspBoxPattern, 
+printbox, 
+printarea, 
+printhline, 
+printvline, 
+kprint, 
+kprintc, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>banners[], 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__DISPLAY_H, 
+CON_ASCII(x), 
+CON_COLOR(fg,bg), 
+CON_GOTO(x,y), 
+CON_CLEAR, 
+CON_SWITCH, 
+CONCODE_ASCII, 
+CONCODE_COLOR, 
+CONCODE_GOTO, 
+CONCODE_UP, 
+CONCODE_DN, 
+CONCODE_RG, 
+CONCODE_LF, 
+CON_UP, 
+CON_DN, 
+CON_RG, 
+CON_LF, 
+KWARNING, 
+KERROR, 
+CON_ESCAPE, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="error.h">error.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+typedef, 
+typedef, 
+, 
+, 
+__inline__, 
+_errno, 
+, 
+__inline__, 
+s2l, 
+, 
+__inline__, 
+geterrno, 
+, 
+__inline__, 
+seterrno, 
+log, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__ERROR_H, 
+errno, 
+seterrno(x), 
+errno, 
+err(x), 
+errsign(x,fmt,args...), 
+errlog(l,c,f,, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="events.h">events.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>eId, 
+eFlags, 
+typedef, 
+eDefinition, 
+eRequest, 
+ePending, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__EVENTS_H, 
+eCUSTOM(tss,id), 
+eSYSTEM(class,id), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="global.h">global.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+typedef, 
+short, 
+char, 
+long, 
+short, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__GLOBAL_H, 
+AUTOSIZE, 
+DEFAULT_SHORT_ENUMS, 
+__DEBUG__, 
+__DSP_ENHANCED__, 
+__TEST_COMPONENTS__, 
+__INFO_COMPONENTS__, 
+NULL, 
+__IA32__, 
+__CLICKER__, 
+__FLAT_STACK__, 
+size_t, 
+__VIRTUAL_SETS__, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="interrpt.h">interrpt.h</a></td>
+<td>C header</td><td>
+<table>
+(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>irqFlags, 
+irqInfo, 
+typedef, 
+extern, 
+)?excHandlers[y]:\, 
+irqSetHandler, 
+irqRemoveHandler, 
+irqInstallTask, 
+processIrqList, 
+excCpuState, 
+processExcList, 
+__inline__, 
+irqEnabled, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>irqHandlers[16], 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__INTERRPT_H, 
+exc(x), 
+irq(x), 
+irqListHead(y)\, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="io.h">io.h</a></td>
+<td>C header</td><td>
+<table>
+__OUT(), 
+__IN(), 
+__IN(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>volatile, 
+ret, 
+volatile, 
+ret, 
+__OUT, 
+)__OUT, 
+)__IN, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__OUT(sname,sins,intype), 
+__IN(sname,sins,rettype), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kalloc.h">kalloc.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+, 
+kalloc, 
+kealloc, 
+kfree, 
+kmRegister, 
+kmFindA, 
+kmFindP, 
+kmSetFull, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KALLOC_H, 
+KMEM_NBPROPS, 
+KMEM_NBALLOC, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kds.h">kds.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+kdsCompareKeys, 
+kdsNextSize, 
+, 
+kdsImplement, 
+kdsInterface, 
+kdsService, 
+kdsServer, 
+kdsPolicy, 
+kdsMethod, 
+kdsClient, 
+kdsModule, 
+kdsMessage, 
+typedef, 
+typedef, 
+typedef, 
+, 
+struct, 
+struct, 
+typedef, 
+struct, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+struct, 
+struct, 
+, 
+kdsImplement, 
+typedef, 
+, 
+kdsClient, 
+, 
+kdsError, 
+struct, 
+kdsMessage, 
+struct, 
+kdsInterfaceCtor, 
+kdsInterfaceDtor, 
+kdsGetMethod, 
+kdsAddMethod, 
+kdsAddImplement, 
+kdsDelImplement, 
+, 
+kdsImplementCtor, 
+kdsImplementDtor, 
+kdsRegisterClient, 
+kdsUnregisterClient, 
+kdsClient, 
+kdsClientDtor, 
+kdsInvoque, 
+kdsClientRefresh, 
+kdsLock, 
+kdsUnlock, 
+kdsServer, 
+kdsServerDtor, 
+kdsServerProvides, 
+kdsService, 
+kdsAddInterface, 
+kdsGetInterface, 
+kdsAddServer, 
+kdsRemoveServer, 
+kdsSend, 
+kdsAddClient, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>kdsDefaultClass, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KDS_H, 
+__VIRTUAL_SETS__, 
+_kds(x), 
+_kds_(x,y), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kdsdef.h">kdsdef.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+, 
+kdefClient, 
+typedef, 
+, 
+kdefLoadingStage, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>kdsExportType(defsym), 
+MOD_LINK_MAGIC, 
+MOD_INIT_MAGIC, 
+MOD_RESET_MAGIC, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kdsobj.h">kdsobj.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+typedef, 
+kdsRecognizer, 
+, 
+kdsStdRecognizer, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KDS_OBJECTS_H, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="krefs.h">krefs.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>kRefTable, 
+__inline__, 
+krtCheck, 
+krt_new, 
+krt_kill, 
+krtRegister, 
+krtUnregister, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KREFS_H, 
+KRT_INITSIZE, 
+KRT_MINSIZE, 
+KRT_MEMFLAGS, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="ktypes.h">ktypes.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+, 
+kversion, 
+typedef, 
+sysObject, 
+typedef, 
+ksymClasses, 
+typedef, 
+typedef, 
+enum, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__KTYPES_H, 
+FAIL, 
+SUCCESS, 
+mkVersion(maj,min), 
+id(c1,c2,c3,c4), 
+kidStrToId(str), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="memops.h">memops.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+, 
+void, 
+void, 
+void, 
+int, 
+extern, 
+, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+void, 
+, 
+void, 
+, 
+void, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+void, 
+, 
+void, 
+, 
+void, 
+, 
+__inline__, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__MEMOPS_H, 
+STRINGMAXLENGTH, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modules.h">modules.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>modErrors, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>kdsServices, 
+define_services[], 
+export_symbols[], 
+export_servers[], 
+define_clients[], 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__MODULES_H, 
+STR(x), 
+INT(x), 
+PTR(x), 
+SET, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="mutex.h">mutex.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+__inline__, 
+, 
+, 
+kLock, 
+kLockA, 
+kUnlock, 
+typedef, 
+volatile, 
+volatile, 
+, 
+volatile, 
+__flags.b[1], 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__MUTEX_H, 
+kSysLock(m), 
+kSysLock(m), 
+kSysUnlock(m), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="naming.h">naming.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+typedef, 
+, 
+typedef, 
+typedef, 
+, 
+kdsReverseBinding, 
+typedef, 
+typedef, 
+, 
+kdsFindPath, 
+kdsRegister, 
+kdsLookup, 
+kdsRLookup, 
+kdsUpdate, 
+kdsUnregister, 
+char, 
+kdsValidate, 
+kdsDiscard, 
+kdsDoCheck, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__NAMING_H, 
+__VIRTUAL_SETS__, 
+KDS_BINDINGS_NUMBER, 
+KDS_BINDINGS_BITS, 
+__KDS_COMMON_SERIALIZER__, 
+KINT(x), 
+KSTR(x), 
+KPTR(x), 
+KSET(x), 
+KOBJ(x), 
+kdsNil, 
+kdsGetGlobalType(pnamer), 
+KDS_STOPCHARS, 
+KDS_VALIDCHARS, 
+kdsCheck(_ptr,place), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="nodebug.h">nodebug.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>enter(m,n), 
+leave(), 
+sign(s...), 
+anykey(), 
+intleave(x), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="process.h">process.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+typedef, 
+typedef, 
+, 
+kProcess, 
+void, 
+procRemoveThread, 
+kThread, 
+enum, 
+typedef, 
+extern, 
+enum, 
+struct, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__PROCESS_H, 
+PROC_EXTRA(x), 
+PROC_MAXDYNJOBS, 
+MAXPID, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="program.h">program.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>prog_header, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="resource.h">resource.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+enum, 
+kResource, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__RESOURCE_H, 
+kresDescriptor, 
+KPARAM1(p), 
+KPARAM2(p), 
+KPARAM3(p), 
+KPARAM4(p), 
+KPARAM5(p), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sched.h">sched.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+, 
+kDispatcher, 
+void, 
+procSetParams, 
+progGetParams, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SCHED_H, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="showinfo.h">showinfo.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>nfoShower, 
+nfoKeyAction, 
+nfoStatus, 
+typedef, 
+typedef, 
+nfoRegister, 
+nfoSetAction, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SHOWINFO_H, 
+NFO_MAX_SHOWERS, 
+NFO_MAX_ACTIONS, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sos.h">sos.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>struct, 
+struct, 
+typedef, 
+typedef, 
+, 
+SFSheader, 
+, 
+static, 
+void, 
+void, 
+kInitHeader, 
+void, 
+void, 
+__inline__, 
+, 
+void, 
+, 
+void, 
+, 
+kInitHeader, 
+, 
+__inline__, 
+, 
+, 
+void, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>SOSapi, 
+SOSptr, 
+SOSapi, 
+SOSptr, 
+SystemCrash, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SOS_H, 
+SOS_VERSION_MINOR, 
+SOS_VERSION_MAJOR, 
+Sapi, 
+Sptr, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="svcstruc.h">svcstruc.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>dspPrintBoxMsg, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SRVSTRUC_H, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="thread.h">thread.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+typedef, 
+, 
+ktFlags, 
+typedef, 
+, 
+kThreadError, 
+, 
+farCall, 
+threadCreate, 
+threadShield, 
+threadUnshield, 
+threadKill, 
+scheduler_methods, 
+typedef, 
+typedef, 
+volatile, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>kdsClient, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__THREAD_H, 
+__USE_EVENTS__, 
+SYS_TSS, 
+TRASH_TSS, 
+DBTSS, 
+threadActivate(kTh), 
+threadSuspend(), 
+threadSuspendAny(kTh), 
+threadResched(), 
+threadTemplate(str), 
+threadSetFlag(th,flag), 
+threadSetFlag(th,flag), 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

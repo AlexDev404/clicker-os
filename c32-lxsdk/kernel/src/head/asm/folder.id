@@ -1,0 +1,120 @@
+<html>
+<title> files in Clicker 32 /src/head/asm directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/head/asm </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="cpu.inc">cpu.inc</a></td>
+<td>asm include</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>mk_IAdesc, 
+</td></tr>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>IAdesc, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="debug.ash">debug.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>NODEBUG, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="enhance.ash">enhance.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>THISIS, 
+SAVEON, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>__ENHANCE_ASH__, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__ENHANCE_ASH__, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="gdt.ash">gdt.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>GDT_NBDESCR, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__PROCESS__, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="global.ash">global.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>REM, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>__THIS_IS_A_COMMENT__, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="process.ash">process.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>smaltss, 
+systss, 
+fulltss, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sos.ash">sos.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>SOS_copytables, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>SOS_VERSION_MINOR, 
+SOS_VERSION_MAJOR, 
+</td></tr>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>SOSapi, 
+SOSptr, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sosapi.ash">sosapi.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>SOSconsole, 
+SOSAPIglobals, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="vregiste.ash">vregiste.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>vregisters, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

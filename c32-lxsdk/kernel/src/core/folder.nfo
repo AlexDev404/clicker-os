@@ -1,0 +1,73 @@
+Clicker Subdirectories Tracker
+
+<a name=".">
+	the "core" subsystem contains every stuff cannot be removed
+	from the system - this is the base for the micro-kernel
+</a>
+
+<a name="mem"> 
+	here should come system memory management.
+	(a.k.a. Einstein subsystem)
+</a>
+<a name="proc">
+	this is processes main support (creating task,etc)
+</a>
+<a name="kernel.asm">
+	System Registers (all important kernel variables) and initialization
+	sequence 
+</a>
+
+<a name="kernel.ash">
+	Imports/Exports symbols and defines some macros used inside 
+	the asm part of the kernel.
+</a>
+
+<a name="config.asm">
+	All the configuration (mostly of IDT and GDT) and the
+	initial modules setup. (main routine is _prepare).
+</a>
+
+<a name="interrupt.inc">
+ 	table of the existing interrupts.
+</a>
+
+---------------------------------------------------------------------
+The CORE of the system should provide the following services:/-------
+------------------------------------------------------------/
+* managing central memory (at least allocating blocks). This 
+  is provided by the EINSTEIN module.
+  EINSTEIN should also provide some access to descriptors tables
+
+* handling interrupts and exceptions, and provide some method to
+  access the interrupt table.
+
+* manage the most elementary IRQs (i.e. TIMER and KEYBOARD default
+  handlers)
+
+* create new TSS (threads) and link them to interrupts. (define 
+  interrupts/task gates)
+
+* provide a "standard API" to the applications.
+
+
+--------------------------------------------------------------------
+Current Files /-----------------------------------------------------
+-------------/
+
+* core/kernel.asm:   s-dlods basics
+
+----> EINSTEIN <----------------------------------------------------
+o kalloc - kfree (system heap management)
+o Creation and management of USER heaps. (BLOCMAN)
+o Allocation at SEGMENTS level (for special items, GDT management)
+
+* core/mem/einstein: access GDT (getbase) - system heap - BTREE(std)
+* core/mem/blocman:  base for the system heap 
+
+----> BIGBROTHER <--------------------------------------------------
+o GetVector - SetVector (IDT management)
+o Threads provider (Creating, Removing, linking to IRQs...)
+o TIMER : a time-request list manager
+
+
+----<>--------------------------------------------------------------

@@ -1,0 +1,278 @@
+<html>
+<title> files in Clicker 32 /src/head directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/head </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Folder description </h2><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="api/FOLDER.ID"><b>api/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="asm/FOLDER.ID"><b>asm/</b></a></td>
+<td>directory</td><td><a name="asm">
+	fichiers include pour la partie ‚crite en assembleur
+	du noyau et pour le S.O.S.
+</a></td>
+</tr>
+<tr valign="top"><td><a href="dlod.inc">dlod.inc</a></td>
+<td>asm include</td><td>
+<table>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="file/FOLDER.ID"><b>file/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="glocals.h">glocals.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>userResolver, 
+, 
+typedef, 
+typedef, 
+struct, 
+__inline__, 
+, 
+__inline__, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__GLOCALS_H, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="koLib/FOLDER.ID"><b>koLib/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="mem/FOLDER.ID"><b>mem/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="slang.h">slang.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>symbols, 
+export(x), 
+end, 
+server(x,y), 
+endserver, 
+group(x), 
+endgroup, 
+_open_, 
+_close_, 
+_respawn_, 
+_sleep_, 
+_wakeup_, 
+_private_, 
+_thread_(x), 
+_queue_(x), 
+const(x,y), 
+service(x,y), 
+interface(x,a...), 
+clean, 
+extends(x), 
+implements(x), 
+method(x), 
+import(x), 
+client(x,y...), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sys/FOLDER.ID"><b>sys/</b></a></td>
+<td>directory</td><td><a name="sys">
+	fichiers include pour la partie ‚crite en C du noyau
+</a></td>
+</tr>
+<tr valign="top"><td><a href="syscall.h">syscall.h</a></td>
+<td>C header</td><td>
+<table>
+__scbegin(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>), 
+__scbegin, 
+volatile, 
+__scbegin, 
+volatile, 
+__scbegin, 
+volatile, 
+__scbegin, 
+volatile, 
+__scbegin, 
+volatile, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SYSCALL_H, 
+__sc(rid,mid), 
+__scbegin(n,x...), 
+__scend, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="usemod.h">usemod.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+typedef, 
+extern, 
+enum, 
+, 
+__inline__, 
+kdsFindPath, 
+, 
+__inline__, 
+kdsRegister, 
+, 
+typedef, 
+static, 
+kdsLookup, 
+, 
+static, 
+kdsRLookup, 
+, 
+__inline__, 
+kdsUpdate, 
+, 
+static, 
+kdsUnregister, 
+, 
+__inline__, 
+kdsIntern, 
+, 
+__inline__, 
+kdsValidate, 
+, 
+__inline__, 
+kdsDiscard, 
+, 
+__inline__, 
+kdsLock, 
+, 
+__inline__, 
+kdsUnlock, 
+, 
+__inline__, 
+kdsSend, 
+, 
+__inline__, 
+kdsAddClient, 
+, 
+__inline__, 
+kdsUnregisterClient, 
+, 
+__inline__, 
+kdsInvoque, 
+, 
+void, 
+, 
+extern, 
+, 
+box_methods, 
+extern, 
+static, 
+static, 
+, 
+__inline__, 
+, 
+__inline__, 
+nfo_methods, 
+static, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+, 
+void, 
+kStatus, 
+void, 
+kSemaphore, 
+void, 
+extern, 
+kQueue, 
+void, 
+void, 
+void, 
+void, 
+void, 
+kStatus, 
+kThread, 
+void, 
+void, 
+void, 
+void, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+code32a, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+boxClient, 
+pBigBox, 
+nfoClient, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+extern, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__USEMOD_H, 
+__MODULE__, 
+__SEGMENTS_AVAILABLE__, 
+readProlog(s), 
+readEpilog(s), 
+writeProlog(s), 
+writeEpilog(s), 
+rwsInit(s), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="version.h">version.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>SYSTEM_NAMESTRING, 
+SYSTEM_VERSION, 
+SYSTEM_EVOLUTION, 
+SYSTEM_RELEASE, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="x86/FOLDER.ID"><b>x86/</b></a></td>
+<td>directory</td></tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

@@ -1,0 +1,548 @@
+<html>
+<title> files in Clicker 32 /src/kernel directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="clock.c">clock.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+irqHandler, 
+extern, 
+ticks, 
+highFaults, 
+totalFaults, 
+faulttime, 
+kStatus, 
+, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="clock.d">clock.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="debug.c">debug.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+symbols, 
+export(), 
+export(), 
+export(), 
+end, 
+DbNewLine, 
+NOTRACE, 
+, 
+skiplevel, 
+debugCon, 
+void, 
+void, 
+, 
+void, 
+, 
+group(), 
+export(), 
+enter(), 
+, 
+export(), 
+leave(), 
+, 
+export(), 
+intleave(), 
+, 
+, 
+export(), 
+sign(), 
+, 
+export(), 
+anykey(), 
+, 
+export(), 
+error(), 
+, 
+export(), 
+fatal(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="debug.d">debug.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="display.c">display.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+, 
+symbols, 
+export(), 
+banners[4], 
+, 
+dsp_buffer[257], 
+, 
+dspKeyStatus[bitarray(), 
+eventType, 
+irqHandler, 
+dspConsoleSwapHnd, 
+dspClearDebugHnd, 
+extern, 
+kStatus, 
+, 
+int, 
+, 
+__kprint_internal(), 
+, 
+, 
+group(), 
+export(), 
+kprint(), 
+, 
+export(), 
+kprintc(), 
+, 
+export(), 
+kprints(), 
+, 
+end, 
+extern, 
+, 
+_readKey(), 
+, 
+_clearDebug(), 
+, 
+int, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="display.d">display.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="enhanced/FOLDER.ID"><b>enhanced/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="errlog.c">errlog.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+logCon, 
+int, 
+export(), 
+, 
+logLevel, 
+char, 
+, 
+server(), 
+_logOpen(), 
+implements(), 
+method(), 
+method(), 
+method(), 
+, 
+method(), 
+, 
+end, 
+client(), 
+kMutex, 
+, 
+void, 
+, 
+logBackTrace(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="errlog.d">errlog.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="hardebug.c">hardebug.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>extern, 
+static, 
+, 
+, 
+debugHandler(), 
+, 
+debugIrqHandler, 
+, 
+hdInit(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="hardebug.d">hardebug.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="init.c">init.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+static, 
+, 
+initLevel, 
+void, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="init.d">init.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="interrpt.c">interrpt.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>extern, 
+kMutex, 
+, 
+nestedexc, 
+interrupting, 
+maskedInterrupts[2], 
+irqDumpState(), 
+SystemCrash, 
+, 
+processIrqList(), 
+, 
+void, 
+, 
+symbols, 
+group(), 
+export(), 
+irqRemoveHandler(), 
+, 
+export(), 
+irqSetHandler(), 
+int(), 
+flags,, 
+, 
+export(), 
+irqDumpState(), 
+, 
+export(), 
+irqInstallHandler(), 
+, 
+export(), 
+irqInstallTask(), 
+, 
+end, 
+, 
+irqDefaultHandler(), 
+, 
+irqExcDefaults, 
+void, 
+, 
+irqCheckEnabled(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="interrpt.d">interrpt.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="interrpt.dep">interrpt.dep</a></td>
+<td> .dep fichier </td>
+</tr>
+<tr valign="top"><td><a href="interrpt.e">interrpt.e</a></td>
+<td> .e fichier </td>
+</tr>
+<tr valign="top"><td><a href="kalloc.c">kalloc.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+dword, 
+dword, 
+kmemManInfo, 
+kMutex, 
+kallock, 
+kMutex, 
+, 
+symbols, 
+group(), 
+export(), 
+kalloc(), 
+, 
+export(), 
+kealloc(), 
+, 
+, 
+export(), 
+kfree(), 
+, 
+, 
+, 
+export(), 
+kmRegister(), 
+base,, 
+alloc,, 
+, 
+, 
+export(), 
+kmSetFull(), 
+end, 
+kmemManInfo, 
+, 
+kmemManInfo, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kalloc.d">kalloc.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="kds/FOLDER.ID"><b>kds/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="mem/FOLDER.ID"><b>mem/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="modules.c">modules.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+_entry, 
+extern, 
+toAdd[], 
+kSemaphore, 
+koList, 
+kdsPolicies, 
+void, 
+, 
+, 
+kdefService, 
+, 
+kStatus, 
+, 
+modRegisterClients(), 
+, 
+kdsModule, 
+modInit(), 
+, 
+extern, 
+kStatus, 
+, 
+modRemove(), 
+, 
+, 
+kStatus, 
+kStatus, 
+, 
+kStatus, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modules.d">modules.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="mtask/FOLDER.ID"><b>mtask/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="rule.dep">rule.dep</a></td>
+<td> .dep fichier </td>
+</tr>
+<tr valign="top"><td><a href="rule.mak">rule.mak</a></td>
+<td> .mak fichier </td>
+</tr>
+<tr valign="top"><td><a href="services.c">services.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+group(), 
+export(), 
+export(), 
+group(), 
+export(), 
+end, 
+, 
+server(), 
+implements(), 
+method(), 
+method(), 
+end, 
+, 
+symbols, 
+group(), 
+group(), 
+group(), 
+group(), 
+end, 
+group(), 
+export(), 
+end, 
+, 
+temp_memmap_check(), 
+, 
+temp_memmap_give(), 
+, 
+temp_memmap_take(), 
+, 
+static, 
+, 
+, 
+, 
+, 
+symbols, 
+group(), 
+export(), 
+end, 
+, 
+memmapInitMethods[], 
+InitialBlocmanClient, 
+int, 
+kdsProcPtr, 
+, 
+initialLogClient, 
+, 
+server(), 
+console, 
+_dspOpen(), 
+implements(), 
+method(), 
+_printbox(), 
+, 
+method(), 
+_printarea(), 
+, 
+method(), 
+_printhline(), 
+, 
+method(), 
+_printvline(), 
+, 
+method(), 
+_print(), 
+end, 
+implements(), 
+method(), 
+_set_banner(), 
+, 
+end, 
+server(), 
+implements(), 
+method(), 
+method(), 
+method(), 
+method(), 
+end, 
+client(), 
+, 
+service(), 
+interface(), 
+interface(), 
+extends(), 
+, 
+service(), 
+interface(), 
+, 
+service(), 
+interface(), 
+interface(), 
+interface(), 
+, 
+service(), 
+interface(), 
+, 
+service(), 
+interface(), 
+, 
+service(), 
+interface(), 
+, 
+service(), 
+interface(), 
+, 
+service(), 
+interface(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="services.d">services.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="sfsmap.c">sfsmap.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+_fifail(), 
+, 
+_fisuccess(), 
+, 
+_firead(), 
+, 
+sfsImageClass, 
+, 
+server(), 
+implements(), 
+method(), 
+_sfsOpen(), 
+method(), 
+_sfsClose(), 
+, 
+method(), 
+_sfsMap(), 
+, 
+method(), 
+_sfsList(), 
+end, 
+_open_, 
+end, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="sfsmap.d">sfsmap.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="showinfo.c">showinfo.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+_swapper(), 
+nfoStatus, 
+nfoLock, 
+CurrentPannel, 
+nfoHandler, 
+, 
+nfoInit(), 
+, 
+kStatus, 
+, 
+nfoUnregister(), 
+, 
+nfoTest(), 
+, 
+nfoSetAction(), 
+, 
+_swapper(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="showinfo.d">showinfo.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="tests/FOLDER.ID"><b>tests/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="usercopy.c">usercopy.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+static, 
+static, 
+, 
+group(), 
+export(), 
+userAddress(), 
+end, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="usercopy.d">usercopy.d</a></td>
+<td> .d fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>
