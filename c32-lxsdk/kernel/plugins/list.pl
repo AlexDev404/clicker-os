@@ -46,26 +46,41 @@ sub foreach_block_hook {
   my @varinfo;
   $mode eq 'BLOCK' or die "cannot use 'foreach' in $mode mode";
 
+  $QUIET or print STDERR "rewriting ***foreach($tagname)*** in $mode context ...\n".$code->show;
+
   if ($code->match(0,qw(THIS FUNC LIST))) {
+    # foreach <var> (<list>)
     $varname=$code->content(1);
     $listname=$code->content(2);
     @varinfo=@{&main::lookup_hooks($listname)};
     $#varinfo>2 && $varinfo[2]=~/foreach/ or 
       die "cannot apply 'foreach' on variable $listname (@varinfo):".$code->show;
-#    $code->content(0,'','','');
+    $code->content(0,'','','');
+  } elsif ($code->match(0,qw(THIS WORD OPER:* FUNC LIST))) {
+    # foreach <type>* <var> (<list-expr>)
+    $varname=$code->content(3);
+    $listname=$code->content(4);
+    @varinfo=($code->content(1).'*', 0, 0, 'koList*',
+	      "for (__foreach_iterator=$listname; __foreach_iterator; ".
+	      "     __foreach_iterator=lCdr(__foreach_iterator))",
+	      "lxCar(".$code->content(1)."*,__foreach_iterator)");
+    $code->content(0,'','','','','');
   } else {
     die "invalid use of 'foreach': ".$code->show;
   }
 
   # @varinfo = (0:<basetype>, <hook>, <capabilities>,
   #              3:<iterator type>, 4:<iterating loop>, 5:<iterator access>)
-
-  push @{$context->{init}},("$varname $vartype;",
-			    "$varinfo[3] __interator;",
-			    "$varinfo[4] {",
-			    "$varname = $varinfo[5]");
-  push @{$context->{fini}},"}";
+  $QUIET or print STDERR "the list is of (".join(',',@varinfo).")\n";
   $context->{name}="/* foreach */";
+  push @{$context->{init}},"$varinfo[0] $varname;",
+			    "$varinfo[3] __foreach_iterator;",
+			    "$varinfo[4] {",
+			    "$varname = $varinfo[5];";
+  push @{$context->{cleanup}},"}";
+  
+  # print STDERR "initialize: $context->{init} @{$context->{init}}\n";
+  return 1;
 }
 
 
@@ -86,12 +101,13 @@ sub list_declaration_hook
 	  [ $type, \&list_use_hook,
 	    'foreach',
 	    'koList*',
-	    "for (__iterator=$code->content(1); __iterator; ".
-	    "     __iterator=lCdr(__iterator))",
-	    "lxCar($type,__iterator)"
+	    "for (__foreach_iterator=".$code->content(2)."; __foreach_iterator; ".
+	    "     __foreach_iterator=lCdr(__foreach_iterator))",
+	    "lxCar($type,__foreach_iterator)"
 	  ];
 
 	$code->content(0,'koList *');
+	$QUIET or print STDERR "declaring ".$code->content(2). " as a list of $type\n";
 	$code->content(1,'');
 	
 	if ($mode eq 'INSTR') {	
@@ -100,11 +116,11 @@ sub list_declaration_hook
 		  [ $type, \&list_use_hook,
 		    'foreach',
 		    'koList*',
-		    "for (__iterator=$code->content(1); __iterator; ".
-		    "     __iterator=lCdr(__iterator))",
-		    "lxCar($type,__iterator)"
+		    "for (__foreach_iterator=$code->content(1); __foreach_iterator; ".
+		    "     __foreach_iterator=lCdr(__foreach_iterator))",
+		    "lxCar($type,__foreach_iterator)"
 		  ];
-		print STDERR "declaring ".$code->content(1). " as a list of $type\n";
+		$QUIET or print STDERR "declaring ".$code->content(1). " as a list of $type\n";
 		$code->content(1,"* ".$code->content(1));
 	    }
 	}
@@ -114,7 +130,7 @@ sub list_declaration_hook
 	$code->content(0,'koList *');
 	$code->content(1,'');	
     } else {
-	die "invalid construct list($type) $name->{type}";
+      die "invalid construct list($type) $name->{type}";
     }
 
     $QUIET or print STDERR "done: ". $code->show ."\n";
@@ -129,16 +145,19 @@ sub list_use_hook
     my ($mode, $tagname)=@_;
     my $code=new Tokens::Filter((@_)[2,3]);
 
-    $QUIET or print STDERR "rewriting list($tagname) in $mode context ...\n";
-    $QUIET or print STDERR $code->show."\n";
+#    $QUIET or print STDERR "rewriting list($tagname) in $mode context ...\n";
+#    $QUIET or print STDERR $code->show."\n";
     if ($code->match(0,qw(THIS OPER:[ NUMB OPER::](.*)))) {
       my $num=$code->content(2);
       $code->content(0,"lxCar($tagname,","lCdr("x$num,$code->toString.
 		     ")"x($num+1));
+      return 1;
     } elsif ($code->match(1,qw(WORD:cdr THIS))) {
 	$code->content(0,"lCdr(",$code->toString.")");
+	return 1;
     } elsif ($code->match(1,qw(WORD:car THIS))) {
 	$code->content(0,"lxCar($tagname,",$code->toString.")");
+	return 1;
     }
 
     $QUIET or print STDERR "done: ".$code->show;

@@ -42,32 +42,6 @@ char* ioerrmsg[]={
 
 
 extern int DbMsk;
-#ifdef __USING_EVENTS__
-kSemaphore *s=NULL;
-
-void timeUnlock(eId id, dword d1, dword d2)
-{
-  enter(DBINIT,"time::unlock");
-  log(KLOG_LOG,0,"timing test event %x received.",id);
-  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s?s->count:-1,s?s->waiters:0);
-  DbMsk|=DBSYNC;
-  ksemSignal(s);
-  DbMsk&=~DBSYNC;
-  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s?s->count:-1,s?s->waiters:0);
-  leave();
-}
-
-
-
-kSemaphore *s2=NULL;
-
-void timeBurstUnlock(eId id, dword d1, dword d2)
-{
-  log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
-  ksemSignal(s2);
-}
-#endif
-
 int pannel;
 
 nfoDisplayCallback display;
@@ -97,7 +71,7 @@ server "showers" {
 ** these are all the "true" tests.
 *************/
 
-    method timeout(void*srv ,void*m) {
+    method timeout(void*s ,console* con) {
       kport_id port=kpDefault();
       struct _Msg msg;
       
@@ -105,13 +79,14 @@ server "showers" {
       tiSetAfter(100,port);
       log(KLOG_LOG,0,"timing test planned on port %i",port);
       kpReceive(port, &msg);
+      kprintc(con,"%C test successful",CON_GOTO(2,22));
       log(KLOG_LOG,0,"test completed, code=%i, {%i,%i,%i}",
 	  msg.code, msg.data[0], msg.data[1], msg.data[2]);
       
       return errno?errno:KERR_UNKNOWN;
     }
 
-    method timeburst(void*srv,void*m) {
+    method timeburst(void*srv,console* con) {
       kport_id port=kpCreate(KPORT_BUSY);
       struct _Msg msg;
       int i;
@@ -127,6 +102,7 @@ server "showers" {
 	    i,msg.code, msg.data[0], msg.data[1], msg.data[2]);
       }
       kpRelease(port);
+      kprintc(con,"%C test successful",CON_GOTO(2,22));
 
       return KERR_OK;
     }
@@ -211,6 +187,7 @@ server "showers" {
 	kpDiscardAll(port);
       }
       ioBufferUnlock(pl,sector, 512*4);
+      kprintc(con,"%C test successful",CON_GOTO(2,22));
       return intleave(KDSE_OK);
     }
   }
@@ -337,7 +314,7 @@ void launch(console *con, char k)
 
   switch(err){
   case KERR_OK:
-	kprintc(con,"%C test successful",CON_GOTO(2,22));
+	kprintc(con,"%C running test ...",CON_GOTO(2,22));
 	break;
   case KDSE_METHODSCOUNT ... KDSE_NOIMP:
 	kprintc(con,"%C kds error %i : %s",CON_GOTO(2,22),err,

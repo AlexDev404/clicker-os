@@ -318,14 +318,17 @@ sub parse_input {
   }
 }
 
+my @lineno;
 
 # STEP 2
 #every time we have 'clean' string on the input, we call this
 # to translate them into tokens, and eventually process those tokens.
 sub process {
   my $input=shift;
-  my @lineno=@_;
   my $l;
+
+  @lineno=@_;
+
   while ($input) {
 
 
@@ -361,64 +364,18 @@ sub process {
 
     # and now, the list is completed: we collect back the items
     # we had and insert them into a 'list' item.
-    if ($input =~ /^\)/) {
-      my $list_content=[];
-      while (@running && $running[-1]->{type} ne 'SLST') {
-	die "### missing start of list" if !@running;
-	unshift @{$list_content}, pop @running;
-      }
-      pop @running;
-      push @running, {type=>'LIST', content=>$list_content};
-
-      # we had tags in the list. We need to update the 'tag entries'
-      # they refer to so that they carry the 'deep references' within lists.
-      #
-      # example:
-      # STK>  [i]SLST [i+1]TAGG(0):x [i+2]LSEP:, [i+3]TAGG(1):y
-      # corresponds to @tagged: [[@i+1], [@i+3]]
-      # and is translated into
-      # STK>  [i]LIST(0,1)
-      # with @tagged: [[@i,1], [@i,3]]
-      my $i=0;
-      my @list_entries=();
- #     print STDERR "translating tags:";
-      foreach my $item (@{$list_content}) {
-	exists $item->{entry} and do {
-	  foreach (split /,/,$item->{entry}) {
-	    push @list_entries,$_;
-#	    print STDERR "$tagged[$_][2]\->";
-	    if ($tagged[$_][2]=~/:/) {
-	      $tagged[$_][2]=~s/^[^:]+:(.*)/$#running:$i:$1/;
-	    } else {
-	      $tagged[$_][2]=$#running.":".$i;
-	    }
-#	    print STDERR "$tagged[$_][2], ";
-	  }
-	};
-	$i++;
-      }
-      $running[-1]->{entry}=join ',',@list_entries
-	if @list_entries;
-#      print STDERR "\n";
-      $input=~ s/^\)[\s\t]*//;
+    do {
+      $input=&process_list($input);
       $lists_depth--;
-    }
-
-#    print STDERR "left: $input\n";
+    } if $input =~ /^\)/;
 
     # this is the end of an instruction. A common place for
     # checking tags and apply translations if necessary ...
     # once translations have occured, lists are flattened
     # and the result is written to the current block's body.
-    if ($lists_depth==0 && $input=~s/^;//) {
-
-      push @running, {type=>'EOI',content=>''};
-      my $tokens=@tagged?(&process_tags('INSTR')):1;
-      my $flat=&flatten(\@running);
-      push @{$context->{body}}, "@lineno\n" if $flat; 
-
-      push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"\n");
-    }
+    do {
+      &process_instruction($input);
+    } if $lists_depth==0 && $input=~s/^;//;
 
 
     if ($lists_depth>=0 && $input=~s/^;[\s\t]*//) {
@@ -430,21 +387,7 @@ sub process {
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
       if (not $lists_depth) {
-	push @{$context->{body}}, "@lineno\n";
-#	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
-#      @lastlineno=@lineno;
-      
-	&create_new_block();
-	#      push @{$context->{body}}, "// entering BLOCK on $input\n";
-	$context->{indent}=$indent;
-	$indent.=$options{indent};
-	push @running, {type=>'SBLK', content=>''};
-	if (@tagged) {
-	  &process_tags('BLOCK');
-	  push @{$context->{upper}->{body}},&flatten(\@running);
-	} else {
-	  $context->{name}=&flatten(\@running);
-	}
+	&process_block_start($input);
       } else {
 	push @running,{type=>'LSEP',content=>'{'};
       }
@@ -454,25 +397,7 @@ sub process {
     # to the upper block's body.
     if ($input=~s/^\}[\s\t]*//) {
       if (not $lists_depth) {
-	my $upper = $context->{upper};
-	
-	# blocks like enums, structure initialization, etc. does not
-	# end with an instruction, so we need to operate on remaining
-	# things in such cases ...
-	&process_tags('EBLCK') if @tagged;
-	push @{$context->{body}}, $indent . &flatten(\@running);
-	&{$context->{whendone}} if exists $context->{whendone};
-	
-	#      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
-	push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
-	  if !$context->{naked};
-	push @{$upper->{body}}, "@{$context->{init}}";
-	push @{$upper->{body}}, "@{$context->{body}}\n";
-	push @{$upper->{body}}, "@{$context->{cleanup}}";
-	push @{$upper->{body}}, $context->{indent}."}\n"
-	  if !$context->{naked};
-	$indent=$context->{indent};
-	$context=$upper;
+	&process_block_end($input);
       } else {
 	push @running,{type=>'LSEP',content=>'}'};
       }
@@ -486,6 +411,112 @@ sub process {
     }
 #    print STDERR $#running."<<$input ($l,".length($input)."\n";
   }
+  return $input;
+}
+
+
+sub process_list {
+  my $input=shift;
+  my $list_content=[];
+  while (@running && $running[-1]->{type} ne 'SLST') {
+    unshift @{$list_content}, pop @running;
+    die "### missing start of list" if !@running;
+  }
+  pop @running;
+  push @running, {type=>'LIST', content=>$list_content};
+  
+  # we had tags in the list. We need to update the 'tag entries'
+  # they refer to so that they carry the 'deep references' within lists.
+  #
+  # example:
+  # STK>  [i]SLST [i+1]TAGG(0):x [i+2]LSEP:, [i+3]TAGG(1):y
+  # corresponds to @tagged: [[@i+1], [@i+3]]
+  # and is translated into
+  # STK>  [i]LIST(0,1)
+  # with @tagged: [[@i,1], [@i,3]]
+  my @list_entries=();
+  my $i=0;
+
+  foreach my $item (@{$list_content}) {
+    # tagged elements have an 'entry' field that give the slots used in @running.
+    my @tagz=exists $item->{entry}?split /,/,$item->{entry}:();
+
+    if (@tagz && $item->{type} ne 'LIST') {
+      # this is a first-seen tag. check it in list context
+      my ($hook_name, $hook_handler, $tag_index) = 
+	@{$tagged[$tagz[0]]};	
+      if (&$hook_handler('LIST', $hook_name, $i, $list_content)) {
+	# clearing tag 
+	$tagged[$tagz[0]][2]=-1;
+	@tagz=();
+      }
+    }
+    foreach (@tagz) {
+      push @list_entries,$_;
+      if ($tagged[$_][2]=~/:/) {
+	# the tag was already a deep-reference
+	$tagged[$_][2]=~s/^[^:]+:(.*)/$#running:$i:$1/;
+      } else {
+	# the tag was a flat reference and we make it deep.
+	$tagged[$_][2]=$#running.":".$i;
+      }
+    }
+    $i++;
+  }
+  $running[-1]->{entry}=join ',',@list_entries
+    if @list_entries;
+  $input=~ s/^\)[\s\t]*//;
+  return $input;
+}
+
+sub process_instruction {
+  my $input=shift;
+
+  push @running, {type=>'EOI',content=>''};
+  my $tokens=@tagged?(&process_tags('INSTR')):1;
+  my $flat=&flatten(\@running);
+  push @{$context->{body}}, "@lineno\n" if $flat;
+  push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"\n");
+}
+
+sub process_block_start {
+  my $input=shift;
+
+  push @{$context->{body}}, "@lineno\n";
+  &create_new_block();
+
+  $context->{indent}=$indent;
+  $indent.=$options{indent};
+  push @running, {type=>'SBLK', content=>''};
+  if (@tagged) {
+    &process_tags('BLOCK');
+    push @{$context->{upper}->{body}},&flatten(\@running);
+  } else {
+    $context->{name}=&flatten(\@running);
+  }
+}
+
+sub process_block_end {
+  my $input=shift;
+  my $upper = $context->{upper};
+	
+  # blocks like enums, structure initialization, etc. does not
+  # end with an instruction, so we need to operate on remaining
+  # things in such cases ...
+  &process_tags('EBLCK') if @tagged;
+  push @{$context->{body}}, $indent . &flatten(\@running);
+  &{$context->{whendone}} if exists $context->{whendone};
+  
+  push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
+    if !$context->{naked};
+  print STDERR "context $context->{name} closed: @{$context->{init}}\n" if $context->{name}=~ /\/\*/;
+  push @{$upper->{body}}, join("\n$indent",@{$context->{init}})."\n";
+  push @{$upper->{body}}, "@{$context->{body}}\n";
+  push @{$upper->{body}}, join("\n$indent",@{$context->{cleanup}})."\n";
+  push @{$upper->{body}}, $context->{indent}."}\n"
+    if !$context->{naked};
+  $indent=$context->{indent};
+  $context=$upper;
 }
 
 
@@ -517,15 +548,14 @@ sub lookup_hooks {
 # the function is passed a string that tells the 'context' in which the
 # processing occurs (end of an instruction, start of a block or whatever).
 #
+# discarded tags (due to list tags) have index==-1 and are no longer processed.
 sub process_tags {
   my $mode=shift;
   my $ret=1;
-#  $QUIET or print STDERR "processing ".($#tagged+1)." tags as $mode\n";
   
   while (@tagged) {
-#    print "[@{$tagged[-1]}]\n";
     my ($hook_name, $hook_handler, $tag_index) = @{shift @tagged};
-
+    next if $tag_index == -1;
     $ret&=&$hook_handler($mode, $hook_name, $tag_index, \@running);
   }
   return $ret;

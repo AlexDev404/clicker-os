@@ -10,6 +10,7 @@
  ** Last debug :
  **  pype - 21.04.02 - enforcing GROUP command use group names :)
  **  pype - 07.05.04 - allow automagic linking to objects.
+ **  pype - 11.02.05 - experimental use of "foreach" plugin for dependencies.
  *****************************************************************************/
 @plugin "list.pl"
 
@@ -488,17 +489,15 @@ kStatus rmodDel(kdsModule *mod)
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
   obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {
-    @list(kdsModule*) ml=mod->depends;
     sign("received handler@%x",obj);
     anykey();
     kfree(obj);
     sign("decreasing refcount for dependencies:");
     anykey();
-    for (;ml;ml=lCdr(ml)) {
-      kdsModule *m=ml[0];
-      //    foreach m (ml) {
-      sign("[%s]",m);
-      m->refcount--;
+
+    foreach kdsModule* dep (mod->depends) {
+      sign("[%s]",dep);
+      dep->refcount--;
     }
     sign("done.\n dropping list...");
     lDiscard(mod->depends);
@@ -526,11 +525,10 @@ kStatus rmodFindOwner(void *sym, kdsModule *requester)
   enter(DBKDS|DBSTORE,"rmod::findOwner");
   if (obj) {
     kdsModule *exporter=obj->mod;
-    @list(kdsModule *) kl;
 
     sign("looking for %s in %s dependencies",exporter->name,requester->name);
-    for(kl=requester->depends;kl;kl=lCdr(kl)) {
-      if (kl[0] == exporter) return intleave(SUCCESS);
+    foreach kdsModule *dep (requester->depends) {
+      if (dep == exporter) return intleave(SUCCESS);
       sign(".");
     }
     sign("not found.\n adding new dependency");
