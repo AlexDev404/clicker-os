@@ -6,6 +6,7 @@
  ** Initial Release: Whyme_t @ 08.02.05                     **
  *************************************************************/
 @plugin "client.pl","symbols.pl"
+
 using "dev.net":packet as net;
 using "dev.net":nic as nic ;
 
@@ -33,7 +34,7 @@ server "dev.net" {
    implements packet {
       method transmit(ne2kDevice *dev, message m){
 	enter(DBIO,"ne2k::xmit");
-	sign("Trying to transmit a packet [%s]...\n",m->data) ;
+	log(KLOG_LOG,0,"Trying to transmit a packet [%s]...\n",m->data) ;
 	anykey();
 	return intleave(KDSE_OK);
       }

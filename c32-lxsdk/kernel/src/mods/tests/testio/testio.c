@@ -89,7 +89,7 @@ server "showers" {
       msg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
       msg.data = "HELLO, WORLD!" ;
       kpPrepare(port,0);
-      kdsSend(net,"packet:tansmit",&msg);
+      kdsSend(net,"packet:transmit",&msg);
       kpDiscardAll(port) ;
       return KERR_UNKNOWN ;
     }
