@@ -6,21 +6,21 @@
 # every line that starts with "#!" will be processed and translated
 # unknown commands are dropped.
 
-$E="\t\t//#\n"; # ask for an erasure of the line by "make clean"
-$K="\t\t//#!$c\n"; #ask for the line to be kept by "make clean"
+$E="[\\s\\t]*//#"; # ask for an erasure of the line by "make clean"
+#$K=" //#!$c\n"; #ask for the line to be kept by "make clean"
 #$A="\(([a-z]*)\)"; #anything without parentheses between ( and ) 
 
 $FCT = "__FCT_TYPE";
 $LST = "KOLIST_ITEM_TYPE";
-$F8L = "__FAIL_LEAVE(x)";
-$RET = "__FAIL_RETURN(x)";
+$F8L = "__FAIL_LEAVE\\(x\\)";
+$RET = "__FAIL_RETURN\\(x\\)";
 $EV  = "__ERRVAR";
 
 %translation = 
-  ('type' => "^#define $FCT (.*) $K\$",
-   'list' => "^#define $LST (.*) $K\$",
-   'error' => "^#define $RET { .* x; goto ([a-zA-Z0-9_]+);}$K\$",
-   'errvar' => "#define $EV ([^=]+)= $K",
+  ('type' => "^(.*[^\\s\\t]+)$E!type\r?\$",
+   'list' => "^#define $LST (.*[^\\s\\t]+)$E!list\r?\$",
+   'error' => "^#define $RET \\{ .* x; goto ([a-zA-Z0-9_]+);}$E!error\r?\$",
+   'errvar' => "#define $EV ([^=]+)=$E!errvar\r?\$",
   );
 
 foreach $file (@ARGV) {
@@ -33,28 +33,30 @@ foreach $file (@ARGV) {
   print stderr  "partial preprocessing on $file:";
   open(INPUT,$file) or do { print stderr "cannot open"; next; };
   while (<INPUT>) {
-    if (/\/\/\#\!([a-z]+)$/) {
+    if (/\/\/\#\!([a-z]+)\r?$/) {
       #the line must be added to the last "#! line under construction.
       $c=$1;
-      $pattern=$translation{$1};
+      $pattern=$translation{$c};
+      print stderr "<$_--$pattern>:";
       if (/$pattern/) {
 	print stderr "$c($1)";
 	$temp.=",$c($1)" if $temp;
 	$temp="#!$c($1)" if !$temp;
-      }
-      next;
+	next;
+      } 
     }
+    next if /\/\/\#\r?$/;
     if ($temp) {
-      push out, $temp;
+      push out, $temp."\n";
       $temp="";
     }
-    push out,"#!!\n" if /\/\/\#\!$/;
-    next if /\/\/\#$/;
+    do {push out,"#!!\n"; next;} if /\/\/\#\!\!\r?$/;
+
 
     push out,$_;
   }
   close(INPUT);
-  if ($changes and open(OUTPUT,">$file")) {
+  if (open(OUTPUT,">$file")) {
     print stderr "translated\n";
     foreach (@out) {
       print OUTPUT;
