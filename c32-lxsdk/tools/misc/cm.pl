@@ -99,11 +99,11 @@ foreach my $in (@input) {
   # - hooks is a hash of 'taggers'. Each hook name is the name of
   #   a WORD that will trigger the tagging of the @running list.
   #   the value associated is a [handler, tagname] list.
-  $context={"name"=>"/* top-level */",
-	    "init"=>[],
-	    "body"=>[],
-	    "cleanup"=>[],
-	    "hooks"=>{},
+  $context={name=>$in,
+	    init=>[],
+	    body=>[],
+	    cleanup=>[],
+	    hooks=>{},
 	   };
 
   my $fhin=new IO::Handle;
