@@ -193,30 +193,30 @@ kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 char *ataToString(kdsRecognizer* oracle, kdsObject obj)
 {
   ioAtaDeviceNfo *dev=obj;
-  char *buf;
+  char *buf=NULL;
   kStringBuffer *sb=sCurrent();
 
-  static char format[]={
-    [ATA_DEAD_DEVICE]        "dead ATA #%i",
-    [ATA_PHYSICAL_DEVICE]    "ATA disk #%i (%i:%i:%i) (%i:%i:%i) : %s",
-    [ATA_PARTITION_DEVICE]   "ATA part #%i (%i:%i:%i)",
+  static char *mode[]={
+    [ATA_DEAD_DEVICE]        "dead",
+    [ATA_PHYSICAL_DEVICE]    "disk",
+    [ATA_PARTITION_DEVICE]   "part",
   };
 
   if (!sb) return "<ioAtaDeviceNfo>";
 
   enter(DBKDS|DBSUB,"ioAtaDeviceNfo::toString()");
+  log(KLOG_DEBUG,0,"called atadevice$ on %x (%s)",dev, dev->model);
   buf=sb->cbuffer + sb->used;
   if (dev->mode>=ATA_INVALID_MODE)
     sAppend(sb,"<invalid mode>");
   else {
-    sb->used+=kprints(buf,sb->max - sb->used - 1, format[dev->mode],
-		      dev->ID, 
+    sb->used+=kprints(buf,sb->max - sb->used,"ioATAdevice %i (%i:%i:%i) %s %s",
+		      dev->ID,
 		      dev->geo->lcylinders,dev->geo->lheads,dev->geo->lsectors,
-		      dev->geo->pcylinders,dev->geo->pheads,dev->geo->psectors,
-		      dev->model);
-    buf[sb->used]=0;
+		      mode[dev->mode],dev->model
+		      );
   }
-  xleave(char*, buf);
+  return xleave(char*, buf);
 }
 
 dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
