@@ -100,7 +100,7 @@ kStatus clockDetect()
       asm volatile("cpuid":"=a"(stepping),"=d"(features):"0"(0x1));
       kprint("cpu stepping %x, features %x",stepping, features);
     }*/
-  return hi==lo==0 || (hi*256+lo)>0x9000;
+  return (hi*256+lo)==0 || (hi*256+lo)>0x9000;
 }
 
 

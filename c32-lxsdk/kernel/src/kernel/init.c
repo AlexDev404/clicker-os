@@ -130,8 +130,10 @@ void kinit()
   asm volatile("sgdt %0"::"m"(gdtr));
   kprint("GDTR: limit = %4x - base %x \n",gdtr.limit,gdtr.base);
 
+  skiplevel=0;
   anykey();
   stage=0;
+
 
 
   while (initLevel<INIT_AFTER) {
@@ -183,7 +185,11 @@ void kinit()
 //    DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBPROC);
 
 #ifdef __SYNCHRONIZED_EXIT__
-  kprint("press ESC now");
+  kprint("--\n"
+	 "system ready. You may move to control panels with %C[SHIFT+F4]%C\n", 
+	 CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
+  kprint("press %C[ESC]%C now to close initialization thread\n\n",
+	 CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
   while(!dspTestKey(1)) {
   }
   //  threadSuspend();

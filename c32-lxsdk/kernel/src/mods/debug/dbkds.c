@@ -91,18 +91,21 @@ void dbknRefreshCurrent()
   sign("checking indexes...\n");
 
   if (maxIndex) {
+    int l;
     if (currIndex>=maxIndex) currIndex=0;
     if (currIndex<0) currIndex=(maxIndex)?maxIndex-1:0;
     sign("building binding copy for %s in %x...",
 	 displayedNames[currIndex],currNamer);
     sign("kdsLookup = %x\n",*kdsLookup);
-    {
-      int l=strlen(suffix);
+    if (suffix) {
+      l=strlen(suffix);
       memcpy(request, suffix, l);
-      memcpy(request+l-1, displayedNames[currIndex],
-	     strlen(displayedNames[currIndex])+1);
+    } else {
+      l=1;
     }
-    
+    memcpy(request+l-1, displayedNames[currIndex],
+	   strlen(displayedNames[currIndex])+1);
+      
     currBinding.value=kdsLookup(currNamer,/*displayedNames[currIndex]*/
 				request,&b);
     sign("returns [%i]",b);

@@ -24,7 +24,7 @@ int _swapper(int no, void *data);
 //! display system informations
 struct nfoStatus nfoState = {0,0};
 kMutex nfoLock;
-int CurrentPannel;
+int CurrentPannel=-1;
 irqHandler nfoHandler={pname:"showinfo.c"};
 extern byte eventType;
 
@@ -75,6 +75,8 @@ kStatus nfoRegister(char *name, void (*print)(console*))
   if (nfoState.nb<NFO_MAX_SHOWERS) {
     nb=nfoState.nb++;
     sign("registering %s as shower #%i",name,nb);
+    if (CurrentPannel==-1) 
+      kprintc(&(nfoState.con),"%s bound to CTRL+F%i\n",name,nb+1);
     nfoState.list[nb].name=name;
     nfoState.list[nb].print=print;
   }
