@@ -22,6 +22,7 @@ using "dev.input":pointing as in;
 
 #define PRESSED 0x1
 #define MOVING  0x2
+#define SCROLLING 0x3
 
 #define M_LFT_DN  0x2
 #define M_LFT_UP  0x1
@@ -41,7 +42,9 @@ using "dev.input":pointing as in;
 #define SET_SCALLING_2_1    0xE7
 #define SET_RESOLUTION      0xE8
 #define GET_STATUS          0xE9
+#define GET_ID              0xF2
 #define ACKNOWLEDGE         0xFA
+
 
 typedef union ps2mousePacket{
     struct data{
@@ -81,7 +84,7 @@ kdsImplement *server_ptr;
 
 @driver {
   bus:"ps2";
-  support: "input-ps2mouse";
+  support: "input-ps2mouse","input-wheelmouse";
   provide: "input";
 }
 
@@ -119,6 +122,45 @@ byte mouse_read()
   return inb(0x60) ;
 }
 
+static kStatus _setSampleRate(int value)
+{
+      byte ack ;
+      log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
+      mouse_write(SET_SAMPLERATE) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge set sample rate command") ;
+        return FAIL ;
+      }
+      log(KLOG_DEBUG,0,"Sending mouse sample rate value %i",value) ;
+      mouse_write(value) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",value) ;
+        return FAIL ;
+      }
+      return KDSE_OK ;
+}
+
+static kStatus _getId(int* id)
+{
+    byte ack ;
+    log(KLOG_DEBUG,0,"Sending mouse get idcommand") ;
+    mouse_write(GET_ID) ;
+    ack = mouse_read() ;
+    if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge get id command") ;
+        return FAIL ;
+    }
+    *id=mouse_read() ;
+    log(KLOG_DEBUG,0,"Mouse sent ID %2x",&id) ;
+    return SUCCESS ;
+}
+
+
 server "dev.input" {
   implements pointing {
     method listen(ps2mouseDevice *dev, message m){
@@ -127,26 +169,12 @@ server "dev.input" {
       return intleave(KDSE_OK);
     }
     method setSampleRate(ps2mouseDevice *dev, message m){
-      byte ack ;
-      enter(DBIO,"ps2mouse::setSampleRate") ;
-      log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
-      mouse_write(SET_SAMPLERATE) ;
-      ack = mouse_read() ;
-      if(ack != ACKNOWLEDGE){
-        /* resend, flag error, etc */
-        log(KLOG_DEBUG,0,"Mouse did not acknowledge set sample rate command") ;
-        return intleave(FAIL) ;
-      }
-      log(KLOG_DEBUG,0,"Sending mouse sample rate value %i",m->value) ;
-      mouse_write(m->value) ;
-      ack = mouse_read() ;
-      if(ack != ACKNOWLEDGE){
-        /* resend, flag error, etc */
-        log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",m->value) ;
-        return intleave(FAIL) ;
-      }
-      dev->rate = m->value ;
-      return intleave(KDSE_OK) ;
+       enter(DBIO,"ps2mouse::setSampleRate") ;
+       if(!_setSampleRate(m->value)){
+	  return intleave(FAIL);
+       }
+       dev->rate=m->value ;
+       return intleave(KDSE_OK);
     }
     method setResolution(ps2mouseDevice *dev, message m){
       byte ack ;
@@ -189,7 +217,14 @@ server "dev.input" {
     }
     method enableWheel(ps2mouseDevice *dev, message m){
       enter(DBIO,"ps2mouse::enableWheel") ;
-      return intleave(FAIL) ;
+      _setSampleRate(200) ;
+      _setSampleRate(100) ;
+      _setSampleRate(80) ;
+      _getId(&dev->id) ;
+      if(dev->id==3){
+        dev->hasWheel=1 ;
+      }
+      return intleave(KDSE_OK) ;
     }
   }
   on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
@@ -272,7 +307,7 @@ int _mouseHandler(int no, void *data)
   d->packet.raw[d->bytes++] = inb(0x60);
   /* first byte should have bit 3 sticky. If not, we're out of synch */
   if (!d->packet.data.reserved && d->bytes==1) d->bytes=0;
-  if(d->bytes>=3 /*+ d->hasWheel*/){
+  if(d->bytes>=3 + d->hasWheel){
     d->bytes=0;
 
     if (d->lft != d->packet.data.lft){
@@ -304,6 +339,10 @@ int _mouseHandler(int no, void *data)
 	      d->packet.data.xMovement,d->packet.data.yMovement);
 
     }
+
+    if((d->hasWheel==1)&&(d->packet.data.zMovement>0)){
+      kpSend2(d->port,SCROLLING,uptime,d->packet.data.zMovement) ;
+    }
   }
   return SUCCESS ;
 }
@@ -317,11 +356,12 @@ kStatus attachDevice(ioDeviceNfo *dev)
   memset(d,0,sizeof(*d));
   d->dev=dev;
   d->bytes=0;
+  d->hasWheel=0;
   d->head.id=*(unsigned*)dev->data;
   sign("adding instance for inp#%i",d->head.id);
   // anykey();
   kSysLock(&interrupts);
-  mouse_reset(&d) ;
+  mouse_reset(d) ;
   mouse_enable();
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)d,IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
   kSysUnlock(&interrupts);
