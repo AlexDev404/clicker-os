@@ -1,6 +1,10 @@
-/**
+/** -*- C -*- 
  * Describes the interfaces for the paging services.
  * authority: kernel
+ * basic typedefs: 
+ *    mmAddr_t is a page frame number (from memmap.h)
+ *    mmPages_t is a page count       (from memmap.h)
+ *    vaddr_t is a virtual address    (from paging.h)
  */
 declare {
 #include <mem/paging.h>
@@ -20,12 +24,16 @@ service sys.paging {
     void take(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
   }
 
-  interface zeroed {
+  interface zero {
+    /* the server should allocate a new page and zero it */
+    mmAddr_t get(vaddr_t addr) page;
+    void release(mmAddr_t addr;);
+  }
+
+  interface zeroed extends zero {
     /** allocation of pre-wiped pages
      */
-    mmAddr_t get(void) addr;
     pgfList* mget(mmPages_t size;) list;
-    void release(mmAddr_t addr;);
     void mrelease(pgfList* list;);
   }
 }
