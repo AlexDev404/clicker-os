@@ -285,7 +285,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     sign("discarding all symbols up to here");
     if (interned) kdsDiscard(svc->dom,interned);
     for (work=names;work;work=lCdr(work)) {
-      kdsDiscard(svc->dom,lCar(work));
+      if (lCar(work)) kdsDiscard(svc->dom,lCar(work));
       sign(".");
     }
     lDiscard(names);

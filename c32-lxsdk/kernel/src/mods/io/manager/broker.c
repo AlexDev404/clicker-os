@@ -137,9 +137,6 @@ kStatus _loadDriver(ioDriverNfo *drv)
 }
 
 
-
-
-
 server("iomanager","sys.iobroker")
 implements("manager")
 method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
@@ -204,6 +201,40 @@ method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
     }
     //    kdsValidate(ioBuses->dom,m->bus->name);
   }
+  return intleave(KDSE_OK);
+}
+
+method("tellWhere") _tellWhere(void *s, struct io_tellWhere_msg* m)
+{
+  kdsNamer *_class;
+  kdsNamer *where;
+  byte type;
+  enter(DBIO,"broker::tellWhere");
+
+  m->namer=NULL;
+  _class=kdsLookup(devices,m->classname,&type).set;
+  if (!_class) {
+    kdsRegister(devices,m->classname,
+		KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0));
+    _class=kdsLookup(devices,m->classname,&type).set;
+    if (type==KDS_SET) _class->serial=1;
+  }
+  
+  if(type!=KDS_SET) 
+    errlog(KLOG_ERROR,0,"device.%s not a namer (type=%i)",
+	   m->classname, type);
+  
+  where=kdsLookup(_class,m->subname, &type).set;
+  if (!where) {
+     kdsRegister(_class,m->subname,KMKSET(0,0));
+     where=kdsLookup(_class,m->subname,&type).set;
+  }
+  if (type!=KDS_SET) 
+    errlog(KLOG_ERROR,0,"device.%s.%s is not a namer (type=%i)",
+	   m->classname, m->subname, &type);
+  
+  m->namer=where;
+
   return intleave(KDSE_OK);
 }
 end
@@ -536,6 +567,10 @@ char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
 ioBusNfo rootBus={
   "bus"
 };
+
+
+
+
 
 //! resolved into kds://system.device
 

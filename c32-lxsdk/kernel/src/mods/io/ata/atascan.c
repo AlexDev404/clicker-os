@@ -38,7 +38,7 @@ extern int fastClock;
 
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
-kdsNamer *kdsDisks;
+//kdsNamer *kdsDisks;
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
 ioBusNfo *ataBus;
@@ -268,7 +268,9 @@ kStatus ataInitController(ioAtaController *ctrl)
 
   sign("- adding controller to KDS...");
   anykey();
-  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname, KMKSET(0,0));
+
+  kdset=ioTellWhere("disk",ctrl->pname);
+  //  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname, KMKSET(0,0));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
@@ -310,11 +312,12 @@ kStatus init()
 
   enter(DBIO|DBINIT,"ATA::scan");
 
-  sign("- creating namespace");
-  anykey();
-  kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KMKSET(KDS_HAS_REVERSE_INDEX|
-							 KDS_COMMON_SERIALS,0));
-  kdsDisks->serial=1;
+  /*  sign("- creating namespace");
+      anykey();
+      kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KMKSET(KDS_HAS_REVERSE_INDEX|
+      KDS_COMMON_SERIALS,0));
+      kdsDisks->serial=1;
+  */
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
 

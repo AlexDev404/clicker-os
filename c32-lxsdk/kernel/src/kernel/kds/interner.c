@@ -69,7 +69,12 @@ char *kdsIntern(kdsDomain* dom,char *str)
     if ((dword)target>0x400000)
 	log(KLOG_WARNING,0,"weird location for interned\n");
 #endif
+  } else {
+    log(KLOG_PANIC,0,"cannot intern symbol '%s' into %s",str,dom->name);
+    fatal("interner failed");
   }
+  
+
   return xleave(char*,target);
 }
 
