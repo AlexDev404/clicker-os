@@ -7,6 +7,9 @@
  */
 declare {
 #include <drivers.h>
+#ifndef __SYMBOLS_PROVIDES_IOMAN
+#include <api/ioman.sym>
+#endif
 } end
 
 service sys.iobroker {

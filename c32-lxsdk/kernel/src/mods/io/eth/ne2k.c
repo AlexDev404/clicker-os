@@ -8,7 +8,6 @@
 @plugin "client.pl","symbols.pl","driver.pl"
 
 using "dev.net":packet as net;
-using "dev.net":nic as nic ;
 
 #include <sys/thread.h> // for kCurrentTask()
 
@@ -29,17 +28,10 @@ kdsService *netService;
 }
 
 server "dev.net" {
-
-   implements nic {
-      method readStationAddress() {
-         return KERR_IO_UNKNOWN;
-      }
-   }
-
    implements packet {
       method transmit(ne2kDevice *dev, message m){
 	enter(DBIO,"ne2k::xmit");
-	log(KLOG_LOG,0,"Trying to transmit a packet [%s]...\n",m->data) ;
+	log(KLOG_LOG,0,"Trying to transmit a packet...\n") ;
 	anykey();
 	return intleave(KDSE_OK);
       }

@@ -176,6 +176,7 @@ kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 
 char *classes[]={ "mem", "port", "dma", "irq", NULL };
 
+
 /*! do the initialisation of the classes.
  *  the system.io.* namespace and every sub-space (.mem.*, .port.*, .dma.* ...)
  *  are registered and the appropriated recognizer is set to the sub-spaces.

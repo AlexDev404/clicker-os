@@ -512,11 +512,19 @@ kStatus init()
     if (out.x.ax == 0x004f) {
       in.x.ax=0x4f02;
       in.x.bx=0x4115;
+      message("switching to 800x600 mode\n");
       vm86_callBIOS(0x10,&in,&out,NULL);
+
+      /* we need to map phys... before we can do some painting there */
+
+      message("hit a key to return to text mode");
     } else {
       message("LFB 800x600 24bpp unsupported. sorry");
     }
   }
+  in.x.ax=0x03;
+  vm86_callBIOS(0x10, &in, NULL, NULL);
+  message("mode 03h restored");
     
 
   return SUCCESS;

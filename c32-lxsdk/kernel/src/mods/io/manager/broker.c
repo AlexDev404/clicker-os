@@ -11,7 +11,8 @@
  ** Last Debug: pype@25.6.3 : 'support' accepted by 'request'            **
  ** Last Change: Pype@23.6.3 : load driver and attach device.            **
  **************************************************************************/
-@plugin "client.pl"
+@plugin "client.pl","symbols.pl"
+symbols "ioman";
 client "sys.iobroker":manager as io=KDS_LOCAL_LINK;
 using "sys.iobroker":ondemand as brk;
 client "sys.kds":modulex as  Modules;
@@ -218,17 +219,17 @@ server "sys.iobroker" {
       if(type!=KDS_SET) 
 	errlog(KLOG_ERROR,0,"device.%s not a namer (type=%i)",
 	       m->classname, type);
-      
-      where=kdsLookup(_class,m->subname, &type).set;
-      if (!where) {
-	kdsRegister(_class,m->subname,KMKSET(0,0));
-	where=kdsLookup(_class,m->subname,&type).set;
-      }
-      if (type!=KDS_SET) 
-	errlog(KLOG_ERROR,0,"device.%s.%s is not a namer (type=%i)",
-	       m->classname, m->subname, &type);
-      
-      m->namer=where;
+      if (m->subname) {
+	where=kdsLookup(_class,m->subname, &type).set;
+	if (!where) {
+	  kdsRegister(_class,m->subname,KMKSET(0,0));
+	  where=kdsLookup(_class,m->subname,&type).set;
+	}
+	if (type!=KDS_SET) 
+	  errlog(KLOG_ERROR,0,"device.%s.%s is not a namer (type=%i)",
+		 m->classname, m->subname, &type);
+	m->namer=where;
+      } else m->namer=_class;
       
       return intleave(KDSE_OK);
     }
