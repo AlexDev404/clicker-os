@@ -43,7 +43,7 @@ $EV  = "__ERRVAR";
    'list' => "#undef $LST $E#define $LST $a $K",
    'error' => "#undef $RET $E#define $RET { $EV x; goto $a;}$K",
    'init' => "/**** modinit_h ****/",
-   'errvar' => "#undef $EV $E#define $EV $a= $K"
+   'errvar' => "#undef $EV $E#define $EV $a= $K",
   );
 
 # tells what pattern is applied when #!! is detected with <command> open.

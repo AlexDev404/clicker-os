@@ -3,6 +3,8 @@
 #ifndef __API_PROCESS_H
 #define __API_PROCESS_H
 
+#error "Using obsolete interface 'api/process.h'. please switch to 'api/process.api'"
+
 #ifndef __KDS_H
 #include <sys/kds.h>
 #endif

@@ -14,21 +14,21 @@
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
  *************************************************************/
-//#define __MODULE__
+
+
 #include <api/kernel.api>
 #include <api/process.api>
 #include <sys/global.h>
 #include <koLib/share.h>
 #include <sys/thread.h>
 #include <sys/resource.h>
-//#include <sys/display.h>
-//#include <sys/showinfo.h>
-#include <api/shower.h>
+
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-//#include <usemod.h>
 #include <mem/paging.h>
-//#include <mem/pager2.h>
 #include <api/process.h>
 #include <koLib/setavl.h>
 #include <slang.h>

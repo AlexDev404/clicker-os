@@ -24,7 +24,12 @@
 #include <sys/display.h>
 #include <koLib/cursor.h>
 #include <sys/resource.h>
-#include <api/process.h>
+
+#define __NO_SYMBOLS__
+#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
+#include <api/process.api>
+#undef __NO_SYMBOLS__
+
 #include <slang.h>
 
 typedef void (postjobType)(int,void*,void*,void*);
@@ -45,7 +50,7 @@ implements("pidTable")
       *  you can't get more PIDs.
       *  That's silly but that's the way it is ...
       */
-method("newPid") _genPid(void *s, struct pidmsg *m)
+method("newPid") _genPid(void *s, struct pid_newPid_msg *m)
 {
   if (lastpid<MAXPID)
     m->pid=lastpid++;
@@ -59,7 +64,7 @@ method("newPid") _genPid(void *s, struct pidmsg *m)
 //! insert a process structure in the process table
 /*! we expect the PID to be given too. 
  */
-method("storeProcess") _storeProc(void *s, struct pidmsg *m)
+method("storeProcess") _storeProc(void *s, struct pid_storeProcess_msg *m)
 {
   procTable[m->pid]=m->proc;
   return KDSE_OK;
@@ -72,7 +77,7 @@ method("storeProcess") _storeProc(void *s, struct pidmsg *m)
  *  with that PID...
  *
  */
-method("enumerate") _enumeratePids(void *s,struct pidmsg *m)
+method("enumerate") _enumeratePids(void *s,struct pid_enumerate_msg *m)
 {
   kPid i;
 
@@ -92,7 +97,7 @@ method("enumerate") _enumeratePids(void *s,struct pidmsg *m)
 }
 
 //! you give me a PID, i return you a kProcess.
-method("lookup") _lookupPid(void *s, struct pidmsg *m)
+method("lookup") _lookupPid(void *s, struct pid_lookup_msg *m)
 {
   m->proc=procTable[m->pid];
   return KDSE_OK;
@@ -102,7 +107,7 @@ _open_ _pidOpen()
 {
   procTable[1]=&sysProcess;
   lastpid++;
-
+  return SUCCESS;
 }
 end
 
@@ -140,7 +145,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   sign("kProcess@%x\n",newProc);
 
   sign("requesting a new PID\n");
-  if (!(pid=pidNew())) {
+  if (!(pid=pid_newPid())) {
      sign("ooops. no more pids :(");
      kfree(newProc);
      return xleave(kProcess*,NULL);
@@ -173,7 +178,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   memcpy(newProc->progname,name,namelen>16?16:namelen);
 
   sign("storing PID");
-  pidStore(newProc->pid,newProc);
+  pid_storeProcess(newProc->pid,newProc);
 
   return xleave(kProcess*,newProc);
 }

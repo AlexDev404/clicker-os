@@ -1,16 +1,18 @@
 /* -- slang -- */
-/***
- * PAger 2 test module.
- * This is quite a high-level one, using services internally to
- * interface backend and front end. A nice programming tutorial, indeed.
- * We assume the "services.shower" service will have one interface for
- * each registered info shower, having the same name for both shower pannel
- * and backend server avoiding the risk of names collisions
- *-------------------------------------------------------------------------
- * Initial Release : pype - somewhere around aug. '01
- * Last changes:
- *  25.06.02 - pype - we now need a call to procSetClass().
- */
+/****************************************************************************
+ * PAger 2 test module.                                                    **
+ *-------------------------------------------------------------------------**
+ * This is quite a high-level one, using services internally to            **
+ * interface backend and front end. A nice programming tutorial, indeed.   **
+ * We assume the "services.shower" service will have one interface for     **
+ * each registered info shower, having the same name for both shower pannel**
+ * and backend server avoiding the risk of names collisions                **
+ *-------------------------------------------------------------------------**
+ * Initial Release : pype - somewhere around aug. '01                      **
+ * Last changes:                                                           **
+ *  25.06.02 - pype - we now need a call to procSetClass().                **
+ *  24.04.04 - pype - moved to api/display.api                             **
+ ****************************************************************************/
 
 //#define __OWN_CELL_PROVIDER__
 
@@ -20,21 +22,12 @@
 #define __DISPLAY_BOX_PREFIX(x) print##x
 
 #include <api/kernel.api>
-//#include <api/process.api>
-
 #include <sys/global.h>
-//#include <api/shower.h>
-
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
-//#include <api/paging.h>
-//#include <api/process.h>
-
 #include <api/display.api>
 #include <api/kpaging.api>
-
-//#include <mem/pager2.h>
 #include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;

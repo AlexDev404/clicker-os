@@ -3,10 +3,11 @@ include ../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
-SUBDIRS=debug memobjs tests modman pgdebug procman pager2
-#  pager2 user process ee io
-# modsupport is now obsolete ...
-#modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
+FEATURE_MODS=memobjs pager2 process
+#  user ee io
+DEMO_MODS=debug tests modman pgdebug procman
+SUBDIRS=$(FEATURE_MODS) $(DEMO_MODS)
+
 mods-start=debug pgdebug memobjs
 mods-more=modman
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))

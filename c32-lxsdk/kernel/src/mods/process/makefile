@@ -28,7 +28,7 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__ \
 	  -fno-builtin
-	@ perl $(toolpath)/misc/mkapi.pl process $(srcpath)/src/head/api/process.api exports.c
+	@ perl $(toolpath)/misc/mkapi.pl process $(srcpath)/src/head/api/process.sym exports.c
 %.s: %.c
 	@ $(cc) -S -o $@ $< -I ../../core/head/ -I ../../head/ -O3
 %.e: %.c

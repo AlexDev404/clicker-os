@@ -8,16 +8,18 @@
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
  *************************************************************************/
 #include <api/kernel.api>
-
-#define __IMPLEMENTS_PROCESS
+//#define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
+
+
+#include <api/kpaging.api>
+
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
 #include <sys/kds.h>
-#include <api/paging.h>
-#include <mem/pager2.h>
-#include <api/process.h>
+
+#include <api/process.api>
 #include <api/sfs.h>
 #include <koLib/share.h>
 

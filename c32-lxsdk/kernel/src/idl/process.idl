@@ -1,0 +1,38 @@
+/* -*- C -*- */
+declare {
+  /** warning: the 'process' module need to have successfully compiled
+   *  in order to have 'api/process.sym' generated ...
+   */
+#ifndef __NO_SYMBOLS__
+#include <api/process.sym>
+#endif
+#include <sys/process.h>
+} end
+
+
+/** a BINary inTERPRETER service is responsible for loading and
+ *  linking a binary image of a program.
+ */
+
+service sys.binterpreter {
+  
+  interface program {
+    kStatus check() supported;
+    kStatus init() result;
+  }
+}
+
+service sys.process {
+  /** this is a basic interface to access the 'table' of PIDs,
+   *  allowing lookup, generation and enumeration of processes
+   *  by their PIDs.
+   */
+  interface pidTable {
+    kPid newPid() pid;
+    status storeProcess(kPid pid; kProcess* proc);
+    kProcess* enumerate(kPid pid) proc;
+    kProcess* lookup(kPid pid) proc;
+  }
+}
+
+

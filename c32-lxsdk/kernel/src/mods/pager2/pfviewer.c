@@ -239,7 +239,7 @@ kStatus pageFrameViewerInit(int counters)
   //  FrameViewer.single=PG_NIL;
   //  sign("got table mapping @ %x",FrameViewer.datas);
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
-  moRegisterClass(&pfvClass);
+  moRegisterClass((moClass*)&pfvClass);
   return intleave(SUCCESS);
 }
 

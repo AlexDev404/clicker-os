@@ -4,9 +4,10 @@
  **---------------------------------------------------------**
  ** re-thinked interface to the paging services.            **
  ** setup things and handle faults.                         **
- ** -- CVS test --                                          **
  **---------------------------------------------------------**
  ** Initial release : pype @ 28.10.03 - C&P from 'paging.c' **
+ ** Last Change :                                           **
+ ** pype @ 03.05.04 - no longer require ASM for PG enable   **
  ************************************************************/
 
 #include <sys/global.h>
@@ -18,7 +19,6 @@
 #include <sys/kalloc.h>
 #include <sys/interrpt.h> // for the PageFault handler
 #include <mem/memmap.h>
-//#include <einstein.h>
 #include <sys/sos.h>      // for the "paging" flag
 #include <mem/momsg.h>
 #include <sys/display.h>
@@ -214,9 +214,6 @@ kStatus pgCoreInit()
 
   sign("done\nactivating paging...");
   anykey();
-  /** this calls a piece of ASM stuff 
-      enablePaging();
-  **/
   wcr3(sysSpace.pdbr_copy);
   scr0(CR0_PG);
   pgActivated=1;

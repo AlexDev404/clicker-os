@@ -21,7 +21,10 @@
  ***********************************************************************/
 
 #include <sys/global.h>
-#include <api/process.h>
+#define __NO_SYMBOLS__
+#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
+#include <api/process.api>
+#undef __NO_SYMBOLS__
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <mem/paging.h>
@@ -55,7 +58,7 @@ implements("pidTable")
 method("newPid") procNoimp(void* s, void* m);
 method("storeProcess") procNoimp(void* s, void* m);
 method("enumerate") procNoimp(void* s, void* m);
-method("lookup") procNoimp(void* s,void *m) { return KDSE_NOIMP; }
+method("lookup") procNoimp(void* s, void* m) { return KDSE_NOIMP; }
 end
 end
 

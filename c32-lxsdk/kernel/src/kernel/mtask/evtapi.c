@@ -10,7 +10,9 @@
  ** pype@27.3.3:   adding _newStore(...) to the stores chain for proc.**
  ** pype@29.6.3:   make eBlock() work and lookup for sg->events       **
  ***********************************************************************/
-#include <api/process.h>
+#define __NO_SYMBOLS__
+#include <api/process.api>
+#undef __NO_SYMBOLS__
 
 
 //-----------------------------------------------------------------------------

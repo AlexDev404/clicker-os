@@ -31,7 +31,7 @@
 #include <api/kpaging.api>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <api/process.h>
+//#include <api/process.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
 #include <mem/pgareas.h>

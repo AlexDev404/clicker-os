@@ -15,8 +15,8 @@
 #include <sys/args.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <mem/pager2.h>
-#include <syscall.h>
+#include <api/kpaging.api>
+#include <sys/syscall.h>
 #include <slang.h>
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -30,7 +30,7 @@ void processSyscall();
 
 kdsClient *pidClient;
 
-init()
+kStatus init()
 {
   kStatus ok=FAIL;
   int f;
