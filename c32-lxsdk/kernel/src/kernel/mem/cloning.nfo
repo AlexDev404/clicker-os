@@ -1,3 +1,52 @@
+
+Creating new address spaces ...
+
+
+	There are several 'flavours' of address space creation.
+	- CLEAN process requests for an address space that holds
+	  only the microkernel areas. The resulting new address
+	  space is independent from the process/thread that creates
+	  it. The per-process kernel heap is flushed but some omni
+	  present (PPO) objects need to be re-created.
+	  No copy-on-write is usually implied at all.
+
+	  'CLEAN' is usually invoked only by the system in order
+	  to pop up new execution environment or 'native' processes.
+
+	- EXEC process request for an address space that keeps the
+	  execution environment, but clears all the process-specific
+	  data. All threads are discarded, but the execution environment's
+	  initializor may re-create some "internal" threads automatically.
+	  Once this call is done, the execution environment's threads have
+	  a fresh place to load a new program and starts its execution.
+
+	  Some of the kernel-level memory areas will require copy-on-write
+	  so that one can easily reuse the 'local' and 'exec' stores.
+
+	- FORK process request for a complete copy of the process, including
+	  its all its resources, threads stacks, etc. only a few system 
+	  regions will not need copy-on-write.
+
+
+How to do it ?
+
+	0. Access to the paging management is blocked for all the threads
+	   of the current process ... It is the responsibility of the caller
+	   to have suspended such threads prior the call if some threads might
+	   alter the memory snapshot we're building ...
+
+	1. A new page directory needs to be created. It will automatically
+	   receive the same content as the old one.
+
+
+
+
+
+
+
+
+
+
 -------------------------------------------------------------
 What occurs to a memory class when cloning an address space ?
 ---- (memobj) -----------------------------------------------

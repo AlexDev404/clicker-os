@@ -39,4 +39,20 @@ service sys.paging {
     pgfList* mget(mmPages_t size;) list;
     void mrelease(pgfList* list;);
   }
+
+  /** access the Copy-On-Write helper.
+   *  share(from,to) can be used to declare a given region is
+   *     going to be shared by Copy-On-Write with another 
+   *     process. Pages counts will be incremented and protection
+   *     rights will be updated ...
+   *  take(addr) asks for a private copy of the frame under addr.
+   *  release(from, to) tells the system the frames under [from..to]
+   *     can be released (i.e. one process detach from them)
+   */
+  interface cow {
+    void share(vaddr_t from,to;);
+    status take(vaddr_t addr);
+    void release(vaddr_t from,to;);
+  }
+
 }
