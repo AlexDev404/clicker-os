@@ -14,12 +14,14 @@ rm=$(RM)
 clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
 objformat=elf
 bin=$(CLICKER)/kernel/bin
+disk=$(CLICKER)/kernel/disk
 extracflags=#-DOBJECT_FORMAT_COFF
 cat=cat
 slang=$(toolpath)/slang/slang
 #bin/slang
 slangfilter=$(toolpath)/misc/slangflt
 slangflags=
+modmaker=$(toolpath)/modmakr2/modmaker
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
 cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
 versionId=$(CLICKER)/kernel/version.id

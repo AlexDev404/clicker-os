@@ -7,7 +7,9 @@
     processing ...	    
 [V] kernel compiles
 [v] all modules compile
-    	seems to work :)
+       	still missing pgdebug, asyncdemo (client&server), kds2 test,
+	...
+	seems to be due to segmentation faults in modmaker :-/
 	
 -- DjGPP Environment
 [V] all tools compile

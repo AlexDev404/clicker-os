@@ -9,3 +9,7 @@ _tools:
 _kernel:
 	@ echo "re-building kernel & modules"
 	@ $(MAKE) -C kernel all
+
+clean: 
+	@ $(MAKE) -C tools clean
+	@ $(MAKE) -C kernel clean

@@ -21,9 +21,10 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
 rulebody=$(moddir)/rule.mak
 bin=.
 
-$(targetdir)/$(module).kmd: $(deps) $(module).mo $(modmaker)
-#	@ echo 'converting with $(modmaker)'
-#	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) -dblevel 0
+$(targetdir)/$(module).kmd: $(module).mo $(modmaker)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) -dblevel 0 --x-auto
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker
