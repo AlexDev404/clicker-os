@@ -162,9 +162,9 @@ kStatus pgCoreInit()
        l2a(sysSpace.directory),l2a(FirstTable));
   anykey();
   sysSpace.pdbr_copy=l2a(sysSpace.directory);
-  sysSpace.areas=pgAreaSetCreate(&sysSpace);
+
   sign("created area controller @%x",sysSpace.areas);
-  sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
+  //  sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
 
   sign("- clearing tables...");
   anykey();
@@ -207,7 +207,17 @@ kStatus pgCoreInit()
   
 /**** modinit ****
       {"Paging Core",INIT_STAGE2|INIT_MISC,pgCoreInit},
+      {"Paging (contd)",INIT_STAGE3|INIT_USES,pgMoreInit},
 ******************/
+
+/**** modinit_h ****/
+kStatus pgMoreInit()
+{
+  enter(DBPAGING|DBINIT,"pg::moreinit");
+  sysSpace.areas=pgAreaSetCreate();
+  if (!sysSpace.areas) errlog(KLOG_SEVERE,0,"cannot create root area set");
+  return intleave(SUCCESS);
+}
 
 server("k-pager","sys.paging") 
      /** the k-pager server provide the basic pgZero interface, but does not

@@ -126,7 +126,7 @@ pgAreaSetCreate() {
   pgAreaSet *me=NULL;
   pgAreaInfo nfo; //just to have sizes :)
 
-  enter(DBMEM|DBALLOC,"pgAreaSet::pgAreaSet()");
+  enter(DBPAGING,"pgAreaSet::pgAreaSet()");
   
   sign("* allocating memory ...\n");
   if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
@@ -167,7 +167,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   pgAreaInfo *found=NULL;
   pgAreaInfo *created=NULL;
  
-  enter(DBMEM,"pga::alloc");
+  enter(DBPAGING,"pga::alloc");
 
   if (!set) set=pgCurrSpace()->areas;
 
@@ -235,7 +235,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   static pgAreaInfo null_area={
     owner: &moInvalidObject,
   };
-  enter(DBMEM,"pga::lookup");
+  enter(DBPAGING,"pga::lookup");
 
   if (!set) set=pgCurrSpace()->areas;
   ksemWait(set->lock);
@@ -271,7 +271,7 @@ pgAreaInfo * //#!type
 pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;
-  enter(DBMEM,"pga::setup");
+  enter(DBPAGING,"pga::setup");
 
   if (!set) set=pgCurrSpace()->areas;
 

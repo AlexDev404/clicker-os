@@ -580,7 +580,7 @@ kStatus modRemove(char *modname)
 #include "tests/modules.c"
 
 /**** modinit ****
-	{"kernel internal modules",INIT_STAGE3|INIT_USES,modInit,modTest},
+	{"kernel internal modules",INIT_STAGE3|INIT_MISC,modInit,modTest},
 	{"external modules",INIT_STAGE3|INIT_MODS,modLoadAll},
         {"multitasking modules",INIT_STAGE5|INIT_MODS,modLoadMore},
 ******************/
