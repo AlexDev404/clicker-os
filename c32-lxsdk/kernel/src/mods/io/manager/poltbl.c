@@ -4,8 +4,9 @@
  ** to connect to device drivers, by the mean of a driver**
  ** selection through the Device UniqueID.               **
  *********************************************************/
-@plugin "client.pl"
+@plugin "client.pl","symbols.pl"
 extern client "sys.iobroker":ondemand as brk;
+symbols "ioman";
 
 #include <sys/kds.h>
 #include <drivers.h>
