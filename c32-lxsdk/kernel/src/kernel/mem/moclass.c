@@ -55,7 +55,7 @@ moClass * moFindSystemClass(char *name)
   moClass* ref;
 
   enter(DBMEM|DBMISC,"moclass::system lookup");
-
+  if (!name) return xleave(moClass*, NULL);
   sign("looking up %s in system.moclass.*...",name);
   anykey();
   ref=kdsLookup(moSystemClasses,name,NULL).ptr;

@@ -76,6 +76,7 @@ kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos,
   enter(DBMEM|DBPAGING|DBMISC,"pager2::restore(singleton)");
 
   for (i=0;i<nbmos;i++) {
+    if (!mos[i].classname || mos[i].classname == MO_DISCARDED_MAGIC) continue;
     clss=moFindSystemClass(mos[i].classname);
     if (!clss || clss->mode!=MOCLASS_SINGLETON) continue;
     sign("[%i]: detected singleton class %s",i,clss->pname);
@@ -179,7 +180,8 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos,
     if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
       errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
 	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
-    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC &&
+	mos[i].classname != MO_DISCARDED_MAGIC) {
       if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
 	errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
     }      

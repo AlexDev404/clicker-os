@@ -338,16 +338,16 @@ kStatus modInit()
   }
   microKernel.name="microKernel";
   microKernel.servers=NULL;
-  kprint("\nservers: ");
+  kprint("\nservers: [");
   sign("processing servers definitions...\n");
   for (srv=export_servers;ok && srv->id.name;srv++) {
     sign("server %s...",srv->id.name);
     anykey();
     ok=modLoadServer(&microKernel,srv);
     sign("%b\n",ok,"done","fail");
-    kprint("%c",ok?']':'!');
+    kprint("%c",ok?'#':'!');
   }
-
+  kprint("]\n");
   sign("opening servers");
   for (servers=microKernel.servers;servers;servers=lCdr(servers)) {
     kdsServer *it=lCar(servers);
