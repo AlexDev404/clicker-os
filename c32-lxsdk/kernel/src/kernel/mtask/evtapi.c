@@ -84,6 +84,13 @@ kStatus eSetQueue(kThread* owner, int clss)
   kSysUnlock(&(proc->lock));
   return intleave(ok);
 }
+
+export("register")
+     kStatus eRegister()
+{
+
+}
+
 end
 end
 end
