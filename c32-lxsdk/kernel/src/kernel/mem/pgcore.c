@@ -4,6 +4,7 @@
  **---------------------------------------------------------**
  ** re-thinked interface to the paging services.            **
  ** setup things and handle faults.                         **
+ ** -- CVS test --                                          **
  **---------------------------------------------------------**
  ** Initial release : pype @ 28.10.03 - C&P from 'paging.c' **
  ************************************************************/
@@ -82,12 +83,12 @@ int irqPageHandler (int no, void *data)
      */
     log(KLOG_PANIC,0,"recursive page fault decoding %x",
 	fault.addr);
-    pgMapUnlock();
+    pgUnlockMap();
     fatal("nested page fault");
   }
   enter(DBMEM|DBPAGING,"pageFault Handler");
   
-  pgMapLock();
+  pgLockMap();
   pde=fault.addr>>22;
   fault.pde=&(sp->directory[pde]);
 
@@ -99,7 +100,7 @@ int irqPageHandler (int no, void *data)
   fault.pte=pgMapEntry(fault.addr);
 
   sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
-  pgMapUnlock();
+  pgUnlockMap();
   owner=pgaLookup(sp->areas,fault.addr)->owner;
   sign("%s@%x\n",owner->_class->pname,owner);
 

@@ -200,7 +200,7 @@ void leave()
   } else DbTop--;
   if (DbTop<0) {
     DbTop=10; 
-    log(KLOG_SEVERE,0,"DbTop = %i for task %x",DbTop,kCurrentTask());
+    log(KLOG_SEVERE,0,"[leave] DbTop = %i for task %x",DbTop,kCurrentTask());
     logBackTrace(NULL);
     fatal("[leave]DbTop<0: unbalanced enter/leave");
   }
@@ -224,8 +224,9 @@ int intleave(int r)
   else DbTop--;
   } else DbTop--;
   if (DbTop<0) {
-    log(KLOG_SEVERE,0,"DbTop = %i for task %x",DbTop,kCurrentTask());
-    DbTop=10; fatal("[leave] unbalanced enter/leave");
+    DbTop=10;
+    log(KLOG_SEVERE,0,"[intleave] DbTop = %i for task %x",DbTop,kCurrentTask());
+    fatal("[intleave] unbalanced enter/leave");
   }
   return r;
 }
