@@ -25,13 +25,11 @@
 #include <slang.h>
 
 
-typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
-typedef dword (pggffct)();
 
-symbols
-/*     import("ksyms.pgCopyTable") pgtblfct* pgCopyTable=NULL;
-       import("ksyms.pgDiscardTable") pgtblfct* pgDiscardTable=NULL;*/
-//     import("services-var.sys.paging.pgGetFrame") pggffct* pgGetFrame;
+stkObject *systkCreate(stkClass* class,systkInit *params);
+kStatus systkDestroy(stkClass* class,stkObject *myMo);
+kStatus systkHandler(stkClass* class,stkObject *it, moMessage msg);
+
 
 stkClass systkClass=(stkClass) {
   _: {
@@ -48,8 +46,6 @@ stkClass systkClass=(stkClass) {
   }
 };
 
-end
-
 
 /*********************************************************************
  ** CLASS RESOURCES                                                 **
@@ -57,10 +53,6 @@ end
  ** Descriptions and methods of the memory class "SYSTACK"          **
  *********************************************************************/
 
-
-stkObject *systkCreate(stkClass* class,systkInit *params);
-kStatus systkDestroy(stkClass* class,stkObject *myMo);
-kStatus systkHandler(stkClass* class,stkObject *it, moMessage msg);
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(stkObject *,x) //#
@@ -188,10 +180,10 @@ kStatus systkDestroy(stkClass *class,stkObject *me)
 		       me->size>>12
 		       );
   mmList(frames,MM_FREE,MM_PAGED);
-  pgSetMap(NULL,me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
+  pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
   ksemSignal(pgCurrSpace()->lock);
   pgListDrop(frames);
-  sign("o releasing vaddr range...\n";
+  sign("o releasing vaddr range...\n");
   pgaSetup(NULL,me->base, me->base+me->size, NULL);
 
 
@@ -281,7 +273,7 @@ kStatus systkTest()
   class=moFindClass("systack");
   sign("%x\n",class);
   sign("allocating a systack...");
-  if(ret=(stkObject*)class->create(class,&params)) {
+  if(( ret=(stkObject*)class->create(class,&params) )) {
     sign("ok (%x)\n",ret);
     anykey();
     sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);

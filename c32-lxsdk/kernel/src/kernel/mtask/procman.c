@@ -198,7 +198,7 @@ kStatus procInit()
 {
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
-  moClass *sysStak=moFindClass("SSTK");
+  moClass *sysStak=moFindClass("systack");
   ktInit managerInit;
   kThread *manager;
 

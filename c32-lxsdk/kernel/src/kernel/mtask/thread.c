@@ -448,7 +448,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
 
   int tpl;
   stkObject *ustack=NULL,*sstack=NULL;
-  moClass *stakClass=moFindClass("STAK");
+  moClass *stakClass=moFindClass("stack");
   kThread *me;
 
   enter(DBTSS,"thread::thread");

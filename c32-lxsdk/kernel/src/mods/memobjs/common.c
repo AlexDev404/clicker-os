@@ -22,8 +22,6 @@ kStatus init()
   kStatus ok=SUCCESS;
   enter(DBINIT,"Memory Objects::init");
   kprint("initialising imported memory objects...");
-  //  _init();
-  //  ok=ok&&systemDoInit();
   ok=ok&&stkDoInit();
   ok=ok&&systkDoInit(&systkClass);
   sign("init @ %x, stkDoInit @ %x\n",init,stkDoInit);
@@ -32,8 +30,14 @@ kStatus init()
   return intleave(ok);
 }
 
-/*client("sys.paging","cluster") clusterClient;
-  client("sys.paging","table") pgTableClient;
-  client("sys.paging","zone") pgZoneClient;
-  client("sys.paging","frameViewer") frameViewerClient;
-*/
+/*! the memory objects module may not be removed from the system.
+ *  it is required by all the running thread's stack object for 
+ *  handling page faults, freeing memory once the thread is gone,
+ *  etc.
+ */
+
+kStatus reset()
+{
+  log(KLOG_ERROR,0,"cowardly refusing to remove memobj module");
+  return FAIL;
+}

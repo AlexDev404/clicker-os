@@ -261,7 +261,7 @@ kStatus dispatchTest()
   t2=threadCreate(&sysProcess,test2,CPUSTATEFLAG,NULL);
 
   enter(DBINIT,"dispatcher::test");
-  sstkclass=moFindClass(((kid32){name:"SSTK"}).id);
+  sstkclass=moFindClass("systack");
 
   sign("got threads %x and %x",t1->TSS_ID,t2->TSS_ID);
   irqSetHandler(exc(0x0e),&dispatchDebug_handler,

@@ -65,7 +65,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 
   enter(DBMISC,"stack::stack");
 
-  skiplevel=-1;
+  //  skiplevel=-1;
 
   sign("o allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
