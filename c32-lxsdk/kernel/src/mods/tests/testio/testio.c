@@ -216,7 +216,7 @@ kError diskReadMbr(void* s, void*m)
 
   enter(DBIO,"read disks MBR");
 
-  
+  pl=ioBufferLock(sector, 512*4);
 
   printbox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
@@ -230,7 +230,7 @@ kError diskReadMbr(void* s, void*m)
   for (i=0;i<4;i++) {
     ioError err;
     byte *sect;
-    struct hdd_read_msg m={0,0,1,NULL,(dword)sector+512*i,event};
+    struct hdd_read_msg m={0,0,1,pl,512*i,event};
     kMutex interrupts;
 
     memset(sector+512*i, 0,512);
@@ -254,7 +254,6 @@ kError diskReadMbr(void* s, void*m)
       anykey();
       if (eWait(event,event,NULL)==event) err=KERR_IO_OK;
 
-      ioBufferUnlock(m.target, sector+512*i, 512);
       
       log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
       kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),

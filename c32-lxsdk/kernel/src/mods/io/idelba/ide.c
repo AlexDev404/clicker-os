@@ -74,7 +74,8 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
     sign("creating a buffer (none provided)");
     m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
     if (!m->target) {
-      ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);      
+      ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
+      m->offset=0;
       goto fail;
     }
   }
@@ -102,6 +103,7 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
   sign("preparing queuer request\n");
   mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
   sign("submitting request to %x\n",dev->queue);
+  m->status=geterrno();
   return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
  fail:
