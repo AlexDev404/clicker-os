@@ -160,8 +160,8 @@ sub print_output {
     #the 'hash' rule is mandatory to keep things working with the preprocessor
     s/^\s*#/\#/;
     # but those other rulez are just here for prettyness...
-    s/\s*\(/(/;
-    s/\s*,/,/;
+    s/\s*\(/(/g;
+    s/\s*,/,/g;
     print OUT ;
   }
 }
@@ -443,8 +443,6 @@ sub lookup_hooks {
 # the function is passed a string that tells the 'context' in which the
 # processing occurs (end of an instruction, start of a block or whatever).
 #
-# as we're processing tags in 'reverse' order, we're sure that no item
-# re-numbering should be required :)
 sub process_tags {
   my $mode=shift;
   my $ret=1;
@@ -452,7 +450,7 @@ sub process_tags {
   
   while (@tagged) {
 #    print "[@{$tagged[-1]}]\n";
-    my ($hook_name, $hook_handler, $tag_index) = @{pop @tagged};
+    my ($hook_name, $hook_handler, $tag_index) = @{shift @tagged};
 
     $ret&=&$hook_handler($mode, $hook_name, $tag_index, \@running);
   }

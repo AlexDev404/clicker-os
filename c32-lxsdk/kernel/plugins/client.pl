@@ -35,7 +35,24 @@ sub write_back_exports {
   unshift @{$context->{init}}, "#include <sys/global.h>\n";
   unshift @{$context->{init}}, "#include <api/kernel.api>\n";
 
+  dbmopen %exports, ".exports",0666;
 
+  print STDERR "writing exports for $context->{name}\n";
+    
+  $exports{"clients-$context->{name}"}=join ',', keys %kdefClient;
+  $exports{"servers-$context->{name}"}=join ',', keys %kdefServers;
+  $exports{"service-$context->{name}"}=join ','  keys %kdefService;
+    
+  foreach (keys %kdefClient) {
+      $exports{$_}=$kdefClient{$_};
+  }
+
+  foreach (keys %kdefServer) {
+      my @commands=();
+      my @implements=();
+      
+  }
+    
   print STDERR keys %kdefClient;
   print STDERR keys %kdefServer;
   print STDERR keys %kdefService;
@@ -127,11 +144,13 @@ sub server_implements_hook {
     $context->{servicename}=$context->{upper}->{servicename};
     $context->{interface}=$code->content(1);
     $context->{naked}='yes';
-    $code->content(0,"/* methods for $service:$interface */",'','');
+    $code->content(0,"/* methods for $context->{servicename}:$context->{interface} */",'','');
 
-    $kdefService{$service}->{$interface}++;
+    $context->{prefix}=
+      $kdefService{$context->{servicename}}->{$context->{interface}};
 
     $context->{hooks}->{method}=['CLIENT.METHODS', \&method_hook];
+    $context->{hooks}->{message}=['CLIENT.MESSAGE', \&method_hook];
 
   } else {
     print STDERR $code->show."\n";
@@ -148,8 +167,29 @@ sub method_hook {
   if ($mode eq 'BLOCK') {
     die "'method' not allowed out of 'implements' block"
       if !exists $context->{upper}->{interface};
+
+    my $prefix=$context->{upper}->{prefix};
+
+    $prefix or die "no prefix in $context->{upper}->{name}";
+
+    if ($tagname eq 'CLIENT.METHODS') {
+      $code->match(0,qw(THIS FUNC LIST SBLK)) or 
+	die "invalid construct with 'method':".$code->show;
+      
+      my $mthname=$code->content(1);
+      $context->{method}=$mthname;
+      $code->content(0,'kdsError',"_$prefix\_$mthname");
+    }
+    if ($tagname eq 'CLIENT.MESSAGE') {
+      $code->match(0,qw(THIS WORD)) or 
+	die "invalid construct with 'message':".$code->show;
+
+      my $mthname=$context->{method};
+      $code->content(0,"struct $prefix\_$mthname\_msg*");
+    }
   }
 }
+
 
 
 
@@ -171,7 +211,7 @@ sub client_using_hook {
 
     &write_prefix($service,$interface,$prefix,$svc);
 
-    $kdefService{$service}->{$interface}++;
+    $kdefService{$service}->{$interface}=$prefix;
 
   } else {
     print STDERR  $code->show."\n";
@@ -205,7 +245,7 @@ sub client_declaration_hook {
 
     $kdefClient{$prefix}="{ service:\"$service\", interface:\"".
       $interface."\", &$prefix"."Client, {NULL}}";
-    $kdefService{$service}->{$interface}++;
+    $kdefService{$service}->{$interface}=$prefix;
 
   } else {
     print STDERR  $code->show."\n";
