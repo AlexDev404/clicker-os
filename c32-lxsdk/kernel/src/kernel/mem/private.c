@@ -89,17 +89,24 @@ kStatus ppoInit(bmControl *ctrl,void* (*nw)(bmControl *,int))
 ppoPreClone()
 {
   int i;
+  enter(DBMEM,"ppo::preclone");
   for (i=0;i<ppoLast;i++)
     if (ppoTable[i].size) {
       ppoTable[i].temp=kalloc(KMEM_KERNEL,ppoTable[i].size);
+      sign("assigned temporary location %x to reference %x\n",ppoTable[i].temp,
+	   ppoTable[i].reference);
       memcpy(ppoTable[i].temp,ppoTable[i].reference,ppoTable[i].size);
     }
+  leave();
 }
 
 ppoCloneAll()
 {
   int i;
+  enter(DBMEM,"ppo::clone");
   for (i=0;i<ppoLast;i++) {
+    sign("applying cloner %x\n",ppoTable[i].clone);
     if (ppoTable[i].clone) ppoTable[i].clone(ppoTable+i);
   }
+  leave();
 }

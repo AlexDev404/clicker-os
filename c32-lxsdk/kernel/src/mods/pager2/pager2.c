@@ -72,15 +72,12 @@ typedef kStatus (pporeg_fct)(struct ppoEntry *);
 typedef void* (ppoalloc_fct)(int);
 typedef moClass* (mocln_fct)(moClass*);
 
-symbols group("ksyms")
-     //  import("ppoAlloc") ppoalloc_fct *ppoAlloc;
-     //  import("ppoRegister") pporeg_fct *ppoRegister;
-import("moCloneClass") mocln_fct *moCloneMemoryClass;
-end
-end
 
 
-
+//! this is the 'root' (kernel-hosted) CELL memory class, 
+/*! it is loaded at module initialization time with the
+ *  result of the 'find' command.
+ */
 moClass *localCellClass;
 
 /*! function used when cloning the address space to keep a
@@ -103,7 +100,7 @@ void _cellProviderClone(struct ppoEntry *pe)
   else {
     moObject *it;
     sign("cloning CELLMAN memory class...");
-    cellMan=moCloneMemoryClass(localCellClass);
+    cellMan=moCloneClassDescriptor(localCellClass);
     sign("%x\n",cellMan);
     sign("creating a new cell controler\n");
     it=localCellClass->new(cellMan,&kolistCmInit);

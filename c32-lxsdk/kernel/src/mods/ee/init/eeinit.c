@@ -33,16 +33,21 @@ client("sys.paging","cluster") pgClusterClient;
 eId initCompleted;
 
  
+//! makes the Execution Environment's root process ready.
+/*! this will create a process in the current address space,
+ *  locate the 'ENV-' memory class (an environment-wide heap)
+ *  and allocate 16MB of virtual memory to that heap.
+ */
 static kStatus _setup(struct kMsg* msg) 
 {
   kStatus ok=FAIL;
   kProcess* newProcess=NULL;
   moClass *envClass=NULL;
   moObject *envHeap=NULL;
-
+  /** DEBUG -- REMOVE ME LATER **/
   skiplevel=-1;
   DbPid=kCurrentTask();
-
+  /** /DEBUG **/
   enter(DBINIT,"eeinit::init");
   anykey();
 
@@ -58,23 +63,7 @@ static kStatus _setup(struct kMsg* msg)
     getSysGlocals()->thread->pnfo=newProcess;
     sign("got pid=%i",newProcess->pid);
     anykey();
-    if (( clstr=pgCluster_new(envClass) )) {
-      sign("using cluster %x built for memory class %x",clstr,envClass);
-      anykey();
-      bis=(struct bmInit){
-	base: (void*)pgCluster_get(clstr,0x00100000),
-	size: 0x01000000,
-	bm: NULL,
-	import:NULL
-      };
-
-      sign("cluster allocated from %x",bis.base);
-      anykey();
-      if (bis.base!=(void*)-1) {
-	envClass->new(envClass, &bis);
-	ok=SUCCESS;
-      }
-    }    
+  
     newProcess->stat=KPROC_RUNNING;
     log(KLOG_DEBUG,0,"sending completion notification event %x",initCompleted);
   } else {

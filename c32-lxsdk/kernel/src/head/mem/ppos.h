@@ -8,7 +8,8 @@ struct ppoEntry {
   int size; //!< size for two-step cloning (0 for one-step cloning).
   void (*clone)(struct ppoEntry *pe); //!< the second step.
 };
-
+void* ppoAlloc(int size);
+kStatus ppoRegister(struct ppoEntry *me);
 #define PPOS_ENTRIES 32
 
 #endif
