@@ -1,0 +1,6 @@
+_infos:
+	@echo "------------------------------- infos ----------------"
+	@echo "To Run Clicker kernel from a DOS session (no Windows!),"
+	@echo "just go to $(CLICKER)/kernel and type tl [ENTER] then "
+	@echo "sos [ENTER]"
+	@echo "---- end of infos ------------------------------------"
