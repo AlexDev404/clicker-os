@@ -213,14 +213,16 @@ kStatus moClassesInit()
 
   moPackVtable(&moSystemClass);
   
-  skiplevel=-1;
-  //  sign("adding system object...\n"); anykey();
-  //  pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
-  sign("adding directory object...\n"); anykey();
-  pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
-	   PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
-  	   &dirObject);
 
+  sign("adding system object...\n"); anykey();
+  pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
+
+  // the 'directory' object is declared within pager2.
+  /*  sign("adding directory object...\n"); anykey();
+      pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
+      PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
+      &dirObject);
+  */
   leave();
 }
 

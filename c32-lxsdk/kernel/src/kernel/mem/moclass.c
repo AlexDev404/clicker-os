@@ -83,7 +83,6 @@ kStatus moPackVtable(moClass *me)
   for (i=0;i<3;i++) {
     imp=&(me->implements.all[i]);
     if (imp->max==MOCLASS_UNPACKED_MAGIC) {
-      skiplevel=-1;
       sign("packing up %s:%s ...\n",me->pname,pnames[i]);
       anykey();
       /* let's sweep the tags, looking for the maximum */

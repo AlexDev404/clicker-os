@@ -2246,3 +2246,8 @@ woo	I took a few hours to code and once again it's l4t3 ... quite much
 	The 'vtable' of memory classes can now be packed at runtime :)
 
 	Hope i'll have the time for more code tomorrow ^_^
+
+25.04.04
+damn!	I get a triple fault when trying to build the new address space :(
+	The 'page directory' for the private heap is flushed at some time.
+	the crash address looks to be within the module itself (?)

@@ -13,6 +13,8 @@
 #include <sys/kds.h>
 #endif
 
+#error "this is an obsolete interface. Please use <api/kpaging.api> instead"
+
 
 #include <koLib/list.h>
 #include <koLib/share.h>

@@ -189,7 +189,8 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
     frames=&frm;
   }
 
-  if (!pgCheckDirectory(spc,from,to,attr)) errsign(0,"failed to access directory");
+  if (attr!=PGMAP_UNMAPPED && !pgCheckDirectory(spc,from,to,attr)) 
+    errsign(0,"failed to access directory");
 
   if (_setFlags[attr]&PG_PRESENT) {
     int covered=(to-from)/PG_SIZE;
@@ -318,29 +319,28 @@ kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes at
 
   sign("checking for tables [%i..%i]:",PG_DIRIDX(from),PG_DIRIDX(to-1));
   for (i=PG_DIRIDX(from);i<=PG_DIRIDX(to-1);i++) {
-    anykey();
-    if (!spc->directory[i].raw) {
-      /* the table is not present. We create one and give it the good attributes. */
-      mmAddr_t table=pgZero_get((vaddr_t)0xff800000+i*PG_SIZE);
-      sign("n[%x]",table);
-      spc->directory[i]=pgMake(_setTable[attr],0,table);
-      pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));
-    } else {
-      /* only the 'bit set' test here. The "real" protection appears on
-       * the page level, not at the table level.
-       */
-      if ((spc->directory[i].raw&_setTable[attr])==_setTable[attr]) {
-	/* the table is present and has the correct attributes. go on. */
-	sign(".");
+      anykey();
+      if (!spc->directory[i].raw) {
+	/* the table is not present. We create one and give it the good attributes. */
+	mmAddr_t table=pgZero_get((vaddr_t)0xff800000+i*PG_SIZE);
+	sign("n[%x]",table);
+	spc->directory[i]=pgMake(_setTable[attr],0,table);
+	pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));
       } else {
-	sign("x[%x+%x-%x]",spc->directory[i].raw,
-	     _setFlags[attr],_clearFlags[attr]);
-	errlog(KLOG_SEVERE,KERR_DENIED,
-	       "cannot change attributes of table %i into mode %i",i,attr);
+	/* only the 'bit set' test here. The "real" protection appears on
+	 * the page level, not at the table level.
+	 */
+	if ((spc->directory[i].raw&_setTable[attr])==_setTable[attr]) {
+	  /* the table is present and has the correct attributes. go on. */
+	  sign(".");
+	} else {
+	  sign("x[%x+%x-%x]",spc->directory[i].raw,
+	       _setFlags[attr],_clearFlags[attr]);
+	  errlog(KLOG_SEVERE,KERR_DENIED,
+		 "cannot change attributes of table %i into mode %i",i,attr);
+	}
       }
     }
-  }
-
 
   return intleave(SUCCESS);
 }

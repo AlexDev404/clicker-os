@@ -283,7 +283,13 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     /** make a fresh new private heap and then restore
      *  PPO objects in it
      */
+    sign("clearing the current page table [1]=%x",pgCurrSpace()->directory[1].raw);
+    anykey();
     pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_UNMAPPED);
+
+    /** no really cleaner way to deal with this :( */
+    pgCurrSpace()->directory[1].raw=0;
+
     pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_AUTOZERO);
     sign("<welcome>");
     ppoCloneAll();
