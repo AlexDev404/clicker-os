@@ -8,17 +8,17 @@
  ** Last debug: none						   **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
+@plugin "client.pl"
 
 #include <api/kernel.api>
 
 #include <sys/global.h>
 #include <sys/kds.h>
-#include <api/kpaging.api>
 #include <mem/moclass.h>
 #include <mem/prog.h>
 #include <x86/descrtbl.h>
 
-
+client "sys.paging":zero as pgZero;
 
 
 /*********************************************************************
@@ -42,7 +42,7 @@ progClass progCoreClass={
     create: (moCreate*)progCreate,
     destroy: progDestroy,
     implements:{each:{
-      cmd:MOCLASS_UNPACKED(MOCMD_INITDONE),
+      cmd:MOCLASS_UNPACKED(MOCMD_INITDONE,MOCMD_ZEROPAGE),
       qry:MOCLASS_NONE,
       err:MOCLASS_NONE,
     }
@@ -231,6 +231,15 @@ kStatus progHandler(moClass *class, moObject *it, moMessage msg)
       pgGetDirectoryAddress(),pgGetPageFaultAddress(),it);
 
   switch((unsigned)msg.code) {
+  case MOMSG_COMMAND|MOCMD_ZEROPAGE: {
+    // make sure zero'ed pages get user-write access.
+    pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
+    vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
+
+    pgZeroGet(addr);
+    pgSetMap(addr,addr+PG_SIZE,NULL,PGMAP_READWRITE);
+    return SUCCESS;
+    }
   case MOMSG_COMMAND|MOCMD_INITDONE:
     log(KLOG_DEBUG,0,"locking memory object for user-level");
     pgSetMap(prog->base, prog->codeend, NULL, PGMAP_EXECUTE);

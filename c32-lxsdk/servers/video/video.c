@@ -20,21 +20,34 @@ void init()
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
 
+  font_init();
+
   if (!video) *((unsigned*)0xdeadbeaf)=1;
   {
     struct dev__display_modes_setMode_msg m={
       mode:0x115
     };
-    if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, &m, sizeof(m))==KDSE_OK)
+    if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (unsigned)&m, sizeof(m))==KDSE_OK)
       vram=m.vram;
   }
   if (!video) *((unsigned*)0xdeadbeaf)=2;
   
-  for (row=0;row<600;row++) {
-    for (col=0;col<800;col++,vram+=3) {
-      vram[0]=255;
-      vram[1]=(row+col)/12;
-      vram[2]=44+row/22;
+  {
+    unsigned char *vr=vram;
+    for (row=0;row<600;row++) {
+      for (col=0;col<800;col++,vr+=3) {
+	vr[0]=255;
+	vr[1]=(row+col)/12;
+	vr[2]=44+row/22;
+      }
     }
+  }
+
+  stupid_test(vram,0,0,0);
+  font_test(vram);
+  {
+    int i;
+    for(i=0;;i++)
+      stupid_test(vram,255,i&255,i&255);
   }
 }

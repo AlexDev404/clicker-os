@@ -16,6 +16,7 @@
 @plugin "symbols.pl","client.pl"
 symbols "process";
 using "sys.process":pidTable as pid;
+client "sys.scheduler":default as thread;
 
 #include <sys/resource.h>
 #include <sys/thread.h>
@@ -266,6 +267,7 @@ kStatus kresInit()
 int _exitCall(kProcess *proc, kresParams *p)
 {
   // insert code to kill the current process
+  threadSuspend();
   return FAIL;
 }
 

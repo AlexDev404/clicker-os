@@ -20,7 +20,9 @@ _kernel:
 	@ $(MAKE) -C kernel all
 
 _servers:
+	@ echo "re-building servers"
 	@ $(MAKE) -C servers/video all
+	@ $(MAKE) -C kernel/disk all
 
 clean: _infos_clean
 	@ $(MAKE) -C tools clean

@@ -11,6 +11,7 @@ section .text
 ;org 0
 ;bits 32
 
+%define PROC_EXIT 0x00000000
 %define PROC_OPEN 0x00010000
 %define PROC_PID  0x00060000
 %define CON_PRINT 0x00000000
@@ -54,8 +55,10 @@ _start:
 	add eax,esi
 	int 0x31
 _loop:
+	mov eax,PROC_EXIT
+	int 0x31
 	jmp _loop
-
+	
 _error:
 	jmp _error
 
