@@ -9,6 +9,8 @@
 **  pype - 1.4.2 : corrected filter for system.moclass.**
 *********************************************************/
 
+#error "obsolete code -- please remove"
+
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>

@@ -15,7 +15,7 @@ CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
 	bin/interrpt.o bin/display.o bin/mutex.o \
 	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
 	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o
-# bin/paging.o
+
 
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o
@@ -25,7 +25,7 @@ DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o
 
 MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
 	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o
-# bin/memobj.o  bin/usrheap.o bin/pgsvc.o
+# bin/usrheap.o 
 
 KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
 	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
@@ -83,13 +83,6 @@ kfiles:
 	@$(MAKE) -C src autoinit
 	@echo "exports ..."
 	@$(MAKE) -C src exports
-
-# outils de construction
-tools:
-	@echo "deprecated target tools!"
-#	@echo "making tools ..."
-#	@$(MAKE) -C misc all
-
 
 include makeclin.$(OSTYPE)
 

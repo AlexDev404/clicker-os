@@ -1,7 +1,8 @@
-/**********************************************
- ** initial release: pype@28.10.03 -         **
- **  re-thinking the memory infrastructure.  **
- **********************************************/
+/********************************************************
+ ** initial release: pype@28.10.03 -                   **
+ **  re-thinking the memory infrastructure.            **
+ **  see kernel/src/kernel/mem/moclass.nfo for details **
+ ********************************************************/
 #ifndef __MOCLASS_H
 #define __MOCLASS_H
 #include <sys/global.h>

@@ -11,6 +11,8 @@
  ** Initial Release : pype@7.11.3                 **
  **************************************************/
 
+// -- todo : add KDS linkage
+
 #include <sys/global.h>
 #include <mem/moclass.h>
 #include <mem/paging.h>

@@ -13,6 +13,8 @@
  ** Initial Release : Pype 03.09.03                                 **
  *********************************************************************/
 
+// -- todo : add KDS linkages.
+
 #define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>

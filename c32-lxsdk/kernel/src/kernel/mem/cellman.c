@@ -38,12 +38,6 @@ int pushback=0;
 
 //! memory objects class for "cells manager"
 /*! \ingroup einstein */
-#ifdef __OBSOLETE__
-moClass cmClass=moClassDescr("CELL",mkVersion(0,1),
-			     MO_HOSTED,
-			     (moNew*)cellManNew,(moKill*)cellManKill,
-			     cellManFind,cellManHnd,sizeof(cmInit),NULL);
-#else
 symbols
 export("system.moclass.cell")
      //! the 'reference' cell class.
@@ -67,7 +61,7 @@ cmClass cmCoreClass={
   reusable:(avlTree)
   setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare),
 };
-#endif
+
 group("ksyms.mo.cell")
 export("new") void* cmNew(cmObject *me);
 export("free") void cmFree(cmObject *me,void *ptr);
@@ -486,21 +480,6 @@ void cmFree(cmObject *me,void *ptr)
   }
   leave();
 }
-
-#ifdef __OBSOLETE__
-//----------------------------------------------------------
-//! look for a CELL object from an address.
-/*! note: the MO_HOSTED doesn't manage a precise area and
- *  don't need a lookup methods 
- *///-------------------------------------------------------
-kStatus cellManFind(moClass *class,void *addr, moObject **res)
-{
-  enter (DBMEM|DBMISC,"cellman::find");
-  sign(KERROR "attempt to use a non-implemented function");
-  return intleave(FAIL);
-}
-#endif
-
 
 
 //-------------------------------------------------------------------

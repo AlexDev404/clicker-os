@@ -11,6 +11,8 @@
  ***************************************************************/
 //#include <sys/global.h>
 
+#error "suspended code : cannot compile until ported to moclass"
+
 #include <mem/blocman.h>
 #include <mem/ppos.h>
 #include <slang.h>

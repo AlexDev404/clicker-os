@@ -11,7 +11,6 @@ fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
 slangsources=$(shell $(slangfilter) $(fullsources))
 pppsources=$(shell $(pppfilter) $(fullsources))
 components=$(patsubst %.c,-i %.c,$(slangsources))
-#*/
 
 #slangflags=-dblevel 15 -dbmask 255 
 #-dbfile debug.out -dbnokey
@@ -58,7 +57,7 @@ exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."
 	$(slang) $(components) -o exports.c $(slangflags) 
 #-dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
-#-dbmask 512 -dbnokey
+
 
 
 dos2unix:

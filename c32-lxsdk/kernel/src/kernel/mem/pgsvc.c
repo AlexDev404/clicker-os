@@ -17,6 +17,8 @@
 
 //#define __NO_DEBUG__
 
+#error "deprecated code : please remove"
+
 #define __NO_METHODS_IMPORT__
 
 #include <sys/global.h>

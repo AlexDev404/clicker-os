@@ -20,6 +20,8 @@
 
 #define __HANDLER_EXTENSION__
 
+#error "obsolete code : please remove"
+
 //#define __NO_DEBUG__
 
 #include <sys/global.h>

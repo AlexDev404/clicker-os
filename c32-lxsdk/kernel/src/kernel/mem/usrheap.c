@@ -25,7 +25,7 @@
 #include <einstein.h>
 #include <mem/pager2.h>
 
-
+#error "suspended code : cannot compile until ported to moclass"
 
 
 extern dword kmemPropTabs[KMEM_NBPROPS];
