@@ -1,0 +1,136 @@
+<html>
+<title> files in gidl/tools/misc/shared directory </title>
+<table><tr><td halign="left" width="50%"> FolderId for gidl/tools/misc/shared </td><td halign="center" width="50%"> at Fri Sep  8 19:41:27 2000
+</td></tr></table><hr><h2> Folder description </h2><a name=".">
+ATTENTION: certains de ces fichiers sont partages avec d'autres fichiers
+    du projet...
+
+
+	Contient des modules divers utilisés par l'ensemble
+	ou certains des programmes
+
+</a>
+<h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="Makefile">Makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="avl.c">avl.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>newNode(), 
+freeTree(), 
+newTree(), 
+cmpChar(), 
+cmpStr(), 
+cmpUInt(), 
+avlSearch(), 
+printTreeRec(), 
+printTree(), 
+avlOp(), 
+seekNxtPrv(), 
+addRecord(), 
+delRecord(), 
+findRec(), 
+findBof(), 
+findEof(), 
+findNxt(), 
+findPrv(), 
+rRead(), 
+</td></tr>
+<tr valign="top"><td><u>infos</u></td>
+<td><a name="avl.c">
+ 	implementation des arbres binaires AVL. L'algorithme 
+	comprehensible se trouve dans la pluspart des bouquin 
+	d'algorithmique -> je ne vais pas passer ma vie a expliquer
+	le code. C'est du code compact. 
+	On utilise un objet memoire pour l'allocation des noeud, ce
+	qui evite d'etre dependant de l'implementation de mallocfree 
+
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="clp.c">clp.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>clpProcess(), 
+clpFind(), 
+clpRemove(), 
+clpCheck(), 
+clpHint(), 
+DebugSetLevel(), 
+DebugSetMask(), 
+DebugSetFile(), 
+clpHelp(), 
+clpDefault, 
+clpDebug, 
+clpSdb, 
+clpOptions, 
+clpOptions, 
+clpHelp(), 
+</td></tr>
+<tr valign="top"><td><u>infos</u></td>
+<td><a name="clp.c">
+		Command Line Processor
+	Lire et traiter automatiquement la ligne de commande
+	sur base de filtres pour les options.                
+
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="debug.c">debug.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>DbStk[DEBUGMAXDEPTH], 
+stdebug, 
+DbMsk, 
+indent(), 
+unindent(), 
+enter(), 
+leave(), 
+intleave(), 
+dump_file(), 
+dump_array(), 
+sign(), 
+anykey(), 
+error(), 
+fatal(), 
+</td></tr>
+<tr valign="top"><td><u>infos</u></td>
+<td><a name="debug.c">
+	Permettre l'affichage de messages de mise au point sous 
+	certaines  condition (par exemple, en filtrant les messages
+	selont leur source).
+	Le module DEBUG effectue aussi une trace des appels de
+	fonctions (suivis par ENTER et LEAVE) et permet de fournir 
+	de plus amples renseignements en cas de CRASH.        
+
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="mem.c">mem.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>memObj, 
+memObj, 
+box, 
+box, 
+mallB(), 
+freeB(), 
+newMemObj(), 
+freeMemObj(), 
+</td></tr>
+<tr valign="top"><td><u>infos</u></td>
+<td><a name="mem.c">
+ 	objet memoire implmente pour les arbres binaires.  
+	ce sont des boites contenant des enregistrement ayant tous 
+	la meme taille                                              
+
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000</html>

@@ -1,0 +1,98 @@
+---------------------------------------------------------------------
+Planning General /---------------------------------------------------
+----------------/
+
+        0.3.0   Allocation dynamique de mémoire
+        0.4.0   Kernel Dynamics System
+        0.5.0   Chargement des modules
+        0.6.0   Gestion des erreurs
+        0.7.0   Support de la pagination
+        0.8.0   Multitâche
+        0.9.0   Communication inter-processus
+        1.0.0   Gestion interactive
+
+---------------------------------------------------------------------
+Allocation Dynamique /-----------------------------------------------
+--------------------/
+----> blocman <------------------------------------------------------
+        Gestion de blocs à travers LOST et MEMMAP. 
+        Ecrire une routine d'allocation alignée sur une page.
+
+        Mind [########] Code [######..] Test [........] Doc [#####...]        
+        Time: 1 journée pour les tests
+              1/2 journée pour la routine restant.
+
+----> kalloc & kfree <-----------------------------------------------
+        Fournir un accès généralisé aux gestionnaires de mémoire du
+        noyau, par l'intermédiaire de 2 fonctions principales.
+
+        Mind [########] Code [########] Test [#######.] Doc [#######.]
+        Time: 1/2 journée pour le test & la doc
+
+----> gestion des cellules <-----------------------------------------
+        Permettre la création de contrôleurs pour les petites zones
+        de mémoire. Ajout/suppression de gestionnaires, fonctions
+        calloc et cfree.
+
+        Mind [########] Code [#######.] Test [######..] Doc [........]
+        Time: 1/2 journée de réflexion, 2 journées pour le code
+              1 journée pour tests & docs
+
+----> gestion des ensembles <----------------------------------------
+        Construire & gérer (add/del) des ensembles d'éléments identiques
+        par des arbres AVL
+
+        Mind [########] Code [#######.] Test [######..] Doc [#.......]
+        Time: 1/2 journée pour le code restant (new/kill) quand kalloc ok.
+              1 journée pour les tests & docs
+
+
+Deadline: 15.10.00
+
+----------------------------------------------------------------------
+Kernel Dynamics System /----------------------------------------------
+----------------------/
+
+----> Ensembles abstraits & Btrees <----------------------------------        
+        classe abstraite SET pour koLib + implémentation de SET_REFS
+        par des arbres équilibrés du type btree (cf wfs).
+
+        Mind [###......] Code [##......] Test [.........] Doc [........]
+        Time:   1 jour pour le portage des btrees de wfs, 
+                1 jour pour tests & docs
+
+----> Naming System <-------------------------------------------------
+        Ensemble de liaisons hiérarchiques, repose sur les Btrees
+
+        Mind [#####...] Code [........] Test [.........] Doc [........]
+        Time:   2 jours pour le code (+mind)
+                1 jour pour tests & docs.
+
+----> Services <------------------------------------------------------
+        Réseaux d'objets (clients/serveurs) définis par des interfces
+        Mind:   structure générale      [###.]  Doc [....]
+                interfaces              [#...]  Doc [....]
+                implémentations         [#...]  Doc [....]
+
+        Code:   Réseau                  [....]  Test[....] 
+                Serveurs                [....]  Test[....]
+                Clients                 [....]  Test[....]
+
+        Time:   1/2 journée de réflexion
+                3-4 jours pour le code (tests progressifs)
+                1 journée pour les docs.
+
+----> Support pour les modules existants <----------------------------
+        Format définitif des sysObjects, routines de refresh
+
+        Mind [####....] Code [........] Test [.......] Doc [........]
+        Time:   1/2 journée de code
+                1 journée de code + test
+
+
+
+
+        
+
+
+        

@@ -1,0 +1,12 @@
+---- Program maker
+
+10.1.2: Initial release
+12.1.2: First tests
+        - modifying code so that it supports programs that have no
+          .data section (test.asm)
+
+        
+	- the relocation technique is not correct. we must patch it
+	  to perform links between sections. (that was not a problem
+	  for module maker because such links were made by the LD 
+	  pass).
