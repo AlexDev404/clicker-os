@@ -10,4 +10,6 @@
 * ecrire des "vraies" routine moCompare/moSetKey
 
 [init/sos]
-	permettre d'utiliser la "console par défaut.
+permettre d'utiliser la "console par défaut.
+
+[remove this file]
