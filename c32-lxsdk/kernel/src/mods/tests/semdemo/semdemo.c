@@ -170,11 +170,12 @@ kStatus reset()
       !threadKill(t2->id,HYDE_SYNC))
     errlog(KLOG_WARNING,0,"error occured while releasing resources!");
   //! make sure the kills have been handled completely ...
-  log(KLOG_DEBUG,0,"Waiting for termination to be handled completely");
+  log(KLOG_DEBUG,0,"termination completed");
   anykey();
   sign("all done.\n");
   anykey();
   sign("releasing semaphore");
+  
 //  ksemKill(sem);
   anykey();
   return intleave(SUCCESS);

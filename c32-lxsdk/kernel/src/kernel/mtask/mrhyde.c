@@ -150,7 +150,8 @@ void mrHyde()
     kmsgGet(mrHydeJobList,&job,&notify);
 
     enter(DBPROC,"mrhyde::loop");
-    sign("mrhyde received job %x\n",job.code);
+    log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x}\n",job.code,
+	job.data[0],job.data[1],job.data[2]);
     switch(job.code&HYDE_MESSAGE) {
     case HYDE_KILLTHREAD:
       sign("mrHyde: killing thread %x in space %x",

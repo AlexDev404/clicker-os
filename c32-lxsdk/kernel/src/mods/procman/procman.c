@@ -122,6 +122,7 @@ void getPids()
    int i;
    struct pidmsg pm={0,NULL};
 
+   lastViewable=0;
    enter(DBPROC|DBNFO,"procman::getpids");
    for (i=0; i<20; i++) {
      pidEnum(&pm);
@@ -133,10 +134,10 @@ void getPids()
    }
    if (!lastViewable) {
      showed[0]=(struct pidmsg){
-       pid:	getSysGlocals()->thread->pnfo->pid,
-       proc:    getSysGlocals()->thread->pnfo
+       pid:	sysProcess.pid,
+       proc:    &sysProcess,
      };
-     lastViewable++;
+     lastViewable=1;
    }
    leave();
 }
@@ -152,9 +153,9 @@ void displayProcessTable(console *con)
     if (i==viewed) kprintc(con,"%C",CON_COLOR(WHITE,BLUE));
     kprintc(con,"%C %4i  %s%C%2i%%    %c",
 	CON_GOTO(2,4+i),showed[i].pid,
-	showed[i].proc->progname,
+	showed[i].proc?showed[i].proc->progname:"invalid process",
 	0, // no cpu usage tracking available yet ...
-	showed[i].proc->stat);
+	showed[i].proc?showed[i].proc->stat:'?');
     if (i==viewed) kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
   }
   leave();

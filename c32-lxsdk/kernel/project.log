@@ -2156,3 +2156,8 @@ HMM   	i'm currently reviewing mrHyde() (procman's new name, to avoid
 	of correctly-written stuff that did *not* allocate KMEM_KERNEL stuff bound
 	to a single thread (which of course breaks with semaphores and the like).
 	
+2.2.4
+woops	there was a procRemoveThread() call missing when the thread was not
+	owning its TSS in threadKill() ... fixed.
+	procman module has also be made resistent to the case where no pid()
+	server can be located, in which case only sysProcess is displayed.

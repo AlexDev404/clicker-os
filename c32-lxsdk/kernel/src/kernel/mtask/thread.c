@@ -19,6 +19,7 @@
  ** pype - 03.10.01 - (_segLimit(tss->ss0.raw)- ... ); parenthesed    **
  ** Pype - 23.12.01 - The crash task's stack is now in microkernel    **
  ** pype - 29.09.02 - The deletion was removing GTD entry #thread_id  **
+ ** pype - 02.02.04 - procRemoveThread() invoked even when not OWNER  **
  ***********************************************************************/
 
 #include <sys/global.h>
@@ -645,7 +646,10 @@ kStatus threadKill(threadID_t id,hydeContext *hc)
 	  segFree(0,tss);
 	  sign("done.\n");
 	} else return intleave(FAIL);
-      } else sign("not owner : leave it alone.\n");
+      } else {
+	sign("not owner : TSS will remain.\n");
+	if (!procRemoveThread(proc,th->id,0,hc)) return intleave(FAIL);
+      }
     }
   } else {
     if (th->shield) {

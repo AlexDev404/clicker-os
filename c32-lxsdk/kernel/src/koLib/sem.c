@@ -66,6 +66,15 @@ void ksemWait(kSemaphore *s)
     ksemSET_OWNER(s,getSysGlocals()->thread);
   } else {
     kThread *me=getSysGlocals()->thread;
+#ifdef __PARANOIA__
+    /* it's not always convenient to be informed of such events, 
+     * especially for semaphores that are not mutexes, but rather
+     * token providers such as those you can find in rwshare or
+     * semdemo ...
+     */
+    if (ksemOWNER(s)==me)
+      log(KLOG_WARNING,0,"thread@%x waits on kSemaphore@%x it ownz", me,s);
+#endif
     sign("waiting for semaphore %x",s);
     if (s->waiters) {
       kThread *tail=s->waiters->prev;
