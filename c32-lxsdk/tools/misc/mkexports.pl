@@ -237,7 +237,7 @@ sub write_services {
 
 sub write_servers {
   my $filename=shift;
-  my @servers=$exports{"servers-$filename"};
+  my @servers=split /,/,$exports{"servers-$filename"};
   
   foreach $s (@servers) {
     $s or next;

@@ -23,6 +23,7 @@ my %option_names=
    "plug" => "defines a comma-separated list of"
    ." plugins that should be used",
    "out" => "names the default output file",
+   "autoprefix" => "names each output file as <prefix>inputfile",
    "-x" => "<stream>=<file>: catch a specific output"
    ." <stream> into a specific <file>."
   );
@@ -96,6 +97,24 @@ my $lists_depth=0;
 die "### no input files" if !@input;
 
 foreach my $in (@input) {
+  $context={name=>$in,
+	    init=>[],
+	    body=>[],
+	    cleanup=>[],
+	    hooks=>{},
+	   };
+
+  if (exists $options{autoprefix}) {
+    $in =~ m:(.*)/([^/]+):;
+    my ($dirname,$basename)=($1,$2);
+    $options{out}=$dirname.'/'.$options{autoprefix}.$basename;
+    $context->{name}=$basename;
+#    print STDERR "batch transcoding $in => $options{out} ...";
+    do {
+      print STDERR "$options{out} up to date\n";
+      next;
+    } if (stat $options{out})[9] > (stat $in)[9];
+  }
 
   # this is the context hash. !name gives the context's name and !up
   # is a reference towards the upper level hash (if exists)
@@ -103,12 +122,6 @@ foreach my $in (@input) {
   # - hooks is a hash of 'taggers'. Each hook name is the name of
   #   a WORD that will trigger the tagging of the @running list.
   #   the value associated is a [handler, tagname] list.
-  $context={name=>$in,
-	    init=>[],
-	    body=>[],
-	    cleanup=>[],
-	    hooks=>{},
-	   };
 
   my $fhin=new IO::Handle;
   open $fhin,"<$in" or die "### cannot open input file $in\n";

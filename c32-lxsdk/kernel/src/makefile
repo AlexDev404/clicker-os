@@ -10,6 +10,9 @@ subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
 # slangsources=$(shell $(slangfilter) $(fullsources))
 pppsources=$(shell $(pppfilter) $(fullsources))
+
+cmsources=$(shell grep -l "^@plugin" * -r | grep -v "mods")
+
 # components=$(patsubst %.c,-i %.c,$(slangsources))
 
 #slangflags=-dblevel 15 -dbmask 255 
@@ -28,6 +31,8 @@ make-idl:
 ppp:
 	@echo "Ppreprocessing on { $(pppsources) }"
 	@$(ppp) $(pppsources)
+	@echo "transcoding on { $(cmsources) }"
+	@perl $(CLICKER)/tools/misc/cm.pl $(cmsources) autoprefix .
 
 init: head/version.h ppp
 
