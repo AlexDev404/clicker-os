@@ -42,9 +42,9 @@ kMutex kallock;
 #define KUNLOCK() kSysUnlock(&kallock)
 #endif
 #ifdef __KALLOC_SEM__
-kSemaphore kallock=kownInit();
-#define KLOCK() kownWait(&kallock);
-#define KUNLOCK() kownSignal(&kallock);
+kSemaphore kallock=ksemInit(1);
+#define KLOCK() ksemWait(&kallock);
+#define KUNLOCK() ksemSignal(&kallock);
 #endif
 
 //! lock for managers modifications 
