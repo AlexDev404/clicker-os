@@ -44,7 +44,7 @@ typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FA
 ** GENERAL MODULE DEFINITIONS
 ****************/
 
-#define TEST_CASES 2
+#define TEST_CASES 3
 
 server("iotest","showers")
 _thread_("self-owned") myThread;
@@ -95,7 +95,7 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "timeout","timeburst","readmbr"
+  "timeout","timeburst","readmbr",NULL
 };
 
 char *testsInfos[]={

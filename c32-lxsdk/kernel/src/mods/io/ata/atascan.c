@@ -246,7 +246,8 @@ kStatus ataInitController(ioAtaController *ctrl)
 
   sign("- adding controller to KDS...");
   anykey();
-  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname,KSET(NULL));
+  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname,
+			       KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
