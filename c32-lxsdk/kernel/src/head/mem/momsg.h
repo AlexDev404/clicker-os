@@ -95,6 +95,8 @@ typedef struct moSerialized {
   void *args;
 } moSerialized;
 
+#define MO_DESERIALIZED_SINGLETON_MAGIC 0x454e4f44
+
 //!< arguments passed to a MOCMD_IMPORT message.
 struct moImportMessage {
   union pgEntry *direntry; //!< the page directory entry to be updated

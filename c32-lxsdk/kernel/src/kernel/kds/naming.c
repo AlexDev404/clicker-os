@@ -482,13 +482,13 @@ void *_kreate(void *tmp, struct ppoEntry *pe)
 {
   kdsNamer *_new=kdsNamerNew(&kdsMain,KDS_USRNONE,0);
   enter(DBKDS|DBMEM,"kds://local::kreate");
-  sign("copying %x to %x",_new,tmp);
+  sign("copying %x to %x",_new,pe->reference);
 
   memcpy(pe->reference, _new, sizeof(kdsNamer));
   sign("freeing %x",_new);
   kfree(_new);
 
-  kdsRegister(tmp,"moclass",KMKSET(0,0));
+  kdsRegister(pe->reference,"moclass",KMKSET(0,0));
   return xleave(void*,pe->reference);
 }
 

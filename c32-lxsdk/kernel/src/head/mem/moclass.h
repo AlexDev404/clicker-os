@@ -123,6 +123,12 @@ struct moClass {
   } implements;
 };
 
+typedef struct moSingletonClass {
+  struct moClass _;
+  struct moObject *obj;
+} moSingletonClass;
+
+
 #define MOCLASS_ERRORS (MOMSG_ERROR >> 30) - 1 
 #define MOCLASS_QUERIES (MOMSG_QUERY >> 30) - 1
 #define MOCLASS_COMMANDS (MOMSG_COMMAND >> 30) -1
@@ -151,7 +157,8 @@ moClass *moCloneClassDescriptor(moClass *mc);
 kStatus moPackVtable(moClass *mc);
 
 extern moObject moInvalidObject;
-extern moClass moRootClass, moDefaultClass, moSystemClass;
+extern moClass moRootClass, moDefaultClass;
+extern moSingletonClass moSystemClass;
 
 #define moWhichClass(obj) obj->_class
 

@@ -32,7 +32,7 @@
  *  extensions to the microkernel-embedded paging system.
  *  \see kds://services.sys.paging
  */
-
+#ifdef __OBSOLETE__
 #ifdef __PAGER2_REQUIRES_LOCAL_CELL__
 //! local cells provider
 /*! note that we need one in each address space, but it must be the
@@ -46,15 +46,6 @@
  */
 struct cmObject *kolistCellProvider=NULL;
 
-//symbols
-/*group("services-var.sys.paging")
- *import("pgGetFrame") kdsProcPtr* pgGetFrame;
- *import("pgReleaseFrame") kdsProcPtr* pgReleaseFrame;
- *end
- */
-//import("ksyms.seg.free") kdsProcPtr* segFree;
-//end
-
 cmInit kolistCmInit={
   KMEM_USER,KMEM_USER,
   sizeof(koList),
@@ -62,14 +53,6 @@ cmInit kolistCmInit={
   16,
 };
 
-/*
-  kStatus pgClusterRegion(pgCluster* me,dword base, dword size);
-  pgCluster *pgClusterNew(moClass *class);
-  void pgClusterKill(pgCluster *me);
-  dword pgClusterGet(pgCluster *c,int size);
-  void pgClusterFree(pgCluster *c, dword base, int size);
-  kStatus pgClusterSetMode(pgCluster *cl, int mode);
-*/
 typedef kStatus (pporeg_fct)(struct ppoEntry *);
 typedef void* (ppoalloc_fct)(int);
 typedef moClass* (mocln_fct)(moClass*);
@@ -81,6 +64,7 @@ typedef moClass* (mocln_fct)(moClass*);
  *  result of the 'find' command.
  */
 moClass *localCellClass;
+
 
 /*! function used when cloning the address space to keep a
  *  valid pointer into cellProvider. If you really got interrested
@@ -111,12 +95,12 @@ void _cellProviderClone(struct ppoEntry *pe)
       memcpy(x,it,sizeof(cmObject));
       sign("adjusting pointers...");
       kfree(it);
-      //      it->controller=x;
       sign("done\n");
     }
   }
   leave();
 }
+#endif
 #endif
 
 //! module initialisation. 
@@ -138,17 +122,6 @@ kStatus init()
 
 
   level++;
-  /*#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
-    localCellClass=moFindClass(CELL_MAGIC);
-    if(localCellClass && 
-    (it=localCellClass->create(localCellClass,&kolistCmInit))){
-    sign("okay, got the memory object...\n");
-    kolistCellProvider=(cmObject*)it;
-    log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider);
-    } else return intleave(FAIL);
-    level++;
-    #endif
-  */
   kprint("ok\ninitialising page frame viewer...");
   anykey();
 
@@ -165,29 +138,6 @@ kStatus init()
   kprint("ok\ninitialising address spaces support...");
   if (!(ok=spaceInit())) goto out;
   level++;
-  /*
-    #ifdef __PAGER2_REQUIRES_LOCAL_CELL__
-    kprint("ok\nallocating PPO memory for cells list...");
-    anykey();
-    {
-    struct ppoEntry p={reference:NULL,temp:NULL,size:sizeof(cmObject),
-    clone:_cellProviderClone};
-    void *killme=kolistCellProvider;
-    if (!(ok=ppoRegister(&p))) goto out;
-    level++;
-    sign("copying controller (%x -> %x , #%i)...",
-    kolistCellProvider,p.reference,sizeof(cmObject));
-    memcpy(p.reference,kolistCellProvider,sizeof(cmObject));
-    anykey();
-    sign("adjusting pointers...\n");
-    kolistCellProvider=p.reference;
-    //    ((cmObject*)(p.reference))->mo->controller=p.reference;
-    kfree(killme);
-    
-    }
-    kdsRegister(NULL,"koLib.cellProvider",KPTR(kolistCellProvider));
-    #endif
-  */
   kprint("ok\n");
   anykey();
 
@@ -218,67 +168,11 @@ end
 end
 
 
-/*
-  server("pager II","sys.paging")
-  implements("cluster")
-  method("new") _pgClusterNew(void *s,register struct pgCNMsg *m)
-  {
-  m->cluster=pgClusterNew(m->_class);
-  return KDSE_OK;
-  }
-  
-  method("kill") _pgClusterKill(void *s,register struct pgCNMsg *m)
-  {
-  pgClusterKill(m->cluster);
-  return KDSE_OK;
-  
-  }
-  
-  method("get") _pgClusterGet(void *s,register struct pgCGMsg *m)
-  {
-  m->base=pgClusterGet(m->cluster,m->size);
-  return KDSE_OK;
-  
-  }
-  
-  method("free") _pgClusterFree(void *s,register struct pgCGMsg *m)
-  {
-  pgClusterFree(m->cluster,m->base,m->size);
-  return KDSE_OK;
-  }
-  
-  method("region") _pgClusterRegion(void *s,register struct pgCGMsg *m)
-  {
-  if (pgClusterRegion(m->cluster,m->base,m->size))
-  return KDSE_OK;
-  else return KERR_PARAM;
-  }
-  
-  method("setmode") _pgClusterSetMode(void *s,register struct pgCGMsg *m)
-  {
-  if (pgClusterSetMode(m->cluster,m->size))
-  return KDSE_OK;
-  else return KERR_PARAM;
-  }
-  
-  end // implements cluster
-*/
-
-/* -- not yet ported --
-implements("frameViewer")
-     method("map") pfvMap();
-     method("unmap") pfvUnmap();
-end
-*/
-
 
 client("sys.process","pidTable") pidClient=KDS_DEFER_LINK;
 client("sys.error","log") logClient;
-/*client("sys.paging","table") pgTableClient;
-  client("sys.paging","zone") pgZoneClient;*/
 
 service("sys.paging","default")
-     //    interface("cluster",{"new","kill","get","free","region","setmode"});
      interface("frameViewer",{"map","unmap"});
      interface("spaces",{"create","destroy"});
 end

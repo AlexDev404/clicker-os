@@ -81,7 +81,8 @@ kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos)
       errlog(KLOG_ERROR,0,"cannot welcome singleton object %s@%x",
 	     clss->pname,obj);
     sign(" done\n");
-
+    mos[i].classname=MO_DESERIALIZED_SINGLETON_MAGIC;
+    mos[i].args=obj;
   }
   
   return intleave(SUCCESS);
@@ -97,26 +98,30 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
   enter(DBMEM|DBPAGING|DBMISC,"pager2::restore");
 
   for (i=0;i<nbmos;i++) {
-    sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
-    anykey();
-
-    /* first we need to make sure the memory class is in the new
-     * address space too, possibly creating another CLONED from 
-     * the REFERENCE structure.
-     */
-    if (!(moc=moFindClass(mos[i].classname)))
-      errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
-    sign("- class structure @%x",moc);
-
-    /* we then need the memory object to be reconstructed from the
-     * arguments stored in the moSerialized structure. no 'args'
-     * means no object restored.
-     */
-    if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
-    if (!moo && mos[i].args) 
-      errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
-	     mos[i].base);
-    
+    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+      sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
+      anykey();
+      
+      /* first we need to make sure the memory class is in the new
+       * address space too, possibly creating another CLONED from 
+       * the REFERENCE structure.
+       */
+      if (!(moc=moFindClass(mos[i].classname)))
+	errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
+      sign("- class structure @%x",moc);
+      
+      /* we then need the memory object to be reconstructed from the
+       * arguments stored in the moSerialized structure. no 'args'
+       * means no object restored.
+       */
+      if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
+      if (!moo && mos[i].args) 
+	errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
+	       mos[i].base);
+    } else {
+      moo=mos[i].args;
+      moc=moo->_class;
+    }
     sign("[%i ]adding mo@%x of class@%x [%x#%x]",
 	 i,moo,moc,mos[i].base,mos[i].size);
     anykey();
@@ -125,11 +130,12 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
     if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
       errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
 	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
-
-    if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
-      errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
-
+    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+      if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
+	errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
+    }      
     sign("done\n");
+
   }
   return intleave(SUCCESS);
 }
@@ -203,6 +209,8 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
 	      me,getSysGlocals()->thread->pnfo,m->init,
 	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
   pgViewer_unmap(l2a(newtbl),dirframe);
+
+  
 
   avlAdd(addressSpaces,me,NULL);
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
@@ -297,7 +305,9 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
       if (!owner) continue;
 
       mos[i]=(moSerialized){
-	owner->_class->pname,area->k.base,area->k.limit,
+	classname:owner->_class->pname,
+	base:area->k.base,
+	size:area->k.limit-area->k.base,
 	(void*)copymode,
       };
       
@@ -382,125 +392,16 @@ kStatus newProcessJob(struct kMsg *job)
   if (!_restoreOthers(mos,newSpace,nbmos))
     errsign(0,"failed to restore memory classes");
 
-  if (pinit) pinit(job);
+  if (pinit && !(pinit(job)))
+    errlog(KLOG_ERROR,0,"custom initialisation failed\n");
 
-    
+  log(KLOG_DEBUG,0,"pgspace created. returning to space %x",
+      parent->space->pdbr_copy);
+  
+  pgSwitchSpace(parent->space);
+  
   return intleave(SUCCESS);
 
-
-#ifdef __PORTED__
-
-  /**
-   * and now the funny part: let's clone all these memory classes
-   * and turn the copy of the old address space into a brand new
-   * address space which will only keeps what's relevant.
-   */
-
-  {
-    int i;
-
-    old_infos=newSpace->infos;
-    newSpace->infos=temp;
-    newSpace->moClasses=NULL;
-
-    sign("processing page tables: ");
-    anykey();
-    for (i=1;i<PG_TBL_ENTRIES;i++) {
-      if (!(moClasses[i])) {
-	sign(".");
-	discardTable(newSpace->directory+i,temp+i);
-	temp[i].moClass=NULL;
-	continue;
-      } else {
-	moClass *mc;
-	temp[i].moClass=NULL;
-	switch(moFlags[i] & MO_CLONE_MASK) {
-
-	case MO_CLONE_CUSTOM: {
-	  struct moCloneMessage cm={newSpace->directory+i,temp+i,
-				    newSpace,copyMode};
-	  if (( mc=moFindClass(moClasses[i]) )) {
-	    sign("H(%x)",mc->handler);
-	    anykey();
-	    if (!mc->handler ||
-		!mc->handler(mc,NULL,MOCMD(CLONE,&cm))) {
-	      log(KLOG_WARNING,0,
-		  "newProcess: moClass %i (%s@%x-hnd=%x) cannot handle CLONE command.",
-		  i,mc->id.name,mc,mc->handler);
-	      discardTable(newSpace->directory+i,temp+i);
-	      if (i<2) fail("custom cloning error");
-	    }
-	  }else log(KLOG_ERROR,0,"newProcess: moClass %i has CLONE without a handler",i);
-	  break;
-	}
-
-	case MO_CLONE_SHARE:
-	  sign("s");
-	  mc=moFindClass(moClasses[i]);
-	  break;
-	case MO_CLONE_COPY:
-	  sign("c");
-	  if (copyMode==PG_CLONESPACE) {
-	    mc=moFindClass(moClasses[i]);
-	    virtualCopyTable(newSpace->directory+i,temp+i);
-	  } else {
-	    discardTable(newSpace->directory+i,temp+i);
-	    mc=NULL;
-	  }
-	  break;
-	case MO_CLONE_NEVER:
-	  sign("x");
-	  mc=NULL;
-	  discardTable(newSpace->directory+i,temp+i);
-	  break;
-	}
-	/** give a custom cloner the ability to set up it's own mc value */
-	if (!temp[i].moClass) temp[i].moClass=mc;
-      }
-      sign("memory classes tree :\n");
-      if (i) _showClasses((moClass*)newSpace->moClasses->root);
-      anykey();
-    }
-    sign("done\n");
-
-    /**
-     * There is NO USERHEAP when we're cloning class [0] (system). It's
-     * descriptor's copy can't therefore happen immediatly
-     * We will postpone it here by "lying" on i's value.
-     * -- do we really need a clone for that descriptor ? can't reuse ? --
-     **/
-    temp[0].moClass=moFindClass(moClasses[0]);
-
-    sign("moving infos table to its definitive location...\n");
-    anykey();
-
-    /**
-     * do all the clean up
-     */
-    if (copyMode==PG_CLONESPACE) kfree(old_infos);
-    newSpace->infos=(pgTableNfo*)kalloc(KMEM_USER, sizeof(pgTableNfo)*PG_TBL_ENTRIES);
-    if (!newSpace->infos)
-      errlog(KLOG_SEVERE,KERR_NOMEM,"newProcess: not enough user memory for info table");
-    memcpy(newSpace->infos,temp,sizeof(pgTableNfo)*PG_TBL_ENTRIES);
-
-    sign("free: (temp@%x)",temp);
-    anykey();
-    kfree(temp);
-    sign("(moClasses[]@%x)",moClasses);
-    anykey();
-    kfree(moClasses);
-    sign("(moFlags[]@%x",moFlags);
-    anykey();
-    kfree(moFlags);
-    sign("done\n");
-
-    sign("launching init function %x",init);
-    anykey();
-    log(KLOG_DEBUG,0,"newProcess: launching init function %x",init);
-    if (init) init(job);
-  }
-  return intleave(SUCCESS);
-#endif
  fail:
   if (mos) kfree(mos);
   if (pgCurrSpace()==newSpace) pgSwitchSpace(parent->space);

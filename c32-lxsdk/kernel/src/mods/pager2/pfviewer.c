@@ -40,16 +40,23 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg);
       * if needed.
       */
 
+extern moObject frameViewerPagesPool;
+
+
 symbols
 import("ksyms.SOSptr") struct SOSptr *_Sptr;
-export("system.moclass.frameViewer")
-moClass pfvClass={
-  pname:"frameViewer",
-  mode: MOCLASS_SINGLETON,
-  super: &moRootClass,
-  handler: pfvHandler,
-};
 end
+
+moSingletonClass pfvClass={
+  _:{
+    pname:"frameViewer",
+    mode: MOCLASS_SINGLETON,
+    super: &moSystemClass,
+    handler: pfvHandler,
+  },
+  obj:&frameViewerPagesPool,
+};
+
 
 /*! one of the objects for the frameviewer is the pool where frame
  *  viewing window are allocated. Those are linked in a list.
@@ -232,7 +239,7 @@ kStatus pageFrameViewerInit(int counters)
   //  FrameViewer.single=PG_NIL;
   //  sign("got table mapping @ %x",FrameViewer.datas);
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
-  //  moRegisterClass(&pgFrameViewer);
+  moRegisterClass(&pfvClass);
   return intleave(SUCCESS);
 }
 

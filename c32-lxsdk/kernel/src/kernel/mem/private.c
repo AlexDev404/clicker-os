@@ -142,7 +142,8 @@ kStatus ppoPreClone()
   } else return intleave(SUCCESS);
 }
 
-
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 //! restores objects from the last clone.
 kStatus ppoCloneAll()
 {
@@ -166,5 +167,12 @@ kStatus ppoCloneAll()
       memcpy(pe->reference, pe->temp, pe->tsize);
     }
   }
-  leave();
+  ksemSignal(cloning);
+  return intleave(SUCCESS);
+ fail:
+  ksemSignal(cloning);
+  return FAIL;
 }
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#

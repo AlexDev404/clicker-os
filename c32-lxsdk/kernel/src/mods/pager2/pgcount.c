@@ -249,11 +249,16 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
 }
 #endif
 
-moClass pgCounterClass={
-  pname:"frameCounter",
-  mode: MOCLASS_SINGLETON,
-  super: &moRootClass,
-  handler: NULL,
+extern moObject pgcounter_object;
+
+moSingletonClass pgCounterClass={
+  _: {
+    pname:"frameCounter",
+    mode: MOCLASS_SINGLETON,
+    super: &moSystemClass,
+    handler: NULL,
+  },
+  obj: &pgcounter_object
 };
 
 moObject pgcounter_object={
@@ -296,6 +301,8 @@ mmPages_t pgCountInit()
     errlog(KLOG_ERROR,0,"cannot setup mapping for pgcount pages");
   
   pgcount_tbl=a2l(pgaBase(counter_area));
+
+  moRegisterClass(&pgCounterClass);
 
   log(KLOG_LOG,0,"pgcount successfully initialized at %x, %iMB -> %i pages",
       pgcount_tbl, phys_max_size>>20, toAlloc);

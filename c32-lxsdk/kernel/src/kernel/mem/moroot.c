@@ -80,7 +80,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
 {
   kStatus ok=FAIL;
 
-  enter(DBMEM,"default::Handler");
+  enter(DBMEM|DBSYNC,"default::Handler");
   switch(MOMSG_CODE(msg)) {
   case MOCMD_ZEROPAGE: {
     // we get a fault on a non-present page that has the 'zero' tag.
@@ -132,18 +132,22 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
  */
 kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
 {
-  switch(MOMSG_TYPE(msg)) {
-  case MOMSG_COMMAND:
-    switch(MOMSG_CODE(msg)) {
-    case MOCMD_COPYPAGE:
-      log(KLOG_SEVERE,0,"Attempt to copy a system page");
-      break;
-    case MOCMD_CLEANUP:
-    case MOCMD_TERMINATE:
+  switch(MOMSG_CODE(msg)) {
+  case MOCMD_WELCOMESPACE:
+  case MOCMD_PREPARESPACE:
+    return SUCCESS;
+  case MOCMD_RESTORE: {
+    moSingletonClass *msc=(moSingletonClass*)class;
+    return msc->obj;
+  }
+  case MOCMD_COPYPAGE:
+    log(KLOG_SEVERE,0,"Attempt to copy a system page");
+    break;
+  case MOCMD_CLEANUP:
+  case MOCMD_TERMINATE:
       log(KLOG_LOG,0,"cowardly refusing to delete system area");
       return SUCCESS;
       break;
-    }
   }
   return FAIL;
 }
@@ -175,23 +179,22 @@ kStatus directoryHandler(moClass *class, moObject *it, moMessage msg)
 
 }
 
+extern moObject dirObject;
 
-moObject sysObject={
-  _class: &moSystemClass,
-};
-
-
-struct moClass moDirectoryClass = {
-  pname: "pgdir",
-  size: sizeof(struct moClass),
-  mode: MOCLASS_SINGLETON,
-  super: NULL,
-  handler: directoryHandler,
-  implements: { each: {
-    cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,MOCMD_RESTORE,MOCMD_WELCOMESPACE),
-    err: MOCLASS_UNPACKED(MOERR_NOWRITE),
-    qry: MOCLASS_ALL,
-  }}
+struct moSingletonClass moDirectoryClass = {
+  _:{
+    pname: "pgdir",
+    size: sizeof(struct moClass),
+    mode: MOCLASS_SINGLETON,
+    super: NULL,
+    handler: directoryHandler,
+    implements: { each: {
+      cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,MOCMD_RESTORE,MOCMD_WELCOMESPACE),
+      err: MOCLASS_UNPACKED(MOERR_NOWRITE),
+      qry: MOCLASS_ALL,
+    }}
+  },
+  obj: &dirObject,
 };
 
 
@@ -199,32 +202,10 @@ moObject dirObject={
   _class: &moDirectoryClass
 };
 
+moObject sysObject={
+  _class: &moSystemClass,
+};
 
-//dword syscommands[bitarray(MOCMDCOUNT,1)];
-kStatus moClassesInit() 
-{
-  pgfList frames={
-    from:0,
-    to:0x00400,
-    next:NULL,
-  };
-
-  enter(DBMEM|DBINIT,"moclass(root)::init");
-
-  moPackVtable(&moSystemClass);
-  
-
-  sign("adding system object...\n"); anykey();
-  pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
-
-  // the 'directory' object is declared within pager2.
-  /*  sign("adding directory object...\n"); anykey();
-      pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
-      PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
-      &dirObject);
-  */
-  leave();
-}
 
 
 symbols
@@ -248,23 +229,31 @@ struct moClass moRootClass = {
   }}
 };
 
+
+
+
 export("system")
-struct moClass moSystemClass = {
-  pname: "system",
+struct moSingletonClass moSystemClass = {
+  _: {
+    pname: "system",
     size:sizeof(moClass),
-  ipsize:0,
-  mode:MOCLASS_SINGLETON,
-  super:&moRootClass,
-  handler:systemHandler,
-  create:NULL,
-  destroy:NULL,
-  implements: { 
-    each: {
-      cmd: MOCLASS_UNPACKED(MOCMD_COPYPAGE,MOCMD_CLEANUP,MOCMD_TERMINATE),
-      qry: MOCLASS_NONE,
-      err: MOCLASS_NONE,
+    ipsize:0,
+    mode:MOCLASS_SINGLETON,
+    super:&moRootClass,
+    handler:systemHandler,
+    create:NULL,
+    destroy:NULL,
+    implements: { 
+      each: {
+	cmd: MOCLASS_UNPACKED(MOCMD_COPYPAGE,MOCMD_CLEANUP,MOCMD_TERMINATE,
+			      MOCMD_PREPARESPACE,MOCMD_RESTORE,
+			      MOCMD_WELCOMESPACE),
+	qry: MOCLASS_NONE,
+	err: MOCLASS_NONE,
+      }
     }
-  }
+  },
+  obj: &sysObject,
 };
 
 export("null")
@@ -293,5 +282,30 @@ struct moClass moDefaultClass = {
 end
 end
 
+//dword syscommands[bitarray(MOCMDCOUNT,1)];
+kStatus moClassesInit() 
+{
+  pgfList frames={
+    from:0,
+    to:0x00400,
+    next:NULL,
+  };
+
+  enter(DBMEM|DBINIT,"moclass(root)::init");
+
+  moPackVtable(&moSystemClass);
+  
+
+  sign("adding system object...\n"); anykey();
+  pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
+
+  // the 'directory' object is declared within pager2.
+  /*  sign("adding directory object...\n"); anykey();
+      pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
+      PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
+      &dirObject);
+  */
+  leave();
+}
 
 

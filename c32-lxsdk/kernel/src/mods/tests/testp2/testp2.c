@@ -188,7 +188,7 @@ void nope()
 kStatus st1init(struct kMsg *m)
 {
   enter(DBMISC,"newspace test init");
-  log(KLOG_LOG,0,"new address space ready, descriptor=%x",pgCurrSpace());
+  log(KLOG_LOG,0,"^_^ new address space ready, descriptor=%x",pgCurrSpace());
   return intleave(SUCCESS);
 }
 

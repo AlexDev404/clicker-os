@@ -91,22 +91,27 @@ bmObject *btup=NULL;
 // extern moObject shMO; extern moObject *uhMO;
 extern bmObject sysHeap, *esysHeap;
 
-moClass phpClass={
-  pname:"pvheap",
-  mode:MOCLASS_SINGLETON,
-  super:&moRootClass,
-  handler:pvHandler,
-  implements: { 
-    each: {
-      cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,
-			    MOCMD_RESTORE,
-			    MOCMD_WELCOMESPACE,
-			    MOCMD_TERMINATE, 
-			    MOCMD_ZEROPAGE),
-      qry: MOCLASS_NONE,
-      err: MOCLASS_UNPACKED(MOERR_NOWRITE),
-    }
+extern moObject pvHeap;
+
+moSingletonClass phpClass={
+  _:{
+    pname:"pvheap",
+    mode:MOCLASS_SINGLETON,
+    super:&moRootClass,
+    handler:pvHandler,
+    implements: { 
+      each: {
+	cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,
+			      MOCMD_RESTORE,
+			      MOCMD_WELCOMESPACE,
+			      MOCMD_TERMINATE, 
+			      MOCMD_ZEROPAGE),
+	qry: MOCLASS_NONE,
+	err: MOCLASS_UNPACKED(MOERR_NOWRITE),
+      }
+    },
   },
+  obj:&pvHeap
 };
 
 // + pvheap.autozero should allocate *system* pages ...
