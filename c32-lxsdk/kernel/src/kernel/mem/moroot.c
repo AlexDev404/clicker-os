@@ -28,13 +28,15 @@ extern kdsClient *pgZeroClient;
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {
-  log(KLOG_ERROR,KERR_PARAM,"cannot instanciate the root moClass");
+  log(KLOG_ERROR,KERR_PARAM,"cannot instanciate the singleton class %s",
+      clss->pname);
   return NULL;
 }
 
 static kStatus _rootDestroy(moClass* clss, moObject *it)
 {
-  log(KLOG_ERROR,KERR_PARAM,"cannot destroy object with root class");
+  log(KLOG_ERROR,KERR_PARAM,"cannot destroy object with singleton class %s",
+      clss->pname);
   return FAIL;
 }
 
