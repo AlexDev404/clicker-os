@@ -72,27 +72,6 @@ end
  */
 char *drive_name[]={"master","slave"};
 
-/*! waits for a given amount of microsecond, assuming the amount of cycles
- *  needed for one microsecond has been stored in cpuspeed.
- */
-_nanosleep(unsigned count) 
-{
-  int i;
-  int nc=count/1000; //nc == amount of micro seconds to wait.
-  while (nc) {
-    // wait one whole microsecond
-    for (i=0;i<cpuspeed;i++);
-    nc--;
-  }
-
-  count=count%1000; // so we just have to wait for the remaining amount.
-  count=(cpuspeed*count)/1000;  // btw, let's translate it in cycles to waste
-  // this way, we're sure the computation remain accurate up to 4 000 000
-  // cycles per microsecond (that's 4THz :)
-  for (i=0;i<count;i++);
-
-}
-
 
 void _printable_status(byte status, char *target)
 {
@@ -107,66 +86,6 @@ void _printable_status(byte status, char *target)
 }
 
 
-//! waits until a given condition appears on the STATUS register.
-/*! this is a busy-waiting loop (assuming the controller will respond
- *  fast enough). As it can wait up to 5000 clock tics, it should be
- *  wise to start re-scheduling or to make it probed by the timer if
- *  it hasn't turned to the proper value after the first IRQ0 fired
- *  up.
- *
- *  WARNING: it might turn to a dead end if interrupts are disabled.
- */
-kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value) 
-{
-  timeID notifier;
-  byte status;
-  volatile byte *timeout=&ctrl->timeout;
-
-  enter(DBIO,"ata::waitfor");
-  *timeout=0;
-  if ((inb(ctrl->base+REG_STATUS)& mask)==value) return intleave(SUCCESS);
-
-  sign("programming the time-out (store value @%x): ",timeout);
-  anykey();
-  notifier=timing_notify_setAfter(5000,&ctrl->timeout);
-  sign("5000 ticks to go for %x",notifier);
-  do {
-    status=inb(ctrl->base+REG_STATUS);
-  } while (((status & mask)!=value) && !(*timeout));
-  
-  if (*timeout) {
-    char pstatus[9];
-    _printable_status(status, pstatus);
-    log(KLOG_WARNING,0,"ATA[%s]: timeout (guru meditation %s)",
-	ctrl->pname,pstatus);
-    ctrl->needReset++;
-    return intleave(FAIL);
-  } else {
-    timing_notify_cancel(notifier);
-    sign("wait_for completed succesfully. status=%i",status);
-    anykey();
-    return intleave(SUCCESS);
-  }
-}
-
-
-
-//! send a "reset" command to the controller.
-/*! that command is just a pulse with "RESET|INT_DISABLE" on the control
- *  port for 400ns.
- */
-void ataReset(ioAtaController *ctrl)
-{
-  enter(DBIO,"ataCtrl::reset");
-  sign("/--");
-  outb(CTL_RESET|CTL_INTDISABLE,ctrl->base+REG_CTL);
-  /** here should come a small delay, 400ns according to Mobius */
-  _nanosleep(400);
-
-  outb(0,ctrl->base+REG_CTL);
-  sign("\\__");
-  leave();
-}
 
 //! callback when the IDENTIFY command completes.
 /*! as we don't want the DISK to issue other commands prior the current
