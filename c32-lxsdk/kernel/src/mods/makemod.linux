@@ -21,7 +21,6 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestan
 rulebody=$(moddir)/rule.mak
 bin=.
 
-HIDDEN=.
 
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
 	@ echo 'converting $< with $(modmaker)'
@@ -62,11 +61,6 @@ exports.c: $(slangsources) $(slang)
 %.o: %.c 
 	@ echo 'compiling $< ... '
 	@ $(cc) $< -c $(cflags)
-
-$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
-	@ echo "transcoding $<"
-	perl $(CLICKER)/tools/misc/cm.pl $< out $@
-
 
 modclean:
 	@ -$(rm) *.o
