@@ -2432,3 +2432,10 @@ Well, 	I'm reviving the 'user level' code. there are few things that will
 	- make sure the 'frameviewer' can map multiple pages correctly
 	- find out why pages allocated for MBR reading are unreleased.
 	- make sure the disk driver can read multiple sectors in a row.
+
+31.08.04
+
+l8	Time to get some sleep... but still, i managed to restore the Lost
+	MileStone: running user level programs with the new memory manager
+
+	got to synchronize before SF goes down ...
