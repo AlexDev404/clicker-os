@@ -169,12 +169,12 @@ server "dev.input" {
       return intleave(KDSE_OK);
     }
     method setSampleRate(ps2mouseDevice *dev, message m){
-       enter(DBIO,"ps2mouse::setSampleRate") ;
-       if(!_setSampleRate(m->value)){
-	  return intleave(FAIL);
-       }
-       dev->rate=m->value ;
-       return intleave(KDSE_OK);
+      enter(DBIO,"ps2mouse::setSampleRate") ;
+      if(!_setSampleRate(m->value)){
+	return intleave(FAIL);
+      }
+      dev->rate=m->value ;
+      return intleave(KDSE_OK);
     }
     method setResolution(ps2mouseDevice *dev, message m){
       byte ack ;
@@ -380,10 +380,10 @@ kStatus init()
 {
   enter(DBIO,"ps2mouse::init");
   anykey();
-  if (!(inpService=kdsLookup(NULL,"services.dev.input",NULL).ptr))
-    {
+  /*  if (!(inpService=kdsLookup(NULL,"services.dev.input",NULL).ptr))
+      {
       kprint("failed to find services.dev.input\n") ;
       return intleave(FAIL);
-    }
+      }*/
   return intleave((kStatus) &driver);
 }

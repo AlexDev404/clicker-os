@@ -98,7 +98,7 @@ struct vbeModeInfo* vbeGetModeInfo(short mode)
 
   vm86_callBIOS(0x10,&in, &out, &segs);
 
-  log(KLOG_LOG,0,"VBEmodeInfo returned %4x\n"
+  /*  log(KLOG_LOG,0,"VBEmodeInfo returned %4x\n"
       "  %ix%i, %ibpp with %c%c%c%c\n"
       "  lfb @ %x",
       out.x.ax,vmi->Xres,vmi->Yres, vmi->bpp,
@@ -108,6 +108,7 @@ struct vbeModeInfo* vbeGetModeInfo(short mode)
       vmi->attributes&32?'l':'-',// linear framebuffer
       vmi->physbase
       );
+  */
   return vmi;
 }
 

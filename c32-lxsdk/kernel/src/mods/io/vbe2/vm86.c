@@ -357,7 +357,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
       s->ds = vm86_TSS->t.ds.raw;
     }
 
-    return 1;
+    return intleave(SUCCESS);
 }
 
 irqHandler gpfMonitor={pname:"vm86 monitor"};
