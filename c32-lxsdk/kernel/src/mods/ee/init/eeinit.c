@@ -19,13 +19,17 @@
 #define __SYS__PAGING_CLUSTER_PREFIX(x) pgCluster##x
 
 #include <api/kernel.api>
+#include <api/process.sym>
 #include <sys/global.h>
 #include <api/memory.api>
+#include <api/process.h>
+#include <mem/blocman.h>
 #include <sys/events.h>
 #include <slang.h>
 
 
 client("sys.paging","spaces") pgSpaceClient;
+client("sys.paging","cluster") pgClusterClient;
 eId initCompleted;
 
  
@@ -41,16 +45,16 @@ static kStatus _setup(struct kMsg* msg)
   newProcess=procCreate(NULL,"C32EE root",KPROC_SERVER);
   envClass=moFindClass(id('E','N','V','-'));
   
-  if (newProc && envClass) {
+  if (newProcess && envClass) {
     pgCluster* clstr=NULL;
     struct bmInit bis;
 
-    getSysGlocals()->thread->pnfo=newProc;
-    sign("got pid=%i",newProc->pid);
+    getSysGlocals()->thread->pnfo=newProcess;
+    sign("got pid=%i",newProcess->pid);
     
     if (( clstr=pgCluster_new(envClass) )) {
       sign("using cluster %x built for memory class %x",clstr,envClass);
-      bis=(bmInit){
+      bis=(struct bmInit){
 	base: pgCluster_get(clstr,0x01000000),
 	size: 0x01000000,
 	bm: NULL,
