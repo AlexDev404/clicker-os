@@ -195,26 +195,25 @@ int pgaCompareByAddr(void *key1, void *key2)
    * owned by other mo's so we don't care about UIDs or whatever.
    */
 
-    if (k1->uid && k1->uid!=&null_area) { // find by ID
-     if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
-    }/* */
-  // -- else {
-    /**lo      hi lo      hi
-     * [ KEY 1 ]  [ KEY 2 ]
-     * (searched) (current)
-     * --> current zone start at too high address (search for smaller).
-     */
-    if (h1<l2) return AVL_SEARCH_SMALLER;
+  if (k1->uid && k1->uid!=&null_area) { // find by ID
+    if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
+  }/* */
 
-    if (h2<l1) return AVL_SEARCH_BIGGER;
+  /**lo      hi lo      hi
+   * [ KEY 1 ]  [ KEY 2 ]
+   * (searched) (current)
+   * --> current zone start at too high address (search for smaller).
+   */
+  if (h1<l2) return AVL_SEARCH_SMALLER;
+
+  if (h2<l1) return AVL_SEARCH_BIGGER;
 
     /**
      *-[ KEY 1 ]--- or ---[ KEY 1 ]- or ---[Ky1]---
      *---[ KEY 2 ]-    -[ KEY 2 ]---    -[ KEY 2 ]-
      */
 
-    return 0;
-    //  }
+  return 0;
 }
 
 symbols
@@ -270,14 +269,30 @@ export("areaAlloc")
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(pgAreaInfo*,x) //#
+
+     //! 'allocates' an area from a given pool and assign it to the requestor
+     /*! unlike pgaSetup, we simply request a size here (in bytes) and let the
+      *  system decide where it finds a fitting region. 
+      *  \param size: how many bytes we'd like. should be a multiple of 
+      *     PG_SIZE. lowest bits will tell if we want bottom_up or top_down
+      *     allocation.
+      *  \param pool: a POOL-classed moObject. If NULL, we use the default
+      *     vaddr pool.
+      *  \note: if a zone larger than the requested size is found, we allocate
+      *         in a bottom-up scheme in that zone.
+      */
 pgAreaInfo* //#!type
 pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 {
   pgAreaInfo search;
   pgAreaInfo *found=NULL;
   pgAreaInfo *created=NULL;
- 
+
+  int topdown = size&PGA_ALLOCMODE;
+   
   enter(DBPAGING,"pga::alloc");
+
+  size=size&(~PGA_ALLOCMODE);
 
   if (!set) set=pgCurrSpace()->areas;
   if (!requestor || !requestor->_class) {
@@ -290,6 +305,9 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 
   search.owner=pool;
   search.sz.k=(pgAreaSKey){size:size, best:0, uid:&search};
+
+  sign("using pool: %s@%x\n",pool->_class->pname, pool);
+  anykey();
 
   kownWait(set->lock);
 
@@ -312,7 +330,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 	ad:{k:{base:found->ad.k.base, limit: found->ad.k.base+size-1, uid:created}},
 	owner:requestor,
       };
-
+      
       sign("- initialized @%x = [%x..%x] for %s@%x\n",created,created->ad.k.base,
 	   created->ad.k.limit, created->owner->_class->pname,created->owner);
       
@@ -320,12 +338,15 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
       pgaAdRemove(set,&(found->ad.k));
       
       sign("- removed @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
-      
-      found->sz.k.size-=size;
-      found->ad.k.base+=size;
-
+      if (topdown) {
+	sign("adjusting for top-down mode\n");
+	pgaLimit(created)=pgaLimit(found);
+	pgaSize(found)-=size; pgaLimit(found)-=size;
+	pgaBase(created)=pgaLimit(found)+1;
+      } else {
+	pgaSize(found)-=size; pgaBase(found)+=size;
+      }
       sign("- resized @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
-
       pgaSzInsert(set,found);
       pgaAdInsert(set,found);
 
@@ -341,6 +362,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   if (created) sign("returning area [%x..%x]\n",created->ad.k.base, 
 		    created->ad.k.limit);
   else sign("failed.\n");
+  anykey();
   parano_dump(set);
 
   return xleave(pgAreaInfo*,created);
@@ -545,12 +567,16 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 
   sign("inserting in the byAddr tree @%x, ",set->byAddr);
   anykey();
-  if (!avlAdd(set->byAddr,&(nfo->ad),NULL)) 
+  if (!avlAdd(set->byAddr,&(nfo->ad),NULL)) {
+    pgAreaAKey where={base:base, limit:limit};
+    pgAreaInfo *bang=avlFind(set->byAddr,&where);
+
     errlog(KLOG_ERROR,KERR_INUSE,
 	   "PGA: trying to insert an area [%x..%x]=>%s@%x" 
-	   "overlaps with existing areas", base,limit, owner->_class->pname,
-	   owner);
-
+	   "overlaps with existing areas %x:[%x..%x]=>@%x", 
+	   base,limit, owner->_class->pname, owner,
+	   bang,pgaBase(bang),pgaLimit(bang),bang->owner);
+  }
   if (owner->_class->mode==MOCLASS_POOL) {
     sign("inserting in the bySize tree @%x, ",set->bySize);
     if (!avlAdd(set->bySize,&(nfo->sz),NULL)) {

@@ -185,6 +185,8 @@ progDoMemobj(sfsFileImage * img,prog_header *hdr,
   sign("creating new instance...");
   anykey();
   obj=cls->create(cls,params);
+  sign("returned %s@%x\n",obj?obj->_class->pname:"<null>",obj);
+  anykey();
   if (params) kfree(params);
   if (!obj) fail("cannot create object.");
 

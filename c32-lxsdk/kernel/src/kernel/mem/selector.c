@@ -160,7 +160,7 @@ ia32_descriptor *_segGet(word sel, word ldt)
   vaddr_t base=0;
   int limit;
 
-  enter(DBMEM,"segment::getDescriptor");
+  enter(DBMEM|DBALLOC,"segment::getDescriptor");
   sign("looking for descriptor %4x",sel);
 
   if (sel & IA_TIMASK) {
@@ -209,7 +209,7 @@ ia32_descriptor *_segGet(word sel, word ldt)
 static ia32_descriptor *_segTable(word ldt)
 {
   ia32_descriptor *table=NULL;
-  enter(DBMEM|DBMISC,"seg::getTable");
+  enter(DBMEM|DBALLOC|DBMISC,"seg::getTable");
   if (ldt) {
     sign("searching ldt %x",ldt);
     kSysLock(&(gdt[0].free.lock));
@@ -238,7 +238,7 @@ word createLdt(int nbentries)
 {
   void *mem;
   word selector;
-  enter(DBMEM,"memtest::createLdt");
+  enter(DBMEM|DBALLOC,"memtest::createLdt");
   sign("kallocating memory (%x bytes)\n",nbentries*8);
 #ifdef __DEBUG_LDT__
   mem=kalloc(KMEM_KERNEL,nbentries*8);
@@ -270,7 +270,7 @@ void segTblInit(ia32_descriptor *tbl,int nbentries)
   word last=0;
   int free,i;
 
-  enter(DBMEM,"seg::tblInit");
+  enter(DBMEM|DBALLOC,"seg::tblInit");
   tbl[0].free.size=nbentries;
   sign("reverse-looking for free entries");
   for (i=tbl[0].free.size-1;i>=0;i--) {
@@ -292,7 +292,7 @@ export("getType")
 int segGetType(word sel)
 {
   ia32_descriptor *d=NULL;
-  enter(DBMEM,"segment::gettype");
+  enter(DBMEM|DBALLOC,"segment::gettype");
 
   d=_segGet(sel,0);
   return intleave(d?d->any.type:0);
@@ -306,7 +306,7 @@ vaddr_t segGetBase(word sel)
 {
   ia32_descriptor *d=NULL;
   vaddr_t p;
-  enter(DBMEM,"segment::getbase");
+  enter(DBMEM|DBALLOC,"segment::getbase");
   sign("selector = %x",sel);
   d=_segGet(sel,0);
   if (!d) return intleave(INV_VADDR);
@@ -325,7 +325,7 @@ int segGetSize(word sel)
 {
   ia32_descriptor *d;
   int l;
-  enter(DBMEM,"segment::getlimit");
+  enter(DBMEM|DBALLOC,"segment::getlimit");
 
   d=_segGet(sel,0);
   if (!d) return intleave(0);
@@ -351,7 +351,7 @@ word segSelect(word ldt)
 {
   ia32_descriptor *table;
   word i=0;
-  enter(DBMEM,"seg::select");
+  enter(DBMEM|DBALLOC,"seg::select");
   if (table=_segTable(ldt)) {
     kSysLock(&(table[0].free.lock));
     if (i=table[0].free.next) {
@@ -379,7 +379,7 @@ kStatus segFree(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::free");
+  enter(DBMEM|DBALLOC,"seg::free");
   if (!ldt && sel<0x30) 
     errlog(KLOG_ERROR,KERR_PARAM,
 	   "cowardly refusing to free selector %4x from %4x",sel,ldt);
@@ -410,7 +410,7 @@ kStatus segLock(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::lock");
+  enter(DBMEM|DBALLOC,"seg::lock");
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...",table);
@@ -431,7 +431,7 @@ kStatus segUnlock(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::unlock");
+  enter(DBMEM|DBALLOC,"seg::unlock");
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...(%x)",table,table[idx].any.type);
@@ -464,7 +464,7 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
   va_list args;
   word idx=sel>>3;
 
-  enter(DBMEM,"seg::set");
+  enter(DBMEM|DBALLOC,"seg::set");
 
   if (!ldt && sel<0x20) 
     errlog(KLOG_ERROR,KERR_PARAM,

@@ -52,17 +52,17 @@ moClass progPoolClass={
 };
 
 
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 //======================================================================
 //! "program" segment builder.
 // ---------------------------------------------------------------------
 /*! we receive size of 'data' and 'code' section and the required DPL
  *  in the progInit structure. 
  *///===================================================================
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 moObject* //#!type
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 progCreate(moClass *class,struct progInit *params)
 {
   progObject *me=NULL;
@@ -95,31 +95,64 @@ progCreate(moClass *class,struct progInit *params)
   sign("data = %x, code = %x\n",dsel,csel);
   anykey();
   
+  /** 
+   * 0..CSIZE : this is the 'text' section. should be allocated and set to
+   *            EXECUTE rights.
+   * CSIZE..PSIZE : this is the 'data&bss' section, which will be used by
+   *            the program. It is allocated and set to AUTOZERO rights
+   * PSIZE..WSIZE : this is the region where program-specific objects will
+   *            go (heap, stacks, etc). It is defined as a pool pointed
+   *            by me->work.
+   * WSIZE..ASIZE : this is what we want the PROG to have access to. It could
+   *            receive message buffers and things alike. we do nothing with
+   *            pages for this one (since it's not the responsibility of PROG
+   *            per se, but we make sure the DATA segment will be large enough
+   *            to contain it.
+   */
+
   if (params->base==PROG_AUTOALLOC) {
+    /** we should let the system decide where the object goes */
     sign("o searching a region for %x pages",params->wsize);
-    if (!pgaAlloc(NULL,params->asize<<12,NULL,&(me->work)) || 
-	!(pgaAlloc(NULL,params->wsize<<12,&(me->work),(moObject*)me)))
-      errlog(KLOG_ERROR,KERR_NOMEM,"failed to alloc %x pages for MO(PROG)",
-	     params->wsize);
+    if (!pgaAlloc(NULL,params->wsize<<12,NULL,&(me->work)))
+      errlog(KLOG_ERROR,0,"failed to alloc %x pages for MO(PROG)", params->wsize);
     params->base=pgaBase(me->area);
   } else {
-    sign("o creating a region for %x .. %x",params->base,
-	 params->base+(params->asize<<12)-1);
-    if (!(area=pgaSetup(NULL,params->base,
-			params->base+(params->wsize<<12)-1,(moObject*)me)))
-      errlog(KLOG_ERROR,KERR_NOMEM,"failed to place %x pages @%x for PROG",
-	     params->wsize, params->base);
-    sign("got [%x .. %x]",pgaBase(area), pgaLimit(area));
-    pgaSetup(NULL,params->base+(params->wsize<<12),
-	     params->base+(params->asize<<12),&(me->work));
+    dword wsize=params->wsize<<12;
+    pgAreaInfo *area=pgaLookup(NULL,params->base);
+    moObject *provider = area->owner;
+
+    vaddr_t b=pgaBase(area), l=pgaLimit(area);
+
+    /** we know where the object should go. Let's make it so
+     *  Note that the range may currently be used by a pool.
+     *  - 'release' the generic-pool area to our pool.
+     *  - 'allocate' from our pool the 'extra-head' for the initial pool
+     *  - 'allocate' from our pool the 'extra-tail' for the initial pool
+     *  What is left is our zone.
+     */
+    sign("o creating a pool for [%x..%x]",params->base, params->base+wsize-1);
+    anykey();
+
+    if (area->owner->_class->mode != MOCLASS_POOL || pgaSize(area)<wsize)
+      errsign(KERR_INUSE,"area %s@%x cannot fit\n",area->owner->_class->pname,
+	      area->owner);
+	
+    pgaRelease(NULL,b,l,provider,&(me->work));
+    if (b<params->base) pgaAlloc(NULL,params->base-b,&(me->work),provider);
+    if (l>params->base+wsize) 
+      pgaAlloc(NULL,(params->base+wsize-l)|PGA_TOPDOWN,&(me->work),provider);
   }
+
+  if (!(area=pgaAlloc(NULL,params->psize<<12,&(me->work),(moObject*)me)))
+    errlog(KLOG_ERROR,0,"cannot allocate %x pages in PROG.pool",
+	   params->psize<<12);
   
   sign("o allocating %x pages...",params->psize);
   anykey();
   {
     vaddr_t stext=params->base;
     vaddr_t sdata=params->base+(params->csize<<12);
-    vaddr_t end  =params->base+(params->wsize<<12);
+    vaddr_t end  =params->base+(params->psize<<12);
     
     pgSetMap(stext, sdata-1,frames,PGMAP_EXECUTE);
     pgSetMap(sdata, end-1, NULL, PGMAP_AUTOZERO);

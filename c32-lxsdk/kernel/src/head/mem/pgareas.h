@@ -107,6 +107,12 @@ pgAreaInfo* pgaAdLookup(struct pgAreaSet *set, struct pgAreaAKey *k)
 #define pgaLimit(x) (x->ad.k.limit)
 #define pgaSize(x) (x->sz.k.size)
 
+enum pgaAllocationMode {
+  PGA_ALLOCMODE=1,
+  PGA_BOTTOMUP=0, //!< default allocation mode
+  PGA_TOPDOWN=1,  //!< if we want memory from upside
+};
+
 //! build up a new AreaSet.
 /*! this should be part of the pgSpaceCreate() procedure
  */
