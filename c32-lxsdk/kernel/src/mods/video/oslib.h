@@ -9,14 +9,14 @@ typedef short CONTEXT;
 #ifdef __DEBUG__
 #define __LL_DEBUG__
 #endif
-#define message kprint
+#define message anykey(); kprint
 #define lmempeekd(_a) *((DWORD *)(_a))
 #define FREE_TSS386 IATYPE_TSS
 #define GRAN_16 IAFLAG_GRAN1B
 #define GDT_read(sel,lim_ptr, acc_ptr, gran_ptr) segGetBase(sel)
 #define GDT_place(_sel, _base, _size, _type, _gran) \
-(X_VM86_TSS=segSet(0,segSelect(0),_type,l2a(_base),_size, _gran))
-#define DOS_alloc(_size) kalloc(KMEM_KERNEL,_size)
+(segSet(0,(_sel=segSelect(0)),_type,l2a(_base),_size, _gran))
+#define DOS_alloc(_size) kalloc(KMEM_DOS,_size)
 #define lmemcpy memcpy
 
 

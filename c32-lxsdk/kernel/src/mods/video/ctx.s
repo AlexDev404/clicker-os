@@ -21,21 +21,13 @@
 
 /*	Context switch code	*/
 
-#include <ll/i386/sel.h>
-#include <ll/i386/linkage.h>
-#include <ll/i386/defs.h>
-
-#include <ll/sys/ll/exc.h>
-
 .data          
 
-ASMFILE(Context)
-
-.globl SYMBOL_NAME(currCtx)
+.globl currCtx
 .globl JmpSel
 .globl JmpZone
 
-SYMBOL_NAME_LABEL(currCtx)	.word   0
+currCtx:		.word   0
 
 JmpZone:
 JmpOffset:	
@@ -46,21 +38,21 @@ JmpSel:
 
 .text
 
-		.globl SYMBOL_NAME(context_save)
-		.globl SYMBOL_NAME(context_change)
-		.globl SYMBOL_NAME(context_load)
-		.globl SYMBOL_NAME(init_TR)
+		.globl context_save
+		.globl context_change
+		.globl context_load
+		.globl init_TR
 
 /* This function assign a value to the TASK register of 386 architecture */
 /* We MUST do this BEFORE we use the HW multitask			 */
 
-SYMBOL_NAME_LABEL(init_TR)
+init_TR:	
 		pushl	%ebp
 		movl	%esp,%ebp
 		movl	8(%ebp),%eax
 		ltrw	%ax
 		movw	%ax,JmpSel
-		movw	%ax,SYMBOL_NAME(currCtx)
+		movw	%ax,currCtx
 		popl	%ebp
 		ret
 		
@@ -68,7 +60,7 @@ SYMBOL_NAME_LABEL(init_TR)
 /* The context is returned into AX; Interrupts are also cleared as we are */
 /* entering into kernel primitives					  */
 
-SYMBOL_NAME_LABEL(context_save)
+context_save:	
 			xorl     %eax,%eax
 			strw     %ax
 			ret
@@ -79,11 +71,11 @@ SYMBOL_NAME_LABEL(context_save)
 /* interrupt flag is restored with STI					*/
 /* In 32 bit systems, context_load is an alias for context_change!*/
 
-SYMBOL_NAME_LABEL(context_load)
-SYMBOL_NAME_LABEL(context_change)	
+context_load:	
+context_change:	
 			pushl   %ebp
 			movl    %esp,%ebp
-			movw	$(X_FLATDATA_SEL),%ax
+			movw	$0x10,%ax
 			movw	%ax,%ds
 			movw	%ax,%es
 			movl    8(%ebp),%eax

@@ -50,7 +50,7 @@ vm86_exc:
 */
 			pushal
 			pushfl
-			movw	$(X_FLATDATA_SEL),%ax
+			movw	$0x10,%ax
 			movw	%ax,%es
 			movw	%ax,%ds
 /*

@@ -26,25 +26,16 @@
  * BIOS service routines; it is very useful to support
  * native VBE compliant Video card, without writing an explicit driver
  */
-/*
-#include <ll/i386/mem.h>
-#include <ll/i386/x-bios.h>
-#include <ll/i386/x-dosmem.h>
-#include <ll/i386/hw-func.h>
-#include <ll/i386/hw-instr.h>
-#include <ll/i386/cons.h>
-#include <ll/i386/error.h>
-*/
 
+@plugin "symbols.pl"
 
+#include <api/kernel.api>
 #include <sys/global.h>
 #include <x86/tss.h>
 #include <x86/descrtbl.h>
 #include <sys/display.h>
 #include <sys/kalloc.h>
-
-/*@ FILE(VM-86); */
-static char FileName[] = "Profile:VM-86";
+#include <sys/interrpt.h>
 
 #include "oslib.h"
 #include "ctxsw.c"
@@ -58,7 +49,7 @@ static struct {
     TSS t;
     DWORD io_map[2048];
 } vm86_TSS;
-static LIN_ADDR vm86_stack;
+static LIN_ADDR vm86_stack=NULL;
 static LIN_ADDR vm86_iretAddress;
 
 
@@ -67,37 +58,40 @@ DWORD *GLOBesp;
 
 #ifdef __DUMB_CODE__
 static LIN_ADDR vm86_code;
-static BYTE prova86[] = {
-	                0x1e,			/* push ds		*/
-	                0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
-                        0x8e,0xd8,              /* mov ds,ax		*/
-                        0xbf,0x9e,0x00,         /* mov di,0x009e (158)	*/
-                        0xb0,0x2a,         	/* mov ax,'*'   	*/
-                        0x88,0x05,         	/* mov ds:[di],al	*/
-                        0x1f,			/* pop ds		*/
-			0xcd, 0x40,		/*???*/
+static BYTE prova86[] = 
+  {
+    0x1e,			/* push ds		*/
+    0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
+    0x8e,0xd8,              /* mov ds,ax		*/
+    0xbf,0x9e,0x00,         /* mov di,0x009e (158)	*/
+    0xb0,0x2a,         	/* mov ax,'*'   	*/
+    0x88,0x05,         	/* mov ds:[di],al	*/
+    0x1f,			/* pop ds		*/
+    0xcd, 0x40,		/* int 0x40*/
 #ifdef __CHK_IO__		
-			0xb0, 0x00,             /* movb   $0x0,%al*/
-			0x66,0xba, 0x80, 0x00, 	/* movw   $0x80,%dx */
-			0x66,0xef,   		/* outw %ax, (%dx) */
+    0xb0, 0x00,             /* movb   $0x0,%al*/
+    0x66,0xba, 0x80, 0x00, 	/* movw   $0x80,%dx */
+    0x66,0xef,   		/* outw %ax, (%dx) */
 #endif		
-			0xcf,                   /* iret			*/
-                        0xf4,                   /* hlt			*/
-                        0};    
+    0xcf,                   /* iret			*/
+    0xf4,                   /* hlt			*/
+    0
+  };    
 #endif
 
 #ifdef __LL_DEBUG__
-static BYTE vm86_retAddr[] = {
-	                0x1e,			/* push ds		*/
-	                0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
-                        0x8e,0xd8,              /* mov ds,ax		*/
-                        0xbf,0x3e,0x01,         /* mov di,0x013c (316)	*/
-                        0xb0,'%',         	/* mov ax,'%'		*/
-                        0x88,0x05,         	/* mov ds:[di],al	*/
-                        0x1f,			/* pop ds		*/
-			0xcd, 0x48};		/* int 0x48		*/
+static BYTE vm86_retAddr[] = 
+  {
+    0x1e,			/* push ds		*/
+    0xb8,0x00,0xb8,         /* mov ax,0xb800	*/
+    0x8e,0xd8,              /* mov ds,ax		*/
+    0xbf,0x3e,0x01,         /* mov di,0x013c (316)	*/
+    0xb0,'%',         	/* mov ax,'%'		*/
+    0x88,0x05,         	/* mov ds:[di],al	*/
+    0x1f,			/* pop ds		*/
+    0xcd, 0x38};		/* int 0x48		*/
 #else
-static BYTE vm86_retAddr[] = { 0xcd, 0x48};	/* int 48h		*/
+static BYTE vm86_retAddr[] = { 0xcd, 0x38};	/* int 48h		*/
 #endif
 
 WORD X_VM86_TSS;
@@ -118,19 +112,19 @@ void vm86_return(DWORD *tos)
     if (c == X_VM86_TSS) {
 	GLOBesp = tos;
 #ifdef __LL_DEBUG__
-	message("TSS CS=%x IP=%lx\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
+	message("TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
         message("Switching to %x\n", vm86_TSS.t.back);
 	a = (DWORD)(vm86_iretAddress);
     	cs = (a & 0xFF000) >> 4;
     	eip = (a & 0xFFF);
-	message("Real-Mode Address is CS=%lx IP=%lx\nLinear=%lx\n",cs,eip,a);
+	message("Real-Mode Address is CS=%x IP=%x\nLinear=%x\n",cs,eip,a);
 	esp = (void *)(tos);
-	message("Stack frame: %p %lx %lx\n", 
+	message("Stack frame: %x %x %x\n", 
 		esp, vm86_TSS.t.esp0, vm86_TSS.t.regs.esp);
-	message("%lx ",lmempeekd(esp));		/* bp */
-	message("%lx ",lmempeekd(esp+4));	/* eip */
-	message("%lx ",lmempeekd(esp+8));	/* 0x0d */
-	message("%lx\n",lmempeekd(esp+12));	/* error code */
+	message("%x ",lmempeekd(esp));		/* bp */
+	message("%x ",lmempeekd(esp+4));	/* eip */
+	message("%x ",lmempeekd(esp+8));	/* 0x0d */
+	message("%x\n",lmempeekd(esp+12));	/* error code */
 /* The error code is given by the selector causing shifted and or-ed with
    3 bits: [LDT/GDT | IDT | Ext/Int]
    If IDT == 1 -> the fault was provoked bu an interrupt (Internal if the
@@ -138,14 +132,14 @@ void vm86_return(DWORD *tos)
    Else the LDT/GDT bit shows if the selector belongs to the LDT (if 1)
    or GDT (if 0)  
 */
-	message("%lx ",lmempeekd(esp+16));	/* EIP of faulting instr */
-	message("%lx ",lmempeekd(esp+20));	/* CS of faulting instr*/
-	message("%lx ",lmempeekd(esp+24));	/* EFLAGS*/
-	message("%lx\n",lmempeekd(esp+28));	/* old ESP*/
-	message("%lx ",lmempeekd(esp+32));	/* old SS*/
-	message("%lx ",lmempeekd(esp+36));	/* old ES*/
-	message("%lx ",lmempeekd(esp+40));	/* old DS*/
-	message("%lx\n",lmempeekd(esp+44));	/* old FS*/
+	message("%x ",lmempeekd(esp+16));	/* EIP of faulting instr */
+	message("%x ",lmempeekd(esp+20));	/* CS of faulting instr*/
+	message("%x ",lmempeekd(esp+24));	/* EFLAGS*/
+	message("%x\n",lmempeekd(esp+28));	/* old ESP*/
+	message("%x ",lmempeekd(esp+32));	/* old SS*/
+	message("%x ",lmempeekd(esp+36));	/* old ES*/
+	message("%x ",lmempeekd(esp+40));	/* old DS*/
+	message("%x\n",lmempeekd(esp+44));	/* old FS*/
 #endif
         ll_context_load(vm86_TSS.t.back.raw);
     }
@@ -161,15 +155,15 @@ void vm86_dump_TSS(void)
   BYTE acc=-1,gran=-1;
   DWORD base,lim=-1;
     message("vm86_TSS.t dump\n");
-    message("Flag: %lx\n",vm86_TSS.t.eflags);
-    message("SS: %hx SP:%lx\n", vm86_TSS.t.ss,vm86_TSS.t.regs.esp);
-    message("Stack0: %hx:%lx\n",vm86_TSS.t.ss0,vm86_TSS.t.esp0);
-    message("Stack1: %hx:%lx\n",vm86_TSS.t.ss1,vm86_TSS.t.esp1);
-    message("Stack2: %hx:%lx\n",vm86_TSS.t.ss2,vm86_TSS.t.esp2);
-    message("CS: %hx IP: %lx",vm86_TSS.t.cs, vm86_TSS.t.eip);
-    message("DS: %hx\n",vm86_TSS.t.ds);
+    message("Flag: %x\n",vm86_TSS.t.eflags);
+    message("SS: %4x SP:%x\n", vm86_TSS.t.ss,vm86_TSS.t.regs.esp);
+    message("Stack0: %4x:%x\n",vm86_TSS.t.ss0,vm86_TSS.t.esp0);
+    message("Stack1: %4x:%x\n",vm86_TSS.t.ss1,vm86_TSS.t.esp1);
+    message("Stack2: %4x:%x\n",vm86_TSS.t.ss2,vm86_TSS.t.esp2);
+    message("CS: %4x IP: %x",vm86_TSS.t.cs, vm86_TSS.t.eip);
+    message("DS: %4x\n",vm86_TSS.t.ds);
     base = GDT_read(X_VM86_TSS,&lim,&acc,&gran);
-    message("Base : %lx Lim : %lx Acc : %x Gran %x\n",
+    message("Base : %x Lim : %x Acc : %x Gran %x\n",
 		    base,lim,(unsigned)(acc),(unsigned)(gran));
 }
 
@@ -181,17 +175,23 @@ void vm86_init(void)
      * will be used to store the execution context of the virtual 8086
      * task
      */
+
+    enter(DBINIT,"VM86::init()");
     GDT_place(X_VM86_TSS,&vm86_TSS,
               sizeof(vm86_TSS),FREE_TSS386,GRAN_16);
-    IDT_place(0x48,vm86_exc);
+    irqInstallHandler(0x38,vm86_exc,3);
+
+    message("GDT & IDT set up (TSS=0x%4x)\n",X_VM86_TSS);
 
     /* Prepare a real-mode stack, obtaining it from the
      * DOS memory allocator!
      * 8K should be OK! Stack top is vm86_stack + SIZE!
      */
-    vm86_stack = DOS_alloc(VM86_STACK_SIZE*2);
-    vm86_stack += VM86_STACK_SIZE/2;
-    
+    while (!vm86_stack || l2a(vm86_stack)>0x100000) {
+      vm86_stack = DOS_alloc(VM86_STACK_SIZE*2);
+      vm86_stack += VM86_STACK_SIZE/2;
+      message("DOS stack allocated at %x\n",vm86_stack);
+    }
     /* Create a location of DOS memory containing the 
      * opcode sequence which will generate a GPF 
      * We use the privileged instruction hlt to do it
@@ -199,7 +199,7 @@ void vm86_init(void)
     vm86_iretAddress = DOS_alloc(sizeof(vm86_retAddr));
     memcpy(vm86_iretAddress,vm86_retAddr,sizeof(vm86_retAddr));
 #ifdef __LL_DEBUG__
-    message("PM reentry linear address=%p\n",vm86_iretAddress);
+    message("PM reentry linear address=%x\n",vm86_iretAddress);
 #endif
 #ifdef __DUMB_CODE__
     vm86_code = DOS_alloc(2048);
@@ -253,7 +253,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     lmempokew(vm86_stackPtr-4,vm86_cs);
     lmempokew(vm86_stackPtr-2,vm86_flags);
 #ifdef __LL_DEBUG__
-    message("Stack: %lx SS: %lx SP: %lx\n",
+    message("Stack: %x SS: %x SP: %x\n",
 	    vm86_tmpAddr + VM86_STACK_SIZE,(DWORD)vm86_TSS.t.ss.raw,vm86_TSS.t.regs.esp);
 #endif
     /* Wanted VM86 mode + IOPL = 3! */
@@ -302,16 +302,16 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     vm86_TSS.t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
     vm86_TSS.t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
 #ifdef __LL_DEBUG__    
-    message("CS:%hx IP:%lx\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    message("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
 #endif
     /* Let's use the ll standard call... */
     vm86_TSS.t.back.raw = ll_context_save();
     ll_context_load(X_VM86_TSS);
 #ifdef __LL_DEBUG__    
     message("I am back...\n");
-    message("TSS CS=%hx IP=%lx\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    message("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);
-      message("PM reentry linear address=%p\n", vm86_iretAddress);
+      message("PM reentry linear address=%x\n", vm86_iretAddress);
       message("Executing code: %x ",(unsigned char)(*xp)); xp++;
       message("%x\n",(unsigned char)(*xp));}
 #endif
@@ -351,4 +351,41 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     }
 #endif
     return 1;
+}
+
+kStatus init()
+{
+  X_REGS16 in={
+    x:{ax:0x0013},
+  }, out;
+  unsigned char *VRAM=a2l(0xa0000);
+  unsigned char Bilou[]={
+    0,0,1,1,1,1,0,0,
+    0,9,9,1,1,1,1,0,
+    1,9,15,15,1,15,15,1,
+    1,1,15,0,1,15,0,1,
+    1,1,1,1,1,1,1,1,
+    0,1,1,1,1,1,1,1,
+    0,0,1,1,1,1,1,1,
+    0,0,0,0,0,0,0,0
+    0,2,2,2,0,2,2,2
+  };
+  int i,j;
+  X_SREGS16 segs;
+  
+  skiplevel=-1;
+  DbPid=kCurrentTask();
+
+  vm86_init();
+
+  vm86_callBIOS(0x10, &in, &out, &segs);
+
+  for (i=0;i<64;i+=8) {
+    for (j=0;j<8;j++) {
+      *VRAM=Bilou[i+j];
+      VRAM++;
+    }
+    VRAM+=312;
+  }
+  return SUCCESS;
 }

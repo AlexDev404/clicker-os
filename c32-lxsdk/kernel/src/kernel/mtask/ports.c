@@ -143,7 +143,7 @@ kStatus initPorts()
 }
 
 /**** modinit ****
-      {"message ports",INIT_STAGE3|INIT_CORE,initPorts},
+      {"message ports",INIT_STAGE4|INIT_CORE,initPorts},
 ******************/
 
 

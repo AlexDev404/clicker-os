@@ -80,14 +80,16 @@ void* public kalloc(kmemProp p,int size)
   p|=KMEM_USED;
   sign("checking for properties %x,",p);
 
-  for (i=0,t=~0,q=p;t && i<KMEM_NBPROPS; i++,q=q>>1)
+  for (i=0,t=~0,q=p;t && i<KMEM_NBPROPS; i++,q=q>>1) {
     if (q%2) t&=kmemPropTabs[i];
+  }
   sign("masking full managers\n");
   t&=~kmFull;
 
   sign("mask %x\n",t);
 
   for(i=0;t && !ret;i++,t=t>>1) {
+    sign("(%s has properties %x)",kmTab[i].name, kmemPropTabs[i]);    
     if (t%2)
       ret=kmTab[i].alloc(kmTab[i].manager,size,p,PG_SIZE);
   }

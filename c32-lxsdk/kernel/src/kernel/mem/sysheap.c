@@ -31,7 +31,6 @@ int esysHeapInit()
 	base:Sptr.himembase,
 	size:0x00400000-(dword)l2a(Sptr.himembase),
 	bm:&sysHeap,
-	/*KMEM_KERNEL|KMEM_ALIGNED|KMEM_KDS|KMEM_USER,*/
 	importer:&_kernelImports
   };
   enter(DBINIT,"esysHeap::init");
@@ -40,8 +39,6 @@ int esysHeapInit()
   esysHeap=bmCreate(&bmCoreClass,&init);
   if (!esysHeap) errlog(KLOG_ERROR,KERR_NOENT,"void memory object");
 
-/*   sign("uhMO = %x\n",uhMO); */
-/*   esysHeap=(bmObject*)uhMO->controller; */
   sign("o adding into kalloc system...\n");
   anykey();
 
@@ -70,12 +67,7 @@ int sysHeapInit()
     Sptr.lomemtop-=((dword)Sptr.lomemtop)%sizeof(lzZone);
 
   sign("o initializing sysHeap memory object\n");
-  /*  shMO.base=l2a(Sptr.lomembase);
-      shMO.size=(dword)Sptr.lomemtop-(dword)Sptr.lomembase;
-      shMO.alist=NULL;
-      shMO.controller = &sysHeap;
-      moAddObject(&bmClass,&shMO);
-  */
+
   sysHeap=(bmObject) {
     _class:&bmCoreClass,
     lost:&lzSystem,
@@ -85,24 +77,13 @@ int sysHeapInit()
     up:NULL,
   };
 
-    /*  sign("o initializing sysHeap controler...\n");
-	sysHeap.lost=&lzSystem;
-	sysHeap.import=_kernelImports;
-	sysHeap.size=_size;
-	sysHeap.new=_new;
-	sysHeap.free=_free;
-	sysHeap.mo=&shMO;
-	sysHeap.up=NULL;
-    */
-
-
   sign("o declaring [%x..%x] as free",Sptr.lomembase,Sptr.lomemtop);
   lzAdd(&lzSystem,Sptr.lomembase,Sptr.lomemtop-Sptr.lomembase);
   sign("done\n");
 
 
   sign("o adding into kalloc system...\n");
-  kmRegister("system heap",KMEM_KERNEL,
+  kmRegister("system heap",KMEM_KERNEL|KMEM_DOS,
 	     Sptr.lomembase, Sptr.lomemtop-Sptr.lomembase,
 	     &sysHeap,(kmem_allocFct*)_new,(kmem_freeFct*)_free);
   anykey();

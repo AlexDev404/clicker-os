@@ -25,12 +25,12 @@ typedef enum kmemProp {
   KMEM_KERNEL=4,    //!< allocates kernel shared memory
   KMEM_ANY=6,
   KMEM_ENV=8,       //!< allocates execution-environment shared memory.
-
   KMEM_ALIGNED=16,   //!< support aligned blocks requests
   //  KMEM_TRUEALN=16,  //!< enforce true alignment
   KMEM_BUFFER=32,   //!< buffer class memory (for DMA, etc.)
   KMEM_PINNED=64,   //!< supports given-address allocation
   KMEM_KDS=128,     //!< Kernel Dynamix System memory
+  KMEM_DOS=256,     //!< has memory below 1MB :)
 } kmemProp;
 
 

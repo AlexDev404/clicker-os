@@ -305,6 +305,14 @@ kStatus pvHeapInit()
     }
     else sign(".");
   }
+  for (i=0;i<KMEM_NBALLOC;i++) {
+    if (strcmp(kmTab[i].name,"system heap")==0) {
+      kmemPropTabs[2]&=~(1<<i);
+      sign("done\n");
+      break;
+    }
+    else sign(".");
+  }
   log(KLOG_LOG,0,"kmemPropTabs[]=%x %x %x %x %x",
 	      kmemPropTabs[0],kmemPropTabs[1],kmemPropTabs[2],
 	      kmemPropTabs[3],kmemPropTabs[7]);

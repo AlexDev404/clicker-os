@@ -323,8 +323,8 @@ group "ksyms.kds" {
     }
 }
 
-@moclass import {
 
+@moclass import {
   create(mmPages_t size, moObject *pool=NULL, pgAttributes attr=PGMAP_READONLY,
 	 unsigned hashsize=231, unsigned cachesize=7) {
     moImportObject *me=NULL;
