@@ -14,13 +14,13 @@
 #include <sys/global.h>
 #include <mem/moclass.h>
 
-static moObject *_rootNew(moClass* _class, void *params)
+static moObject *_rootNew(moClass* clss, void *params)
 {
   log(KLOG_ERROR,KERR_PARAM,"cannot instanciate the root moClass");
   return NULL;
 }
 
-static kStatus _rootKill(moClass* _class, moObject *it)
+static kStatus _rootKill(moClass* clss, moObject *it)
 {
   log(KLOG_ERROR,KERR_PARAM,"cannot kill object with root class");
   return FAIL;
@@ -36,7 +36,7 @@ static kStatus _rootKill(moClass* _class, moObject *it)
  *
  *   there's nothing like a 'generic recovery policy' here.
  */
-static kStatus _rootHandler(moClass* _class, moObject *it, moMessage msg)
+static kStatus _rootHandler(moClass* clss, moObject *it, moMessage msg)
 {
   int ok=FAIL;
   enter(DBMEM,"moRoot::Handler");
@@ -111,6 +111,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     ok=pgCopyPage(pte,(void*)addr);
   }
   return intleave(ok);
+}
 
 struct moClass moDefaultClass = {
   pname: "default",
@@ -126,3 +127,4 @@ struct moClass moDefaultClass = {
     {NULL,0},  //!< ignore errors
   }
 };
+

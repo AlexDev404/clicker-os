@@ -9,19 +9,20 @@
  ** Initial release : pype - 4.3.1                                   **
  ** Last change:                                                     **
  ** pype - 1.10.3 : pgSpace.lock for consistent table allocation.    **
- *********************************************************************/
+ ** pype - 18.11.3: new paging system.                               **
+ ********************************************************************/
 
 #ifndef __IA32__
 #error "unable to use Paging in this architecture"
 #else
 #include <x86/paging.h>
 #endif
+
 #include <mem/memobj.h>
 #include <glocals.h>
 #include <sys/thread.h>
-#ifndef __SINGLE_SPACE__
 #include <koLib/avlnode.h>
-#endif
+
 
 typedef struct pgSpace pgSpace;
 //! force "copy on write" mode for a page
@@ -52,26 +53,16 @@ typedef struct pgTable {
 struct pgSpace {
   struct avlNode pointers;
   ulong pdbr_copy;  //!< copy of Page Directory Base Register
+  /*! used for identification purposes, but also useful when trying to access
+   *  a process's address space from another process.
+   */
   kSemaphore *lock;   //!< just to make sure allocation is consistent.
    /*!< the pgSpace.lock must be acquired before modifying the directory or
     *   creating new virtual regions.
-    * */
-  struct avl_object *moClasses; //!< all the classes of this space ?   
-#fidef __OBSOLOTE__
-   pgEntry *directory; //!< a logical mapping of Page Directory
-  /*!< the page directory should not be modified without first 
-   *   acquiring the lock for that address space.
-   */
-  pgEntry *FirstTable; //!< a logical mapping of lowest 4 Mo
-  pgEntry *LastTable; //!< a logical mapping of highest 4 Mo
-  ushort nextFree;    //!< index of the next potentially free PDE.
-  ushort ltNextFree;  //!< index of the next potentially free PTE of LastTable.
-  pgTableNfo *infos;  //!< informations sur chaque table.
-#endif
-#ifndef __NO_PGSPACE_LOCK__
-
-#endif
-
+    */
+  struct kProcess *owner; //!< which process is responsible for this address spce.
+  struct avl_object *moClasses; //!< all the classes of this space ?
+  struct pgAreaSet *areas; //!< lists virtual regions.
 };
 
 typedef struct pgSwapNfo {
@@ -79,16 +70,6 @@ typedef struct pgSwapNfo {
   dword inmask,inflags,outmask,outflags;
 } pgSwapNfo;
 
-#ifndef __MODULE__
-#ifndef __API_PAGING_H
-kStatus pgFreeTable(pgSpace *s,int entry);
-int pgNewTable(pgSpace *s,moClass *clss);
-kStatus pgMapTable(pgSpace *s, int idx, pgTable *t);
-void pgUnmapTable(pgTable *p);
-dword pgGetZone(pgTable* tbl, int size);
-kStatus pgFreeZone(pgTable *tbl, dword idx, int size);
-#endif
-#endif
 
 static __inline__ pgSpace *pgCurrSpace()
 {
@@ -133,7 +114,7 @@ static __inline__ moClass* moWhichClass(moObject *me)
   return pgGetMoClass((dword)me->base);
 }
 
-
+#ifdef __USES_CLUSTERS__
 //! cluster compound
 struct pgClusterEntry {
   struct pgClusterEntry *next; //!< next compound in circular-linked-list
@@ -166,7 +147,7 @@ typedef struct pgCluster {
   struct moClass *_class; //!< host memory class
   int nbtables; //!< amount of tables in used list
 } pgCluster;
-
+#endif
 
 typedef kStatus (pgExtraHandlerType)(struct moClass*, pgEntry *,void*);
 typedef void (pgReleaseFrameType)(dword);
