@@ -50,7 +50,7 @@ kStatus modCheck(void *file);
 void *modPlace(void *file, modType type);
 kStatus modUnload(kdsModule *mod);
 kStatus modUnlink(kdsModule *mod);
-kStatus modLink(kdefModule *def, kdsModule *mod);
+kStatus modLink(kdefModule *def, kdsModule *mod, modType type);
 
 typedef struct kQueue* (queueCtor)();
 void kdsAsyncServerLoop();

@@ -490,7 +490,7 @@ kStatus modLoad(char *name, kdsModule **target)
     anykey();
     rmodAdd(mod);
 
-    if (!modLink(link,mod)) {
+    if (!modLink(link,mod,modtype)) {
       fail("link failed");
     } else {
       koList *servers;

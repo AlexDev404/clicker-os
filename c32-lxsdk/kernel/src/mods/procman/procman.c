@@ -373,7 +373,8 @@ _queue_("default") myQueue;
  */
 implements("process")
      //! this simply refreshes the screen. Nothing more...
-method("refresh") _refresh(void *s,console *con){
+method("refresh") _refresh(void *s,console *con)
+{
   getPids();
   displayProcessTable(con);
   displayProcessInfos(con);
@@ -396,6 +397,30 @@ method("refresh") _refresh(void *s,console *con){
   }
   return KDSE_OK;
 }
+
+//! we need the 'killing' to occur this way to prevent locks on mrHyde.
+method("dokill") _dokill(void *s, console *con) 
+{
+  enter(DBNFO,"procman::dokill");
+  sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
+  if (dbPagingSetSpace) {
+    sign("changing viewed address space\n");
+    dbPagingSetSpace(showed[0].proc->space);
+  }
+  if (viewed) {
+    sign("killing process #%i",viewed);
+    log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
+    procKill(showed[viewed].proc,NULL);
+  } else sign("cowardly refusing to kill process #%i",viewed);
+  sign("sending cursor to proc#0\n");
+  viewed=0;
+  _refresh(NULL,con);
+  kprintc(con, "%Cprocess kill request processed (%i)",
+	  CON_GOTO(2,23),viewed);
+  return intleave(KDSE_OK);
+  
+}
+
 end
 end
 
@@ -435,32 +460,14 @@ void _killpid(console *con, char k)
   enter(DBNFO|DBPROC,"procman::[DEL]");
   kprintc(con, "%Cprocess kill request received (%i)",
 	  CON_GOTO(2,23),viewed);
-  sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
-  if (dbPagingSetSpace) {
-    sign("changing viewed address space\n");
-    dbPagingSetSpace(showed[0].proc->space);
-  }
-  if (viewed) {
-    sign("killing process #%i",viewed);
-    log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
-    procKill(showed[viewed].proc,NULL);
-  } else sign("cowardly refusing to kill process #%i",viewed);
-  sign("sending cursor to proc#0\n");
-  viewed=0;
-  sendRefresh(con,0);
-  kprintc(con, "%Cprocess kill request processed (%i)",
-	  CON_GOTO(2,23),viewed);
-  leave();
-  
+  kdsSend(tester,"process:dokill",con);
 }
 
 void viewAS(console *con,char k)
 {
   if (dbPagingSetSpace) {
     dbPagingSetSpace(showed[viewed].proc->space);
-//    kprintc(con,"%CNow viewing address space %x",CON_GOTO(1,2),
-//		showed[viewed].proc->space);
-  }// else kprintc(con,"%C no space set function",CON_GOTO(1,2));
+  }
 }
 
 void procmanDisplay(console *con)
@@ -474,15 +481,12 @@ void procmanDisplay(console *con)
    printHline(con,40,12,40,195,182,196);
 
 
-   //   nfoSetAction(sc(HOME),sendRefresh);
+   nfoSetAction(sc(HOME),sendRefresh);
    nfoSetAction(sc(MVUP),prevpid);
    nfoSetAction(sc(MVDN),nextpid);
    nfoSetAction(sc(MVLF),slidelf);
    nfoSetAction(sc(MVRG),sliderg);
    nfoSetAction(sc(DELETE),_killpid);
-   nfoSetAction(sc(END),_killpid);
-   nfoSetAction(sc(PGUP),_killpid);
-   nfoSetAction(sc(PGDN),_killpid);
    nfoSetAction(sc(ENTER),viewAS);
 
    leave();
@@ -495,7 +499,7 @@ client("sys.process","pidTable") pidClient;
 client("sys.paging","frameViewer") pfvClient;
 
 service("showers","default")
-interface("process",{"refresh"});
+interface("process",{"refresh","dokill"});
 end
 
 service("sys.paging","default")

@@ -339,7 +339,7 @@ kStatus modProcessKexts(void* list, void* end,
  *  4b load every server
  * Une error at one level inhibitate next levels.
  *///---------------------------------------------------------------
-kStatus modLink(kdefModule *def, kdsModule *mod)
+kStatus modLink(kdefModule *def, kdsModule *mod, modType type)
 {
   kStatus ok=SUCCESS;
   kdefService *svc;
@@ -374,9 +374,9 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
   dump_mod(mod);
   for (srv=def->srv;ok && srv->id.name;srv++) {
     sign("server %s (type %i, thread %s...",srv->id.name,
-	 mod->type,srv->thread_name);
+	 type,srv->thread_name);
     anykey();
-    if (mod->type==MOD_SYSTEM && srv->thread_name)
+    if (type==MOD_SYSTEM && srv->thread_name)
       ok=ok && modAsyncServer(mod,srv);
     ok=ok && modLoadServer(mod,srv);
     sign("%b\n",ok,"done","fail");

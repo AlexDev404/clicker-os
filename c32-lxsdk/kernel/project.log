@@ -2349,3 +2349,13 @@ Gee	I had to make the whole mrHyde() thread interrupts-protected. something
 	about AVL trees, obviously... 
 	I activated the 'DEL-KILL' on procman, but it looks like doing nothing
 	but turning the process state to "<killed>".
+
+
+26.05.04
+Aargh!	Since the addition of dependencies processing, the microkernel was
+	no longer able to detect the type of module and silently ignored all
+	the asynchronous server requests. the ugly 'syslock' around mrhyde
+	loop is no longer necessary ;D
+
+	pfeew. i had completely forgotten that asynchronous servers were ...
+	... asynchronous :)

@@ -157,14 +157,14 @@ void mrHyde()
 {
   int code;
   struct kMsg job;
-  kMutex interrupts;
+  //  kMutex interrupts;
   kSemaphore *notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
     kmsgGet(mrHydeJobList,&job,&notify);
     code=job.code;
 
-    kSysLock(&interrupts);
+    //    kSysLock(&interrupts);
     enter(DBPROC,"mrhyde::loop");
     log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
 	job.data[0],job.data[1],job.data[2],notify);
@@ -202,7 +202,7 @@ void mrHyde()
       ksemSignal(notify);
     }
     leave();
-    kSysUnlock(&interrupts);
+    //    kSysUnlock(&interrupts);
   }
 }
 
