@@ -3,7 +3,7 @@
  ** Describes access to IO driver broker.
  */
 declare {
-#include <sys/drivers.h>
+#include <drivers.h>
 } end
 
 service sys.iobroker {

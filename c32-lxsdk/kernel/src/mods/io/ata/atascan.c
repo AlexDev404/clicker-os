@@ -24,10 +24,9 @@
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <sys/drivers.h>
-
-
-#include "ata.h"
+#include <drivers.h>
+#include <resource.h>
+#include <ata.h>
 
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
@@ -50,17 +49,19 @@ import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
 group("system.io")
 group("port")
 objexp("IDE0") 
-     ioResource idePrimaryPort=IO_PORTS_DEF(REG_BASE0, REG_BASE0+15,&ioAtaModule);
+  ioResource ide0Port=IO_PORTS_DEF(REG_BASE0, REG_BASE0+15, &ioAtaModule);
 objexp("IDE0ctrl")
-     ioResource idePrimaryCtrl=IO_PORTS_DEF(REG_BASE0+REG_CTL, REG_BASE0+REG_CTL,&ioAtaModule);
+  ioResource ide0Ctrl=IO_PORTS_DEF(REG_BASE0+REG_CTL, 
+				      REG_BASE0+REG_CTL,&ioAtaModule);
 objexp("IDE1") 
-     ioResource ideSecondaryPort=IO_PORTS_DEF(REG_BASE1, REG_BASE1+15,&ioAtaModule);
+  ioResource ide1Port=IO_PORTS_DEF(REG_BASE1, REG_BASE1+15, &ioAtaModule);
 objexp("IDE1ctrl")
-     ioResource ideSecondaryCtrl=IO_PORTS_DEF(REG_BASE1+REG_CTL, REG_BASE1+REG_CTL,&ioAtaModule);
+  ioResource ide1Ctrl=IO_PORTS_DEF(REG_BASE1+REG_CTL, 
+				   REG_BASE1+REG_CTL,&ioAtaModule);
 end
 group("irq")
-objexp("IDE0") ioResource idePrimaryIrq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
-objexp("IDE1") ioResource ideSecondaryIrq=IO_IRQ_DEF(AT_IRQ1,&ioAtaModule);
+objexp("IDE0") ioResource ide0Irq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
+objexp("IDE1") ioResource ide1Irq=IO_IRQ_DEF(AT_IRQ1,&ioAtaModule);
 end
 end
 end
@@ -326,16 +327,27 @@ kStatus ataInitController(ioAtaController *ctrl)
 kStatus _controllerISR(int no, void *c)
 {
   ioAtaController *ctrl=c;
+  kStatus next;
 
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
   if (ctrl->request && ctrl->request->handle) {
-    ctrl->request->handle(
-
-
-  if (ctrl->requestor) 
+    sign("deferring handle to %x",ctrl->request->handle);
+    next=ctrl->request->handle(ctl, ctrl->request, ctrl->status);
+    sign("request completed: advance\n");
+    ctrl->request=NULL;
+  }
+  while (!ctrl->request && ctrl->pending) {
+    ioAtaRequest rq=ctrl->pending;
+    ctrl->pending=ctrl->pending->next;
+    sign("now issuing request with %x",rq->issue);
+    if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
+  }
+  /*
+    if (ctrl->requestor) 
     eSend(ctrl->requestor->pnfo, ctrl->event, ctrl->command, ctrl->status);
+  */
   return intleave(SUCCESS);
 }
 

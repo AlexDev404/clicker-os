@@ -15,7 +15,8 @@
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
 #include <koLib/setavl.h>
-#include <sys/drivers.h>
+#include <drivers.h>
+#include <resource.h>
 #include <slang.h>
 
 int ioCompare(void* k1, void* k2)

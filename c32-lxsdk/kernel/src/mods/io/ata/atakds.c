@@ -19,7 +19,7 @@
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <sys/drivers.h>
+#include <drivers.h>
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>

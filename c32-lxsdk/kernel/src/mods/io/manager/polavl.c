@@ -9,7 +9,7 @@
 #include <sys/global.h>
 #include <api/kernel.api>
 #include <sys/kds.h>
-#include <sys/drivers.h>
+#include <drivers.h>
 #include <koLib/list.h>
 #include <koLib/share.h>
 #include <slang.h>

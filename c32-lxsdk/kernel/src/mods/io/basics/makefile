@@ -1,8 +1,9 @@
 include ../../../makefile.$(OSTYPE)
 
 modsources=./timer.c
+
 module=iobasics
-modcflags = -O3 -fno-builtin -ffreestanding
+modcflags = -O3 -fno-builtin -ffreestanding -I ../include
 targetdir=$(disk)
 moddir=../..
 
