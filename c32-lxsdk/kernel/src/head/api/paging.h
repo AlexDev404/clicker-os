@@ -1,5 +1,38 @@
 #ifndef __API_PAGING_H
 #define __API_PAGING_H
+
+/*******************************************************************
+ ** Basic paging system API.
+ ** All these services are guaranteed to be offered by microkernel
+ **-----------------------------------------------------------------
+ ** services.sys.paging {
+ **   interface blocman {
+ **      void pgCheck(void *pos);
+ **      void pgGive(void *pos, mmPages_t size, mmAttribute attr);
+ **      void pgTake(void *pos, mmPages_t size, mmAttribute attr);
+ **   }
+ **   interface table (pgTableClient) {
+ **      kStatus pgFreeTable(pgSpace *s,int entry);
+ **      int pgNewTable(pgSpace *s,moClass *clss);
+ **      kStatus pgMapTable(pgSpace *s, int idx, pgTable *t);
+ **      void pgUnmapTable(pgTable *p);
+ **      void pgInitTable(int index);
+ **   }
+ **   interface zone (pgZoneClient) {
+ **      dword pgGetZone(pgTable *tbl, int size);
+ **      kStatus pgFreeZone(pgTable *tbl, word idx, int size);
+ **      int pgBigZone(pgTable *tbl);
+ **   }
+ ** }
+ ** NOTE : the "zone" interface is locked by the creation of a new
+ **      table mapping (pgMapTable) and unlocked by pgUnmapTable,
+ **      which allows for fast call (bypassing kdsInvoque) of the 
+ **      "zone" methods ...
+ **------------------------------------------------------------------
+ ** Initial release : a long time ago
+ ** Last change : pype@06.08.03: added this comment.
+ *********************************************************************/
+
 #include <sys/kds.h>
 #include <mem/paging.h>
 #include <mem/memmap.h>

@@ -1,0 +1,50 @@
+/* -*- C -*- */
+/**********************************************************************
+ ** Describes interfaces offered by PAGER-II module                  **
+ **------------------------------------------------------------------**
+ ** Should be moved in PAGER-II module, but kept here as it's still  **
+ ** experimental.                                                    **
+ *********************************************************************/
+
+declare {
+#include <koLib/list.h>
+#include <koLib/share.h>
+#include <mem/paging.h>
+#include <api/pager2.sym>
+
+enum pgSpaceCopyMode {
+  PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
+  PG_CLONESPACE, //!< create a duplicata of the current space
+  PG_CLONEENVSPACE, //!< create a clone of the current environment
+  /*!< the process-specific area will be cleaned. */
+};
+
+extern kStatus (*pgDiscardTable)(union pgEntry*,struct pgTableNfo*);
+extern kStatus (*pgCopyTable)(union pgEntry*,struct pgTableNfo*);
+extern kStatus (*pgVirtualCopyTable)(union pgEntry*,struct pgTableNfo*);
+
+#define pgMapList(l) pgMap(0,(dword)l)
+
+} end
+
+
+service sys.paging {
+  interface cluster {
+    pgCluster* new(moClass *owner) cluster;
+    void kill(pgCluster* cluster);
+    dword get(pgCluster* cluster; int size) base;
+    void free(pgCluster* cluster; dword base; int size);
+    void region(pgCluster* cluster; dword base; int size);
+    void setmode(pgCluster* cluster; int mode);
+  }
+  interface frameViewer {
+    dword map(int n; dword first) logical;
+    void unmap(int n; dword logical);
+  }
+
+  interface space {
+    status new(enum pgSpaceCopyMode copyMode; processInitType init) ok;
+    status kill(kProcess* process; procKillLastChanceFct* lastchance; kPid pid) ok;
+    pgSpace* search(dword key) descriptor;
+  }
+}

@@ -3,8 +3,8 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
-SUBDIRS=manager basics ata idelba
-IDLfiles=./iobasics.idl ./iobroker.idl ./disk.idl
+SUBDIRS=init eecore
+IDLfiles=./memory.idl
 APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
 pppsources=$(shell $(pppfilter) $(fullsources))

@@ -5,6 +5,7 @@
  **----------------------------------------------------------------**
  ** Initial release: Pype@dec02                                    **
  ** Last change : Pype@16.06.03 : add "blocking events" filter     **
+ ** pype@06.08.03 : moved API functions to <sys/events.h>          **
  ********************************************************************/
 
 #include <sys/events.h>
@@ -111,39 +112,6 @@ typedef struct eQueue {
   kMutex lock;
 } eQueue;
 
-
-
-typedef enum eType {
-  EVT_DROP=0, //!< if that event is received, it will just be dropped
-  EVT_KERNEL, //!< the event will be processed by a callback kernel function
-  EVT_OWNSTACK, //!< the event is delivered on a specific stack
-  EVT_USERSTACK, //!< steals some place on the default user stack
-  EVT_TYPEMASK=7,
-  EVT_CHECKFIRST=8, //!< test the value of *active before calling ...
-  EVT_NOCOPY=16, //!< discard copy of the message into the user space.
-  /*!< this will boost up some message, but it can also lead the system
-   *   to lack memory due to insane threads that don't check their messages.
-   */
-  EVT_PIDFILTER=32, //!< perform the PID filtering operation.
-  /*!< Some events aren't welcome from the whole world. This flag informs
-   *   the event processing engine that the "sender" field from the event
-   *   message is to be checked with the 
-   */
-} eType;
-
-typedef void (eFunction)(eId id, dword d1, dword d2);
-
-//! informations needed to dispatch the event
-typedef struct eHandler {
-  eType type; //!< how should the event be processed ?
-    
-  eFunction* code; //!< the code to be called for the handler
-  
-  dword spointer; //!< if needed, the starting stack pointer
-  word stackSeg;  //!< if needed too, the stack to be used.
-  word dataSeg;
-  word codeSeg;   //!< if needed, the code selector ...
-} eHandler;
 
 
 
@@ -288,13 +256,5 @@ typedef struct glocalEvents {
   dword *saved_esp0; //!< saves the kernel stack pointer while processing a user-level event.
 } glocalEvents;
 
-
-kStatus eRegister(eId from, eId to, 
-		  enum ePriority prio, 
-		  struct eHandler *hndlr, char* key);
-
-kStatus eSetQueue(struct kThread* owner, int clss);
-kStatus eSend(struct kProcess *proc, eId id, dword d1, dword d2);
-eId eWait(eId from, eId to,dword *data);
 
 #endif

@@ -1,7 +1,19 @@
 #ifndef __EVENTS_H
 #define __EVENTS_H
-
+/****************************************************************
+ ** declaratins needed to call the EVENTS api.                 **
+ **------------------------------------------------------------**
+ ** eRegister(from,to, priority, handler, [key])               **
+ ** eSetQueue(kThread owner, class)                            **
+ ** eSend(kProcess target, id, data1, data2)                   **
+ ** eWait(from, to, data[2])                                   **
+ ** eBlock(from, to)                                           **
+ **------------------------------------------------------------**
+ ** initial release : pype@somewhere around january'2003       **
+ ** last change : pype@06.08.03 -- importing API functions     **
+ ***************************************************************/
 #include <koLib/avlnode.h>
+#include <sys/process.h>
 
 //! describe events priority
 /*! events from a given priority class will only be handled when
@@ -76,5 +88,50 @@ typedef struct eProcVars {
   /*! every queue may be owned by a separate thread, if we wish so.
    */
   struct eQueue* queues[8];
-} eProcVars;  
+} eProcVars; 
+
+
+typedef enum eType {
+  EVT_DROP=0, //!< if that event is received, it will just be dropped
+  EVT_KERNEL, //!< the event will be processed by a callback kernel function
+  EVT_OWNSTACK, //!< the event is delivered on a specific stack
+  EVT_USERSTACK, //!< steals some place on the default user stack
+  EVT_TYPEMASK=7,
+  EVT_CHECKFIRST=8, //!< test the value of *active before calling ...
+  EVT_NOCOPY=16, //!< discard copy of the message into the user space.
+  /*!< this will boost up some message, but it can also lead the system
+   *   to lack memory due to insane threads that don't check their messages.
+   */
+  EVT_PIDFILTER=32, //!< perform the PID filtering operation.
+  /*!< Some events aren't welcome from the whole world. This flag informs
+   *   the event processing engine that the "sender" field from the event
+   *   message is to be checked with the 
+   */
+} eType;
+
+
+typedef void (eFunction)(eId id, dword d1, dword d2);
+
+
+//! informations needed to dispatch the event
+typedef struct eHandler {
+  eType type; //!< how should the event be processed ?
+    
+  eFunction* code; //!< the code to be called for the handler
+  
+  dword spointer; //!< if needed, the starting stack pointer
+  word stackSeg;  //!< if needed too, the stack to be used.
+  word dataSeg;
+  word codeSeg;   //!< if needed, the code selector ...
+} eHandler;
+
+kStatus eRegister(eId from, eId to, 
+		  enum ePriority prio, 
+		  struct eHandler *hndlr, char* key);
+
+kStatus eSetQueue(struct kThread* owner, int clss);
+kStatus eSend(struct kProcess *proc, eId id, dword d1, dword d2);
+eId eWait(eId from, eId to,dword *data);
+void eBlock(eId from, eId to);
+ 
 #endif
