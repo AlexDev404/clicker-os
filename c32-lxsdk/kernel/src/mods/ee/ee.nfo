@@ -1,0 +1,56 @@
+Execution Environments are an abstraction for application programming 
+interfaces. Each Execution Environment is responsible for setting up
+the address space that the user program will require and provide
+system services to the running user programs.
+
+The Clicker Native Execution Environment executes at DPL0 and allows
+calling methods on kernel *resources* through a single interrupt gate.
+
+the following components will be provided by the EE-support module:
+
+- the ability to load kernel modules in process-specific memory area
+- an additionnal system memory object (ENV-) that will allow for environment-
+	wide memory storage 
+- an appropriated policy that will try to locate the appropriated binary
+	interpreter for a given file.
+- the resources that are needed to access KDS services and namespace from
+	user-level.
+- allow for virtual process-dependent KDS root.
+
+
+--------------
+
+Note: additionnal memory objects and resource class will need to be 
+	loaded on demand (either from binterpreter requests or from
+	resource creator requests). This means we need a way to
+	identify modules that will provide such functionnalities.
+
+	One option to achieve this is to store functionnalities 
+	description as KEXTs in the module, just as KDRV did. We could
+	for instance have KRES and MEMO KEXTs.
+
+
+--------------
+
+ee/init : 
+	this module will hold the code that creates the support process
+	for the Clicker Native Execution Environment
+
+ee/resource : 
+	this directory will hold modules that provide additionnal
+	resource class for the C.N.E.E. It should be fine if we could get
+	rid of the one-module-one-dir and rather have one-module-one-file
+
+ee/memo : 
+	this directory will hold additionnal memory classes.
+
+ee/cneecore : 
+	this directory will hold the module providing core functionnalities 
+	like KDS access, etc. plus core memory objects.
+
+ee/loader : 
+	this directory will hold the binary interpreter for user programs
+	plus support for shared libraries.
+
+
+

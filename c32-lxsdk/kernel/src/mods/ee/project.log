@@ -1,0 +1,48 @@
+
+Execution Environment are an abstraction for application programming 
+interfaces. Each Execution Environment is responsible for setting up
+the address space that the user program will require and provide
+system services to the running user programs.
+
+The Clicker Native Execution Environment executes at DPL0 and allows
+calling methods on kernel *resources* through a single interrupt gate.
+
+the following components will be provided by the EE-support module:
+
+- the ability to load kernel modules in process-specific memory area
+- an additionnal system memory object (ENV-) that will allow for environment-
+	wide memory storage 
+- an appropriated policy that will try to locate the appropriated binary
+	interpreter for a given file.
+- the resources that are needed to access KDS services and namespace from
+	user-level.
+- allow for virtual process-dependent KDS root.
+
+
+---------------------------------------------------------------------------
+KMEM_KDS use in kernel 0.8.8 /---------------------------------------------
+----------------------------/
+
+kdsModule
+kdsModule->filename
+
+kdsInterface
+kdsImplement
+kdsImplement->methods
+
+kdsStdRecognizer
+kdsNamer
+	kdsNamers belong to a given domain. They should be allocated 
+	with that domain's memory pool instead of being allocated
+	directly in the KMEM_KDS pool.
+
+	So far, only kdsNamers that wrap over an object are allocated
+	in KMEM_KDS pool.
+
+mthtbl
+rmod_object
+default client "calling table"
+
+KDS-class memory is provided by the system heap extension.
+
+
