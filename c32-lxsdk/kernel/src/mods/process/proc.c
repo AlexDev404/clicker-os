@@ -11,10 +11,11 @@
  ** Last Change :                                                      **
  ***********************************************************************/
 @plugin "symbols.pl","client.pl"
+
 symbols "process";
 using "sys.process":pidTable as pid;
 
-#define __IMPLEMENTS_PROCESS
+
 #include <sys/global.h>
 #include <sys/kvars.h>
 #include <sys/thread.h>

@@ -2481,3 +2481,13 @@ Yeeks.	Seems that there's something wrong with the "module" interface: only the
 Gosh!	Client/servers seems to be no longer connected ?? The "logopen"
 	method shows some "cowardly refusing to use sys.error:log"
 	messages (note that connections may not be completed by that time)
+
+13.01.05
+Okay.	Finally found it.
+	- there was two clients using "logClient" (one for sys.error:log
+	  and the other for sys.error:logcontrol) in the kernel, so the
+	  'log' client was no longer connected :(
+	- the modman was still using manual "invoques" and wrongly invoked
+	  method #0 (which is invalid)
+	  
+	Now, it appears that procman has problems ...

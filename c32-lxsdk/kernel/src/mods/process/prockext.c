@@ -1,5 +1,6 @@
 /*********************************************************
  ** The CreateProcess KEXT handler                      **
+ ** --- THIS CODE IS NOT IN USE SO FAR ---              **
  **-----------------------------------------------------**
  ** This component allows the 'process' module to hook  **
  ** some modules so that they can be loaded in a freshly**
@@ -33,7 +34,7 @@ kStatus pkInit() {
 }
 
 
-symbols
+
 group("services-var.sys.kds.kext")
      export("NENV")
 

@@ -24,10 +24,9 @@ client "sys.kds":module as Modules;
 client "sys.files":map as kFiles;
 client "sys.error":log as log;
 
+#include "modman.h"
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-
-#include "modman.h"
 
 /*! \defgroup modmodman modules.modman
  *  Interactive pannel for loading and removing modules 
@@ -104,20 +103,6 @@ void modmanStatus(char *message,char *extra)
 
 }
 
-//! just loading the module
-inline kStatus modmanLoad(char *n)
-{
-  kdsModLoadMsg* m=(kdsModLoadMsg*)n;
-  return kdsInvoque(ModulesClient,0,m)==KERR_OK;
-}
- 
-//! just removing the mod, calling the kernel ...
-inline kStatus modmanRemove(char *n)
-{
-  kdsModLoadMsg* m=(kdsModLoadMsg*)n;
-  return kdsInvoque(ModulesClient,1,m)==KERR_OK;
-}
-
 //! main loop for queued messages processing.
 /*! gets a message from the queue, decode it (is it a load or
  *  a remove request?) the perform the name conversions,
@@ -148,7 +133,7 @@ void modmanEventLoop()
       modmanStatus("loading ",name);
       anykey();
       threadShield();
-      if (modmanLoad(name)) modmanStatus("Module load Successfull",NULL);
+      if (ModulesLoad(name)) modmanStatus("Module load Successfull",NULL);
       else modmanStatus("Module load failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
       threadUnshield();
@@ -166,7 +151,7 @@ void modmanEventLoop()
         modmanStatus("removing ",name);
         threadShield();
 
-        if (modmanRemove(name)) modmanStatus("Module successfully removed",NULL);
+        if (ModulesRemove(name)) modmanStatus("Module successfully removed",NULL);
         else modmanStatus("Module remove failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
         if (strcmp(name,"ModuleManager")==0) {

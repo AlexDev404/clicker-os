@@ -638,6 +638,9 @@ kStatus modLoadAll()
 kStatus modLoadMore()
 {
   enter(DBFILE,"mod::loadMore");
+  DbMsk|=DBKDS;
+  skiplevel=-1;
+  anykey();
   return intleave(modLoadList("modlist2"));
 }
 

@@ -56,7 +56,6 @@ server "sys.error" {
 
     kprintc(&logCon,"Starting Log ...\n"); 
     anykey();
-    DbMsk|=DBKDS;
     log(KLOG_LOG,KERR_OK,"Kernel Log self-testing %i %i %i ...",1,2,3);
     log(KLOG_LOG,KERR_OK,"test successful.");
     kprint("\nLog system ready: use SHIFT+F3 to view the system log\n");

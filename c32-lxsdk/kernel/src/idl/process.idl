@@ -5,13 +5,13 @@ declare {
    */
 #include <sys/process.h>
 
-#ifndef __PROCESS_NO_SYMBOLS__
+#ifndef __SYMBOLS_PROVIDES_PROCESS
 #include <api/process.sym>
 
 kProcess*   procCreate(struct pgSpace *space, char *name,kProcFlags flgs);
 kStatus   procSetClass(kProcess* pnfo, struct kProcessClass *clss);
 kStatus procLastChance(kProcess* tokill);
-void          procKill(kProcess* proc, procKillLastChanceFct *lc);
+kStatus       procKill(kProcess* proc, procKillLastChanceFct *lc);
 
 #endif
 

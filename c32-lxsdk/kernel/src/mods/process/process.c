@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -8,16 +7,16 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-#include <api/kernel.api>
-#include <sys/kvars.h>
+@plugin "client.pl","symbols.pl"
+symbols "process";
+client "sys.error":log as log;
+client "sys.process":pidTable as pid=KDS_LOCAL_LINK;
 
-#include <sys/global.h>
 #include <sys/args.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <api/kpaging.api>
-#include <sys/syscall.h>
-#include <slang.h>
+//#include <api/kpaging.api>
+//#include <sys/syscall.h>
 
 #include "noexport.h"
 
@@ -28,10 +27,8 @@ typedef enum syscodes{
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
-
-void processSyscall();
-
 kdsClient *pidClient;
+void processSyscall();
 
 kStatus init()
 {
@@ -43,35 +40,21 @@ kStatus init()
   anykey();
   ok=kresInit() && execDoInit();
   sign(ok?"ok\n":"failed!\n");
-
-  sign("linking as a client of myself...\n");
-  anykey();
-  pidClient=kdsAddClient((kdsService*)_kds("services.sys.process").ptr,
-			 "pidTable",(char*[]){NULL},NULL);
-
+  /* should no longer be needed.
+     sign("linking as a client of myself...\n");
+     anykey();
+     pidClient=kdsAddClient((kdsService*)_kds("services.sys.process").ptr,
+     "pidTable",(char*[]){NULL},NULL);
+  */
 
   if (irqInstallHandler) {
 	sign("installing SYSCALL handler...\n");
 	anykey();
 	irqInstallHandler(0x31,processSyscall,3);
-	/*
-	  sign("testing SYSCALL handler...\n");
-	  syscall0(0,SC_PROC_FORK);
-	  f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
-	  if (f) syscall1(0,SC_PROC_CLOSE,f);
-	*/
 	return intleave(ok);
   }
   log(KLOG_ERROR,KERR_NOENT,"cannot find irqInstallHandler");
   return intleave(FAIL);
 
 }
-
-client("sys.error","log") logClient;
-kdsClient* pidClient;
-
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
 

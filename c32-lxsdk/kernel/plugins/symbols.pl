@@ -86,6 +86,8 @@ sub symbols_hook {
   if ($code->match(0,qw(THIS LITT EOI))) {
     my $filename=$code->content(1);
     $filename =~ s/"(.*)"/$1/;
+    push @{$context->{init}}, "#define __SYMBOLS_PROVIDES_\U$filename\E\n";
+    
     $context->{symbols_filename}=$filename;
     $code->content(0,'','');
     return 0;
