@@ -1,0 +1,21 @@
+/* -*- C -*- */
+declare {
+#include <sys/events.h>
+  typedef unsigned long long ioBlockID;
+  typedef unsigned ioNumber;
+  typedef void* ioMemory;
+  typedef enum ioError {
+    IOERR_OK,
+    IOERR_WRONGINDEX,
+    IOERR_BADSECTOR,
+    IOERR_HARDWAREFAIL,
+  } ioError;
+} end 
+
+
+service dev.disk {
+  interface block {
+    void read(ioBlockID id, ioNumber sectors, ioMemory target, eId done);
+    void write(ioBlockID id, ioNumber sectors, ioMemory target, eId done);
+    void sync();
+  }

@@ -1,0 +1,17 @@
+#ifndef __IO_ERROR_H
+#define __IO_ERROR_H
+enum ioError {
+  KERR_IO_OK,
+  //! attempt to use an inexistent device
+  KERR_IO_NODEVICE=KERR_IOERROR, 
+  //! attempt to use a device that isn't supported by any driver
+  KERR_IO_NODRIVER,              
+  //! attempt to remove a driver that has still devices attached.
+  KERR_IO_DEVICESLEFT,
+  //! failed to map memory for I/O operation
+  KERR_IO_MAPPING,
+  //! failed to lock memory for I/O operation
+  KERR_IO_LOCKING,
+  
+};
+#endif
