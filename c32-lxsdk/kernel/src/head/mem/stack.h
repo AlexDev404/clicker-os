@@ -27,7 +27,7 @@ typedef struct stkInit {
   moObject *pool; //!< uses a specific pool to alloc pages.
 } stkInit;
 
-//! placer la pile dans la r,Ai(Bgion du microkernel.
+//! the stack should be in microkernel area...
 #define STAK_MICROKERNEL 1
 
 typedef struct stkObject {
@@ -47,11 +47,7 @@ typedef struct stkObject {
  *  SSTK constructor.
  */
 typedef struct stkInit systkInit;
-#ifdef __OBSOLETE__
-struct stkVtable {
-	struct pgCluster *cluster;
-};
-#endif
+
 #define stkGetSelector(object) (((stkObject*)object)->selector)
 #define stkCluster(class) ((struct stkVtable*)(class->vtable))->cluster
 #endif

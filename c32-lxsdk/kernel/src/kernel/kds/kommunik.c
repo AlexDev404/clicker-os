@@ -32,9 +32,9 @@ moClass kommCoreClass={
 //! this is a kommObject, somehow..
 typedef struct kommShare{
   moClass *_class;
-   void* base; 
-   void* limit;
-
+  void* base; 
+  void* limit;
+  
   /** we need a properly set up and allocated "pgTable" for the
    *  remote area (to map stuff as we need). 
    *  Using the frameviewer here might not be a so good idea since
@@ -48,11 +48,11 @@ typedef struct kommShare{
 } kommObject;
 
 struct kommShared {
-   references count;
-   pages_t nbpages;
-   unsigned offset;
-   size_t size;
-   mmAddr_t frames[0];
+  references count;
+  pages_t nbpages;
+  unsigned offset;
+  size_t size;
+  mmAddr_t frames[0];
 };
 
 struct kommInit {

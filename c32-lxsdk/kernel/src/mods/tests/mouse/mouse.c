@@ -17,10 +17,10 @@
 irqHandler mouseHandler={pname:"Mouse"};
 
 typedef struct mouseDevice{
-byte mouse_cycle;
-byte mouse_byte[3];
-byte mouse_x;
-byte mouse_y;
+  byte mouse_cycle;
+  byte mouse_byte[3];
+  byte mouse_x;
+  byte mouse_y;
 }mouseDevice ;
 
 mouseDevice mouse ;
@@ -30,22 +30,21 @@ int _mouseHandler(int no, void *data)
 {
   struct mouseDevice *d=(struct mouseDevice*)data ;
   kprint("***") ;
-  switch(d->mouse_cycle)
-  {
-    case 0:
-      d->mouse_byte[0]=inb(0x60);
-      d->mouse_cycle++;
-      break;
-    case 1:
-      d->mouse_byte[1]=inb(0x60);
-      d->mouse_cycle++;
-      break;
-    case 2:
-      d->mouse_byte[2]=inb(0x60);
-      d->mouse_x=d->mouse_byte[1];
-      d->mouse_y=d->mouse_byte[2];
-      d->mouse_cycle=0;
-      break;
+  switch(d->mouse_cycle) {
+  case 0:
+    d->mouse_byte[0]=inb(0x60);
+    d->mouse_cycle++;
+    break;
+  case 1:
+    d->mouse_byte[1]=inb(0x60);
+    d->mouse_cycle++;
+    break;
+  case 2:
+    d->mouse_byte[2]=inb(0x60);
+    d->mouse_x=d->mouse_byte[1];
+    d->mouse_y=d->mouse_byte[2];
+    d->mouse_cycle=0;
+    break;
   }
   kprint("(%2x:%2x)***\n",d->mouse_x,d->mouse_y) ;
 }
@@ -88,12 +87,12 @@ void mouse_write(byte a_write)
   mouse_wait(1);
   //Tell the mouse we are sending a command
   //kprint("stage2//") ;
-  outb(0x64, 0xD4);
+  outb(0xD4,0x64);
   //Wait for the final part
   mouse_wait(1);
   //kprint("stage3//") ;
   //Finally write
-  outb(0x60, a_write);
+  outb(a_write,0x60);
   kprint("Host:  %2x\n",a_write) ;
 }
 
@@ -116,17 +115,17 @@ kStatus init(void)
 
   //Enable the auxiliary mouse device
   mouse_wait(1);
-  outb(0x64, 0xA8);
+  outb(0xA8,0x64);
 
   //Enable the interrupts
   mouse_wait(1);
-  outb(0x64, 0x20);
+  outb(0x20,0x64);
   mouse_wait(0);
   _status=(inb(0x60) | 2);
   mouse_wait(1);
-  outb(0x64, 0x60);
+  outb( 0x60,0x64);
   mouse_wait(1);
-  outb(0x60, _status);
+  outb(_status, 0x60);
 
   //looking at http://www.computer-engineering.org/ps2mouse/
   //mouse_write(0xFF) ;
