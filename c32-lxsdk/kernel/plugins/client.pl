@@ -3,7 +3,8 @@
 
 use Tokens::Filter;
 
-print STDERR "using CLIENT plugin for module\n";
+$ENV{C32QUIET} or print STDERR "[client.pl]";
+$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
@@ -37,7 +38,7 @@ sub write_back_exports {
 
   dbmopen %exports, ".exports",0666;
 
-  print STDERR "writing exports for $context->{name}\n";
+  $QUIET or print STDERR "writing exports for $context->{name}\n";
 
   $exports{"clients-$context->{name}"}=join ',', keys %kdefClient;
   $exports{"servers-$context->{name}"}=join ',', keys %kdefServer;
@@ -61,9 +62,9 @@ sub write_back_exports {
     $exports{"details-decls-$_"}=join "\n", @{$kdefServer{$_}->{"details-decls"}};
   }
     
-  print STDERR keys %kdefClient;
-  print STDERR keys %kdefServer;
-  print STDERR keys %kdefService;
+#  print STDERR keys %kdefClient;
+#  print STDERR keys %kdefServer;
+#  print STDERR keys %kdefService;
 
   %kdefClient=();
   %kdefServer=();
@@ -157,7 +158,7 @@ sub server_vars_hook {
       my $var=$code->content(2);
       my $val=$code->content(4);
       
-      print STDERR "processing declaration of variable $var for $servername\n";
+      $QUIET or print STDERR "processing declaration of variable $var for $servername\n";
       
       exists $vars{$type} or 
 	die "invalid with-var statement ".$code->show;
@@ -202,7 +203,7 @@ sub server_control_hook {
     if ($code->match(0,qw(THIS FUNC LIST))) {
       my $event=$code->content(1);
 
-      print STDERR "processing declaration of event $event for $servername\n";
+      $QUIET or print STDERR "processing declaration of event $event for $servername\n";
 
       exists $controls{$event} or 
 	die "invalid on-event statement ".$code->show;
@@ -243,7 +244,7 @@ sub server_implements_hook {
       $kdefService{$context->{servicename}}->{$context->{interface}};
 
     my $servername=$context->{upper}->{servername};
-    print STDERR "processing '$servername'\n";
+    $QUIET or print STDERR "processing '$servername'\n";
 
     push @{$kdefServer{$servername}->{interface}},
       "$context->{servicename}:$context->{interface}";

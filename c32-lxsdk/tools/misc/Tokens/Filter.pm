@@ -8,7 +8,7 @@ use vars qw ($VERSION @ISA);
 $VERSION = '0.1';
 
 sub import {
-  print STDERR "Tokens::Filter's import called.\n";
+  $ENV{C32QUIET} or print STDERR "[Tokens::Filter]";
 }
 
 #sub DESTROY {

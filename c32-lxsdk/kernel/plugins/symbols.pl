@@ -2,7 +2,8 @@
 
 use Tokens::Filter;
 
-print STDERR "using SYMBOL plugin for module\n";
+$ENV{C32QUIET} or print STDERR "[symbol.pl]";
+$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
 exists $context->{hooks}->{'group'} and 
   die "symbol.pl: keyword 'group' already registered";
@@ -48,7 +49,7 @@ sub write_exports_for {
 #  print STDERR "writing kds://$name: @{$export_symbols->{$name}}\n";
   push @building, @{$export_symbols{$name}} if exists $export_symbols{$name};
   
-  print STDERR "processing ".(keys %{$gp})." sub sets of kds://$name\n";
+  $QUIET or print STDERR "processing ".(keys %{$gp})." sub sets of kds://$name\n";
   foreach (keys %{$gp}) {
     push @building,"{KDSX_GROUP,\"$_\",NULL}";
     &write_exports_for($gp->{$_}, ($name?"$name.$_":$_));

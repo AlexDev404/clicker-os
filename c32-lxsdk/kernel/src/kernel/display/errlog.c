@@ -46,7 +46,7 @@ end
 int logLevel=KLOG_DEBUG;
 
 char *logClass[]={
-  "\x2\x8c""KERNEL PANIC: \x2\x7",
+  "\x2\x8c""X_x GuRu x_X: \x2\x7",
   "\x2\x8f""SEVERE ERROR: \x2\x7",
   "\x2\x8f""SECURE GUARD: \x2\x7",
   "\x2\x0f""ERROR: \x2\x7",

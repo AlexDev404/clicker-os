@@ -29,7 +29,7 @@ DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o bin/tracking.o
 
 MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
 	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o\
-	bin/pgmapper.o bin/pvheap.o 
+	bin/pgmapper.o bin/pvheap.o bin/pgzone.o
 
 KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
 	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \

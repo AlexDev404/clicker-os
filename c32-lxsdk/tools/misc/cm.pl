@@ -139,7 +139,7 @@ foreach my $in (@input) {
   }
 
   foreach (@{$context->{terminators}}) {
-    print STDERR "processing terminators for $_->[0]...\n";
+    $ENV{C32QUIET} or print STDERR "[/$_->[0]]";
     &{$_->[1]}('TERMINATED');
   }
 

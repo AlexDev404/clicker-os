@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*********************************************************************
  ** In-situ allocation of contiguous arrays of pages.               **
  **-----------------------------------------------------------------**
@@ -5,11 +6,11 @@
  ** Last Change: pype-15.6.4 moving stuff here                      **
  ********************************************************************/
 
-#include <api/kernel.api>
+//#include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <api/kpaging.api>
-
+#include <slang.h>
 #include "noexport.h"
 
 //====================================================================
@@ -300,14 +301,15 @@ static pgEntry *_checkAround(pgTable* tbl,pgEntry *e,int size)
   return xleave(pgEntry*,&(tbl->datas[h]));
 }  
 
-
+symbols
+group("ksyms.pg")
   
 //--------------------------------------------------------------------
 //! allocates a zone of _size_ pages
 /*! returns the number of the zone's first page or -1 if no zone is 
  *  available
  *///-----------------------------------------------------------------
-dword pgGetZone(pgTable* tbl, int size)
+export("getzone") dword  pgGetZone(pgTable* tbl, int size)
 {
   int magn; // needed "magnitude"
   int t;    // start of allocated zone index
@@ -399,7 +401,7 @@ dword pgGetZone(pgTable* tbl, int size)
  *  not-present, they'll be ignored by this funcion (and thus 
  *  physical memory got lost :(
  *///---------------------------------------------------------------
-kStatus pgFreeZone(pgTable *tbl, dword idx, int size)
+export("freezone") kStatus  pgFreeZone(pgTable *tbl, dword idx, int size)
 {
   int i;
   pgEntry wiper={h:{PG_FREE}};
@@ -438,6 +440,9 @@ kStatus pgFreeZone(pgTable *tbl, dword idx, int size)
   anykey();
   return intleave(SUCCESS);
 }
+end
+end
+
 
 //! returns the biggest magnitude available for this table.
 int pgBigZone(pgTable *pt)
