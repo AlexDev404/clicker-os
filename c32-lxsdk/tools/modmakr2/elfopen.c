@@ -290,6 +290,7 @@ summary *elf_analyse(FILE *f)
   sum->reset=INVALID_ADDR;
 
   sign("------ ANALYSING HEADER --------\n");
+  sign("entry @ %x,",sum->entry);
   nbs=elfhead.e_shnum;
   sum->nbSections=nbs;
   sum->sectionsBase=(ulong*)calloc(sizeof(ulong),nbs);
@@ -388,6 +389,8 @@ summary *elf_analyse(FILE *f)
         sign("_init symbol found @ %x\n",sum->init);
         sign("modifying moduleLinkInfos (init = %x, location = %x",
 	    sum->init,sum->location);
+	if (sum->entry<sum->link->base)
+	  fatal("entry point out of link section");
         ((struct kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
 	  ->init=(void*)sum->init+App.target;
         sign("adding a relocation in list");
@@ -559,7 +562,8 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
 	break;
       }
     } else {
-      sign("-- detected relocation to an external symbol\n");
+      sign("-- detected relocation to an external symbol"
+	   " [oldval=%x]",*((ulong*)(s->data+temp.r_offset)));
       switch(ELF32_R_TYPE(temp.r_info)) {
       case R_386_32:
 	elf_relocate_external(sum,s,temp,
