@@ -153,11 +153,13 @@ sub scan {
 sub content {
   my $self=shift;
   my $n=shift;
-  my $val=shift;
+  my $i=$n;
+  my @val=@_;
 
-  if (defined $val) {
-    $self->{"_$n"}->{content}=$val;
-    $self->{"_$n"}->{type}=$val?'TRAN':'----';
+  foreach (@val) {
+    $self->{"_$i"}->{content}=$_;
+    $self->{"_$i"}->{type}=$_?'TRAN':'----';
+    $i++;
   }
   return &main::flatten($self->{"_$n"}->{content})
     if ($self)->{"_$n"}->{type} eq 'LIST';

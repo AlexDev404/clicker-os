@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** Binary Interpreter for 'PROG' format                        **
  **-------------------------------------------------------------**
@@ -8,15 +7,14 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-
+@plugin "client.pl"
 #include <api/kernel.api>
 
 #include <sys/global.h>
 
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
+client "sys.scheduler":default as thread;
+using "sys.binterpreter":program as prog;
 
-#include <api/process.api>
 #include <api/kpaging.api>
 #include <glocals.h>
 #include <sys/resource.h>
@@ -26,7 +24,6 @@
 #include <mem/prog.h>
 #include <mem/stack.h>
 #include <x86/descrtbl.h>
-#include <slang.h>
 
 /*! \defgroup moduser modules.user
  *  adds support for clicker native programs (user-level).
@@ -57,7 +54,7 @@ struct kProcessClass userProgramClass = {
 };
 
 
-symbols group("system.templates.thread")
+group "system.templates.thread" {
      export("program")
 
      //! creates a thread for user-level.
@@ -105,9 +102,8 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   th=threadCreate(pnfo,entry,KT_LEVEL|KT_STACK,&params);
   sign(th?"%x\n":"<failed>",th->id);
   return xleave(kThread*, th);
+     }
 }
-end
-end
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kThread*,x) //#
@@ -267,8 +263,8 @@ kStatus progDoLoad(sfsFileImage *img, struct prog_entry_load *_e,
 }
 
 
-server("prog","sys.binterpreter")
-     implements("program")
+server "sys.binterpreter" {
+  implements "program" {
      //! Checks the file represented by "img" is a 'PROG' file
 
 method ("check") progCheck(void *s,sfsFileImage *img)
@@ -401,9 +397,8 @@ method("init") progBuild(void *s,sfsFileImage *img)
 
   return intleave(KDSE_OK);
 }
-end // implement
-end //server
-
+}
+}
 
 
 typedef kStatus (kresClassRegisterFct)(char *shortid,kresClass* _class);
@@ -423,4 +418,3 @@ kStatus binDoInit()
   return intleave(kresClassRegister("prog",&programResourceClass));
 }
 
-client("sys.scheduler","default") threadClient;

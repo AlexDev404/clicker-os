@@ -2,7 +2,7 @@ include ../../makefile.$(OSTYPE)
 
 HIDDEN=.
 
-modsources=./$(HIDDEN)user.c ./$(HIDDEN)prog.c ./binterpr.c
+modsources=./$(HIDDEN)user.c ./$(HIDDEN)prog.c ./$(HIDDEN)binterpr.c
 modothers=
 module=user
 modcflags = -O3 -fno-builtin $(C32TARGET)

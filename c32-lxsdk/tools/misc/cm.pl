@@ -389,11 +389,14 @@ sub process {
       push @{$context->{body}}, $indent . &flatten(\@running);
 
       #      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
-      push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n";
+      push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
+	if !$context->{naked};
       push @{$upper->{body}}, "@{$context->{init}}";
       push @{$upper->{body}}, "@{$context->{body}}\n";
       push @{$upper->{body}}, "@{$context->{cleanup}}";
-      push @{$upper->{body}}, $context->{indent}."}";
+      push @{$upper->{body}}, $context->{indent}."}\n"
+	if !$context->{naked};
+      $indent=$context->{indent};
       $context=$upper;
     }
 
