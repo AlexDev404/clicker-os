@@ -33,7 +33,7 @@ kdsNamer *moSysLocalClasses=NULL;
  */
 
 /**** modinit ****
-	{"kernel internal modules",INIT_STAGE3|INIT_USES,moInit},
+	{"memory objects",INIT_STAGE3|INIT_USES,moInit},
 ******************/
 
 

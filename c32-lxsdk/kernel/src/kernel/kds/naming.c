@@ -26,6 +26,8 @@
 #include <sys/kalloc.h>
 #include <sys/error.h>
 
+#include <mem/ppos.h>
+
 #include "noexport.h"
 
 
@@ -468,7 +470,72 @@ kStatus kdsInit()
   return  (int)kdsMain.root;
 }
 
+static ppoCloneFct _klone;
+static ppoRestoreFct _kreate;
+
+void *_klone(void *ref, struct ppoEntry *pe)
+{
+  log(KLOG_DEBUG,0,"nothing to be done to backup kds://local");
+}
+
+void *_kreate(void *tmp, struct ppoEntry *pe)
+{
+  kdsNamer *_new=kdsNamerNew(&kdsMain,KDS_USRNONE,0);
+  enter(DBKDS|DBMEM,"kds://local::kreate");
+  sign("copying %x to %x",_new,tmp);
+
+  memcpy(pe->reference, _new, sizeof(kdsNamer));
+  sign("freeing %x",_new);
+  kfree(_new);
+
+  kdsRegister(tmp,"moclass",KMKSET(0,0));
+  return xleave(void*,pe->reference);
+}
+
+
+/**** modinit_h ****/
+kStatus kdsLocalInit()
+{
+  kdsNamer *oldlocal=NULL;
+  kdsNamer *newlocal=NULL;
+  kdsBinding b;     
+
+  struct ppoEntry pe={
+    pname: "kds://local", 
+    PPO_AUTOALLOC(sizeof(kdsNamer)),
+    PPO_SERIALIZE(_klone,_kreate)
+  };
+  
+  enter(DBINIT,"kds::local");
+  
+  oldlocal=kdsLookup(NULL,"local",NULL).set;
+  sign("former kds://local@%x\n",oldlocal);
+  if (!ppoRegister(&pe)) 
+    errlog(KLOG_ERROR,0,"cannot register ppo object %s",pe.pname);
+  newlocal=pe.reference;
+  *newlocal=*oldlocal;
+
+  sign("copied bits for kds://local to %x\n",newlocal);
+
+  b.key.full="local";
+  b.key.hash=kdsHash("local");
+  b.key.kdsFlags=KDS_SET;
+  b.value=(kdsValue){set:newlocal};
+  
+  sign("updating the root entry");
+  if (!vsetUpdate(kdsMain.root->store,&b))
+    errsign(0,"failed to updated kds://local");
+
+  sign("releasing the old structure");
+  kfree(oldlocal);
+
+  return intleave(SUCCESS);
+}
+
+
+
 /**** modinit ****
       {"KDS:Naming",INIT_STAGE3|INIT_CORE,kdsInit,kdsTest},
       {"KDS:Naming (profiling)",INIT_STAGE4|INIT_MISC,kdsProfileResults},
+      {"kds://local",INIT_STAGE4|INIT_MEM,kdsLocalInit},
 ******************/

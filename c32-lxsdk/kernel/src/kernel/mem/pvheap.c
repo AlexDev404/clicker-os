@@ -124,7 +124,10 @@ static
  * pvHeapCtor performs the page table preparation andthe blocman
  * construxion with help of the BTUP allocator.
  *///------------------------------------------------------------------
-bmObject* pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(bmObject*,x) //#
+bmObject* //#!type
+pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
 {
   bmInit params;
   bmObject *bm;
@@ -164,7 +167,9 @@ bmObject* pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
   sign("%s@%x created\n",bm->_class->_.pname,bm);
   return xleave(bmObject*,bm);
 }
-
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
 //! handles system messages for Private HeaP
@@ -192,7 +197,7 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     return intleave(SUCCESS);
   }
   case MOMSG_COMMAND|MOCMD_WELCOMESPACE: {
-
+    
     /** make a fresh new private heap and then restore
      *  PPO objects in it.
      */
@@ -207,7 +212,6 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     
     sign("> clearing the current page table [1]=%x",pgCurrSpace()->directory[1].raw);
     anykey();
-    pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_UNMAPPED);
     
     /** no really cleaner way to deal with this :( */
     pgCurrSpace()->directory[1].raw=0;
@@ -226,6 +230,7 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     ppoCloneAll();
     sign("</welcome>");
     return intleave(SUCCESS);
+  }
   }
   return intleave(FAIL);
 }
@@ -302,7 +307,7 @@ kStatus pvHeapInit()
   sign("initializing private objects...");
   anykey();
   
-  ppoInit(&btup,_btupnew);
+  ppoInit(btup,_btupnew);
   /*     ppoRegister(&p);
 	 memcpy(p.reference,&btup,sizeof(bmObject));
 	 ppoInit(p.reference,_btupnew);
