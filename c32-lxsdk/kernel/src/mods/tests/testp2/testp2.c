@@ -1,4 +1,3 @@
-/* -- slang -- */
 /****************************************************************************
  * PAger 2 test module.                                                    **
  *-------------------------------------------------------------------------**
@@ -14,12 +13,12 @@
  *  24.04.04 - pype - moved to api/display.api                             **
  ****************************************************************************/
 @plugin "client.pl","symbols.pl"
-//#define __OWN_CELL_PROVIDER__
 
-client "sys.paging":frameviewer as pfv;
+client "sys.paging":frameViewer as pfv;
 client "sys.showinfo":basic as nfo;
 client "sys.paging":space as pgs;
 client "display":box as print;
+using "showers":pagercheck as testp2;
 
 #include <sys/display.h>
 #include <sys/showinfo.h>
@@ -32,137 +31,12 @@ client "sys.process":pidTable as pid;
 #endif
 
 
-typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
-
-/***************
-** GENERAL MODULE DEFINITIONS
-****************/
-
-#define TEST_CASES 5
-
-server("pager2","showers")
-_thread_("kernal") myThread;
-_queue_("default") myQueue;
-
-// this is our test-server. Functions will be called to start tests.
-implements("p2-check")
-method("pageFrameViewer") pfvTest(void *,void*);
-method("virtualCopyTable") cowTest(void*, void*);
-method("spaceCTOR") spaceTest(void*,void*);
-method("procCreate") spaceTest3(void*,void*);
-method("spaceDTOR") spaceTest2(void*,void*);
-end
-end
-
-client("display","box") printClient;
-client("sys.showinfo","basic") nfoClient;
-client("sys.scheduler","default") threadClient;
-client("sys.paging","space") pgsClient;
-client("sys.paging","frameViewer") pfvClient;
-
-
-
-typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
-
-
-int pannel;
-
-nfoDisplayCallback display;
-kdsService *tester;
-
-//! a little semaphore to know when the process is ready.
-/*! we need this because just while(!tokill); does not
- *  re-read the value again (and i got a warning when trying
- *  to use volatile keyword)
- */
-kSemaphore *readyToKill;
-kProcess *tokill=NULL;
-
-// note that we must avoid cyclic definition, so we can't use a "client"
-// instead, we recover the service and will use "send"s
-kStatus init()
-{
-  enter(DBINIT,"pager2::test");
-  readyToKill=ksemNew(0);
-  sign("* semaphore %x created\n",readyToKill);anykey();
-  if (!(pannel=nfoRegister("pager2test",display)))
-    return intleave(FAIL);
-  sign("* panel %i registered\n",pannel); anykey();
-  if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
-    errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
-  sign("* service %x located\n",tester); anykey();
-  return intleave(SUCCESS);
-}
-
-void reset()
-{
-  enter(DBINIT,"pager2::~test");
-  nfoUnregister("pager2test",pannel);
-  leave();
-}
-
-// those names will be used to send messages to our backend "server"
-char *testsNames[]={
-  "pageFrameViewer","virtualCopyTable","spaceCTOR","procCreate",
-  "spaceDTOR"
-};
-
-char *testsInfos[]={
-/* pageFrameViewer */
-  "Creates aliases into the PFV! table to pages holded in the\0"
-  "microkernel system pages. 3 aliases will be defined:\0"
-  "- a single-page alias to the frame 0 (realmode interrupts)\0"
-  "- a contiguous alias to the first 64K of the kernel\0"
-  "- an alias made of every 4th pages in the first 64K of memory\0"
-  "  (x : x<65536 && (x mod 4)=0), created as a exhaustive list.\0\n",
-
-/* virtualCopyTable */
-  "Duplicates - using the copy-on-write technique - the page table\0"
-  "used by the private heap. The handler test is not yet possible \0"
-  "while the page fault on write will only occur if the write access\0"
-  "is performed by a USER level thread :(\0\n",
-
-/* spaceCTOR */
-  "Creates a new address space from scratch (using the PG_CLEANSPACE\0"
-  "flag) and starts a dummy thread (just sends a report to the log,\0"
-  "then suspends). This dummy thread is intended to let user select\0"
-  "it so that the page debug moves to this new address space.\0\n",
-/* procCreate */
-  "Creates a new address space from scratch and create a demonstration\0"
-  "process running a thread that will animate <=> <=> [-()-] <=> <=> \0"
-  "on the default console (Shift+F1)\0\n",
-  /* spaceCLONE 
-     "Creates a copy of the system space. A dummy thread is created as\0"
-     "in the previous test case.\0\n",
-  */
-  /* spaceDTOR */
-  "Creates a process running no thread and then kill it.\0\n",
-  /* ruler
-  "0----+----1----+----2----+----3----+----4----+----5----+----6----+----|"
-  */
-};
-
-
-
-/************
-** SERVER METHODS
-** these are all the "true" tests.
-*************/
-
-
-kError pfvTest(void*s, void*m)
-{
-  enter(DBMISC,"pageFrameViewer::test");
-  sign("single page:\n");
-  if (!pfvMap(0)) return intleave(PFV_FAIL);
-  return intleave(KDSE_OK);
-}
-
-
-kError cowTest(void*s,void*m)
-{
-  return KERR_NOTYET;
-}
+typedef enum localErrors { 
+  PFV_FAIL=257,  
+  COW_FAIL_NOTABLE,  
+  CTOR_FAIL,  
+  DTOR_FAIL
+} localErrors;
 
 
 kStatus st1init(struct kMsg *m)
@@ -186,6 +60,7 @@ struct kProcessClass testProgramClass = {
 
 
 int row=0;
+
 void st3thread()
 {
   static char* text=" <=> <=> [-()-] <=> <=> ";
@@ -232,34 +107,139 @@ kStatus st3init(struct kMsg *m)
   return intleave(SUCCESS);
 }
 
-client("sys.process","pidTable") pidClient;
+/***************
+** GENERAL MODULE DEFINITIONS
+****************/
 
-kStatus spaceTest(void*s,void*m)
-{
-  enter(DBMISC,"space::testCleanCTOR");
+#define TEST_CASES 5
 
-  log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-  pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
+typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
 
-  return intleave(KERR_OK);
+
+int pannel;
+
+nfoDisplayCallback display;
+kdsService *tester;
+
+//! a little semaphore to know when the process is ready.
+/*! we need this because just while(!tokill); does not
+ *  re-read the value again (and i got a warning when trying
+ *  to use volatile keyword)
+ */
+kSemaphore *readyToKill;
+kProcess *tokill=NULL;
+
+
+server "showers" {
+  with thread myThread="kernal";
+  with queue myQueue="default";
+
+// this is our test-server. Functions will be called to start tests.
+  implements pagercheck {
+
+    method pageFrameViewer(void *__s, void*m) {
+      enter(DBMISC,"pageFrameViewer::test");
+      sign("single page:\n");
+      if (!pfvMap(0)) return intleave(PFV_FAIL);
+      return intleave(KDSE_OK);
+    }
+
+    method virtualCopyTable(void*__s, void*m) {
+      return KERR_NOTYET;
+    }
+
+    method spaceCtor(void*__s,void*m) {
+      enter(DBMISC,"space::testCleanCTOR");
+      
+      log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
+      pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
+      
+      return intleave(KERR_OK);
+    }
+
+    method procCreate(void*__s,void*m) {
+      enter(DBMISC,"space::testProcCreate");
+      
+      log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
+      pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
+      
+      return intleave(KERR_OK);
+    }
+
+    method spaceDtor(void* __s,void* m) {
+      return KERR_NOTYET;
+    }
+
+  }
 }
 
-kStatus spaceTest3(void*s,void*m)
+
+
+
+// note that we must avoid cyclic definition, so we can't use a "client"
+// instead, we recover the service and will use "send"s
+kStatus init()
 {
-  enter(DBMISC,"space::testCleanCTOR");
-
-  log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-  pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
-
-  return intleave(KERR_OK);
+  enter(DBINIT,"pager2::test");
+  readyToKill=ksemNew(0);
+  sign("* semaphore %x created\n",readyToKill);anykey();
+  if (!(pannel=nfoRegister("pager2test",display)))
+    return intleave(FAIL);
+  sign("* panel %i registered\n",pannel); anykey();
+  if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
+    errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
+  sign("* service %x located\n",tester); anykey();
+  return intleave(SUCCESS);
 }
 
-
-
-kStatus spaceTest2(void *s, void *m)
+void reset()
 {
-  return KERR_NOTYET;
+  enter(DBINIT,"pager2::~test");
+  nfoUnregister("pager2test",pannel);
+  leave();
 }
+
+// those names will be used to send messages to our backend "server"
+char *testsNames[]={
+  "pageFrameViewer","virtualCopyTable","spaceCtor","procCreate",
+  "spaceDtor"
+};
+
+char *testsInfos[]={
+/* pageFrameViewer */
+  "Creates aliases into the PFV! table to pages holded in the\0"
+  "microkernel system pages. 3 aliases will be defined:\0"
+  "- a single-page alias to the frame 0 (realmode interrupts)\0"
+  "- a contiguous alias to the first 64K of the kernel\0"
+  "- an alias made of every 4th pages in the first 64K of memory\0"
+  "  (x : x<65536 && (x mod 4)=0), created as a exhaustive list.\0\n",
+
+/* virtualCopyTable */
+  "Duplicates - using the copy-on-write technique - the page table\0"
+  "used by the private heap. The handler test is not yet possible \0"
+  "while the page fault on write will only occur if the write access\0"
+  "is performed by a USER level thread :(\0\n",
+
+/* spaceCTOR */
+  "Creates a new address space from scratch (using the PG_CLEANSPACE\0"
+  "flag) and starts a dummy thread (just sends a report to the log,\0"
+  "then suspends). This dummy thread is intended to let user select\0"
+  "it so that the page debug moves to this new address space.\0\n",
+/* procCreate */
+  "Creates a new address space from scratch and create a demonstration\0"
+  "process running a thread that will animate <=> <=> [-()-] <=> <=> \0"
+  "on the default console (Shift+F1)\0\n",
+  /* spaceCLONE 
+     "Creates a copy of the system space. A dummy thread is created as\0"
+     "in the previous test case.\0\n",
+  */
+  /* spaceDTOR */
+  "Creates a process running no thread and then kill it.\0\n",
+  /* ruler
+  "0----+----1----+----2----+----3----+----4----+----5----+----6----+----|"
+  */
+};
+
 
 
 /*********************
@@ -319,8 +299,8 @@ void launch(console *con, char k)
   int err;
 
   enter(DBMISC|DBNFO|DBINT,"testpager2::launch");
-  strcpy(buffer,"p2-check:");
-  strcpy(buffer+9,testsNames[selected]);
+  strcpy(buffer,"pagercheck:");
+  strcpy(buffer+11,testsNames[selected]);
   kprintc(con,"%C testing ...                                   ",CON_GOTO(2,22));
 
   err=kdsSend(tester,buffer,NULL);
@@ -357,12 +337,3 @@ void display(console *con)
   nfoSetAction(sc(MVDN),move);
   nfoSetAction(sc(ENTER),launch);
 }
-
-service("showers","default")
-interface("p2-check",{"pageFrameViewer","virtualCopyTable",
-		      "spaceCTOR","procCreate","spaceDTOR"});
-
-end
-service("sys.showinfo","default")
-     interface("basic",{"register","setAction","unregister","test"});
-end

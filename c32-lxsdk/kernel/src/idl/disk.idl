@@ -1,5 +1,6 @@
 /* -*- C -*- */
 declare {
+#include <api/ioman.sym>
 #include <sys/events.h>
 #include <drivers.h>
 #include <buffer.h>
@@ -33,7 +34,7 @@ declare {
  * the block device they want to use an be connected to it.
  *
  */
-service dev.disk {
+service dev.disk using device {
 
   /**
    * the Block itf is roughly what one could expect 

@@ -31,6 +31,7 @@
  **                    9/12/00: Interface Extension for add/del imps **
  ** Pype - 09.07.01 - new implements has a NULL message queue        **
  ** Last Debug : Pype 20/01/04: *me={} for easy structures expansion **
+ **   Pype 18/01/05: makes no sense to remove from null implist ...  **
  **********************************************************************/
 
 //#define __NO_DEBUG__
@@ -288,7 +289,7 @@ void kdsUnregisterClient(kdsClient *me)
 {
   enter(DBKDS,"client::unregister");
   kAccessRead(&(me->itf->sharer)); 
-  if (me->stat!=KDSC_UPDATE) {
+  if (me->stat!=KDSC_UPDATE && me->imp) {
     if (me==me->imp->clients) me->imp->clients=me->next;
     else {
       kdsClient *p,*q;

@@ -12,7 +12,7 @@
  *************************************************************/
 @plugin "client.pl","symbols.pl"
 
-client "dev.disk":block as io;
+using "dev.disk":block as io;
 client "dev.disk":schedule as ioq;
 
 #include <api/atacore.sym>

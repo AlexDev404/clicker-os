@@ -71,13 +71,14 @@ while (<>) {
     # allowed tokens are 'service <name> { ... }' and 'declare { ... } end'
 
 
-    if (/service ($reKdsName) {/) {
+    if (/service ($reKdsName)( using ($reKdsName))? {/) {
       # we have the start of a service definition. Enter service mode,
       # get back the policy if any (not yet supported)
       $QUIET or print STDERR "* analyzing service $1 -- policy is $2\n";
       $mode = 1;
       $service = $1;
-      $policy = $2?$2:"default";
+      $policy = $3?$3:"default";
+      $dbm{"policy-$service"}=$policy;
       &start_service;
     }
 

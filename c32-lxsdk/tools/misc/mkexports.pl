@@ -221,6 +221,7 @@ sub write_services {
 
   foreach $s (@services) {
     my $itf=1;
+    print STDERR "policy for $s is '". $kdsidl{"policy-$s"}."'\n";
     my $policy=$kdsidl{"policy-$s"};
 
     $policy='default' if !$policy;

@@ -143,9 +143,6 @@ sub server_hook {
     $context->{servername}.=keys %kdefServer;
     $kdefServer{$context->{servername}}={};
 
-#     $context->{hooks}->{with}=['SERVER.WITH', \&server_vars_hook];
-#     $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
-#     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
     $context->{naked}='server';
     $code->content(0,'','');

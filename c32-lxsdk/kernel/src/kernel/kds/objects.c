@@ -129,7 +129,7 @@ void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 kdsError kdsInvoque(kdsClient *me, int no, void *msg)
 {
   kdsError err=KDSE_OK;
-  enter(DBKDS,"client::invoque");
+  enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
   if (!me || !me->itf) 
     errsign(KERR_PARAM,"cowardly refusing to operate on %x", me);
