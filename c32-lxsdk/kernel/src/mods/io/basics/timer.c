@@ -32,6 +32,8 @@ symbols group("system.io")
   end
 end
 
+extern int* uptime;
+
 kSemaphore *uid_sync;
 timeRequest* pool;
 int poolsize;
@@ -72,7 +74,7 @@ void free(timeRequest* rq)
   ksemSignal(uid_sync);
   leave();
 }
-static timeID _setup(eId id, kPid pid, delay_t when)
+static timeID _setup(eId id, kPid pid, delay_t when, timeMode mode)
 {
   timeRequest* req, *prev;
   enter(DBIO|DBSTORE,"timer::setup");
@@ -84,7 +86,7 @@ static timeID _setup(eId id, kPid pid, delay_t when)
   sign("setting up request");
   *req=(timeRequest){
     deadline:when,
-    mode: TIME_ONE_SHOT,
+    mode: mode
     event: id,
     id: uid++,
     pid:pid,
@@ -141,18 +143,21 @@ kStatus init()
   uid_sync=ksemNew(1);
 
   return intleave(SUCCESS);
-//  return kdsRegister(NULL,"system.io.port.PIT",KOBJ(&PIT));
 }
 
 server("iobasics","sys.timer")
 implements("wakeup")
 method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m) 
 {
-  return KDSE_NOIMP;
+  m->id=_setup(m->event,getSysGlocals()->thread->pnfo->pid,
+	       m->delay,TIME_ONE_SHOT);
+  return KDSE_OK;
 }
 
 method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
 {
+  m->id=_setup(m->event,getSysGlocals()->thread->pnfo->pid,
+	       m->when - ,TIME_ONE_SHOT);
   return KDSE_NOIMP;
 }
 end
