@@ -35,6 +35,11 @@
 #include <sys/sos.h>
 #include <koLib/bitfield.h>
 #include <x86/scancode.h>
+
+#ifndef __FOLLOW_NULL_POINTER__
+#include <mem/paging.h>
+#endif
+
 #include <glocals.h>
 #include <slang.h>
 
@@ -201,8 +206,11 @@ int __kprint_internal(va_list args, char *msg, char *target)
 	  }
 	}
 #endif
-
-	if ((dword)arg<PG_SIZE)
+#ifndef __FOLLOW_NULL_POINTER__
+	if ((dword)arg>PG_SIZE)
+#else
+	  if (arg)
+#endif
 	{
 	  /* a string (no command) */
 	  int l=strlen((char*)arg);

@@ -69,7 +69,7 @@ mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
     errlog(KLOG_SEVERE,0,"cannot prepare bitmem region");
   sign("filling state\n");
   *_state=(bitmemState){
-    bits:kalloc(KMEM_KERNEL,bitsize),
+    bits:bits,
     lo:r->limit-r->base, // watch out! we want a empty search interval !
     hi:0,  // so we invert the "natural" bounds .
     last:0,
