@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 CFLAGS=-g 
 modsources=./pciscan.c ./pcicore.c
-module=ata
+module=pci
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include $(C32TARGET)
 targetdir=$(disk)
 moddir=../..

@@ -1,60 +1,78 @@
 /* -- slang -- */
-
 #include <api/kernel.api>
+
 #include <sys/global.h>
 
-#include <slang.h>
+#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
 
+#include <api/iobasics.api>
+#include <api/iobroker.api>
+#include <api/ioman.sym>
+#include <slang.h>
 #include <sys/io.h>
 #include <pci.h>
 
-#define DONE SUCCESS+1
+ioBusNfo *pciBus ;
 
-kStatus pci_scan(pciState *state, unsigned *vendor, unsigned *dev, unsigned *_class, unsigned *sub)
+client("sys.iobroker","manager") ioClient;
+
+//export any objexp's here?
+
+void pci_enum(void)
 {
-	unsigned long vdev = 0 ;
-	byte c;
+  pciConfigCmd cmd;
+  pciDevice dev ;
+  unsigned int b, d, f, count, x, y, z ;
 
-	while(1){
- 		state->dev_fn++;
-    		if(state->dev_fn >= 256) {
-      			state->dev_fn = 0;
-      			state->bus++;
-      			if(state->bus >= 8)
-				return DONE;
-    		}
+  kprint("enumerating PCI...\n") ;
+  for(b=0, count=0; b<8; b++) //8 BUSSES
+  {
+    for(d=0; d<32; d++) //UP TO 32 DEVICES
+    {
+      for(f=0; f<8; f++) //UP TO 8 FUNCTIONS
+      {
+	cmd = pciBdf2Conf(b,d,f) ;
 
-		if((state->dev_fn & 0x07) == 0) {
-      			if(!pciReadCfgByte(state, PCICFG_HEADERTYPE, &state->hdr_type)){
-				return FAIL;
-			}
-    		}// not a multi-function device
-    		else if((state->hdr_type & 0x80) == 0){
-      			continue;
+        pciReadCfgWord(&cmd, PCICFG_VENDORID, &dev.vendor) ;
+
+        if(dev.vendor != 0xFFFF)
+        {
+          pciReadCfgWord(&cmd, PCICFG_DEVICEID, &dev.device) ;
+          pciReadCfgWord(&cmd, 0xA, &dev.class) ;
+
+	  kprint("\n");
+	  for(x=0x0,z=0; x<0x20; x++, z++)
+	  {
+	  	pciReadCfgWord(&cmd, x, &y) ;
+	  	kprint("%2x[%x] ",x,y) ;
+		if(z > 3)
+		{
+			z=0 ;
+			kprint("\n") ;
 		}
+	  }
+	  //kprint("\npci-%2i-%2i-%2i Vendor-%4x Device-%4x Class-%2x.%2x\n",
+	  //		b, d, f,
+		//	dev.vendor, dev.device, dev.class[1], dev.class[0]
+	//	) ;
 
-    		/* 00=PCI_VENDOR_ID */
-    		if(!pciReadCfgDword(state, PCICFG_VENDORID, &vdev)){
-      			return FAIL;
-		}
+          count++ ;
+        }
+      }
+    }
+  }
+  //kprint("PCI enumeration complete, %i device functions found\n", count) ;
+}
 
-		/* some broken boards return 0 if a slot is empty: */
-    		if(vdev == 0xFFFFFFFFL || vdev == 0){
-      			state->hdr_type = 0;
-    		}else{
-      			break;
-		}
-	}
+kStatus init()
+{
+  enter(DBIO|DBINIT,"PCI::scan") ;
 
-  	*vendor = (unsigned)vdev & 0xFFFF;
-  	vdev >>= 16;
-  	*dev = (unsigned)vdev;
-	if(!pciReadCfgByte(state, PCICFG_CLASS+1, &c)) return FAIL;
-  	*sub = c;
-  	if(!pciReadCfgByte(state, PCICFG_CLASS+1, &c) != 0) return FAIL;
-  	*_class = c;
-
-	kprint("pci%2x-%2x class%2x.%2x\n", state->bus, state->dev_fn, *_class, *sub) ;
-
-  	return 0;
+  sign("-creating namespace") ;
+  anykey() ;
+  pciBus=ioCreateBus("pci") ;
+  pci_enum() ;
+  sign("all done\n") ;
+  anykey() ;
+  return intleave(SUCCESS);
 }

@@ -26,118 +26,87 @@
 
 #define DONE SUCCESS+1
 
-/*============================================================================
-  USING TYPE 1 CONFIG
-  note: for those client that will either call Type1 or BIOS, it might be
-        interresting to know if BIOS has failed. We thus keep the 'kStatus'
-	here despites it always SUCCESS.
-  ===========================================================================*/
-
 symbols
-group("ksyms.pci")
+group("ksyms.io")
+group("pci")
 
-/*****************************************************************************
-*****************************************************************************/
-export("cfgrb")
-kStatus pciReadCfgByte(pciState *state, unsigned reg, byte *val)
+export("readByte")
+kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, word *val)
 {
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
+  enter(DBIO,"pci::readByte") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
   *val=inb(PCI_CONFIG1_DATA + (reg & 3));
-  return SUCCESS;
+  sign("value %x received",*val) ;
+  return intleave(SUCCESS);
 }
 
-/*****************************************************************************
-*****************************************************************************/
-export("cfgrw")
-kStatus pciReadCfgWord(pciState *state, unsigned reg, word *val)
+export("readWord")
+kStatus pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val)
 {
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
+  enter(DBIO,"pci::readWord") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
   *val=inw(PCI_CONFIG1_DATA + (reg & 2));
-  return SUCCESS;
+  sign("value %x received",*val) ;
+  return intleave(SUCCESS);
 }
-/*****************************************************************************
-*****************************************************************************/
-export("cfgrd")
-kStatus pciReadCfgDword(pciState *state, unsigned reg, dword* val)
+
+export("readDword")
+kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
 {
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
+  enter(DBIO,"pci::readDword") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
   *val=inl(PCI_CONFIG1_DATA + reg);
-  return SUCCESS;
+  sign("value %x received",*val) ;
+  return intleave(SUCCESS);
 }
 
-/*****************************************************************************
-*****************************************************************************/
-export("cfgwb")
-kStatus pciWriteCfgByte(pciState *state, unsigned reg, byte val)
+export("writeByte")
+kStatus pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val)
 {
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
+  enter(DBIO,"pci::writeByte") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
   outb(val,PCI_CONFIG1_DATA + (reg & 3));
-  return SUCCESS;
-}
-/*****************************************************************************
-*****************************************************************************/
-export("cfgww")
-kStatus pciWriteCfgWord(pciState *state, unsigned reg, word val)
-{
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
-  outw(val,PCI_CONFIG1_DATA + (reg & 2));
-  return SUCCESS;
+  sign("value %x sent", val) ;
+  return intleave(SUCCESS);
 }
 
-/*****************************************************************************
-*****************************************************************************/
-export("cfgwd")
-kStatus pciWriteCfgDword(pciState *state, unsigned reg, dword val)
+export("writeWord")
+kStatus pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val)
 {
-  pciConfigCmd cmd=pciState2Conf(state);
-  outl(cmd.use|(reg&~3),PCI_CONFIG1_ADR);
+  enter(DBIO,"pci::writeWord") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
+  outw(val,PCI_CONFIG1_DATA + (reg & 2));
+  sign("value %x sent", val) ;
+  return intleave(SUCCESS);
+}
+
+export("writeDword")
+kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
+{
+  enter(DBIO,"pci::writeDword") ;
+  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
   outl(val,PCI_CONFIG1_DATA + reg);
-  return SUCCESS;
+  sign("value %x sent", val) ;
+  return intleave(SUCCESS);
 }
 end //group
 end //symbols
+end //symbols
 
-/*****************************************************************************
-*****************************************************************************/
 kStatus pcidetect(void)
 {
   unsigned long temp;
-  
+
+  enter(DBIO,"pci::pcidetect") ;
+
   outl(0x01,PCI_CONFIG1_ADR + 3); /* why? */
   temp = inl(PCI_CONFIG1_ADR);
   outl(0x80000000L,PCI_CONFIG1_ADR);
   if(inl(PCI_CONFIG1_ADR) == 0x80000000L) {
     outl(PCI_CONFIG1_ADR, temp);
-    return SUCCESS;
+    sign("using pci type 1 method") ;
+    return intleave(SUCCESS);
   }
-  return FAIL;
-}
-
-/*****************************************************************************
-*****************************************************************************/
-kStatus init()
-{
-  unsigned vendor, dev, _class, sub;
-  pciState state;
-
-  kprint("PCI scan...\n");
-  state.bus = -1u;
-  state.dev_fn = 256;
-  state.hdr_type = 0;
-  while(pci_scan(&state, &vendor, &dev, &_class, &sub) != DONE)
-    {
-      if(_class == 12 && /* serial bus controller */
-	 sub == 3) /* USB */
-	{
-	  kprint("Found USB controller\n");
-	  return SUCCESS;
-	}
-    }
-  kprint("No USB controller found\n");
-  return SUCCESS;
+  sign("couldn't detect pci type 1") ;
+  return intleave(FAIL);
 }
