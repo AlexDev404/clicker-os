@@ -97,64 +97,115 @@ kStatus eProcess(kThread *th, ePending *event)
     
     return intleave(FAIL);
   }
+
 }
+#endif
+
 
 //----------------------------------------------------------------------
 //! Decodes event request for the current thread.
-/*! Pour chaque identificateur d'évènement dans la liste "incoming", on 
- *  retrouve le descritpeur d'évènement et on classe l'évènement dans 
- *  la liste "pending".
+/*! For every event message we find in the active queues, we will resolve
+ *  it into an event task (find back the descriptor) and defer it.
+ *  
+ *  "Emergency" Messages are processed immediately after decoding.
+ *
+ *  kMutex kThread.e_lock is locked during the preprocessing so that no
+ *  queue can be activated while we're working on them.
+ *
+ *  The state of the 
  *///-------------------------------------------------------------------
-void ePreprocess() 
+int ePreprocess(glocalEvents* events) 
 {
-  eStore *store;
+  eStore *store=events->store;
   eQueue *q;
   eDefinition *def;
-  glocalEvents* events=getSysGlocals()->events;
+
   kThread *th=getSysGlocals()->thread;
+
   
   enter(DBPROC|DBEVENT,"events::preprocess");
-  store=getSysGlocals()->events->store;
+
   sign("decoding events with %x",store);
   kSysLock(&(th->e_lock));
-
+  
   sign("checking emergency messages");
-  foreach(eQueue,q,th->events.queues) {
+  for(q=th->events.queues; q; q=q->next) {
     eMsg m;
-    if (eEmergency(q,&m)) {
+    kSysLock(&(q->lock));
+    while (eEmergency(q,&m)) {
       if (eResolve(events->store,&m))
 	eDispatch(&m);
     }
+    kSysUnlock(&(q->lock));
   }
 
   sign("decoding events");
-  foreach(eQueue,q,th->events.queue) {
+  for (q=th->events.queue; q; th->events.queues) {
     eMsg *m;
     eDefinition* def;
+    kSysLock(&(q->lock));
     while (m=eDequeue(q)) {
       sign("[%x]",m->id);
-      if (
+      if (def=eResolve(events->store,m)) {
+	events->pending_count++;
+	eDefer(events->pending,m);
+      } else {
+	_disposeMsg(m);
+      }
     }
+    kSysUnlock(&(q->lock));
+  }
+  if (events->pending_count) {
+    th->stat=(th->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
+    sign("left %i pending events for later dispatching\n",
+	 events->pending_count);
+  } else {
+    th->stat=(th->stat&~KT_EVENTMASK)|KT_NOEVENT;
+    sign("no more events to process. Resuming to normal state");
   }
 
-  th->stat=(th->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
+  // now we shouldn't have active queues anymore ...
+  th->events.queues=NULL;
+
+
   kSysUnlock(&(th->e_lock));
   sign("done\n");
-  /*  sign("now processing event %x",th->e_pending);
-      while (th->e_pending && 
-      th->e_pending->class>th->e_level &&
-      eProcess(th,th->e_pending))
-      sign("now processing event %x",th->e_pending);
-  */
-  leave();
+
+  return intleave(events->pending_count);
 }
 
-#endif
+
+kStatus eDispatchAll(glocalEvents *evt)
+{
+  enter(DBEVENT,"events::dispatchAll");
+
+  return intleave(SUCCESS);
+
+}
+
+
+kStatus eDoEventsProcessing()
+{
+  glocalEvents* events=getSysGlocals()->events;
+  enter(DBEVENT,"events::main");
+
+  if (!events) {
+    sign("no events glocal structure. Nothing can be done.\n");
+    return intleave(SUCCESS);
+  // flush the queues and do the decoding job.
+  ePreprocess(events);
+  eDispatchAll(events);
+
 
 //! supprime tout évènement en attente
 /*! aussi bien les "incoming events" que les "pending events" seront détruits
  */
 void eDiscardAll(kThread *t)
 {
+  for (q=th->events.queue; q; th->events.queues) {
+    sign("flushing queue %x\n");
+    eFlush(q);
+  }
+
 }
 

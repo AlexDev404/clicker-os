@@ -25,5 +25,5 @@
 	Note that a single thread may have several \struct@eQueues{"message
 	queues"} to monitor. All these queues are pushed in a list of active
 	queues at the \struct@eThreadVars structure.
-      </step>	
+      </step>
     </action>

@@ -99,8 +99,10 @@ private eQueue* _newQueue(kThread *owner)
 private void _disposeQueue(eQueue *m)   
 {
   enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
-  if (m)
+  if (m) {
+    eFlush(m);
     queues->free(queues,m);
+  }
   leave();
 }
 
@@ -124,9 +126,9 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   if (m=_newMsg(id,d1,d2)) {
     if (queue->tail) {
       queue->tail->next=m;
-    }
+    } else queue->messages=m;
     queue->tail=m;
-    if (!queue->messages) queue->messages=m;
+
     sign("message queued in normal mode\n");
     ok=SUCCESS;
   } else {
@@ -173,7 +175,12 @@ kStatus eEmergency (eQueue *queue, eMsg *target)
     sign("%i emergency events awaiting ...",queue->ecount);
     *target = queue->emergency[0];
     sign("event message copied\n");
+#if EQUEUE_EMERGENCY_SIZE == 2
     if (queue->ecount>1) queue->emergency[0]=queue->emergency[1];
+#else
+#error "no code when EQUEUE_EMERGENCY_SIZE >2"
+#endif
+    else queue->state&=(~EQUEUE_EMERGENCY);
     queue->ecount--;
     return intleave(SUCCESS);
   } return intleave(FAIL);
@@ -187,7 +194,10 @@ eMsg* eDequeue(eQueue *queue)
   
   if (queue->messages) {
     msg=queue->messages;
-    if (queue->tail == msg) queue->tail=NULL;
+    if (queue->tail == msg) {
+      queue->tail=NULL;
+      queue->state=EQUEUE_EMPTY;
+    }
     queue->messages=msg->next;
   }
   

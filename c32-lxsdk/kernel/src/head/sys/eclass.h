@@ -7,6 +7,17 @@
 #define private static
 #endif
 
+//! describe events priority
+/*! events from a given priority class will only be handled when
+ *  no more events from another class are available.
+ */
+typedef enum ePriority {
+  EVENTS_PRIORITY_KERNEL,
+  EVENTS_PRIORITY_SERVER,
+  EVENTS_PRIORITY_NORMAL,
+  EVENTS_PRIORITY_NICEST,
+  EVENTS_PRIORITY_NCLASSES
+} ePriority;
 
 typedef struct eMsg {
   eId id; //!< the identification code for the event
@@ -211,7 +222,13 @@ typedef struct eTask {
 
 
 typedef struct glocalEvents {
-  //!< the controller to allocate events definition in this address space.
+  //< the controller to allocate events definition in this address space.
   struct cmControl* defs_allocator;
   struct eStore* store;
+  int pending_count;
+  eMsg* pending[EVENTS_PRIORITY_CLASSES*2];
+  //!< stores pending messages for a given thread.
+  /*! this has 2 pointer per priority class P : pending[P*2] is for
+   *  the head of the list and pending[P*2+1] is for its tail ...
+   */
 } glocalEvents;
