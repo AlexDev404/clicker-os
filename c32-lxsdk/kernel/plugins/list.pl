@@ -116,7 +116,7 @@ sub list_declaration_hook
 		  [ $type, \&list_use_hook,
 		    'foreach',
 		    'koList*',
-		    "for (__foreach_iterator=$code->content(1); __foreach_iterator; ".
+		    "for (__foreach_iterator=".$code->content(1)."; __foreach_iterator; ".
 		    "     __foreach_iterator=lCdr(__foreach_iterator))",
 		    "lxCar($type,__foreach_iterator)"
 		  ];

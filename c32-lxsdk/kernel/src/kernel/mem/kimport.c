@@ -1,4 +1,4 @@
-@plugin "symbols.pl"
+@plugin "symbols.pl","moclass.pl"
 
 #include <sys/global.h>
 #include <mem/moclass.h>
@@ -104,13 +104,6 @@ struct pagerefs {
 
 
 
-typedef struct moImportInit {
-  mmPages_t size;
-  moObject *pool;
-  pgAttributes attr;
-  unsigned hashsize;
-  unsigned cachesize;
-} moImportInit;
 
 typedef struct moImportObject {
   moObject obj;
@@ -329,81 +322,90 @@ group "ksyms.kds" {
       return a2l(it->base+PG_SIZE*zone);
     }
 }
+/*
+  typedef struct moImportInit {
+  mmPages_t size;
+  moObject *pool;
+  pgAttributes attr;
+  unsigned hashsize;
+  unsigned cachesize;
+  } moImportInit;
+*/
 
-
-
-moImportObject *moImportCreate(moClass* _class, moImportInit *params)
-{
-  moImportObject *me=NULL;
-  pgAreaInfo *area=NULL;
-
-  enter(DBMEM,"kimport::kimport");
-  if (!(me=kalloc(KMEM_USER,sizeof(moImportObject)))) goto fail;
-  me->obj._class=_class;
-
-  if (!(me->cache=pgcacheCreate(params->cachesize, (moObject*)me))) goto fail;
-
-  if (!(area=pgaAlloc(NULL,params->size*PG_SIZE,params->pool, (moObject*) me)))
-    goto fail;
-
-  me->base=pgaBase(area);
-  me->attr=params->attr;
-  me->size=params->size;
-  me->table=(pgTable) {
-    datas:  pgMapEntry(me->base),
-    free:   PG_NIL,
-    single: PG_NIL,
+@moclass import {
+  //moImportObject *moImportCreate(moClass* _class, moImportInit *params)
+  create(mmPages_t size, moObject *pool=NULL, pgAttributes attr=PGMAP_READONLY,
+	 unsigned hashsize=231, unsigned cachesize=7) {
+    moImportObject *me=NULL;
+    pgAreaInfo *area=NULL;
     
-  };
-  me->hash=(struct pagerefs) {
-    size: params->hashsize?params->hashsize:231,
-    tbl:  kalloc(KMEM_USER, sizeof(struct pagerefentry)*params->size),
-  };
-  if (!me->hash.tbl) goto fail;
-  {
-    unsigned i;
-
-    for (i=me->hash.size; i<params->size; i++) {
-      me->hash.tbl[i].next=i+1;
+    enter(DBMEM,"kimport::kimport");
+    if (!(me=kalloc(KMEM_USER,sizeof(moImportObject)))) goto fail;
+    me->obj._class=_class;
+    
+    if (!(me->cache=pgcacheCreate(cachesize, (moObject*)me))) goto fail;
+    
+    if (!(area=pgaAlloc(NULL, size*PG_SIZE, pool, (moObject*) me)))
+      goto fail;
+    
+    me->base=pgaBase(area);
+    me->attr=attr;
+    me->size=size;
+    me->table=(pgTable) {
+      datas:  pgMapEntry(me->base),
+      free:   PG_NIL,
+      single: PG_NIL,
+      
+    };
+    me->hash=(struct pagerefs) {
+      .size= hashsize,
+      tbl:  kalloc(KMEM_USER, sizeof(struct pagerefentry)*size),
+    };
+    if (!me->hash.tbl) goto fail;
+    {
+      unsigned i;
+      
+      for (i=me->hash.size; i<size; i++) {
+	me->hash.tbl[i].next=i+1;
+      }
     }
+    me->hash.tbl[size-1].next=EMPTY_SLOT;
+    me->hash.free=me->hash.size;
+    
+    me->entries=pgMapEntry(me->base);
+    return xleave(moImportObject*,me);
+    
+  fail:
+    if (area) pgaRelease(NULL, pgaBase(area), pgaLimit(area), 
+			 (moObject*)me, pool);
+    if (me) {
+      if (me->cache) pgcacheDestroy(me->cache, (moObject*)me);
+    }
+    if (me) kfree(me);
+    return xleave(moImportObject *,NULL);
   }
-  me->hash.tbl[params->size-1].next=EMPTY_SLOT;
-  me->hash.free=me->hash.size;
-  
-  me->entries=pgMapEntry(me->base);
-  return xleave(moImportObject*,me);
 
- fail:
-  if (area) pgaRelease(NULL, pgaBase(area), pgaLimit(area), 
-		       (moObject*)me, params->pool);
-  if (me) {
-    if (me->cache) pgcacheDestroy(me->cache, (moObject*)me);
+  //kStatus moImportDestroy(moClass* _class, moImportObject *it)
+  destroy() {
+    pgcacheDestroy(it->cache, (moObject*)it);
+    pgSetMap(it->base, it->base+PG_SIZE*it->size, NULL, PGMAP_UNMAPPED);
+    pgaRelease(NULL, it->base, it->base+PG_SIZE*it->size, 
+	       (moObject*)it, it->pool);
+    kfree(it->hash.tbl);
+    kfree(it);
   }
-  if (me) kfree(me);
-  return xleave(moImportObject *,NULL);
 }
-
-kStatus moImportDestroy(moClass* _class, moImportObject *it)
-{
-  pgcacheDestroy(it->cache, (moObject*)it);
-  pgSetMap(it->base, it->base+PG_SIZE*it->size, NULL, PGMAP_UNMAPPED);
-  pgaRelease(NULL, it->base, it->base+PG_SIZE*it->size, 
-	     (moObject*)it, it->pool);
-  kfree(it->hash.tbl);
-  kfree(it);
-}
-
-
-moClass moImportCoreClass={
-  pname:"kimport",
-  size:sizeof(moImportCoreClass),
-  ipsize:sizeof(moImportInit),
-  mode: MOCLASS_KREFERENCE,
-  super: &moDefaultClass,
+/*
+  moClass moImportCoreClass={
+  pname:"import", 
+  size:sizeof(moImportCoreClass), 
+  ipsize:sizeof(moImportInit), 
+  mode: MOCLASS_KREFERENCE, 
+  super: &moDefaultClass, 
   create: (moCreate*) moImportCreate,
-  destroy: (moDestroy*) moImportDestroy,
-};
-
+  destroy: (moDestroy*) moImportDestroy, 
+  };
+*/
 /**** modinit ****
       {"kds kommunikator (import)",INIT_STAGE6|INIT_MEM, moImportSetup},
 ******************/

@@ -125,27 +125,27 @@ server "showers" {
       msg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
 
       /*req.ether.type = htons(0x8035);
-      memcpy(&req.ether.src, dev->stationAddr, 6);
-      memcpy(&req.ether.dst, bcast, 6);
-      req.arp.arp_hard_type = htons(1);
-      req.arp.arp_prot_type = htons(0x0800);
-      req.arp.arp_hard_size = 6;
-      req.arp.arp_prot_size = 4;
-      req.arp.arp_op = htons(RARP_OP_REQUEST);
-      memcpy(&req.arp.arp_enet_sender, ne->station_address, 6);
-      memcpy(&req.arp.arp_ip_sender, bcast, 4);
-      memcpy(&req.arp.arp_enet_target, ne->station_address, 6);
-      memcpy(&req.arp.arp_ip_target, bcast, 4);
+       memcpy(&req.ether.src, dev->stationAddr, 6);
+       memcpy(&req.ether.dst, bcast, 6);
+       req.arp.arp_hard_type = htons(1);
+       req.arp.arp_prot_type = htons(0x0800);
+       req.arp.arp_hard_size = 6;
+       req.arp.arp_prot_size = 4;
+       req.arp.arp_op = htons(RARP_OP_REQUEST);
+       memcpy(&req.arp.arp_enet_sender, ne->station_address, 6);
+       memcpy(&req.arp.arp_ip_sender, bcast, 4);
+       memcpy(&req.arp.arp_enet_target, ne->station_address, 6);
+       memcpy(&req.arp.arp_ip_target, bcast, 4);
+       * 
+       memcpy(msg.packet,req) ;
+       msg.length = sizeof(req) ;*/
+       msg.packet = "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789" ;
+       msg.length = sizeof("01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789") ;
 
-      memcpy(msg.packet,req) ;
-      msg.length = sizeof(req) ;*/
-      msg.packet = "01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789" ;
-      msg.length = sizeof("01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789") ;
-
-      kpPrepare(port,0);
-      kdsSend(net,"packet:transmit",&msg);
-      kpDiscardAll(port) ;
-      return /*KERR_UNKNOWN*/KDSE_OK ;
+       kpPrepare(port,0);
+       kdsSend(net,"packet:transmit",&msg);
+       kpDiscardAll(port) ;
+       return /*KERR_UNKNOWN*/KDSE_OK ;
     }
 
     method timeout(void*s ,console* con) {
