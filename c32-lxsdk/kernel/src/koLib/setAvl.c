@@ -122,6 +122,7 @@ void* _avlSeek(avlTree* tree,void* key,avlNode **up,int *lastdir)
     *up=p;  // we need to know the current parent
     p->bal&=~AVL_DIR;
     p->bal|=(c>0)?AVL_TORIGHT:AVL_TOLEFT;
+    sign("%c\n",c?((c>0)?'>':'<'):'!');
     // remember the followed direction
     p=p->son[(c>0)?1:0];
   }

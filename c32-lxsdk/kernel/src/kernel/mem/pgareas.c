@@ -15,7 +15,10 @@
  *********************************************************************/
 
 // -- todo : add KDS linkages.
-//#define __PARANOIA__
+
+#define __KERNEL_PG_AREAS_C
+#define __PARANOIA__
+#define __MORE_PARANOIA__
 //#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
@@ -171,6 +174,11 @@ int pgaCompareByAddr(void *key1, void *key2)
   pgAreaAKey *k1=key1, *k2=key2;
   vaddr_t l1=k1->base, l2=k2->base, h1=k1->limit, h2=k2->limit;
 #ifdef __PARANOIA__
+  /* does it make sense to enforce key1.hasUID ?? 
+   * when no UID is set, the search is looking for a cell k2
+   * that include k1, which is:
+   * k2.low <= k1.low < k1.high <= k2.high
+   */
   if (!k1->uid) {
     log(KLOG_WARNING,0,"search area @%x [%x..%x] has no UID",
 	k1, k1->base,k1->limit);
@@ -185,14 +193,31 @@ int pgaCompareByAddr(void *key1, void *key2)
 
   sign("k1=(uid:%x, %x..%x) vs k2=(uid:%x, %x..%x)\n",
        k1->uid,l1,h1,k2->uid,l2,h2);
+  /*
+   * we don't want the same address ranges (or subranges) to be
+   * owned by other mo's so we don't care about UIDs or whatever.
+   */
 
-  if ((int)k1->uid && (int)k1->uid!=&null_area) { // find by ID
-    if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
-  } else {
-    if (h1<l2) return -1;
-    if (h2<l1) return 1;
+    if ((int)k1->uid && (int)k1->uid!=&null_area) { // find by ID
+     if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
+    } */
+  // -- else {
+    /**lo      hi lo      hi
+     * [ KEY 1 ]  [ KEY 2 ]
+     * (searched) (current)
+     * --> current zone start at too high address (search for smaller).
+     */
+    if (h1<l2) return AVL_SEARCH_SMALLER;
+
+    if (h2<l1) return AVL_SEARCH_BIGGER;
+
+    /**
+     *-[ KEY 1 ]--- or ---[ KEY 1 ]- or ---[Ky1]---
+     *---[ KEY 2 ]-    -[ KEY 2 ]---    -[ KEY 2 ]-
+     */
+
     return 0;
-  }
+    //  }
 }
 
 symbols
@@ -292,11 +317,11 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 	owner:requestor,
       };
 
-      sign("- initialized @%x = [%x..%x]\n",created,created->ad.k.base,
-	   created->ad.k.limit);
+      sign("- initialized @%x = [%x..%x] for %s@%x\n",created,created->ad.k.base,
+	   created->ad.k.limit, created->owner->_class->pname,created->owner);
       
-      avlDel(set->byAddr,&(found->ad.k));
-      avlDel(set->bySize,&(found->sz.k));
+      pgaSzRemove(set,&(found->sz.k));
+      pgaAdRemove(set,&(found->ad.k));
       
       sign("- removed @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
       
@@ -304,13 +329,14 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
       found->ad.k.base+=size;
 
       sign("- resized @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
-      
-      avlAdd(set->byAddr,&(found->ad),NULL);
-      avlAdd(set->bySize,&(found->sz),NULL);
+
+      pgaSzInsert(set,found);
+      pgaAdInsert(set,found);
+
       sign("- inserting @%x = [%x..%x]\n",created,created->ad.k.base, created->ad.k.limit);
-      avlAdd(set->byAddr,&(created->ad),NULL);
+      pgaAdInsert(set,created);
       if (requestor->_class->mode==MOCLASS_POOL)
-	avlAdd(set->bySize,&(created->sz),NULL);
+	pgaSzInsert(set,created);
       
       sign("- changes commit\n");
     } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
@@ -337,6 +363,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
     limit:at,
     uid:&null_area,
   };
+  
   pgAreaInfo *area=NULL;
   enter(DBPAGING,"pga::lookup");
 
@@ -344,7 +371,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   if (set) {
     sign("operating on set %x...",set);
     ksemWait(set->lock);
-    area=(pgAreaInfo*)avlFind(set->byAddr,&key);
+    area=pgAdLookup(set,&key);
     ksemSignal(set->lock);
     sign("search for %x returned %x\n",at,area);
   } else sign("empty set");
@@ -358,6 +385,104 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   return xleave(pgAreaInfo*,area);
 
 }
+
+
+export ("areaRelease")
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kStatus,x) //#
+kStatus //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+     //! returns an area to a pool.
+
+pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
+{
+  pgAreaAKey key={
+    base:base,
+    limit:limit,
+    uid:&null_area,
+  };
+  
+  pgAreaInfo *nfo=NULL,*previous=NULL, *next=NULL;
+  enter(DBPAGING,"pga::setup");
+  
+  if (!set) set=pgCurrSpace()->areas;
+  if (!pool) pool=&moDefaultPool;
+  if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
+
+  ksemWait(set->lock); 
+  
+  
+  sign("releasing [%x..%x] by %s@%x to %x\n",base,limit,owner->_class->pname,
+       owner,set);
+  anykey();
+  
+  nfo=pgaAdLookup(set,&key);
+  
+  if (!nfo || nfo->owner!=owner)
+    errlog(KLOG_WARNING, KERR_PARAM,
+	   "%s@%x trying to free [%x..%x] while [%x..%x] belongs to %s@%x",
+	   owner->_class->pname, base,limit, pgaBase(nfo), pgaLimit(nfo), 
+	   nfo->owner->_class->pname, nfo->owner);
+	   
+  sign("removing from the byAddr tree @%x",set->byAddr);
+  anykey();
+	   
+  if (!pgaAdRemove(set,&key)) 
+    fatal("cannot remove node");
+  
+  if (( nfo->owner=pool )) {
+    sign("trying to release range into %s@%x",pool->_class->pname);
+
+    key.base=limit;
+    key.limit=limit+1;
+    next=pgaAdLookup(set,&key);
+  
+    if (next && next->owner==pool) {
+      sign("merge up [%x..%x] with [%x..%x]\n",
+	   pgaBase(nfo), pgaLimit(nfo), pgaBase(next), pgaLimit(next));
+      pgaAdRemove(set,&(next->ad.k));
+      pgaSzRemove(set,&(next->sz.k));
+    
+      nfo->ad.limit=next->ad.limit;
+      nfo->sz.size+=next->sz.size
+      cmFree(set->alloc,next);
+    }
+    
+    key.base=base-1;
+    key.limit=base;
+    previous=pgaAdLookup(set,&key);
+    if (previous && previous->owner==pool) {
+      sign("merge down [%x..%x] with [%x..%x]\n",
+	   pgaBase(nfo), pgaLimit(nfo),pgaBase(previous), pgaLimit(previous));
+      pgaAdRemove(set,&(previous->ad.k));
+      pgaSzRemove(set,&(previous->sz.k));
+      
+      nfo->ad.base=previous->ad.base;
+      nfo->sz.size+=previous->sz.size;
+      cmFree(set->alloc,previous);
+    }
+
+    pgaAdInsert(set,nfo);
+    pgaSzInsert(set,nfo);
+  } else {
+    sign("dropping [%x..%x] (no pool)\n",pgaBase(nfo), pgaLimit(nfo));
+    cmFree(set->alloc,nfo);
+  }
+
+  ksemSignal(set->lock);
+
+  parano_dump(set);
+
+  return intleave(SUCCESS);
+ error:
+  ksemSignal(set->lock);
+  return FAIL;
+}
+
+
+
+
 
 
 export("areaSetup")

@@ -24,6 +24,9 @@ kStatus init()
   kprint("initialising imported memory objects...");
   ok=ok&&stkDoInit();
   ok=ok&&systkDoInit(&systkClass);
+
+  skiplevel=-1;
+
   sign("init @ %x, stkDoInit @ %x\n",init,stkDoInit);
   ok=ok&&stkTest();
   ok=ok&&systkTest();

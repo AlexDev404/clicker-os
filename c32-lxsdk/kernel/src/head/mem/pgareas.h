@@ -8,6 +8,9 @@
 #include <mem/moclass.h>
 
 
+
+
+
 //! structure for an area controller.
 /*! the AreaSet collects AreaInfos in order to know which one are free
  *  and which are used by a given object.
@@ -36,6 +39,21 @@ typedef struct pgAreaAKey {
 } pgAreaAKey;
 
 
+struct pga_internal_sz {
+  avlNode head;
+  struct pgAreaSKey k;
+};
+
+struct pga_internal_ad {
+  avlNode head;
+  struct pgAreaAKey k;
+};
+
+
+#ifdef __KERNEL_PG_AREAS_C
+/* those macros are expected to provide the proper type checking for operations
+ */
+
 /*! each area info is stored in 2 trees (one that sort areas by size
  *  and the other that sorts them by address range), for the purpose
  *  of efficient allocation/delocation algorithms. 
@@ -44,20 +62,48 @@ typedef struct pgAreaAKey {
  *  function.
  */
 typedef struct pgAreaInfo {
-  struct {
-    avlNode head;
-    struct pgAreaSKey k;
-  } sz; //!< pointers for storing the area 'by size'.
-  struct {
-    avlNode head;
-    struct pgAreaAKey k;
-  } ad; //!< pointers for storing it 'by address'.
+  struct pga_internal_sz sz; //!< pointers & key for storing the area 'by size'.
+  struct pga_internal_ad ad; //!< pointers for storing it 'by address'.
   moObject *owner;
 } pgAreaInfo;
+
+static inline
+kStatus pgaSzInsert(struct pgaAreaSet* set, struct pgAreaInfo* nfo)
+{
+  return avlAdd(set->bySize,&(nfo->sz),NULL);
+}
+
+static inline
+kStatus pgaAdInsert(struct pgAreaSet *set, struct pgAreaInfo* nfo)
+{
+  return avlAdd(set->byAddr,&(nfo->ad),NULL);
+}
+
+static inline 
+kStatus pgaSzRemove(struct pgaAreaSet* set, struct pgAreaSKey *k)
+{
+  return avlDel(set->bySize,k);
+}
+
+static inline 
+kStatus pgaAdRemove(struct pgaAreaSet* set, struct pgAreaAKey *k)
+{
+  return avlDel(set->byAddr,k);
+}
+
+static inline
+pgAreaInfo* pgaAdLookup(struct pgaAreaSet *set, struct pgAreaAkey *k)
+{
+  struct pga_internal_ad *node=NULL;
+
+  node=(struct pga_internal_ad*)avlFind(set->byAddr,k);
+  return node?(pgAreaInfo*)node->uid:NULL;
+}
 
 #define pgaBase(x) (x->ad.k.base)
 #define pgaLimit(x) (x->ad.k.limit)
 #define pgaSize(x) (x->sz.k.size)
+#endif
 
 //! build up a new AreaSet.
 /*! this should be part of the pgSpaceCreate() procedure
@@ -89,16 +135,5 @@ setcursor_object *pgaMap(pgAreaSet* set);
 
 #define PGAK_FIND_BY_ID -1 //???
 
-#ifdef __PARANOIA__
-struct paranoia_sz {
-  avlNode head;
-  struct pgAreaSKey k;
-};
-
-struct paranoia_ad {
-  avlNode head;
-  struct pgAreaAKey k;
-};
-#endif
 
 #endif

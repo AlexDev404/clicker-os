@@ -2141,7 +2141,7 @@ hmm	i have difficulties designing the space clone call. i'd need copy-
 	    ported to the new moclass framework
 	[ ] it would be nice to have something that provide a memmap-debugger
 	    feature as well as a pgareas-debugging support in pgdebug.
-	[ ] semdemo and the others use a very nasty trick to be notified of
+	[x] semdemo and the others use a very nasty trick to be notified of
 	    procman jobs results. Let's use events instead.
 	[ ] pager2 and io framework modules should be reactivated.
 
