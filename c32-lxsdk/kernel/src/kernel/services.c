@@ -16,7 +16,10 @@
 #define __NO_METHODS_IMPORT__
 #include <sys/global.h>
 
-#include <sys/showinfo.h>
+
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
 #include <sys/svcstruc.h>
 #include <sys/kds.h>
 
@@ -191,37 +194,36 @@ server("microkernel","display")
      }
 
 implements("box")
-     method("printbox")
-_printbox(void *s, dspPrintBoxMsg *msg)
+     method("box")
+_printbox(void *s, register struct print_box_msg *m)
 {
-  register dspPrintBoxMsg *m=msg;
   printbox(m->con,m->x,m->y,m->w,m->h,&(m->pattern));
   return KDSE_OK;
 }
 
-method("printarea")
-_printarea(void *s, register dspAreaMsg *m)
+method("area")
+     _printarea(void *s, register struct print_area_msg *m)
 {
   printarea(m->con,&(m->area));
   return KDSE_OK;
 }
 
-method("printhline")
-_printhline(void *s, register dspHlineMsg *m)
+method("hline")
+     _printhline(void *s, register struct print_hline_msg *m)
 {
   printhline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
   return KDSE_OK;
 }
 
-method("printvline")
-_printvline(void *s, register dspHlineMsg *m)
+method("vline")
+     _printvline(void *s, register struct print_vline_msg *m)
 {
   printvline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
   return KDSE_OK;
 }
 
-method("print")
-_print(void *s,register dspPrintMsg *m)
+method("str")
+     _print(void *s,register struct display_basic_str_msg *m)
 {
   kprintc(m->con,m->txt);
   return KDSE_OK;
@@ -230,7 +232,7 @@ end
 
 implements("banner")
      method("set")
-_set_banner(void *s,register dspPrintMsg *m)
+_set_banner(void *s,register struct display_banner_set_msg *m)
 {
   kprintc(banners+(int)m->con,m->txt);
   return KDSE_OK;
@@ -241,22 +243,22 @@ end // server (display)
 
 server("microKernel","sys.showinfo")
      implements("basic")
-method("register") _nfoReg(void* s, register nfoRegisterMsg *m) {
+method("register") _nfoReg(void* s, register struct nfo_register_msg *m) {
   m->nb=nfoRegister(m->name,m->print);
   return KDSE_OK;
 }
 
-method("setAction") _nfoAction(void *s, register nfoActionMsg *m) {
+method("setAction") _nfoAction(void *s, register struct nfo_setAction_msg *m) {
   nfoSetAction(m->key,m->action);
   return KDSE_OK;
 }
 
-method("unregister") _nfoUnregister(void *s, register nfoRegisterMsg *m) {
+method("unregister") _nfoUnregister(void *s, register struct nfo_unregister_msg *m) {
   nfoUnregister(m->name,m->nb);
   return KDSE_OK;
 }
 
-method("test") _nfoTest(void *s, register nfoRegisterMsg *m) {
+method("test") _nfoTest(void *s, register struct nfo_test_msg *m) {
   m->nb=nfoTest(m->nb);
   return KDSE_OK;
 }
@@ -274,8 +276,8 @@ service("sys.process","default")
 end
 
 service("display","default")
-     interface("basic",{"print"});
-     interface("box",{"printbox","printarea","printhline","printvline"})
+     interface("basic",{"str"});
+     interface("box",{"box","area","hline","vline"})
      extends("basic");
 end
 

@@ -1,6 +1,7 @@
 /* -*- C -*- */
 declare {
 #include <sys/display.h>
+#include <sys/showinfo.h>
 } end
 
 /** The default display itf. It has the ability to draw a 
@@ -11,13 +12,16 @@ declare {
 service display {
  
   interface basic {
-    void print(console* con; char txt[0];);
+    void str(console* con; char* txt;);
   }	
   interface box extends basic {
-    void printbox(console* con; char {x, y, w, h}; dspBoxPattern pattern );
-    void printarea(console* con; dspArea area);
-    void printhline(console* con; char {x, y, len, stx, etx, txt});
-    void printvline(console* con; char {x, y, len, stx, etx, txt});
+    void box(console* con; char {x, y, w, h}; dspBoxPattern pattern );
+    void area(console* con; dspArea area);
+    void hline(console* con; char {x, y, len, stx, etx, txt});
+    void vline(console* con; char {x, y, len, stx, etx, txt});
+  }
+  interface banner {
+    void set(console* con; char* txt;);
   }
 }
 
@@ -35,9 +39,9 @@ service sys.showinfo {
    *  (trhough setAction) to specific actions.
    */
   interface basic {
-    status register(char* name; showinfo_print print;):nb;
+    int register(char* name; showinfo_print print;) nb;
     void setAction(char key; showinfo_action action;);
     void unregister(char* name; int nb;);
-    status test(int nb;):result;
+    kStatus test(int nb;) active;
   }
 }

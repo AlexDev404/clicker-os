@@ -14,15 +14,15 @@
  ** Last Debug      : pype - 5.3.1 - stack highlight corrected         **
  ** Last Change     : pype -16.4.1 - Became a module                   **
  ************************************************************************/
-//#define __MODULE_HELPER__
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/shower.h>
+
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
 #include <sys/kvars.h>
-#include <sys/showinfo.h>
-#include <sys/display.h>
 #include <sys/svcstruc.h>
-//#include <usemod.h>
+
 #include <slang.h>
 #include "noexport.h"
 
@@ -196,9 +196,9 @@ void dbDebug(console *con)
 
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,20,80,199,182,196);
-  printvline(con,66,2,18,209,193,179);
+  print_box(con,0,2,80,22,bigBox);
+  print_hline(con,0,20,80,199,182,196);
+  print_vline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
   kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
   logLevel=m.lvl;
@@ -211,14 +211,14 @@ void dbDebug(console *con)
   dbSidePannel(con);
   dbStack(con);
   sign("registering actions\n");
-    nfoSetAction(MVUP_SCANCODE,_moveUp);
-    nfoSetAction(MVDN_SCANCODE,_moveDn);
-    nfoSetAction(ENTER_SCANCODE,_change);
-    nfoSetAction(HOME_SCANCODE,_refresh);
-    nfoSetAction(PLUS_SCANCODE,_levelUp);
-    nfoSetAction(MINUS_SCANCODE,_levelDn);
-    nfoSetAction(MVLF_SCANCODE,_lesslog);
-    nfoSetAction(MVRG_SCANCODE,_morelog);
+    nfo_setAction(MVUP_SCANCODE,_moveUp);
+    nfo_setAction(MVDN_SCANCODE,_moveDn);
+    nfo_setAction(ENTER_SCANCODE,_change);
+    nfo_setAction(HOME_SCANCODE,_refresh);
+    nfo_setAction(PLUS_SCANCODE,_levelUp);
+    nfo_setAction(MINUS_SCANCODE,_levelDn);
+    nfo_setAction(MVLF_SCANCODE,_lesslog);
+    nfo_setAction(MVRG_SCANCODE,_morelog);
   leave();
 }  
 
@@ -230,7 +230,7 @@ int dbPannel;
 kStatus dbDebugInit()
 {
   enter(DBINIT|DBSUB,"DebugPannel::Init");
-  if (!(dbPannel=nfoRegister("debug",dbDebug)))
+  if (!(dbPannel=nfo_register("debug",dbDebug)))
     return intleave(FAIL);
   else {
     kprint("Debug Control panel now ready\n");

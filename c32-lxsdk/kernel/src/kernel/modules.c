@@ -494,6 +494,7 @@ kStatus modLoad(char *name, kdsModule **target)
       init=link->init;
       //---[5]---> making available <--------------------------
 #ifdef __MOD_V1_1__
+#error "this is obsolete code"
       sign("wiping bss (%x .. %x)\n",placed+head->bodysz,placed+head->runsize);
       memset(placed+head->bodysz,0,head->runsize-head->bodysz);
 #endif
@@ -503,13 +504,13 @@ kStatus modLoad(char *name, kdsModule **target)
 	sign("(%s@%x)",it->name,it->open);
 	if (it->open) it->open();
       }
-      sign("\nall servers ready\n");
+      sign("\nall servers ready for KMOD@%x, %x\n",mod, &mod);
       sign("init = %x",init);
       if (init) {
 	sign("initialization function detected @ %x...\n",init);
 	initialized=init();
 	if (!initialized) errlog(KLOG_ERROR,0,"module initialisation failed");
-	sign("module initialized.\n");
+	sign("module KMOD@%x initialized.\n",mod);
       } else initialized=SUCCESS;
       mod->type=modtype;
       log(KLOG_LOG,0,"module %s loaded @ %x",mod->name,mod->base);

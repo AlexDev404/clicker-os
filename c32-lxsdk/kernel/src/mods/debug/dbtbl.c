@@ -22,11 +22,11 @@
 
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/shower.h>
 
-#include <sys/display.h>
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
 #include <x86/descrtbl.h>
-//#include <einstein.h>
 #include <slang.h>
 #include "noexport.h"
 
@@ -166,7 +166,7 @@ void dbTblMain(console *con,ia32_descriptor *view, int from)
 
   for (j=GRID_UP;j<=GRID_DN;j++)
     for (i=GRID_LF;i<=GRID_RG;i++) {
-      printbox(con,x(i),y(j),17,5,gridBoxes[grid(i,j)]);
+      print_box(con,x(i),y(j),17,5,gridBoxes[grid(i,j)]);
       if (from==entry_selected) kprintc(con,"%C",CON_COLOR(YELLOW,BLACK));
       if (from<size)
 	dbTblOne(con,view++,x(i),y(j));
@@ -201,12 +201,12 @@ void dbTssSide(console *con)
   for (i=0;i<8;i++) 
     kprintc(con,"%C%s %x",CON_GOTO(66,4+i),regs_name[i],regs[i]);
   kprintc(con,"%Ceip %x",CON_GOTO(66,12),t->eip);
-  printhline(con,65,13,15,196,180,196);
+  print_hline(con,65,13,15,196,180,196);
   kprintc(con,"%Ccr3 %x",CON_GOTO(66,14),t->cr3);
   kprintc(con,"%Cldt     %4x",CON_GOTO(66,15),t->ldt.raw);
   kprintc(con,"%Css0     %4x",CON_GOTO(66,16),t->ss0.raw);
   kprintc(con,"%Csp0 %x",CON_GOTO(66,17),t->esp0);
-  printhline(con,65,18,15,196,180,196);
+  print_hline(con,65,18,15,196,180,196);
   kprintc(con,"%Cc:%4x e:%4x",CON_GOTO(66,19),t->cs.raw,t->es.raw);
   kprintc(con,"%Cd:%4x f:%4x",CON_GOTO(66,20),t->ds.raw,t->fs.raw);
   kprintc(con,"%Cs:%4x g:%4x",CON_GOTO(66,21),t->ss.raw,t->gs.raw);
@@ -367,21 +367,21 @@ void dbTbl(console *con)
 {
   enter(DBMISC|DBNFO,"dbTbl::display");
   kprintc(con,"%C",CON_CLEAR);
-  printbox(con,0,3,80,20,smallBox);
+  print_box(con,0,3,80,20,smallBox);
   if (firsttime) {
     _refresh(con,0);
     _refresh(con,0);
     firsttime=0;
   } else _draw(con);
-  nfoSetAction(sc(HOME),_refresh);
-  nfoSetAction(sc(MVUP),_move);
-  nfoSetAction(sc(MVDN),_move);
-  nfoSetAction(sc(MVLF),_move);
-  nfoSetAction(sc(MVRG),_move);
-  nfoSetAction(sc(PGUP),_fastmove);
-  nfoSetAction(sc(PGDN),_fastmove);
-  nfoSetAction(sc(ENTER),_goto);
-  nfoSetAction(sc(END),_interrupts);
+  nfo_setAction(sc(HOME),_refresh);
+  nfo_setAction(sc(MVUP),_move);
+  nfo_setAction(sc(MVDN),_move);
+  nfo_setAction(sc(MVLF),_move);
+  nfo_setAction(sc(MVRG),_move);
+  nfo_setAction(sc(PGUP),_fastmove);
+  nfo_setAction(sc(PGDN),_fastmove);
+  nfo_setAction(sc(ENTER),_goto);
+  nfo_setAction(sc(END),_interrupts);
   leave();
 }
 
@@ -416,7 +416,7 @@ kStatus dbtblInit()
   sign("registering paging-viewMap\n");
   sign("nfoClient = %x",nfoClient);
   anykey();
-  tblPannel=nfoRegister("descriptorTables",dbTbl);
+  tblPannel=nfo_register("descriptorTables",dbTbl);
   anykey();
   return intleave(gdt!=NULL);
 }

@@ -9,7 +9,8 @@
 
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/shower.h>
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#include <api/display.api>
 #include <slang.h>
 #include "noexport.h"
 
@@ -28,14 +29,14 @@ kStatus init()
 
 kStatus reset()
 {
-  nfoUnregister("kds",kdsPannel);
-  nfoUnregister("segments",tblPannel);
-  nfoUnregister("debug",dbPannel);
+  nfo_unregister("kds",kdsPannel);
+  nfo_unregister("segments",tblPannel);
+  nfo_unregister("debug",dbPannel);
   log(KLOG_LOG,0,"all pannels unregistered");
   return intleave(SUCCESS);
 }
 
 
-client("display","box") boxClient;
+client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
 client("sys.error","log") logClient;

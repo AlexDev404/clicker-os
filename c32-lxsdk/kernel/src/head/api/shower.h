@@ -8,6 +8,8 @@
 #include <sys/showinfo.h>
 #include <sys/kds.h>
 
+#error "obsolete interface. Please use <api/display.api> instead"
+
 //! info system - register action (k,action)
 typedef struct nfoActionMsg {
   char key;

@@ -17,7 +17,7 @@
 #define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
 #define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
 #define __SYS__PAGING_SPACE_PREFIX(x) pgs##x
-#define __DISPLAY_BOX_PREFIX(x) d##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
 
 #include <api/kernel.api>
 //#include <api/process.api>
@@ -59,18 +59,16 @@ method("spaceDTOR") spaceTest2(void*,void*);
 end
 end
 
-client("display","box") dClient;
+client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
 client("sys.scheduler","default") SchedulerClient;
+client("sys.paging","spaces") pgsClient;
+client("sys.paging","frameViewer") pfvClient;
+
+
 
 typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
 
-// get back the symbols we need out of the kernel
-// symbols
-//     import("koLib.string.strcpy") scpyfct* strcpy;
-//     import("ksyms.pgVirtualCopyTable") pgtblfct* pgVirtualCopyTable;
-//     import("koLib.misc.listCellProvider") struct cmControl* kolistCellProvider;
-// end
 
 int pannel;
 
@@ -91,10 +89,13 @@ kStatus init()
 {
   enter(DBINIT,"pager2::test");
   readyToKill=ksemNew(0);
+  sign("* semaphore %x created\n",readyToKill);anykey();
   if (!(pannel=nfo_register("pager2test",display)))
     return intleave(FAIL);
+  sign("* panel %i registered\n",pannel); anykey();
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
     errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
+  sign("* service %x located\n",tester); anykey();
   return intleave(SUCCESS);
 }
 
@@ -107,36 +108,37 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-	"pageFrameViewer","virtualCopyTable","spaceCTOR","spaceCLONE",
-	"spaceDTOR"
+  "pageFrameViewer","virtualCopyTable","spaceCTOR",//"spaceCLONE",
+  "spaceDTOR"
 };
 
 char *testsInfos[]={
 /* pageFrameViewer */
-	"Creates aliases into the PFV! table to pages holded in the\0"
-	"microkernel system pages. 3 aliases will be defined:\0"
-	"- a single-page alias to the frame 0 (realmode interrupts)\0"
-	"- a contiguous alias to the first 64K of the kernel\0"
-	"- an alias made of every 4th pages in the first 64K of memory\0"
-	"  (x : x<65536 && (x mod 4)=0), created as a exhaustive list.\0\n",
+  "Creates aliases into the PFV! table to pages holded in the\0"
+  "microkernel system pages. 3 aliases will be defined:\0"
+  "- a single-page alias to the frame 0 (realmode interrupts)\0"
+  "- a contiguous alias to the first 64K of the kernel\0"
+  "- an alias made of every 4th pages in the first 64K of memory\0"
+  "  (x : x<65536 && (x mod 4)=0), created as a exhaustive list.\0\n",
 
 /* virtualCopyTable */
-	"Duplicates - using the copy-on-write technique - the page table\0"
-	"used by the private heap. The handler test is not yet possible \0"
-	"while the page fault on write will only occur if the write access\0"
-	"is performed by a USER level thread :(\0\n",
+  "Duplicates - using the copy-on-write technique - the page table\0"
+  "used by the private heap. The handler test is not yet possible \0"
+  "while the page fault on write will only occur if the write access\0"
+  "is performed by a USER level thread :(\0\n",
 
 /* spaceCTOR */
-	"Creates a new address space from scratch (using the PG_CLEANSPACE\0"
-	"flag) and starts a dummy thread (just sends a report to the log,\0"
-	"then suspends). This dummy thread is intended to let user select\0"
-	"it in the descriptor tables pannel (ALT+F8) so that the page debug\0"
-	"moves to this new address space.\0\n",
-/* spaceCLONE */
-	"Creates a copy of the system space. A dummy thread is created as\0"
-	"in the previous test case.\0\n",
-/* spaceDTOR */
-	"Creates a process running no thread and then kill it.\0\n"
+  "Creates a new address space from scratch (using the PG_CLEANSPACE\0"
+  "flag) and starts a dummy thread (just sends a report to the log,\0"
+  "then suspends). This dummy thread is intended to let user select\0"
+  "it in the descriptor tables pannel (ALT+F8) so that the page debug\0"
+  "moves to this new address space.\0\n",
+/* spaceCLONE 
+   "Creates a copy of the system space. A dummy thread is created as\0"
+   "in the previous test case.\0\n",
+*/
+  /* spaceDTOR */
+  "Creates a process running no thread and then kill it.\0\n"
 };
 
 
@@ -146,56 +148,18 @@ char *testsInfos[]={
 ** these are all the "true" tests.
 *************/
 
-client("sys.paging","frameViewer") pfvClient;
 
 kError pfvTest(void*s, void*m)
 {
-  //  koList *params;
-  //  int i;
-
   enter(DBMISC,"pageFrameViewer::test");
   sign("single page:\n");
   if (!pfv_map(0)) return intleave(PFV_FAIL);
-#ifdef __NOT_YET_SUPPORTED__
-  sign("multi pages\n");
-  if (!pgMap(65536/PG_SIZE,((dword)l2a(0)/PG_SIZE))) 
-    return intleave(PFV_FAIL);
-  for (i=0;i<64;i+=4)
-    params=lCons((void*)i,params);
-  sign("list of pages\n");
-  if (!pgMapList(params)) return intleave(PFV_FAIL);
-  lDiscard(params);
-#endif  
   return intleave(KDSE_OK);
 }
-/*
-  struct moClass fakeMoClass={
-  id:{name:"COW-"},
-  flags:MO_KERNEL|MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_NEVER
-  };
-*/
 
 
 kError cowTest(void*s,void*m)
 {
-#ifdef __NOT_YET_SUPPORTED__  
-  pgSpace *curr;
-  int idx;
-  enter(DBMISC,"copy-on-write::test");
-  curr=pgCurrSpace();
-  sign("retrieving current address space... %x\n",curr);
-  if (!(idx=pgNewTable(curr,&fakeMoClass))) return intleave(COW_FAIL_NOTABLE);
-  sign("allocating a new table... %x",idx);
-  // il faudrait rendre la page physique de [idx] avant !!
-  curr->directory[idx]=curr->directory[2];
-  curr->infos[idx]=curr->infos[2];
-  pgFlushTlbs();
-  sign("performing the virtual copy...");
-  pgVirtualCopyTable(curr->directory+idx,curr->infos+idx);
-  sign("done.\n");
-  anykey();
-  return intleave(KERR_OK);
-#endif
   return KERR_NOTYET;
 }
 
@@ -203,7 +167,6 @@ kError cowTest(void*s,void*m)
 /*/ if the address space creation succeeded, the "nope" function will run
  * in a new thread, scrolling the "new space demonstration" on the screen.
  */
-client("sys.paging","spaces") pgsClient;
 int row=0;
 void nope()
 {
@@ -221,95 +184,28 @@ void nope()
   }
 }
 
-/*
- *  this is the "init" function for the new spaces. It just log a few
- * infos and then create a new thread running "nope"
- */
-struct kProcessClass testProgramClass = {
-  flags: KPROC_KERNAL,
-  ldt_size: 0,
-  kres_size: 0,
-  max_threads:1,
-};
-
 
 kStatus st1init(struct kMsg *m)
 {
-  //  kProcess *newProc;
-  //  kThread *t;
   enter(DBMISC,"newspace test init");
   log(KLOG_LOG,0,"new address space ready, descriptor=%x",pgCurrSpace());
-#ifdef __NOT_YET_SUPPORTED__
-  newProc=procCreate(NULL,"spaceCtor demo",KPROC_SERVER);
-  procSetClass(newProc,&testProgramClass);
-  sign("new process descriptor created\n");
-  t=threadCreate(newProc,nope,0,NULL);
-  sign("default thread created\n");
-  anykey();
-  if (t) threadActivate(t);
-#endif
   return intleave(SUCCESS);
 }
 
 
 kStatus spaceTest(void*s,void*m)
 {
-  //  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
-
   enter(DBMISC,"space::testCleanCTOR");
 
-  //  kdsInvoque(spaceClient,1,&mm);
+  log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
   pgs_create(PG_CLEANSPACE,st1init);
 
   return intleave(KERR_OK);
 }
 
-#ifdef __NOT_YET_SUPPORTED__
-/**
- * the init function for space killing. We will create a new process
- * and then store it's address in a global (microkernel) var so that
- * the requester now it can start destroying it :)
- */
-kStatus st2init(struct kMsg *m)
+
+kStatus spaceTest2(void *s, void *m)
 {
-  sign("now creating an empty (no thread) process");
-  tokill=procCreate(NULL,"spaceDTOR demo",KPROC_SERVER);
-  log(KLOG_LOG,0,"process creation completed. kProcess @ %x",tokill);
-  ksemSignal(readyToKill);
-  return SUCCESS;
-}
-
-kStatus st2killer(kProcess *proc)
-{
-  log(KLOG_LOG,0,"Yeah ... killing process %x! niark niark :-D",
-	proc);
-  return SUCCESS;
-}
-#endif
-
-kStatus spaceTest2(void*s,void*m)
-{
-  //  struct pgSNMsg mn={PG_CLEANSPACE,st2init};
-  //  struct pgSKMsg mk={lastchance:st2killer};
-  enter(DBMISC,"space::testDTOR");
-#ifdef __NOT_YET_SUPPORTED__
-  sign("now creating the address space...\n");
-  anykey();
-  kdsInvoque(spaceClient,1,&mn);
-
-  sign("waiting for completion...\n");
-  ksemWait(readyToKill);
-
-  sign("now killing it (%x):-D...\n",tokill);
-  log(KLOG_LOG,0,"asking to kill %x",tokill);
-  anykey();
-  mk.process=tokill;
-  mk.pid=tokill->pid;
-  kdsInvoque(spaceClient,2,&mk);
-#endif
-  sign("now return to sleep state\n");
-  anykey();
-  leave();
   return KERR_NOTYET;
 }
 
@@ -337,8 +233,8 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  d_printbox(con,0,2,80,22,bigBox);
-  d_printhline(con,0,11,80,199,182,196);
+  print_box(con,0,2,80,22,bigBox);
+  print_hline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),
 	    CON_COLOR((selected==i)?WHITE:LGREY,BLACK),
@@ -346,7 +242,7 @@ void justDisplay(console *con)
   for (text=testsInfos[selected],i=0;text && *text!='\n';
 	text+=strlen(text)+1,i++)
   kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
-  d_printhline(con,0,21,80,199,182,196);
+  print_hline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 
 }
@@ -414,4 +310,7 @@ service("showers","default")
 interface("p2-check",{"pageFrameViewer","virtualCopyTable",
 		      "spaceCTOR","spaceDTOR"});
 
+end
+service("sys.showinfo","default")
+     interface("basic",{"register","setAction","unregister"});
 end
