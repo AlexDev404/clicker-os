@@ -4,3 +4,6 @@ _infos:
 	@echo "just go to $(CLICKER)/kernel and type tl [ENTER] then "
 	@echo "sos [ENTER]"
 	@echo "---- end of infos ------------------------------------"
+        
+_infos_clean:
+	@echo "cleaning up ..."
