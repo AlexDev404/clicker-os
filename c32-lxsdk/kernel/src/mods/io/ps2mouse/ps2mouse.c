@@ -25,7 +25,7 @@ using "dev.input":pointing as in;
 #define GET_STATUS          0xE9
 #define ACKNOWLEDGE         0xFA
 
-typedef struct ps2mousePacket{
+/*typedef struct ps2mousePacket{
   union {
     struct {
       unsigned yOverflow : 1 ;
@@ -41,14 +41,15 @@ typedef struct ps2mousePacket{
   } info ;
   byte xMovement ;
   byte yMovement ;
-} ps2mousePacket;
+} ps2mousePacket;*/
 
 typedef struct ps2mouseDevice{
   ioDriver head;
   ioDeviceNfo *dev;
   kport_id port;
-  byte cycle ;
-  ps2mousePacket packet ;
+  byte bytes ;
+  byte data[4] ;
+  //ps2mousePacket packet ;
 } ps2mouseDevice;
 
 ioPolicyInfo *policy_ptr;
@@ -195,23 +196,16 @@ kStatus mouse_setSampleRate(byte sampleRate)
 
 int _mouseHandler(int no, void *data)
 {
-  struct ps2mouseDevice *d=(struct ps2mouseDevice*)data ;
-  switch(d->cycle)
-  {
-    case 0:
-      d->packet.info.b=inb(0x60);
-      d->cycle++;
-      break;
-    case 1:
-      d->packet.xMovement=inb(0x60);
-      d->cycle++;
-      break;
-    case 2:
-      d->packet.yMovement=inb(0x60);
-      d->cycle=0;
-      if((d->packet.xMovement >0) || (d->packet.yMovement > 0))
-        kpSend2(d->port,0,d->packet.xMovement,d->packet.yMovement);
-      break;
+  struct ps2mouseDevice *d=(struct ps2mouseDevice*)data;
+  d->data[d->bytes++] = inb(0x60);
+  if(d->bytes>=3){
+    d->bytes=0;
+
+    if((d->data[0]&7)!=0)
+      kpSend1(d->port,1,d->data[0]&7) ;
+
+    if((d->data[1]!=0)&&(d->data[2]!=0))
+      kpSend2(d->port,0,d->data[1],d->data[2]) ;
   }
   return SUCCESS ;
 }
