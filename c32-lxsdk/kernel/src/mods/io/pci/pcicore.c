@@ -31,11 +31,11 @@ group("ksyms.io")
 group("pci")
 
 export("readByte")
-kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, word *val)
+kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
 {
   enter(DBIO,"pci::readByte") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  *val=inb(PCI_CONFIG1_DATA + (reg & 3));
+  *val=inl(PCI_CONFIG1_DATA + (reg&3));
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
 }
@@ -55,7 +55,7 @@ kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
 {
   enter(DBIO,"pci::readDword") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  *val=inl(PCI_CONFIG1_DATA + reg);
+  *val=inl(PCI_CONFIG1_DATA);
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
 }
@@ -85,7 +85,7 @@ kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
 {
   enter(DBIO,"pci::writeDword") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  outl(val,PCI_CONFIG1_DATA + reg);
+  outl(val,PCI_CONFIG1_DATA);
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }

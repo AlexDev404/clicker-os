@@ -23,9 +23,10 @@ typedef struct ioPciDeviceNfo {
   pciConfigCmd pci_id; //!< where is the device ?
   word vendor; //!< what device is it ?
   word device; //!< what device is it ?
+  byte headerType;
   byte class;
   byte subclass;
-  byte headerType;
+
 } ioPciDeviceNfo;
 
 typedef struct
@@ -76,7 +77,9 @@ typedef enum pciRegisters {
   PCICFG_COMMAND=4,
   PCICFG_STATUS=6,
   PCICFG_REVISION=8,
-  PCICFG_CLASS=9,
+
+  PCICGF_SUBCLASS=0x0a,
+  PCICFG_CLASS=0x0b,
 
   PCICFG_CACHELINE=0x0c,
   PCICFG_LATENCY,
