@@ -12,6 +12,7 @@
  ** Last Debug : --
  ***********************************************************************/
 
+#define __PARANOIA__
 
 #include <sys/global.h>
 #include <sys/thread.h>
@@ -150,6 +151,17 @@ private kStatus _initEventClass()
     sign(".");
   }
   sign("done\n");
+#ifdef __PARANOIA__
+  if (messages->auth.nb+messages->auth.free<EVT_MSG_BLOCKS) 
+    fatal("not enough slots in eMessages.auth !");
+  sign("eMessages : <@%x, >@%x, X@%x\n",messages->bloc.get,
+       messages->bloc.give, messages->bloc.kill);
+  if (!messages->bloc.get || !messages->bloc.give || !messages->bloc.kill)
+    fatal("misinitialized eMessages\n");
+  anykey();
+  sign("setting HW breakpoint when writing at %x\n",messages->bloc.get);
+  setBreakPoints(&(messages->bloc.get),NULL);
+#endif
 
   messages->auth.flags=KRT_NORESIZE;
 
@@ -231,6 +243,13 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
 
   if (!queue) 
     errlog(KLOG_LOG,0,"eQueue :: trying to enqueue %x on a NULL queue",id);
+
+#ifdef __PARANOIA__
+  sign("eMessages : <@%x, >@%x, X@%x\n",messages->bloc.get,
+       messages->bloc.give, messages->bloc.kill);
+  if (!messages->bloc.get || !messages->bloc.give || !messages->bloc.kill)
+    fatal("misinitialized eMessages\n");
+#endif
 
   if ( (m=_newMsg(id,d1,d2)) ) {
     m->info.sender=getSysGlocals()->thread->pnfo;
@@ -334,7 +353,7 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
     if (!sg->thread->pnfo->events) {
       sign(" - allocating an event structure for the current process\n");
       sg->thread->pnfo->events=kalloc(KMEM_KERNEL,sizeof(eProcVars));
-      memset(sg->thread->pnfo->events,0,sizeof(glocalEvents));
+      memset(sg->thread->pnfo->events,0,sizeof(eProcVars));
     }
     sign(" - copying to glocals info\n");
     sg->events=kalloc(KMEM_USER,sizeof(glocalEvents));

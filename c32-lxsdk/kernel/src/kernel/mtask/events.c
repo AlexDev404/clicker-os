@@ -443,6 +443,7 @@ kStatus eInit()
   
   sign("creating memory allocators...\n");
   anykey();
+  getSysGlocals()->events=NULL;
   if (!_initEventClass()) return intleave(FAIL);
   sign("creating system.events.*\n");
   anykey();
@@ -452,7 +453,7 @@ kStatus eInit()
   kdsRegister(wellknown_events,"system.events-kernel",KDS_SET,
 	      (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
   if (!wellknown_events) return intleave(FAIL);
-  getSysGlocals()->events=NULL;
+
 
   return intleave(SUCCESS);
 }

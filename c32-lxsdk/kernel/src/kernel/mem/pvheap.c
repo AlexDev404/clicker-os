@@ -221,6 +221,9 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     
     /** no really cleaner way to deal with this :( */
     pgCurrSpace()->directory[1].raw=0;
+    /** but still we must not forget to flush TLBs !! */
+    pgFlushTlbs();
+
     
     sign("done\n> re-creating a pvheap instance...");
     anykey();

@@ -4,6 +4,7 @@
 /*********************************************************************
  ** This file collects all the 'interresting' constants for the CPU **
  ** according to the Intel manuals.                                 **
+ ** This is public domain, offered for Mega-Tokyo Community ;)      **
  **-----------------------------------------------------------------**
  ** Initial release : Pype - april 2004                             **
  *********************************************************************/

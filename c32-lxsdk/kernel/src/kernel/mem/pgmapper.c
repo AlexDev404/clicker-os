@@ -235,6 +235,7 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
     we.raw&=~_clearFlags[attr];
     we.raw|=_setFlags[attr];
     *pte=we;
+    pgFlushOneTlb(a2l(va));
   }
   
   return intleave(SUCCESS);

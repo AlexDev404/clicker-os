@@ -22,7 +22,7 @@
 #include <mem/lostzone.h>
 
 #ifdef __PARANOIA__
-#define ERROR(cause , args...) { log(KLOG_ERROR,0,"lzCheck(%x, %s) [%i: @%x #%x] " cause, me, message, i, me->box[i].first, me->box[i].max, ##args); fatal("assertion failed");}
+#define ERROR(cause , args...) { log(KLOG_ERROR,0,"lzCheck(%x, %s)\n %i GETs and %i ADDs\n [%i: @%x #%x] " cause, me, message, me->nbget, me->nbadd, i, me->box[i].first, me->box[i].max, ##args); fatal("assertion failed");}
 //! internal checker.
 /*! Perform extensive checks on the internal state and validate it:
  *  + check each BOX only holds cells of its box (no external memory
@@ -42,14 +42,14 @@ static void lzCheck(lzObject *me, char* message)
    for (i=0;i<me->nbBoxes;i++) {
 	int max=0;
         lzZone *z,*zp;
-	sign("[%i: @%x #%x]",i,me->box[i].first,me->box[i].max);
+	//	sign("[%i: @%x #%x]",i,me->box[i].first,me->box[i].max);
 	for(zp=me->box[i].first,z=zp->next;z;zp=z,z=z->next) {
-	  sign("<%ac>",sizeof(lzZone), z);
+	  //sign("<%ac>",sizeof(lzZone), z);
 	  if (startBoxOf(z)<i || startBoxOf(z)>me->nbBoxes)
  		ERROR("zone %x not in box[%i]",z,i);
 	  if (startBoxOf(z)>i) break;
 	  if (z->magic.id!=ZONE_MAGIC)
-		ERROR("found [%ac] instead of magic ID",4,&(z->magic.id));
+		ERROR("found [%x] instead of magic ID",(z->magic.id));
 	  if (z->prev!=zp) 
 		ERROR("zone %x has bad previous pointer %x (should be %x)",
 		    z,z->prev,zp);

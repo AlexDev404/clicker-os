@@ -92,25 +92,18 @@ static void _pg_unlock() {
  */
 static void _pg_check(vaddr_t pos) {
   pgb_check_(blocmanPagingClient,pos);
-  //  pgCheckMessage m={mm_abs2mm(pos)};
-  //  blocmanPagingClient->methods[CHECK](blocmanPagingClient->methods[0], &m);
 }
 
 /*! pos is an absolute address. i don't see the point of 'attributes with
  *  new Memmap system ...
  */
 static void _pg_give(vaddr_t pos,int size, int attr) {
-  //  pgGiveMessage m={mm_abs2mm(pos),size,attr};
-  //  sign("_pg_give(%x)",blocmanPagingClient->methods[GIVE]);
   if (size > 0)
-    //    blocmanPagingClient->methods[GIVE](blocmanPagingClient->methods[0], &m);
     pgb_give_(blocmanPagingClient,pos,size,attr);
 }
 
 static void _pg_take(vaddr_t pos,int size, int attr) {
-  //  pgTakeMessage m={mm_abs2mm(pos),size,attr};
   if (size >=0)
     pgb_take_(blocmanPagingClient,pos,size,attr);
-    //    blocmanPagingClient->methods[TAKE](blocmanPagingClient->methods[0], &m);
 }
 
