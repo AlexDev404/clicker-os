@@ -28,6 +28,7 @@ typedef struct pgSpace pgSpace;
 #define PG_MIRROR PG_AVL0
 
 //! auxiliary information held about page tables
+/*! \deprecated */
 typedef struct pgTableNfo {
   moClass *moClass; //!< memory class that owns the table
   ushort free;      //!< entry point for free zone linked-lists
@@ -35,6 +36,7 @@ typedef struct pgTableNfo {
 } pgTableNfo;
   
 //! work-copy of a page table (returned by pgMapTable).
+/*! deprectated */
 typedef struct pgTable {
   pgSpace *space; //!< corresponding address space
   ushort idx;     //!< page directory index for that table
@@ -48,11 +50,15 @@ typedef struct pgTable {
 /*! the current space is a glocal that can be obtained with pgCurrSpace macro.
  */
 struct pgSpace {
-#ifndef __SINGLE_SPACE__
   struct avlNode pointers;
-#endif
   ulong pdbr_copy;  //!< copy of Page Directory Base Register
-  pgEntry *directory; //!< a logical mapping of Page Directory
+  kSemaphore *lock;   //!< just to make sure allocation is consistent.
+   /*!< the pgSpace.lock must be acquired before modifying the directory or
+    *   creating new virtual regions.
+    * */
+  struct avl_object *moClasses; //!< all the classes of this space ?   
+#fidef __OBSOLOTE__
+   pgEntry *directory; //!< a logical mapping of Page Directory
   /*!< the page directory should not be modified without first 
    *   acquiring the lock for that address space.
    */
@@ -61,10 +67,11 @@ struct pgSpace {
   ushort nextFree;    //!< index of the next potentially free PDE.
   ushort ltNextFree;  //!< index of the next potentially free PTE of LastTable.
   pgTableNfo *infos;  //!< informations sur chaque table.
-#ifndef __NO_PGSPACE_LOCK__
-  kSemaphore *lock;   //!< just to make sure allocation is consistent.
 #endif
-  struct avl_object *moClasses;
+#ifndef __NO_PGSPACE_LOCK__
+
+#endif
+
 };
 
 typedef struct pgSwapNfo {
