@@ -270,11 +270,11 @@ void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
     char **subnames;
   } pci_classes[]={
     [0]={ "misc", 2, // pci_unclassified
-	  _("any/","leg-vga/")}, 
+	  _("any/","leg-vga/")},
     [1]={ "disk", 5, // pci_massStorage
-	  _("scsi/","ide/","floppy/","ipi/","raid/")}, 
+	  _("scsi/","ide/","floppy/","ipi/","raid/")},
     [2]={"net", 5,   // pci_network
-	 _("eth/","tokenring/","fddi/","atm/","isdn/")}, 
+	 _("eth/","tokenring/","fddi/","atm/","isdn/")},
     [3]={ "display",3, _("vga/","xga/","3d/")},
     [4]={ "media", 3, _("video/","audio/","phone/")},
     [5]={ "mem", 2, _("ram/","flash/")},
