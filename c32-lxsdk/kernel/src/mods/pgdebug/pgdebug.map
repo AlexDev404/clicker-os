@@ -2,53 +2,53 @@
 Allocating common symbols
 Common symbol       size              file
 
-procPostJob         0x4               dbpaging.o
-moRegisterClass     0x4               common.o
-intleave            0x4               ../shower.o
-fatal               0x4               ../shower.o
-pannels             0x4               common.o
-pgPannel2           0x4               dbpaging.o
-pBigBox             0x4               ../shower.o
-ksemNew             0x4               common.o
-ksemSignal          0x4               common.o
-moFindClass         0x4               common.o
-leave               0x4               ../shower.o
-page_start          0x4               dbpaging.o
-kds_all_functions   0x4               ../shower.o
-logClient           0x4               exports.o
-pte_selected        0x4               dbpaging.o
-ksemWait            0x4               common.o
-pde_selected        0x4               dbpaging.o
-kmsgNew             0x4               common.o
-pdbr_copy           0x4               dbpaging.o
-kfree               0x4               ../shower.o
-pSmallBox           0x4               ../shower.o
-stored_key          0x4               dbpaging.o
-anykey              0x4               ../shower.o
-kprint              0x4               ../shower.o
-irqRemoveHandler    0x4               common.o
-pgPannel1           0x4               dbpaging.o
-page_displayed      0x4               dbpaging.o
-irqInstallTask      0x4               common.o
-ksemTry             0x4               common.o
-ksemKill            0x4               common.o
-kprintc             0x4               ../shower.o
-procRegisterJob     0x4               dbpaging.o
-kmsgGet             0x4               common.o
-irqSetHandler       0x4               common.o
-kalloc              0x4               ../shower.o
-enter               0x4               ../shower.o
-boxClient           0x4               exports.o
-kmsgPut             0x4               common.o
-irqInstallHandler   0x4               common.o
-kmsgKill            0x4               common.o
-error               0x4               ../shower.o
-nfoClient           0x4               exports.o
-datas               0x400             dbpaging.o
-second_page_start   0x4               dbpaging.o
-space               0x4               dbpaging.o
 sign                0x4               ../shower.o
+leave               0x4               ../shower.o
+pgPannel1           0x4               dbpaging.o
+kmsgKill            0x4               common.o
+anykey              0x4               ../shower.o
+page_start          0x4               dbpaging.o
+procRegisterJob     0x4               dbpaging.o
+pannels             0x4               common.o
+kfree               0x4               ../shower.o
+pde_selected        0x4               dbpaging.o
 frameViewerClient   0x4               exports.o
+ksemWait            0x4               common.o
+pgPannel2           0x4               dbpaging.o
+ksemTry             0x4               common.o
+pte_selected        0x4               dbpaging.o
+kds_all_functions   0x4               ../shower.o
+irqSetHandler       0x4               common.o
+datas               0x400             dbpaging.o
+pBigBox             0x4               ../shower.o
+pdbr_copy           0x4               dbpaging.o
+moRegisterClass     0x4               common.o
+kmsgNew             0x4               common.o
+kmsgGet             0x4               common.o
+fatal               0x4               ../shower.o
+kprint              0x4               ../shower.o
+stored_key          0x1               dbpaging.o
+ksemSignal          0x4               common.o
+irqInstallHandler   0x4               common.o
+space               0x4               dbpaging.o
+kmsgPut             0x4               common.o
+ksemNew             0x4               common.o
+intleave            0x4               ../shower.o
+irqInstallTask      0x4               common.o
+kprintc             0x4               ../shower.o
+error               0x4               ../shower.o
+moFindClass         0x4               common.o
+procPostJob         0x4               dbpaging.o
+second_page_start   0x4               dbpaging.o
+nfoClient           0x4               exports.o
+page_displayed      0x4               dbpaging.o
+irqRemoveHandler    0x4               common.o
+boxClient           0x4               exports.o
+pSmallBox           0x4               ../shower.o
+kalloc              0x4               ../shower.o
+ksemKill            0x4               common.o
+logClient           0x4               exports.o
+enter               0x4               ../shower.o
 code32a             0x4               ../shower.o
 
 Memory Configuration
@@ -58,136 +58,157 @@ Name             Origin             Length             Attributes
 
 Linker script and memory map
 
-                0x000000b4                .=SIZEOF_HEADERS
+                0x00000034                . =  SIZEOF_HEADERS 
 
-.text           0x00000000     0x2200
+.text           0x00000000     0x22c0
  *(.text)
- .text          0x00000000      0x150 common.o
-                0x0000006c                init
-                0x000000f8                reset
- .text          0x00000150     0x2000 dbpaging.o
-                0x000018d8                map_move
-                0x00001fec                __to_map
-                0x00001b94                table_refresh
-                0x00001ee8                __table_refresh
-                0x00001978                __map_refresh
-                0x00001768                dbpgInit
-                0x000009ac                dbPaging_map
-                0x00001ad4                __show_page
-                0x000012ac                show_two_pages
-                0x0000080c                map_draw
-                0x00001960                to_map
-                0x00001a7c                __to_table
-                0x00001f3c                __table_move
-                0x00000c2c                table_draw
-                0x00001458                dbPaging_table
-                0x00001cb4                zoom_up
-                0x00001948                to_table
-                0x00001d84                __zoom_up
-                0x00001e34                __zoom_down
-                0x00001c30                zoom_down
-                0x0000208c                __dbPaging_map
-                0x00001128                show_page
-                0x00000334                dbpgDetails
-                0x00001b34                __show_two_pages
-                0x00000f14                display_content
-                0x00001c18                leave_zoom
-                0x000018b0                dbPagingSetSpace
-                0x000020d4                remoteCallJob
-                0x00001d30                __leave_zoom
-                0x00002044                __dbPaging_table
-                0x000019cc                __map_move
-                0x000018c0                map_refresh
-                0x00001bac                table_move
-                0x000005d0                dbpgShowTable
- .text          0x00002150       0xb0 ../shower.o
-                0x000021b4                log
-                0x00002200                .=ALIGN(0x10)
+ .text          0x00000000       0xe0 common.o
+                0x00000090                reset
+                0x00000000                init
+ .text          0x000000e0     0x1c00 dbpaging.o
+                0x000015f0                __show_page
+                0x00001a50                __table_refresh
+                0x000016b0                table_refresh
+                0x000013b0                map_refresh
+                0x00001590                __to_table
+                0x00000b50                display_content
+                0x00001440                to_table
+                0x000018d0                __zoom_up
+                0x00001480                __map_refresh
+                0x00000670                dbPaging_map
+                0x00001250                dbpgInit
+                0x00001bc0                __dbPaging_table
+                0x00001b60                __to_map
+                0x00000870                table_draw
+                0x00001870                __leave_zoom
+                0x00001c10                __dbPaging_map
+                0x00001650                __show_two_pages
+                0x00000360                dbpgShowTable
+                0x00001990                __zoom_down
+                0x00001460                to_map
+                0x000000e0                dbpgDetails
+                0x00000d30                show_page
+                0x000013a0                dbPagingSetSpace
+                0x00001040                dbPaging_table
+                0x000013d0                map_move
+                0x000017f0                zoom_up
+                0x000004e0                map_draw
+                0x00001740                leave_zoom
+                0x000016d0                table_move
+                0x00001760                zoom_down
+                0x00001ab0                __table_move
+                0x000014e0                __map_move
+                0x00001c60                remoteCallJob
+                0x00000eb0                show_two_pages
+ .text          0x00001ce0       0x90 ../shower.o
+                0x00001d30                log
+ *(.rodata)
+ .rodata        0x00001d70       0x69 common.o
+ *fill*         0x00001dd9        0x7
+ .rodata        0x00001de0      0x4c0 dbpaging.o
+ .rodata        0x000022a0       0x1e ../shower.o
+                0x000022c0                . =  ALIGN (0x10)
+ *fill*         0x000022be        0x2
 
-.data           0x00002200       0x70
+.data           0x000022c0       0x70
  *(.data)
- .data          0x00002200       0x70 dbpaging.o
-                0x00002200                extraDisplay
-                0x00002244                clone_mode
-                0x00002264                rmijob
-                0x00002204                pageType
-                0x00002254                table_shower
-                0x00002270                .=ALIGN(0x10)
+ .data          0x000022c0       0x68 dbpaging.o
+                0x00002304                clone_mode
+                0x000022c0                extraDisplay
+                0x00002314                table_shower
+                0x000022c4                pageType
+                0x00002324                rmijob
+                0x00002330                . =  ALIGN (0x10)
+ *fill*         0x00002328        0x8
 
-.bss            0x00002270      0x4bc
+.bss            0x00002330      0x4c4
  *(.bss)
  *(COMMON)
- COMMON         0x00002270       0x10 exports.o
+ COMMON         0x00002330       0x10 exports.o
                                   0x0 (size before relaxing)
-                0x00002270                logClient
-                0x00002274                boxClient
-                0x00002278                nfoClient
-                0x0000227c                frameViewerClient
- COMMON         0x00002280       0x40 common.o
+                0x00002330                frameViewerClient
+                0x00002334                nfoClient
+                0x00002338                boxClient
+                0x0000233c                logClient
+ COMMON         0x00002340       0x40 common.o
                                   0x0 (size before relaxing)
-                0x00002280                moRegisterClass
-                0x00002284                pannels
-                0x00002288                ksemNew
-                0x0000228c                ksemSignal
-                0x00002290                moFindClass
-                0x00002294                ksemWait
-                0x00002298                kmsgNew
-                0x0000229c                irqRemoveHandler
-                0x000022a0                irqInstallTask
-                0x000022a4                ksemTry
-                0x000022a8                ksemKill
-                0x000022ac                kmsgGet
-                0x000022b0                irqSetHandler
-                0x000022b4                kmsgPut
-                0x000022b8                irqInstallHandler
-                0x000022bc                kmsgKill
- COMMON         0x000022c0      0x430 dbpaging.o
+                0x00002340                kmsgKill
+                0x00002344                pannels
+                0x00002348                ksemWait
+                0x0000234c                ksemTry
+                0x00002350                irqSetHandler
+                0x00002354                moRegisterClass
+                0x00002358                kmsgNew
+                0x0000235c                kmsgGet
+                0x00002360                ksemSignal
+                0x00002364                irqInstallHandler
+                0x00002368                kmsgPut
+                0x0000236c                ksemNew
+                0x00002370                irqInstallTask
+                0x00002374                moFindClass
+                0x00002378                irqRemoveHandler
+                0x0000237c                ksemKill
+ COMMON         0x00002380      0x438 dbpaging.o
                                   0x0 (size before relaxing)
-                0x000022c0                procPostJob
-                0x000022c4                pgPannel2
-                0x000022c8                page_start
-                0x000022cc                pte_selected
-                0x000022d0                pde_selected
-                0x000022d4                pdbr_copy
-                0x000022d8                stored_key
-                0x000022dc                pgPannel1
-                0x000022e0                page_displayed
-                0x000022e4                procRegisterJob
-                0x000022e8                datas
-                0x000026e8                second_page_start
-                0x000026ec                space
- COMMON         0x000026f0       0x3c ../shower.o
+                0x00002380                pgPannel1
+                0x00002384                page_start
+                0x00002388                procRegisterJob
+                0x0000238c                pde_selected
+                0x00002390                pgPannel2
+                0x00002394                pte_selected
+                0x000023a0                datas
+                0x000027a0                pdbr_copy
+                0x000027a4                stored_key
+                0x000027a8                space
+                0x000027ac                procPostJob
+                0x000027b0                second_page_start
+                0x000027b4                page_displayed
+ COMMON         0x000027b8       0x3c ../shower.o
                                   0x0 (size before relaxing)
-                0x000026f0                intleave
-                0x000026f4                fatal
-                0x000026f8                pBigBox
-                0x000026fc                leave
-                0x00002700                kds_all_functions
-                0x00002704                kfree
-                0x00002708                pSmallBox
-                0x0000270c                anykey
-                0x00002710                kprint
-                0x00002714                kprintc
-                0x00002718                kalloc
-                0x0000271c                enter
-                0x00002720                error
-                0x00002724                sign
-                0x00002728                code32a
-                0x0000272c                .=ALIGN(0x4)
+                0x000027b8                sign
+                0x000027bc                leave
+                0x000027c0                anykey
+                0x000027c4                kfree
+                0x000027c8                kds_all_functions
+                0x000027cc                pBigBox
+                0x000027d0                fatal
+                0x000027d4                kprint
+                0x000027d8                intleave
+                0x000027dc                kprintc
+                0x000027e0                error
+                0x000027e4                pSmallBox
+                0x000027e8                kalloc
+                0x000027ec                enter
+                0x000027f0                code32a
+                0x000027f4                . =  ALIGN (0x4)
 
-.link           0x0000272c      0x310
-                0x0000272c                C32_MODULE_TRAILER=.
+.link           0x000027f4      0x310
+                0x000027f4                C32_MODULE_TRAILER = .
  exports.o(.link)
- .link          0x0000272c      0x200 exports.o
-                0x0000272c                moduleLinkInfos
-                0x000028dc                export_servers
-                0x000027a4                export_symbols
-                0x00002798                define_services
-                0x0000274c                define_clients
+ *fill*         0x000027f4        0xc
+ .link          0x00002800      0x200 exports.o
+                0x00002820                define_clients
+                0x000029b0                export_servers
+                0x00002878                export_symbols
+                0x00002800                moduleLinkInfos
+                0x0000286c                define_services
  exports.o(.strs)
- .strs          0x0000292c      0x110 exports.o
-                0x00002a3c                .=ALIGN(0x4)
+ .strs          0x00002a00      0x103 exports.o
+                0x00002b04                . =  ALIGN (0x4)
+ *fill*         0x00002b03        0x1
 LOAD common.o
 LOAD dbpaging.o
 LOAD ../shower.o
-OUTPUT(pgdebug.mo coff-go32)
+OUTPUT(pgdebug.mo elf32-i386)
+
+.note           0x00000000       0x50
+ .note          0x00000000       0x14 exports.o
+ .note          0x00000014       0x14 common.o
+ .note          0x00000028       0x14 dbpaging.o
+ .note          0x0000003c       0x14 ../shower.o
+
+.comment        0x00000000       0x8c
+ .comment       0x00000000       0x23 exports.o
+ .comment       0x00000023       0x23 common.o
+ .comment       0x00000046       0x23 dbpaging.o
+ .comment       0x00000069       0x23 ../shower.o

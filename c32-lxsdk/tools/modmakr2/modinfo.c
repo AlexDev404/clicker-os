@@ -64,7 +64,7 @@ kds_name(char *target, kdefSyms *symbol) {
   struct kmodXReloc r;
   sign("symbol name @ %x, reloc list starts at %x\n",
        symbol->name, symbol->value);
-  fseek(App.inFile,(long)symbol->name+mod.body,SEEK_SET);
+  fseek(App.inFile,(long)symbol->name+mod.body+mod.bodysz-mod.runsize,SEEK_SET);
   fread(target,1,256,App.inFile);
   printf("%s ",target);
   if (addr) printf(":");
@@ -84,8 +84,8 @@ kds_analyse() {
   char* tptr=tree;
   kdefModule kmd;
   enter(DBFILE,"kmod::kds_analyze");
-  sign("moving to %x",sfs.entry+mod.body);
-  fseek(App.inFile,sfs.entry+mod.body,SEEK_SET);
+  sign("moving to %x",sfs.entry+mod.body+mod.bodysz-mod.runsize);
+  fseek(App.inFile,sfs.entry+mod.body+mod.bodysz-mod.runsize,SEEK_SET);
   if (fread(&kmd,sizeof(kmd),1,App.inFile)!=1) 
     error("cannot read LINK section");
   sign("[%ac]",sizeof(kmd),&kmd);
@@ -99,10 +99,11 @@ kds_analyse() {
 
   if (kmd.autosyms) {
     static char name[256];
-    long p=(long)(mod.body+((void*)kmd.autosyms)-mod.target);
+    long p=(long)(mod.body+((void*)kmd.autosyms)-mod.target+mod.bodysz-mod.runsize);
     kdefSyms s={type:KDSX_IMPORT};
     
     printf("symbols (from file offset %x):\n",p);
+
 
     while ((s.type&KDSX_COMMANDMASK)!=KDSX_END) {
       fseek(App.inFile,p,SEEK_SET);
@@ -169,7 +170,7 @@ kmod_analyse() {
     printf("----------- process map ------------\n");
     printf("%08x .. %08x : body image\n",mod.target,mod.target+mod.bodysz);
     printf("%08x .. %08x : bss \n",mod.target+mod.bodysz,mod.target+mod.runsize);
-    printf("%08x .. %08x : link (temporary)\n",mod.target+mod.bodysz,
+    printf("%08x .. %08x : link (temporary)\n",mod.target+mod.runsize,
 	   mod.target+sfs.lsize);
     printf("\n");
 
