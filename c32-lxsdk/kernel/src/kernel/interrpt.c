@@ -343,6 +343,7 @@ void irqInstallHandler(int no, void (*hndlr)(), int dpl)
     offset_lo: offset%65536,
     offset_hi: offset/65536,
   };
+  if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 }
 
 export("irqInstallTask")
@@ -398,12 +399,19 @@ void irqSetDefaults ()
 irqCheckEnabled(int no)
 {
   enter(DBINT|DBMISC,"irq::checkEnabled");
-  if (no>=0 && no<15) {
-    if (maskedInterrupts[no/8]&(1<<(no%8))) {
-      log(KLOG_LOG,0,"unmasking irq %i",no);
-      maskedInterrupts[no/8]&=~(1<<(no%8));
+  if (no>=0 && no<=15) {
+    int slave=no/8;
+    int channel=no%8;
+    
+    if (maskedInterrupts[slave]&(1<<(channel))) {
+      maskedInterrupts[slave]&=~(1<<(channel));
+      log(KLOG_LOG,0,"unmasking irq %i (mask is now %2x)",no,
+	  maskedInterrupts[slave]);
       sign("irq mask is now %x\n",maskedInterrupts[1]*256+maskedInterrupts[0]);
-      if (no/8) outb(maskedInterrupts[1],0xa1);
+      if (slave) {
+	irqCheckEnabled(2);
+	outb(maskedInterrupts[1],0xa1);
+      }
       else outb(maskedInterrupts[0],0x21);
     }
   }

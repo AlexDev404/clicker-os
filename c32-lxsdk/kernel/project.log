@@ -1849,3 +1849,13 @@ h@cked?	Hmmm i have the modules loaded, but nothing tells the module manager
 n1ght	i was wondering why i couldn't initialize bochs' hdd ...
 	what a fool.
 	i was using outb (port, value) instead of outb(value, port)
+
+l1ght	HEhe ... now i receive the interrupt from the drive and 
+	the ataControllerComplete event is emitted... But there
+	is no queue to receive it yet :'(
+	Note that BOCHS's hard drive is *very* fast so we have to 
+	disable interrupts between the emission of the command and
+	the end of eWait(). As eWait() schedules to other threads, 
+	we don't fall in a dead-end situation :)
+	This is the usual problem of not to be waken up before 
+	going for sleep ...

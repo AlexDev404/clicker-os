@@ -209,12 +209,11 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     errsign(KERR_HARDWARE,"drive not ready");
   sign("sending the command byte.\n");
   anykey();
-  ksemWait(ctrl->lock);
-  outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
+  kSysLock(&(ctrl->lock));
   ctrl->command=ATA_IDENTIFY;
   ctrl->status=STATUS_BSY;
   ctrl->requestor=getSysGlocals()->thread;
-  ksemSignal(ctrl->lock);
+  outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
@@ -223,6 +222,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   
   sign("waiting for event");
   e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent,NULL);
+  kSysUnlock(&(ctrl->lock));
   if (e==ataTimeOutEvent) {
     log(KLOG_LOG,0,"operation timed out");
     return intleave(FAIL);
@@ -317,11 +317,12 @@ kStatus _controllerISR(int no, void *c)
 {
   ioAtaController *ctrl=c;
   
+  enter(DBINT,"ata::isr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
-  log(KLOG_DEBUG,"ATA[%s] : interrupt %i",ctrl->pname, ctrl->status);
+  log(KLOG_DEBUG,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
   eSend(ctrl->requestor->pnfo, ataCtrlCompleteEvent, 
 	ctrl->command, ctrl->status);
-  return SUCCESS;
+  return intleave(SUCCESS);
 }
 
 
@@ -365,19 +366,19 @@ kStatus init()
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
-		&ataPrimary, IRQ_LEVELBLOCK,IRQ_PHIGH);
+		&ataPrimary, IRQ_LEVELBLOCK|IRQ_ACTIVE,IRQ_PHIGH);
 
   irqSetHandler(irq(AT_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
-		&ataSecondary,IRQ_LEVELBLOCK,IRQ_PHIGH);
+		&ataSecondary,IRQ_LEVELBLOCK|IRQ_ACTIVE,IRQ_PHIGH);
   
   sign("preparing controller structures...\n");
   anykey();
   ataPrimary.handler=&ataPrimaryCtrlIrq;
   ataSecondary.handler=&ataSecondaryCtrlIrq;
 
-  ataPrimary.lock=ksemNew(1);
-  ataSecondary.lock=ksemNew(1);
-
+  /*  ataPrimary.lock=ksemNew(1);
+      ataSecondary.lock=ksemNew(1);
+  */
   sign("initializing...\n");
   anykey();
   ataInitController(&ataPrimary);

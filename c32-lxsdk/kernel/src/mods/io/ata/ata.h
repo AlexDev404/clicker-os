@@ -164,7 +164,11 @@ typedef struct ioAtaGeometry {
 typedef struct ioAtaController {
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
-  kSemaphore *lock; //!< guarantees access to the controller.
+  kMutex lock;  //!< guarantees access to the controller.
+  /*! also prevents interrupt from being fired up too early ...
+   */
+
+  //  kSemaphore *lock;
   /*!< a kMutex wouldn't be wise in a code that expects so much
    *   from interrupts
    */
