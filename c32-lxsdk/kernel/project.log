@@ -2021,3 +2021,14 @@ Dup.   fixed the ppoCloneAll bug, removed the 'pgCluster' stuff from eeinit
        the existing Pager2 framework. Using them to implement clusters could
        be a nice idea...
        
+27.11.3
+WoW	Breaking the 4MB barrier is more difficult that i initially
+	envisionned. I'm now busy rewriting most of the paging&memory objects
+	features in the microkernel. I hope this will lead to a functionnal
+	version by XMAS, but i do not hope it too much (Trip to Japan planned
+	in less than 2 weekz :)
+
+	Check kernel/src/kernel/mem/paging.nfo,moclass.nfo,cloning.nfo for
+	latest documentation about the work in progress ...
+
+	
