@@ -1,12 +1,12 @@
 /******************************************************************************
  ** Test des threads.                                                        **
  **--------------------------------------------------------------------------**
- ** Construit 2 nouveaux threads qui vont afficher un indicateur d'activité  **
+ ** Construit 2 nouveaux threads qui vont afficher un indicateur d'activit,Ai(B  **
  ** sur la console principale.                                               **
- ** Pour faciliter le debug, on inclut aussi un handler supplémentaire pour  **
- ** PAGE FAULT qui affiche une trace des valeurs de %eip à partir de la      **
- ** suite de liens de %ebp et qui préserve le contenu du buffer d'affichage  **
- ** (pour le cas où on aurait des difficultés avec l'afficheur, justement;)  **
+ ** Pour faciliter le debug, on inclut aussi un handler suppl,Ai(Bmentaire pour  **
+ ** PAGE FAULT qui affiche une trace des valeurs de %eip ,A`(B partir de la      **
+ ** suite de liens de %ebp et qui pr,Ai(Bserve le contenu du buffer d'affichage  **
+ ** (pour le cas o,Ay(B on aurait des difficult,Ai(Bs avec l'afficheur, justement;)  **
  **--------------------------------------------------------------------------**
  ** Remarque: on se sert directement de _pushBack pour activer les threads   **
  ** car il n'y a pas encore de scheduler disponible.                         **
@@ -47,7 +47,7 @@ void _dumpTree(avlTree *tree, void (*show)(console *con,void* data))
   enter(DBSTORE|DBSUB,"dumpTree");
 
   sign("retreiving cursor...");
-  if (c=avlMap(tree)) {
+  if (( c=avlMap(tree) )) {
     void *p;
     sign("cursor = %x, class= %x, move=%x ",c,c->_class,c->_class->move);
     for(p=c->_class->move(c,SET_SEEKBOF);p;p=c->_class->move(c,SET_SEEKNEXT)) {

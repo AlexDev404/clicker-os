@@ -50,7 +50,7 @@ private eMsg* _newMsg(eId id, dword data1, dword data2)
 {
   eMsg* msg=NULL;
   enter(DBEALLOC,"eventMsg::eventMsg");
-  if (msg=messages->new(messages)) {
+  if ( (msg=messages->new(messages)) ) {
     msg->id=id;
     msg->data[0]=data1;
     msg->data[1]=data2;
@@ -93,11 +93,11 @@ private kStatus _initEventClass()
 {
   moObject *it=NULL;
   sign("creating cells allocator for messages");
-  if (it=cmClass.new(&cmClass,&messagesInit)) {
+  if ( (it=cmClass.new(&cmClass,&messagesInit)) ) {
     messages = (cmControl*) it->controller;
   } else return FAIL;
   sign("creating cells allocator for queues");
-  if (it=cmClass.new(&cmClass,&queuesInit)) {
+  if ( (it=cmClass.new(&cmClass,&queuesInit)) ) {
     queues = (cmControl*) it->controller;
     return SUCCESS;
   } else return FAIL;
@@ -108,7 +108,7 @@ private eQueue* _newQueue(kThread *owner)
 {
   eQueue* queue=NULL;
   enter(DBEALLOC,"eventQueue::eventQueue");
-  if (queue=queues->new(queues)) {
+  if ( (queue=queues->new(queues)) ) {
     *queue=(eQueue){
       owner: owner,
       next:NULL,
@@ -137,6 +137,24 @@ private void _disposeQueue(eQueue *m)
 }
 
 
+//! simply set the given queue in the "active queues" list of its owner.
+/*! we don't event try to kick the thread or something ...
+ */
+kStatus eActivate(eQueue *queue)
+{
+  enter(DBESTORE,"eventQueue::activate");
+
+  if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
+  if (!queue->owner) errsign(KERR_PARAM,"no queue owner");
+
+  queue->next=queue->owner->events.queues;
+  queue->owner->events.queues=queue;
+  queue->state|=EQUEUE_ACTIVE;
+
+  return intleave(SUCCESS);
+}
+
+
 
 //! creates an event message for (id,d1,d2) and push it into queue
 /*! if no more memory can be allocated for the message, we have 2 options:
@@ -156,7 +174,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   if (!queue) 
     errlog(KLOG_LOG,0,"eQueue :: trying to enqueue %x on a NULL queue",id);
 
-  if (m=_newMsg(id,d1,d2)) {
+  if ( (m=_newMsg(id,d1,d2)) ) {
     m->info.sender=getSysGlocals()->thread->pnfo;
     if (queue->tail) {
       queue->tail->next=m;
@@ -170,8 +188,10 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   } else {
     sign("cannot enqueue %x in %x ...",id,queue);
     if (queue->ecount < EQUEUE_EMERGENCY_SIZE &&
-	((id & EID_TYPEMASK == EID_WELLKNOWN) && (id&EIDW_CLASSMASK==0))) {
-      queue->emergency[queue->ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
+	(id & EID_TYPEMASK) == EID_WELLKNOWN && (id & EIDW_CLASSMASK)==0) {
+      queue->emergency[queue->ecount]=(eMsg){
+	id:id, next:NULL, data:{d1,d2}
+      };
       sign("enqueued as emergency[%i]\n",queue->ecount);
       queue->ecount++;
       queue->state|=EQUEUE_EMERGENCY;
@@ -189,22 +209,6 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   }
   kSysUnlock(queue->lock);
   return intleave(ok);
-}
-//! simply set the given queue in the "active queues" list of its owner.
-/*! we don't event try to kick the thread or something ...
- */
-kStatus eActivate(eQueue *queue)
-{
-  enter(DBESTORE,"eventQueue::activate");
-
-  if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
-  if (!queue->owner) errsign(KERR_PARAM,"no queue owner");
-
-  queue->next=queue->owner->events.queues;
-  queue->owner->events.queues=queue;
-  queue->state|=EQUEUE_ACTIVE;
-
-  return intleave(SUCCESS);
 }
 
 
@@ -288,7 +292,8 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
      block:{KMUTEX_AVAILABLE,0,0,NULL},
      curr_priority:EPRIO_NOTHING_RUNNING,
       };*/
-    log(KLOG_LOG,0,"blocked event list initialized at %x",sg->events->blocklist);
+    log(KLOG_LOG,0,"event struct init: block@%x, proc@%x",
+	sg->events->blocklist, sg->events->proc);
     sign("sg->events@%x=[%ac]",sg->events,sizeof(glocalEvents),sg->events);
     anykey();
 
@@ -298,6 +303,7 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
 	sg->events->magic);
     fatal("invalid magic event tag");
   }
+  return SUCCESS;
 }
 
 
@@ -402,7 +408,7 @@ private eStore* _disposeStore(eStore *st)
   
 
   if (st) {
-#ifndef __NO_RECURSIVE_DISPOSE__
+#ifndef __EVENT_NO_RECURSIVE_DISPOSE__
     avlcursor_object *c=avlMap(st->store);
     eDefinition *item=NULL;
     sign("dispose all events using %x...",c);
@@ -410,7 +416,7 @@ private eStore* _disposeStore(eStore *st)
 	 item=c->_class->move(c,SET_SEEKNEXT)) {
       avlDel(st->store,item);
       sign("%x [%x..%x]",item,item->key.from,item->key.to);
-      _disposeDef(item);
+      _disposeDefinition(item);
     }
 #endif
     next=st->more;

@@ -85,7 +85,6 @@ typedef struct ia32Tss {
 } ia32Tss;
 
 
-#ifdef __XLR8__
 /*! this structures describes what needs to be stored in a thread to 
  *  restore the execution context of that thread into a given TSS.
  */
@@ -117,9 +116,6 @@ static __inline__ void kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
   tss->ss=ctx->ss;
   tss->regs.esp=ctx->esp;
 }
-
-#endif
-
 
 
 

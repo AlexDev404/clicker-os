@@ -20,8 +20,9 @@
 #include <mem/stack.h>
 #include <sys/display.h>
 #include <x86/descrtbl.h>
-
+#include "noexport.h"
 #include <slang.h>
+
 kQueue *procManagerJobList;
 kdsNamer *procManagerJobs;
 
@@ -56,7 +57,7 @@ export("procPostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-procPostJob(int code, void* d0, void* d1, void* d2)
+void procPostJob(int code, void* d0, void* d1, void* d2)
 {
   struct kMsg m={code,{d0,d1,d2}};
   sysGlocals *sg=getSysGlocals();
@@ -90,7 +91,7 @@ void procWaitJobs()
 }
 
 export("procUnregisterJob")
-procUnregisterJob(char *name)
+void procUnregisterJob(char *name)
 {
   int i;
   i=kdsLookup(procManagerJobs,name,NULL).i;
@@ -102,13 +103,13 @@ procUnregisterJob(char *name)
 end
 end
 
-procSaveContext(struct pcontext *pctx)
+void procSaveContext(struct pcontext *pctx)
 {
    pctx->pnfoptr=getSysGlocals()->thread->pnfo;
    pctx->pnfo=*(getSysGlocals()->thread->pnfo);
 }
 
-procRestoreContext(struct pcontext *pctx)
+void procRestoreContext(struct pcontext *pctx)
 {
    getSysGlocals()->thread->pnfo=pctx->pnfoptr;
    *(getSysGlocals()->thread->pnfo)=pctx->pnfo;
@@ -208,11 +209,11 @@ kStatus procInit()
   sign("got %x\n",procManagerJobList);
 
   sign("stack for process manager...");
-  if (managerInit.stack=sysStak->new(sysStak,&stakInit)) {
+  if (( managerInit.stack=sysStak->new(sysStak,&stakInit) )) {
     sign("got %x\n",managerInit.stack);
     sign("creating manager Thread");
-    if (manager=threadCreate(NULL,procManager,
-			     KT_STACK|KT_MAKECPUSTATE,&managerInit)) {
+    if (( manager=threadCreate(NULL,procManager,
+			       KT_STACK|KT_MAKECPUSTATE,&managerInit) )) {
       manager->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
       threadActivate(manager);
     }

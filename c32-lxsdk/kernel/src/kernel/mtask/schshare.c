@@ -8,6 +8,7 @@
 #include <sys/thread.h>
 #include <sys/kds.h>
 #include <koLib/share.h>
+#include "noexport.h"
 
 struct rwshare_class schedShareClass;
 
@@ -55,7 +56,7 @@ kStatus installSchedShare()
 
   if (svc) {
     sign("%x\nlooking for default interface...",svc);
-    if(itf=kdsGetInterface(svc,"default",KDSS_NONE)) {
+    if(( itf=kdsGetInterface(svc,"default",KDSS_NONE) )) {
       sign("%x\n",itf);
       itf->sharer._class=&schedShareClass;
       sign("share policy modified\n");

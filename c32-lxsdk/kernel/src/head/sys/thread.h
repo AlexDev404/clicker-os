@@ -1,14 +1,18 @@
 /*******************************************************************
  ** Structure For Clicker Threads
+ ** 
+ ** This is the main part of multithreading definitions :
+ **  - kThread : is the structure that actually holds the threads 
+ **              variables.
+ **  - kThreadState : tells the state in which the thread is.
+ **
  **---------------------------------------------------------------**
-
+ ** Initial Release : pype @ a long time ago.                      **
+ ** Last Change : Pype @ 21.06.03 : making EVENTS and XLR8 default **
  *******************************************************************/
 
 #ifndef __THREAD_H
 #define __THREAD_H
-
-#define __USE_EVENTS__
-#define __XLR8__
 
 #ifdef __IA32__
 #include <x86/tss.h>
@@ -24,6 +28,15 @@
 #include <sys/events.h>
 
 #define DBTSS 8192
+//! tells the state in which the thread is, i.e. if it's eligible for CPU.
+/*! in addition to the "pure state" information (through KT_STATEMASK),
+ *  we also have events information and a few extra flags
+ *
+ *           8   7   6   5   4   3   2   1   0
+ *  +--//--+---+---+---.---+---v---+---v---v---+
+ *  |XX  XX|own|KIL|XXX XXX| events|  state    |
+ *  +--//--+---+---+-------+-------+-----------+
+ */
 typedef enum kThreadState {
   KT_BUILDING, //!< the thread is under construction, it cannot be activated
   KT_READY,    //!< the thread is waiting for a CPU.
@@ -66,7 +79,7 @@ typedef kStatus (ktResumer)(void*,struct kThread*);
  * The thread contains 
  * - identification informations (ID, pointers in the process set of threads)
  * - scheduler informations (queueing, quantum, ...)
- * - events processing informations (if __USE_EVENTS__ defined)
+ * - events processing informations
  * - pointers to some related resources like process structure, glocals, etc.
  * - a place to store the CPU context (if __XLR8__ defined)
  *///-------------------------------------------------------------------------
@@ -75,15 +88,14 @@ typedef struct kThread {
   /*! this _MUST_ be the first field due to AVL organisation.
    */
   struct avlNode _avl_pointers; 
-#ifndef __XLR8__
-  word id;      //!< TSS selector.
-#else
-  threadID_t id; //!< thread identifier. Highest bit is for TSS owner encoding
-  /*!< it's used as a key in the process' set (and thus offers a TSS-to-kThread
+
+  //! thread identifier. Highest bit is for TSS owner encoding
+  /*! it's used as a key in the process' set (and thus offers a TSS-to-kThread
     mapping). Complete thread identifier will be <pid>.<tid>. This offers us
     up to 65536 threads per process.
   */
-#endif
+  threadID_t id; 
+
 
   //--- identification ---------
   kPid pid;                     //!< PID of the owner process
@@ -94,16 +106,18 @@ typedef struct kThread {
   struct moObject *ustack;   //!< memory object controlling the main stack
   struct moObject *sstack;   //!< memory object controlling the system stack
   ia32Tss *ptrTss;           //!< pointer to the actual TSS structure.
-  word stack;    //!< segment selector for the "main" stack.
 
-#ifdef __XLR8__
-  /*!< watch out: the TSS of a thread is likely to be changed everytime a 
+  //! segment selector for the "main" stack.
+  /*! watch out: the TSS of a thread is likely to be changed everytime a 
    *   stack or task switch occurs, so that it reflects the effective TSS that
    *   actually runs the thread.
    */
+  word stack;
+
+  //--- XLR8 additionnal fields.
   kCpuCtx cpuState;           //!< stored cpu state.
   word TSS_ID;               //!< identifier of the actual TSS.
-#endif
+
 
 
 
@@ -116,15 +130,10 @@ typedef struct kThread {
   int shield;			//!< protection level against threadKill()s
   struct kDispatcher *dispatch; //!< processor running the thread
 
-#ifdef __USE_EVENTS__
   struct eThreadVars events;
   //--- events -------------
-  //  struct eRequest *e_incoming; //!< events waiting for decoding.
   struct kThread *e_prev, *e_next;
-  //  struct ePending *e_pending; //!< events waiting for processing
-  //  byte e_level; //!< current level of events handling (kind of priorities)
   kMutex e_lock; //!< synchronize access to the events list
-#endif
 } kThread;
 
 
@@ -201,6 +210,7 @@ enum kThreadError {
 extern struct kdsClient* SchedulerClient;
 #ifndef __MODULE__
 void farCall(dword offset, word segment);
+void threadTerminate(kThread *me);
 kThread *threadCreate(kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
 void threadShield();

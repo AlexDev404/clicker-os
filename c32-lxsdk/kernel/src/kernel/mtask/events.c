@@ -18,7 +18,8 @@
 #include <sys/eclass.h>
 #include <sys/naming.h>
 
-void eKickBlocked(glocalEvents *events) ;
+#include "noexport.h"
+
 
 
 #include "evtclass.c"
@@ -64,6 +65,74 @@ kStatus eDefer(eMsg** q,eMsg *m)
   return intleave(SUCCESS);
 }
 
+
+
+//--------------------------------------------------------------
+//! execute the handler for a given event.
+/*! this will return SUCCESS if the handler have been called
+ *  and processed or FAIL if a call back has been set up but
+ *  no code has been called already.
+ *///-----------------------------------------------------------
+kStatus eDispatch(eMsg* m)
+{
+  eDefinition *def = m->info.def;
+  glocalEvents* events=getSysGlocals()->events;
+  kThread *th=getSysGlocals()->thread;
+  ePriority old_p;
+
+  char *evt_types_tag="0KSU----";
+
+  enter(DBEVENT,"event::dispatch");
+  
+  th->stat|=KT_PROCESSINGEVENT;
+  events->nested++;
+  old_p=events->curr_priority;
+  events->curr_priority=def->priority;
+  sign("dispatching %x (def=%x,type=%c)\n",m,m->info.def,
+       evt_types_tag[def->handler.type&EVT_TYPEMASK]);
+  anykey();
+  switch(def->handler.type&EVT_TYPEMASK) {
+  case EVT_KERNEL:
+    sign("kernel dispatching of %x(%x,%x) (code=%x)\n",
+	m->id,m->data[0],m->data[1],def->handler.code);
+    anykey();
+    def->handler.code(m->id,m->data[0],m->data[1]);
+    break;
+
+  case EVT_OWNSTACK: {
+    eHandler *hnd=&(def->handler);
+    kThread *th=getSysGlocals()->thread;
+    sign("own stack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    anykey();
+
+    log(KLOG_WARNING,0,"starting experimental feature: event user callback");
+
+    events->saved_esp0=(void*)th->ptrTss->esp0;
+    user_callback(&(th->ptrTss->esp0),(dword) hnd->code,
+		  hnd->codeSeg,IA32_INITFLAGS|IA32_INTERRUPT,
+		  hnd->spointer, hnd->stackSeg, hnd->dataSeg);
+    break;
+  }
+
+  case EVT_USERSTACK:
+    sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    break;
+
+  default:
+    log(KLOG_WARNING,0,"event %x(%x,%x) has wrong type %i in handler@%x",
+	m->id,m->data[0],m->data[1],def->handler.code,
+	def->handler.type&EVT_TYPEMASK,def->handler);
+
+  }
+  events->curr_priority=old_p;
+  events->nested--;
+  th->stat&=(~KT_PROCESSINGEVENT);
+
+  return intleave(SUCCESS);
+}
+
+
+
 //----------------------------------------------------------------------
 //! Decodes event request for the current thread.
 /*! For every event message we find in the active queues, we will resolve
@@ -80,7 +149,6 @@ int ePreprocess(glocalEvents* events)
 {
   eStore *store=events->proc->store;
   eQueue *q;
-  eDefinition *def;
 
   kThread *th=getSysGlocals()->thread;
 
@@ -109,7 +177,7 @@ int ePreprocess(glocalEvents* events)
     eMsg *m;
     eDefinition* def;
     kSysLock(&(q->lock));
-    while (m=eDequeue(q)) {
+    while ( (m=eDequeue(q)) ) {
       sign("[%x]",m->id);
       //#ifdef __EVENTS_BLOCKING__
 
@@ -121,7 +189,7 @@ int ePreprocess(glocalEvents* events)
 	continue;
       }
       //#endif
-      if (def=eResolve(events->proc->store,m)) {
+      if ( (def=eResolve(events->proc->store,m)) ) {
 	events->pending_count++;
 	eDefer(events->pending,m);
       } else {
@@ -168,11 +236,12 @@ void eKickBlocked(glocalEvents *events)
 
   enter(DBEVENT|DBMISC,"events::kickBlocked");
   
-  sign("list starting at %x",events->blocklist);
+  sign("process-based events structure @%x,",events->proc);
+  sign("list starting at %x:\n",events->blocklist);
   for (m=events->blocklist; m; m=next) {
     sign("<%x:",m);
     next=m->next;
-    if (def=eResolve(events->proc->store,m)) {
+    if ( (def=eResolve(events->proc->store,m)) ) {
       sign("q>");
       events->pending_count++;
       eDefer(events->pending,m);
@@ -258,12 +327,12 @@ void eDiscardAll(kThread *t)
   
   enter(DBEVENT,"events::discardAll");
   
-  for (q=t->events.queues; q; t->events.queues) {
+  for (q=t->events.queues; q; q=q->next) {
     sign("flushing queue %x\n");
     eFlush(q);
   }
   for (i=0;i<EPRIO_NCLASSES;i++) {
-    eMsg *m,*nxt;
+    eMsg *m,*nxt=NULL;
     sign("dropping pending events from class %i:",i);
     for (m=events->pending[i];m ;m=nxt) {
       sign("[%x]",m->id);
@@ -304,7 +373,7 @@ eDefinition* eResolve(eStore* s,eMsg *m)
   if (def) {
     m->info.def=def;
     sign("definition found.");
-    if (def->handler.type & EVT_TYPEMASK == EVT_DROP) 
+    if ((def->handler.type & EVT_TYPEMASK) == EVT_DROP) 
       errlog(KLOG_WARNING,0,"event %i received by DROP handler" 
 	     "%s:[%i..%i]", m->id,s->pname,def->key.from, def->key.to);
 
@@ -325,66 +394,6 @@ eDefinition* eResolve(eStore* s,eMsg *m)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 
-
-//! execute the handler for a given event.
-/*! this will return SUCCESS if the handler have been called
- *  and processed or FAIL if a call back has been set up but
- *  no code has been called already.
- */
-kStatus eDispatch(eMsg* m)
-{
-  eDefinition *def = m->info.def;
-  glocalEvents* events=getSysGlocals()->events;
-  kThread *th=getSysGlocals()->thread;
-  ePriority old_p;
-
-  char *evt_types_tag="0KSU----";
-
-  enter(DBEVENT,"event::dispatch");
-  
-  th->stat|=KT_PROCESSINGEVENT;
-  events->nested++;
-  old_p=events->curr_priority;
-  events->curr_priority=def->priority;
-  sign("dispatching %x (def=%x,type=%c)\n",m,m->info.def,
-       evt_types_tag[def->handler.type&EVT_TYPEMASK]);
-  anykey();
-  switch(def->handler.type&EVT_TYPEMASK) {
-  case EVT_KERNEL:
-    sign("kernel dispatching of %x(%x,%x) (code=%x)\n",
-	m->id,m->data[0],m->data[1],def->handler.code);
-    anykey();
-    def->handler.code(m->id,m->data[0],m->data[1]);
-    break;
-
-  case EVT_OWNSTACK: {
-    eHandler *hnd=&(def->handler);
-    kThread *th=getSysGlocals()->thread;
-    sign("own stack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
-    anykey();
-    events->saved_esp0=(void*)th->ptrTss->esp0;
-    user_callback(&(th->ptrTss->esp0),
-		  hnd->code,hnd->codeSeg,IA32_INITFLAGS|IA32_INTERRUPT,
-		  hnd->spointer, hnd->stackSeg, hnd->dataSeg);
-    break;
-  }
-
-  case EVT_USERSTACK:
-    sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
-    break;
-
-  default:
-    log(KLOG_WARNING,0,"event %x(%x,%x) has wrong type %i in handler@%x",
-	m->id,m->data[0],m->data[1],def->handler.code,
-	def->handler.type&EVT_TYPEMASK,def->handler);
-
-  }
-  events->curr_priority=old_p;
-  events->nested--;
-  th->stat&=(~KT_PROCESSINGEVENT);
-
-  return intleave(SUCCESS);
-}
 
 //! check if there are some pending events.
 /*! returns the total number of running (nested) events.
@@ -432,7 +441,7 @@ kStatus eInit()
   if (!wellknown_events) return intleave(FAIL);
   getSysGlocals()->events=NULL;
 
-  intleave(SUCCESS);
+  return intleave(SUCCESS);
 }
 
 /**** modinit_h ****/

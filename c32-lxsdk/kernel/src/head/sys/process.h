@@ -9,7 +9,7 @@
 
 #ifndef __PROCESS_H
 #define __PROCESS_H
-#define __XLR8__
+
 #include <sys/mutex.h>
 #include <koLib/share.h>
 
@@ -25,7 +25,7 @@ typedef enum kProcFlags {
   KPROC_USER,     //!< ordinary user process
   KPROC_BUGGY,    //!< specially supervised process
   KPROC_LEVEL=3,
-  KPROC_DONTKEEPZOMBIES=4, //!< un thread tué est immédiatement détruit.
+  KPROC_DONTKEEPZOMBIES=4, //!< un thread tu,Ai(B est imm,Ai(Bdiatement d,Ai(Btruit.
 } kProcFlags;
 
 //! process state
@@ -84,14 +84,14 @@ struct kProcess {
   struct pgSpace *space;    //!< address space descriptor for this process
   word defData,defCode;     //!< default code & data segments
   word ldt;                 //!< selector for related local descriptor table
-#ifdef __XLR8__
+
   word tid_counter;         //!< serial number generator for threads.
   struct arch_CpuState* cpuState; //!< cpu states array.
   /*! in order to reduce the cost for cross-process switching, we will use
    *  one TSS for each CPUxProcess. How such TSS are allocated is left to
    *  process implementation.
    */
-#endif
+
   int nbthreads;            //!< how much threads in this process?
 
   struct avl_object *threads; //!< threads set of this process
@@ -119,12 +119,6 @@ struct kProcessClass {
   int max_threads;   //!< how much cpu states are maintained ?
   int tss_extension; //!< amount of extra memory allocated in each TSS.
 };
-
-
-
-void procNewThread(kProcess *proc,struct kThread *thread);
-kStatus procRemoveThread(kProcess *proc, word tss, byte self);
-struct kThread *procFindThread(kProcess *proc, word tss);
 
 //! well-known messages that can be sent to the Process Manager (through procPostJob)
 enum procManagerMessages{

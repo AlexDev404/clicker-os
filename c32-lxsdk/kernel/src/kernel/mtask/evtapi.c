@@ -130,59 +130,6 @@ void eBlock(eId from, eId to)
   
 }
 
-export("wait")
-
-     //! wait for some event to occur.
-     /*! this is just a wrapper on eRegister and friends. It will assume
-      *  that we don't have more than one thread waiting for a given 
-      *  event at a given moment. If this is not the case, the call to 
-      *  eWait() will fail to register the event handler, and we're 
-      *  doomed.
-      *
-      *  if data isn't null, it should point to a 2-dwords array where
-      *  the arguments of the event are stored.
-      *
-      *  Note: we must set the WaitNotifier after Register() to make sure
-      *   there is an glocal event structure to receive it :)
-      *
-      *  Note: if any "event blocker" was set before this, we just remove it.
-      */
-eId eWait(eId from, eId to,dword *data)
-{
-  volatile dword res[3]={0,0,0};
-  glocalEvents *sge=getSysGlocals()->events;
-  eHandler h={EVT_KERNEL,_notifier};
-
-  seterrno(0);
-  enter(DBEVENT,"event::wait");
-  if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
-    errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);
-
-  log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
-
-  kSysLock(&sge->block.lock);
-  sge->waitNotified=(dword*)res;
-  eBlockedClear(sge->block);
-  if (sge->blocklist) {
-    sign("kicking blocked events...");
-    eKickBlocked(sge);
-    sign("all kicked.\n");
-  }
-  if (sge->waitNotified) 
-    threadSuspend();
-
-  kSysUnlock(&sge->block.lock);
-
-  log(KLOG_DEBUG,0,"@ewait: event received %x-%x-%x",res[0],res[1],res[2]);
-  if (data) {
-    *data=res[1];
-    *(data+1)=res[2];
-  }
-  eCancel(from,"wait");
-  return intleave(res[0]);
-
-}
-
 
 export("cancel")
 
@@ -208,7 +155,7 @@ kStatus eCancel(eId id, char *key)
     errlog(KLOG_ERROR,KTE_EVENT_NOSTORE,"cancel cannot find store %s",key);
   
   kSysLock(&(target->lock));
-  if (def=(eDefinition*)avlDel(target->store,&k)) {
+  if ( (def=(eDefinition*)avlDel(target->store,&k)) ) {
     _disposeDefinition(def);
   }
   kSysUnlock(&(target->lock));
@@ -245,7 +192,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   eDefinition *def=NULL;
   eStore *target=NULL;
   struct sysGlocals *sg=getSysGlocals();
-  kStatus ok;
+  kStatus ok=FAIL;
 
   enter(DBEVENT,"event::register");
 
@@ -254,10 +201,10 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   sign("checking range validity");
   if (from>to) errsign(KERR_PARAM,"!order");
   if ((from&EID_TYPEMASK)!=(to&EID_TYPEMASK)) errsign(KERR_PARAM,"!types");
-  if (from&EID_TYPEMASK==EID_WELLKNOWN && 
-      (from&EIDW_CLASSMASK!=to&EIDW_CLASSMASK)) errsign(KERR_PARAM,"!classes");
-  if (from&EID_TYPEMASK==EID_CUSTOM && (from&EIDC_TSSMASK!=to&EIDC_TSSMASK))
-    errsign(KERR_PARAM,"!tasks");
+  if ((from&EID_TYPEMASK)==EID_WELLKNOWN && 
+      (from&EIDW_CLASSMASK)!=(to&EIDW_CLASSMASK)) errsign(KERR_PARAM,"!classes");
+  if ((from&EID_TYPEMASK)==EID_CUSTOM && 
+      (from&EIDC_TSSMASK)!=(to&EIDC_TSSMASK)) errsign(KERR_PARAM,"!tasks");
 
   sign("looking up for store [%s]",key);  
   anykey();
@@ -334,6 +281,61 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   return intleave(ok);
    
 }
+
+
+export("wait")
+
+     //! wait for some event to occur.
+     /*! this is just a wrapper on eRegister and friends. It will assume
+      *  that we don't have more than one thread waiting for a given 
+      *  event at a given moment. If this is not the case, the call to 
+      *  eWait() will fail to register the event handler, and we're 
+      *  doomed.
+      *
+      *  if data isn't null, it should point to a 2-dwords array where
+      *  the arguments of the event are stored.
+      *
+      *  Note: we must set the WaitNotifier after Register() to make sure
+      *   there is an glocal event structure to receive it :)
+      *
+      *  Note: if any "event blocker" was set before this, we just remove it.
+      */
+eId eWait(eId from, eId to,dword *data)
+{
+  volatile dword res[3]={0,0,0};
+  glocalEvents *sge=getSysGlocals()->events;
+  eHandler h={EVT_KERNEL,_notifier};
+
+  seterrno(0);
+  enter(DBEVENT,"event::wait");
+  if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
+    errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);
+
+  log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
+
+  kSysLock(&sge->block.lock);
+  sge->waitNotified=(dword*)res;
+  eBlockedClear(sge->block);
+  if (sge->blocklist) {
+    sign("kicking blocked events...");
+    eKickBlocked(sge);
+    sign("all kicked.\n");
+  }
+  if (sge->waitNotified) 
+    threadSuspend();
+
+  kSysUnlock(&sge->block.lock);
+
+  log(KLOG_DEBUG,0,"@ewait: event received %x-%x-%x",res[0],res[1],res[2]);
+  if (data) {
+    *data=res[1];
+    *(data+1)=res[2];
+  }
+  eCancel(from,"wait");
+  return intleave(res[0]);
+
+}
+
 
 end
 end

@@ -27,9 +27,14 @@
 #include <mem/memobj.h>
 #include <x86/descrtbl.h>
 #include <mem/stack.h>
+#include <sys/display.h>
+#include <sys/interrpt.h>
+#include "noexport.h"
+
 #include <slang.h>
 
 #include <sys/kvars.h>
+
 
 #ifndef __IA32__
 #error "no thread support for this architecture :("
@@ -53,7 +58,7 @@ kThread sysThread;
  * \kds: ksyms.sysProcess
  */
 extern kProcess sysProcess;
-void processIrqEnd();
+
 
 
 kMutex trashLock; //!< lock for trash task use.
@@ -80,7 +85,7 @@ word _getTss(ia32Tss **target,int extra)
     memset(me,0,sizeof(ia32Tss)+extra);
     sign("%x\n",me);
     sign("requesting a gdt selector... ");
-    if (sel=segSelect(0)) {
+    if (( sel=segSelect(0) )) {
       sign("got %x...",sel);
       if(segSet(0,sel,IATYPE_TSS,l2a(me),
 		sizeof(ia32Tss)+extra,IAFLAG_GRAN1B)) {
@@ -674,8 +679,6 @@ export("terminate")
       */
 void threadTerminate(kThread *me)
 {
-  moClass *uclass,sclass;
-
   enter(DBTSS,"thread::~thread");
   sign("killing stacks\n");
   _freeStack(me->ustack);
@@ -723,7 +726,7 @@ extern int nestedexc;
  *  then we simply kill the faulty thread and log the event.
  *  else we just can halt the system (SOS-dependent)
  */
-threadCrashRecovery()
+void threadCrashRecovery()
 {
   threadID_t id = getSysGlocals()->thread->id;
   kPid pid = getSysGlocals()->thread->pid;

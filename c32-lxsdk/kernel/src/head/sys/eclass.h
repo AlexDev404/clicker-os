@@ -210,11 +210,13 @@ kStatus eEmergency(eQueue *q, eMsg *target);
 
 eMsg* eDequeue(eQueue *q);
 
-#ifdef __LOG_EVENT_DROPS__
-#define eDropped() getSysGlocals->thread->drops++
-#else
+/* --- HUM, no support for drops in kThread structure so far ...
+  #ifdef __LOG_EVENT_DROPS__
+  #define eDropped() getSysGlocals()->thread->drops++
+  #else
+*/
 #define eDropped() sign("dropping event");
-#endif
+//#endif
 
 
 //! The event store
@@ -247,19 +249,8 @@ typedef struct eStore {
 eDefinition* eResolve(eStore *,eMsg*);
 
 
+//--- removed eTask : obsolete.
 
-
-#ifdef __EVENTS_MEMCPY__
-/*! a resolved and pending event.
- *  This is for a 
- */
-typedef struct eTask {
-  struct eTask *next; //!< next pending event in the same priority class
-  struct eDefinition* def; //!< the resolved definition for the event.
-  eId id;
-  dword data[2];
-} eTask;
-#endif
 
 //! knows whether an id is blocked or not.
 /*! blocking is performed as an INCLUDING interval.

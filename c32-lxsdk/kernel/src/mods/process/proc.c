@@ -153,7 +153,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   newProc->ldt=newProc->parent->ldt;
   newProc->defCode=newProc->parent->defCode;
   newProc->defData=newProc->parent->defData;
-#ifdef __XLR8__
+
   newProc->cpuState=kalloc(KMEM_KERNEL,sizeof(arch_CpuState)*(cpuCount));
   {
     int cpu;
@@ -161,7 +161,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
       newProc->cpuState[cpu]=(arch_CpuState){NULL,0};
     }
   }
-#endif
+
   sign("creating threads tree");
   newProc->threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
   memcpy(newProc->progname,name,namelen>16?16:namelen);

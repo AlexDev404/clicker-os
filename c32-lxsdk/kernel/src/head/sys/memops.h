@@ -139,7 +139,7 @@ __inline__ int strlen(const char *s)
 #define __STRING_H
 int strcmp(char *s1, char* s2);
 int strncmp(char *s1,char *s2, int n);
-int strcpy(char *s1, char *s2);
+char* strcpy(char *s1, char *s2);
 #endif
 
 #endif /* __MEMOPS_H */

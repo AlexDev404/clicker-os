@@ -22,13 +22,8 @@
 #include <sys/kvars.h>
 #include <slang.h>
 
-#define __NO_DEFER__
-//#define __PARANOIA__
-//#define __VERBOSE__
-#define DBDISPATCH DBINT|DBPROC|DBSYNC
+#include "noexport.h"
 
-extern kProcess sysProcess;
-extern kDispatchParams _defaultScheduler;
 
 farptr toswitch;
 
@@ -55,9 +50,6 @@ static void dumpDispatcher()
 
 
 int switching;
-void resume_switch();
-void stack_switch(void*, void*);
-void task_switch(int, int, void*);
 
 irqHandler dispatchGpf_handler;
 #include <x86/descrtbl.h>
@@ -65,8 +57,6 @@ irqHandler dispatchGpf_handler;
 
 void dumpThread(kThread *t)
 {
-  ia32_descriptor *tss;
-
   if (t!=NULL) {
 
     kprint("#%4x in process %4x\n",t->id,t->pid);
@@ -245,7 +235,13 @@ void dispatchNext(kDispatcher *me, int backme)
       if (me->queue) {
 	me->curr=me->queue;
 	sign("normal thread %x selected\n",me->curr->TSS_ID);
-	if (me->queue=me->curr->next)
+	/*** watch out! 
+	 * if "curr" has a non-null next field, we set list tail to 
+	 * the actual list tail.
+	 * if "curr" has no follower, there's no place to store the
+	 * list's tail...
+	 */
+	if (( me->queue=me->curr->next ))
 	  me->queue->prev=me->curr->prev;
 	sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
 	     me->sched->quantum+me->curr->quantum);

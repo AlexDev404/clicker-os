@@ -29,9 +29,11 @@
 #include <koLib/cursor.h>
 #include <x86/descrtbl.h>
 
+#include "noexport.h"
+
 #include <slang.h>
 
-int setWordCompare(void* key1, void* key2);
+//int setWordCompare(void* key1, void* key2);
 
 symbols 
 export("ksyms.sysProcess")
@@ -107,7 +109,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
   enter(DBPROC,"process::removeThread");
   kSysLock(&proc->lock);
   sign("removing thread %x...",id);
-  if (th=(kThread*)avlDel(proc->threads,&id)) {
+  if (( th=(kThread*)avlDel(proc->threads,&id) )) {
     sign("done\n");
     proc->nbthreads--;
     /* insert here thread resources management */
@@ -117,7 +119,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
     th->stat=KT_ZOMBIE|(th->stat&KT_TSSOWNER);
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
-	struct kMsg m={PROC_KILLTHREAD,pgCurrSpace(),th};
+	struct kMsg m={PROC_KILLTHREAD,{pgCurrSpace(),th}};
 	sign("delegating thread %4x termination to process manager.",th->id);
 	kmsgPut(procManagerJobList,&m,NULL);
       }
@@ -128,8 +130,9 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
       proc->zombies=th;
       /* insert the emission of a "ZOMBIE" event to the process */
     }
-    if (proc->stat=KPROC_KILLED && proc->nbthreads==0) {
-      struct kMsg m={PROC_KILLPROCESS,proc,proc->lastchance,(void*)proc->pid};
+    if (proc->stat==KPROC_KILLED && proc->nbthreads==0) {
+      struct kMsg m={PROC_KILLPROCESS,
+		     {proc,proc->lastchance,(void*)proc->pid}};
       sign("sending PROC_KILLPROCESS back\n");
       kmsgPut(procManagerJobList,&m,NULL);
     }

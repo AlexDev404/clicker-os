@@ -10,19 +10,15 @@
  ** PYpe - 10.03.03 - added the "event" command.             **
  *************************************************************/
 
-//#define __PARANOIA__
-
 #include <sys/global.h>
 #include <sys/thread.h>
 #include <sys/sched.h>
 #include <sys/mutex.h>
 #include <slang.h>
+#include "noexport.h"
 
-#define DBSCHED 16384
-
-extern kDispatcher sysDispatcher;
 kMutex schedulerLock;
-void resume_switch();
+
 
 //----------------------------------------------------------------
 //! Internal function - put a thread back in wait queues.
@@ -150,7 +146,7 @@ method("event")
       ((it && it->e_next)?it->e_next->id:0));
 #endif
   kSysUnlock(&schedulerLock);
-  leave();
+  return intleave(KDSE_OK);
 }
 
 
