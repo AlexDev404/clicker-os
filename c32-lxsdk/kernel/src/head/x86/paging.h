@@ -10,6 +10,7 @@
  ** Last change: pype - 2.8.1 - write access modifiers.              **
  ** pype - 1.10.3 : more comments and virtual address macros         **
  ** pype - 22.4.4 : use x86/cpu.h for accessing cr* registers        **
+ ** pype - 31.8.4 : thanks to TimRobinson for the pgflushtlb fix     **
  *********************************************************************/
 
 
@@ -176,7 +177,7 @@ void pgFlushTlbs()
 static __inline__
 void pgFlushOneTlb(void *m)
 {
-  asm volatile("invlpg %0"::"m" (m));
+  asm volatile("invlpg %0"::"m" (*m));
 }
 
 
