@@ -165,7 +165,6 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
   }
 }
 
-#ifdef __USING_EVENTS__
 //! Extracts the first 'emergency task' of the queue.
 /*! returns SUCCESS if there was some emergency task to extract, 
  *  or FAIL if the emergency list was empty.
@@ -194,7 +193,7 @@ kStatus dispatchEmergencies(kDispatcher *me)
   if (me->urg) {
     sign("found urgent tasks. playing with lists.\n");
     me->curr=me->urg;
-    if ((me->urg=me->curr->e_next)) me->urg->e_prev=me->curr->e_prev;
+    if ((me->urg=me->curr->next)) me->urg->prev=me->curr->prev;
     
     if (me->urg==me->curr) {
       log(KLOG_PANIC,0,"loop on %4x.%4x in urgent queue. halting delivery", 
@@ -202,15 +201,13 @@ kStatus dispatchEmergencies(kDispatcher *me)
       me->urg=NULL;
       fatal("urgent threads");
     }
-    me->curr->e_prev=NULL;
+    me->curr->prev=NULL;
     me->quantum=me->sched->urg_quantum;
+    me->stat=KT_URGENT;
     return intleave(SUCCESS);
   } else sign("no urgent task detected.\n"); 
   return intleave(FAIL);
 }
-#else
-#define dispatchEmergencies(x) FAIL
-#endif
 
 group "ksyms.thread" {
 
@@ -240,74 +237,51 @@ void public dispatchNext(kDispatcher *me, int backme)
     me->sched->pushBack(old);
   }
 
-  /** looping!
-   * Yes, it may seem awkward, but we actually need it, because in some
-   * cases, threads receive events and must process them, but cannot return
-   * to the normal operations because the main thread is still waiting for
-   * some condition to occur -- this should avoid the need for "EINTR"
-   * condition in semaphore waiting, etc.
+  me->old=old;
+
+  /** step 2 : select which is the next thread to be executed. It can
+   * be either a thread from the "emergency" list (me->urg), a regular
+   * thread (from me->queue) or the halt thread for this dispatcher.
+   * At the end of this step, me->curr and me->quantum are updated.
    */
-  for(me->loop=0;;me->loop++) {
-    
-    me->old=old;
-#ifdef __PARANOIA__  
-    if (me->loop>1) 
-      log(KLOG_LOG,0,"Warning: dispatcher looping (%i times)\n"
-	  " --> %4x.%4x - state=%x",me->loop,old->pnfo->pid,old->id,old->stat
-	  );
-#endif
-    /** step 2 : select which is the next thread to be executed. It can
-     * be either a thread from the "emergency" list (me->urg), a regular
-     * thread (from me->queue) or the halt thread for this dispatcher.
-     * At the end of this step, me->curr and me->quantum are updated.
-     */
-    if (!dispatchEmergencies(me)) {
-      if (me->queue) {
-	me->curr=me->queue;
-	sign("normal thread %x selected\n",me->curr->TSS_ID);
-	/*** watch out! 
-	 * if "curr" has a non-null next field, we set list tail to 
-	 * the actual list tail.
-	 * if "curr" has no follower, there's no place to store the
-	 * list's tail...
-	 */
-	if (( me->queue=me->curr->next ))
-	  me->queue->prev=me->curr->prev;
-	sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
-	     me->sched->quantum+me->curr->quantum);
-	me->quantum=me->sched->quantum+me->curr->quantum;
-      } else {
-	me->quantum=1;
-	me->curr=haltTask;
-	sign("oops. no successor !?\n");
-	if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state");
-	if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
-      }
-      me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
+  if (!dispatchEmergencies(me)) {
+    if (me->queue) {
+      me->curr=me->queue;
+      sign("normal thread %x selected\n",me->curr->TSS_ID);
+      /*** watch out! 
+       * if "curr" has a non-null next field, we set list tail to 
+       * the actual list tail.
+       * if "curr" has no follower, there's no place to store the
+       * list's tail...
+       */
+      if (( me->queue=me->curr->next ))
+	me->queue->prev=me->curr->prev;
+      sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
+	   me->sched->quantum+me->curr->quantum);
+      me->quantum=me->sched->quantum+me->curr->quantum;
+    } else {
+      me->quantum=1;
+      me->curr=haltTask;
+      sign("oops. no successor !?\n");
+      if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state");
+      if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
     }
-    
-    /** step 3 : performs the actual switching.
-     *  Note that we will only do the switch if the previous and next
-     *  threads happen to be different from each others.
-     */
-    me->curr->dispatch=me;
-    
-    if (old!=me->curr) {
-      do_switch(me,old,me->curr);
-    }
-#ifdef __USING_EVENTS__
-    eDoEventsProcessing(E_DO_PREPROCESS);
-#endif
-    /** if the thread's state is "running", then the thread is "resumable"
-     * and we can simply exit the dispatcher. Otherwise, we need to dispatch
-     * another thread.
-     */
-    if ((me->curr->stat&KT_STATEMASK)==KT_RUNNING) break;
-    
-    old=me->curr;
+    me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
   }
+  
+  /** step 3 : performs the actual switching.
+   *  Note that we will only do the switch if the previous and next
+   *  threads happen to be different from each others.
+   */
+  me->curr->dispatch=me;
+  
+  if (old!=me->curr) {
+    do_switch(me,old,me->curr);
+  }
+
+  old=me->curr;
+
   leave();
-}
 }
 
 
@@ -328,10 +302,6 @@ kStatus dispatchHandlerClock(int no,void* d)
 #ifdef __PARANOIA__
   if (!disp->curr) fatal("no current thread ??");
 #endif
-#ifdef __USING_EVENTS__
-  if ((disp->curr->stat&KT_EVENTMASK)==KT_PENDINGEVENT)
-    eDoEventsProcessing(E_DO_PREPROCESS);
-#endif
   if ((--disp->quantum)==0) {
     sign("switching\n");
     dispatchNext(disp,1);
@@ -339,28 +309,6 @@ kStatus dispatchHandlerClock(int no,void* d)
   return intleave(FAIL);
 }
 
-#ifndef __NO_DEFER__
-irqHandler deferred_handler;
-//--------------------------------------------------------------
-//! Interrupt Handler for preemptive switch.
-/*! Check the remaining time for the current thread. If quota
- *  exceeded, we call "dispatch".
- *  \ingroup threads
- *///-----------------------------------------------------------
-kStatus deferredHandlerClock(int no,void* d)
-{
-  kDispatcher *disp=(kDispatcher*) d;
-  word tss=toswitch.segment;
-  enter(DBDISPATCH,"dispatcher-deferred::clock");
-  if (tss!=kCurrentTask()) {
-      kThread *me;
-      sign("switching to %x",tss);
-      farJmp(0,tss);
-      eDoEventsProcessing();
-  }
-  return intleave(FAIL);
-}
-#endif
 
 //------------------------------------------------------------
 //! halt task code.
@@ -432,12 +380,6 @@ kStatus dispatchInit()
 		dispatchHandlerClock,&sysDispatcher,
 		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-1);
   dispatch_handler.pname="dispatcher clock IRQ";
-#ifndef __NO_DEFER__
-  irqSetHandler(irq(0),&deferred_handler,
-		deferredHandlerClock,&sysDispatcher,
-		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-2);
-  deferredHandlerClock.pname="deferred dispatcher's Clock";
-#endif
   return intleave(SUCCESS);
 }
 
