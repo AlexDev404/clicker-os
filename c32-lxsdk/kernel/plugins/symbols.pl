@@ -85,11 +85,11 @@ sub group_block_hook {
     
     $context->{kdspath}=$group;
     $context->{naked}='yes';
+    $context->{name}="group $group";
     $context->{hooks}->{export}=['KDSX_SYMBOL', \&symbols_export_hook];
     $context->{hooks}->{objexp}=['KDSX_SYMBOL|(KDS_OBJECT<<8)', \&symbols_export_hook];
       
-    $context->{naked}='yes';
-    $code->content(0,'','');
+    $code->content(0,'','','');
   } else {
     die "invalid construct with 'group'".$code->show;
   }

@@ -26,7 +26,7 @@
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
 #include <sys/error.h>
-
+#include <mem/blocman.h> // for bmHead and tags.
 #include <mem/ppos.h>
 
 #include "noexport.h"
@@ -210,6 +210,14 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
     ok=_createSubset(target,key,val);
     break;
 
+  case KDS_ATOMIC|KDSA_RAW:
+    sign("checking magic ID...");
+    if ((((bmHead*)val.ptr)-1)->magic.id!=BLOC_MAGIC_TAG)
+      errlog(KLOG_WARNING,KDSE_REJECTED,"attempt to register an invalid RAW structure");
+    else {
+      (((bmHead*)val.ptr)-1)->magic.id=KRAW_MAGIC_TAG;
+    }
+    /* purposefully goes on to default */
   default:
     v=val.i;
     sign("making the binding");
@@ -420,6 +428,10 @@ kStatus kdsUnregister(kdsNamer *n, char *path)
 	   target->oracle->_class,obj);
       target->oracle->execute(target->oracle,obj,"~",NULL);
     }	
+    else if (type==(KDS_ATOMIC|KDSA_RAW) && obj) {
+      bmHead *bh=((bmHead*)obj)-1;
+      bh->magic.id=BLOC_MAGIC_TAG;
+    }
   }
   return intleave(vsetDel(target->store,&b));
 }
@@ -522,7 +534,7 @@ kStatus kdsLocalInit()
     errlog(KLOG_ERROR,0,"cannot register ppo object %s",pe.pname);
   newlocal=pe.reference;
   *newlocal=*oldlocal;
-  oldlocal->parent=0xdeadbeef;
+  oldlocal->parent=(void*)0xdeadbeef;
   {
     /** we need to fix 'parent' references !! */
     struct xsetcursor_object *c;

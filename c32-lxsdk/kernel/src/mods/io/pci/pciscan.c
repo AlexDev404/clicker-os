@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***************************************************************
  ** PCI mode 1 enumeration                                    **
  **-----------------------------------------------------------**
@@ -10,22 +9,16 @@
  **  pype - 12.10.04  fix multi-function devices.             **
  ** Last change:                                              **
  ***************************************************************/
-#include <api/kernel.api>
-
-#include <sys/global.h>
-
-#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-
-#include <api/iobasics.api>
-#include <api/iobroker.api>
+@plugin "client.pl"
+client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
-#include <slang.h>
+
 #include <sys/io.h>
 #include <pci.h>
 
 ioBusNfo *pciBus ;
 
-client("sys.iobroker","manager") ioClient;
+//client("sys.iobroker","manager") ioClient;
 
 kdsNamer *ioFeatures;
 
@@ -41,9 +34,11 @@ void pci_enum(void)
       byte htype=0,nfuncs=1;
       
       for(f=0; f<nfuncs; f++) {     
+#ifdef __PARANOIA__
 	dword d0;
 	word w0;
 	byte b0;
+#endif
         pci_nfo = kalloc(KMEM_KERNEL,sizeof(ioPciDeviceNfo)) ;
 
         pci_nfo->pci_id = pciBdf2Conf(b,d,f) ;
@@ -63,6 +58,7 @@ void pci_enum(void)
 	    nfuncs=8;
 	  }
 
+#ifdef __PARANOIA__
 	  kprint("d-");
 	  for (i=0;i<16;i+=4) {
 	    pciReadCfgDword(&pci_nfo->pci_id,i,&d0);
@@ -83,6 +79,7 @@ void pci_enum(void)
 	    kprint("%2x ",b0);
 	  }
 	  kprint("\n");
+#endif
 
           pciReadCfgWord(&pci_nfo->pci_id, PCICFG_DEVICEID, &pci_nfo->device) ;
 	  pciReadCfgByte(&pci_nfo->pci_id, 0xb, &pci_nfo->class) ;

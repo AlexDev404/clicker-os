@@ -1,37 +1,30 @@
-/* -- slang -- */
 /*************************************************************************
  ** PCI peripherals detection.                                          **
  ** using PCI BIOS / type 1 access                                      **
  **---------------------------------------------------------------------**
- ** note: based on 'DJGPP code to detect PCI peripherals' from OSD.
- **       Code that uses type 2 accesses is untested.
- **       All write functions are untested.
- **
- ** Chris Giese <geezer@execpc.com>, http://www.execpc.com/~geezer
- ** This code was lifted from Linux bios32.c and pci.c
- ** - Linux bios32.c - Copyright 1994 Drew Eckhardt
- ** - Linux pci.c - Copyright 1993-1995 Drew Eckhardt, Frederic Potter,
- **	David Mosberger-Tang
+ ** note: based on 'DJGPP code to detect PCI peripherals' from OSD.     **
+ **       Code that uses type 2 accesses is untested.                   **
+ **       All write functions are untested.                             **
+ **                                                                     **
+ ** Chris Giese <geezer@execpc.com>, http://www.execpc.com/~geezer      **
+ ** This code was lifted from Linux bios32.c and pci.c                  **
+ ** - Linux bios32.c - Copyright 1994 Drew Eckhardt                     **
+ ** - Linux pci.c - Copyright 1993-1995 Drew Eckhardt, Frederic Potter, **
+ **	David Mosberger-Tang                                            **
  **---------------------------------------------------------------------**
  ** Initial release : 21.08.04 : pype importing ChrisGiese code         **
  *************************************************************************/
-
-#include <api/kernel.api>
-#include <sys/global.h>
-
-#include <slang.h>
+@plugin "symbols.pl","client.pl"
 
 #include <sys/io.h>
 #include <pci.h>
 
 #define DONE SUCCESS+1
 
-symbols
-group("ksyms.io")
-group("pci")
+group "ksyms.io.pci" {
 
-export("readByte")
-kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
+kStatus export("readByte") 
+  pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
 {
   enter(DBIO,"pci::readByte") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -40,8 +33,8 @@ kStatus pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
   return intleave(SUCCESS);
 }
 
-export("readWord")
-kStatus pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val)
+
+kStatus export("readWord") pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val)
 {
   enter(DBIO,"pci::readWord") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -50,8 +43,7 @@ kStatus pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val)
   return intleave(SUCCESS);
 }
 
-export("readDword")
-kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
+kStatus export("readDword") pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
 {
   enter(DBIO,"pci::readDword") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -60,8 +52,8 @@ kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
   return intleave(SUCCESS);
 }
 
-export("writeByte")
-kStatus pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val)
+
+kStatus export("writeByte") pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val)
 {
   enter(DBIO,"pci::writeByte") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -70,8 +62,8 @@ kStatus pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val)
   return intleave(SUCCESS);
 }
 
-export("writeWord")
-kStatus pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val)
+
+kStatus export("writeWord") pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val)
 {
   enter(DBIO,"pci::writeWord") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -80,8 +72,8 @@ kStatus pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val)
   return intleave(SUCCESS);
 }
 
-export("writeDword")
-kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
+
+kStatus export("writeDword") pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
 {
   enter(DBIO,"pci::writeDword") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -89,9 +81,7 @@ kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }
-end //group
-end //symbols
-end //symbols
+}
 
 kStatus pcidetect(void)
 {

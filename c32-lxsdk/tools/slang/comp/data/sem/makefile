@@ -1,7 +1,7 @@
 include $(CLICKER)/tools/config.$(OSTYPE)
 # make file for datafiles.
 CFLAGS=-include rule.h -include sr.h -g
-SEMFLAGS=-I ../../head/ -I../../head/shared/ -I ../ -I g:/djgpp/include\
+SEMFLAGS=-I../../head/ -I../../head/shared/ -I../\
 	    -include ../../head/global.h -g -include ../../head/externs.h
 DEBUG=-g
 RUNTIMEDEBUG=-dbmask 0
@@ -19,7 +19,7 @@ test: $(TESTOBJS)
 
 $(BINDIR)/%.o: %.c $(HEADERS)
 	@ echo "    Generating object from $< ..."
-	@$(cc) $(SEMFLAGS) $(DEBUG) -c -o $@ $<
+	$(cc) $(SEMFLAGS) $(DEBUG) -c -o $@ $<
 
 clean:
 	@ echo '  * comp.data.clean'

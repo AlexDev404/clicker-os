@@ -1,6 +1,8 @@
 #ifndef __SYS_DRIVERS_H
 #define __SYS_DRIVERS_H
 
+#include <sys/kds.h>
+
 //! identifies a device.
 typedef unsigned ioDevID;
 

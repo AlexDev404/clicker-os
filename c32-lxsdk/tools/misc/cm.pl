@@ -126,6 +126,7 @@ foreach my $in (@input) {
     &process($prefix,("#line ",$fhin->input_line_number,"\"$in\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
+      print STDERR "\nCTX=".$context->{name}.",".$context->{naked};
       print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
       print STDERR "STK>";
       foreach (@running) {
@@ -296,7 +297,7 @@ sub process {
 
     #nothing special to be done with numbers ...
     push @running, {type=>'NUMB', content=>$1} if
-      $input =~ s/^([0-9]x?[0-9a-fA-F\.]*)[\s\t]*//;
+      $input =~ s/^([0-9]x?[0-9a-fA-F\.]*L?)[\s\t]*//;
 
 
 
@@ -391,8 +392,12 @@ sub process {
       $context->{indent}=$indent;
       $indent.=$options{indent};
       push @running, {type=>'SBLK', content=>''};
-      &process_tags('BLOCK') if @tagged;
-      $context->{name}=&flatten(\@running);
+      if (@tagged) {
+	&process_tags('BLOCK');
+	push @{$context->{upper}->{body}},&flatten(\@running);
+      } else {
+	$context->{name}=&flatten(\@running);
+      }
     }
 
     # the block is complete. We can now add the 'template'

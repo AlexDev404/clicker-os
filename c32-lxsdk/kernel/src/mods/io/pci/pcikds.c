@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** Performs registration and support of PCI devices within KDS **
  **-------------------------------------------------------------**
@@ -9,16 +8,11 @@
  ** pype@14.09.04 -- 'improving' class names resolution code    **
  **                - adding numbers at the end of devnames.     **
  *****************************************************************/
-#include <api/kernel.api>
+@plugin "client.pl"
 
-#include <sys/global.h>
+client "sys.iobroker":manager as io;
 
-#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-
-#include <api/iobasics.api>
-#include <api/iobroker.api>
 #include <api/ioman.sym>
-#include <slang.h>
 #include <sys/io.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
@@ -218,7 +212,7 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   if (devname) {
     char *lastchr=devname+strlen(devname)-1;
 
-    if (*lastchr<'9') {(*lastchr)++;}
+    if (*lastchr<'9') (*lastchr)++;
     else log(KLOG_ERROR,0,"too many devices (%i) in pci.%s.%s",
 	     (int) *lastchr, classname, devname);
     /*

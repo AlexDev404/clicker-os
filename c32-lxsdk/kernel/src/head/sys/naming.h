@@ -61,6 +61,9 @@ typedef union {
 ** shortcuts for fast types definitions when registering **
 **********************************************************/
 
+#define KRAW_MAGIC_TAG id('K','R','A','W')
+
+#define KRAW(x) KDS_ATOMIC|KDSA_RAW,(kdsValue){ptr:(void*)x-8}
 #define KINT(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){i:x}
 #define KSTR(x) KDS_ATOMIC|KDSA_ALPHA,(kdsValue){str:x}
 #define KPTR(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:x}
