@@ -1,4 +1,19 @@
 /* -- slang -- */
+/**************************************************************************
+ ** Broker for I/O drivers.                                              **
+ **                                                                      **
+ ** The broker is able to locate the best driver for a given device info **
+ ** Note that in order to perform its job correctly, the broker must read**
+ ** the KDRV extension of every device driver available in the root dir. **
+ ** --> this means we'll need a special command to detect new files have **
+ **     appeared when the SFS service will be update with more content...**
+ **----------------------------------------------------------------------**
+ ** Initial release : Pype, 18.03.03                                     **
+ ** Last Debug: --none--                                                 **
+ ** Last Change: --none--                                                **
+ **************************************************************************/
+
+
 #include <sys/global.h>
 #include <api/kernel.api>
 #include <api/iobroker.api>
@@ -8,13 +23,15 @@
 #include <api/sfs.h>
 #include <koLib/strbuff.h>
 #include <sys/kdsobj.h>
+#include <sys/svcstruc.h>
+#include <sys/modules.h>
 #include <slang.h>
 
 #define initializor kStatus
 
 kdsNamer *ioBuses;
 
-client("sys.kds","module",{"load","remove"}) ModulesClient;
+client("sys.kds","module-x",{"load-x"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
 
 #undef __FAIL_RETURN
@@ -30,6 +47,13 @@ client("sys.files","map") sys_filesClient;
  *  we want to handle.
  *
  *  Note that the module is not actually loaded.
+ *
+ *  If a driver requests a bus that doesn't exist, the bus is created.
+ *  and its name is interned.
+ *
+ *  \arg raw: the KDRV header extension read out of the module
+ *  \arg modname: the module's name (8 chars, not ASCIIZ!)
+ *  \arg size: size of the KDRV extension. 
  */
 kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   char *busname=raw->data+raw->bus_offset;
@@ -55,8 +79,14 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   if (!(tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioFeature*))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
+  drv->loaded=NULL;
   drv->bus=bus;
   
+  /** note:
+   * the whole strings for the driver info are stored in a string tank,
+   * which is also used to store pointers to the different features.
+   */
+
   memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
   drv->features=tank; 
   tank+=raw->nbfeatures*sizeof(ioFeature*);
@@ -148,6 +178,39 @@ _scanSFSDirectory(SFSdirentry *directory)
   leave();
 }
 
+_loadDriver(ioDriverNfo *drv) 
+{
+  kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
+  kError err;
+  
+  enter(DBIO,"ioBroker::loadDrv");
+
+  switch(kdsInvoque(ModulesClient,0,&msg)) {
+  case KDSE_OK:
+    log(KLOG_LOG,0,"driver %s successfully loaded as %s.",
+	drv->name,drv->loaded->name);
+    break;
+  case KERR_MODREG:
+    log(KLOG_LOG,0,"driver %s was already loaded as %s.",
+	drv->name,drv->loaded->name);
+    break;
+  default:
+    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
+    break;
+  }
+  leave();
+}
+
+//! loads all the drivers that are on the bus.
+_loadAll(ioBusNfo *bus)
+{
+  ioDriverNfo *drv;
+
+  for (drv=bus->drivers;drv;drv=drv->next) {
+    if (!drv->loaded) _loadDriver(drv);
+  }
+  
+}
 
 
 char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
@@ -171,12 +234,18 @@ char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
 #define iobusSetId NULL
 #define iobusLookup NULL
 
+//! system.io.bus.bus
+/*! this object will collect every ioDriverInfo about the bus drivers.
+ */
+
 ioBusNfo rootBus={
   "bus"
 };
 
-
-
+//! initializes the IO broker.
+/*! Creates system.io.bus and system.io.bus.bus
+ *  Also adds the recognizer system.io.bus.? 
+ */
 initializor ioBrokerInit() 
 {
   static kdsRecognizer recognizer = kdsRecognizerInit(iobus);
@@ -200,6 +269,7 @@ initializor ioBrokerInit()
     sign("processing... ");
     
     _scanSFSDirectory(directory);
+    _loadAll(&rootBus);
 
     sign("done\n");
   }

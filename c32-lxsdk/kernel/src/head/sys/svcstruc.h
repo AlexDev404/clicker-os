@@ -64,4 +64,10 @@ typedef struct kdsModLoadMsg {
   char name[0];
 } kdsModLoadMsg;
 
+typedef struct kdsMoadLoadXMsg {
+  char *name;
+  kStatus result;
+  struct kdsModule **target;
+} kdsModLoadXMsg;
+
 #endif

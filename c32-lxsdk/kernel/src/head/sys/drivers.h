@@ -21,11 +21,13 @@ typedef struct ioBusNfo {
   struct ioDriverNfo* drivers;//!< which are the drivers available for this bus
 } ioBusNfo;
 
+
 //! information kept about an available driver.
 /*! 
  */
 typedef struct ioDriverNfo {
   char *name;  //!< identifies the driver (for loading)
+  kdsModule *loaded; //!< name under which the module has been loaded.
   ioBusNfo *bus;   //!< identifies the bus on which the driver applies.
   ioFeature **features; //!< what do the driver offers/requests ?
   struct ioDriverNfo *next;

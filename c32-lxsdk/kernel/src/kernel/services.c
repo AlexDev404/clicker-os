@@ -43,14 +43,18 @@ end
 end
 
 server("microKernel","sys.kds")
-     implements("module")
-
+     implements("module-x")
 method ("load") _modload(void *s,register kdsModLoadMsg *m) {
-  return modLoad(m->name)?KDSE_OK:errno;
+  return modLoad(m->name,NULL)?KDSE_OK:errno;
 }
 
 method ("remove") _modremove(void *s, register kdsModLoadMsg *m) {
   return modRemove(m->name)?KDSE_OK:errno;
+}
+
+method ("load-x") _modload_x(void *s, register kdsModLoadXMsg *m) {
+  if (m->result=modLoad(m->name,m->target)) return KDSE_OK;
+  else return errno;
 }
 end
 end
@@ -338,6 +342,7 @@ end
 
 service("sys.kds","default")
      interface("module",{"load","remove"});
+     interface("module-x",{"load-x"}) extends("module");
 end
 
 service("sys.error","default")

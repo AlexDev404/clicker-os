@@ -23,7 +23,7 @@ kStatus modTest()
 	  kdsLookup(NULL,"system.modules.microKernel$",NULL).str);
 
   sign("module load test");
-  if (ok=modLoad("test\0\0\0\0")) {
+  if (ok=modLoad("test\0\0\0\0",NULL)) {
     sign("becoming client of hello...\n");
     anykey();
     c=kdsAddClient((kdsService*)_kds("services.hello").ptr,

@@ -3,6 +3,10 @@
  **-----------------------------------------------------------------**
  ** - prepares the use of KDS by registering the base namespaces like*
  **   system.*, koLib.*, ksyms.*, services.* and services-var.*     **
+ **                                                                 **
+ ** ! WARNING! If a module that is being loaded requests the module **
+ ** loader to load another module, we should *not* lock waiting for **
+ ** the module loader to be freed.                                  **
  **-----------------------------------------------------------------**
  ** Initial Release: pype 9.2.1                                     **
  ** Last Debug:    pype 18.3.1: open call in modInit missing        **
@@ -22,6 +26,7 @@
  **  pype 5.9.1  : module init() function result checked            **
  **  pype 7.2.3  : added services-var.sys.kds.domains.root          **
  **  pype 15.3.3 : now modLoad() transfers the result of init().    **
+ **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
  *********************************************************************/
 //#define __NO_DEBUG__
 
@@ -333,9 +338,18 @@ extern int initLevel;
 /*! this file is supposed to be reachable through the map() call
  *  of SOS. We also relocate the module (if needed) and link it
  *  to the rest of the system
+ *
+ *  Note: in some situations, we must make sure that we will not
+ *  wait for the synchronizing semaphore (for instance, when we
+ *  load a module requested by another one). 
+ *  For convenience, we will assume that when target!=null, we're
+ *  in a sub-module. This has the advantage that the legacy 
+ *  calls to modLoad (throug services.sys.kds:module) will not
+ *  allow recursive loading (conserving the initial semantic).
+ *
  *  \ingroup kds
  *///-----------------------------------------------------------
-kStatus modLoad(char *name)
+kStatus modLoad(char *name, kdsModule **target)
 {
 #define KOLIST_ITEM_TYPE kdsServer*
 #undef __FAIL_RETURN
@@ -352,7 +366,7 @@ kStatus modLoad(char *name)
 
   //---[1]--> loading & filetype checking <---------------------
   enter(DBFILE,"mod::load");
-  ksemWait(moduleSemaphore);
+  if (!target) ksemWait(moduleSemaphore);
   seterrno(0);
   sign("mapping file %s...",name);
 
@@ -368,8 +382,13 @@ kStatus modLoad(char *name)
 
     //---[2]---> relocation <-----------------------------------
     sign("checking name... ");
-    if (_kds_("system.modules",head->name).ptr)
-      errsign(KERR_MODREG,"already registered module exists");
+    {
+      kdsModule *m;
+      if (m=_kds_("system.modules",head->name).ptr) {
+	if (target) *target=m;
+	errsign(KERR_MODREG,"already registered module exists");
+      }
+    }
     if (!(placed=modPlace(mapped))) fail("cannot place\n");
 
     sign("placed @ %x\n",placed);
@@ -443,8 +462,10 @@ kStatus modLoad(char *name)
     }
   }
   kdsValidate(kdsModules->dom, mod->name);
-  ksemSignal(moduleSemaphore);
+  if (!target) ksemSignal(moduleSemaphore);
   seterrno(KERR_OK);
+
+  if (target) *target=mod;
   return intleave(initialized);
  moveout:
   sign("something went wrong : recovering ...");
@@ -453,7 +474,7 @@ kStatus modLoad(char *name)
   /* we should have a rmodDel() too ... */
   if (mod) kfree(mod);
   if (placed) kfree(placed);
-  ksemSignal(moduleSemaphore);
+  if (!target) ksemSignal(moduleSemaphore);
   return toret;
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) return x
@@ -551,7 +572,7 @@ kStatus modLoadList(char* listfile)
     for (i=0;i<filesize;i+=8,list+=8) {
       kprint("Loading [%C%s%C]...",CON_COLOR(WHITE,BLACK),list,
 	     CON_COLOR(LGREY,BLACK));
-      if (modLoad(list))
+      if (modLoad(list,NULL))
 	kprint("%Cdone%C\n",CON_COLOR(LGREEN,BLACK),CON_COLOR(LGREY,BLACK));
       else {
 	kprint("%Cfailed%C\n",CON_COLOR(LRED,BLACK),CON_COLOR(LGREY,BLACK));
