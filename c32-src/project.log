@@ -1,0 +1,1685 @@
+--------------------------------------------------------------------------
+Clicker Kernel ver 0.2.x /------------------------------------------------
+------------------------/
+
+8 aug 00: 0.2.01
+Okaaay  Corrected some bugs into the COFMAKER tool (0x0d was skipped!)
+        made some makefile for dos and cleaned directory tree.
+        some tiny bugs in SOS32 (printcodes) corrected.
+        Now, let's do the VDISK system calls.
+
+12 aug 00: 0.2.02
+Mmmh    Now, the diskimage stuff is ready and the map() systemcall
+        works fine. Let's start converting the kernel.
+
+13 aug 00:
+Aaahaah Dunno why, but keyboard waits can be used, now. So i have been
+        able to debug the _CRASH() system call (gee, it really was
+        unpleasant to load an invalid descriptor into FS!)
+
+24 aug 00:
+Greeat! Irq and Exceptions seems to work quite well (for dumb handlers).
+        It's the first real-kernel attempt and it's quite fun.
+
+2 sept 00:
+Hmm.    Working on the "display" system, enhancing SOS (multi-consoles)
+        and corrected the loader (zeroes BBS can now be assumed :)
+
+20 sept 00:     0.2.06
+Great.  The "display" system is now enhanced enough:
+        o supports 4 consoles & swapping with SHIFT+F1..4
+        o supports multiple-keys combinations and has a "key-map" memory
+        o supports fancy kprint with %i, %s, %c, %ac and %x.
+        Some debug has also been done for the interrupt/exceptions list
+        The "enter/sign/leave" mechanism has been ported
+
+30 sept 00:     0.2.07
+Humm.   Enhancing the "display system" so that i can design nice debug
+        screens for modules (need one for memmap / lostzone / blocman)
+        All those stuff should become modules later (i won't keep hline
+        and vline in a microkernel !)
+
+02 oct 00:
+?!!?!?	Got something WEIRD! seems that dbmemmap.o didn't generate the
+	external symbol LostZn (dunno why), and so did not link it with
+	the pending one in lostz2.o
+	So i've had to "rename" the symbol into _lzSystem so that it would
+	be accepted.
+	Might be a bug in gcc ??
+
+03 oct  00:
+Workin'	Adding some debug screens (and gee, finding bugZ). Think i've 
+	found a bug for Memmap port to C (using a pointer instead of
+	an object :(
+
+10 oct  00:
+	AVL and KALLOC/KFREE ready and tested ;)
+
+11 oct  00:
+shhhhsh Testing BLOCMAN, memmap interface (c<->asm) corrected.
+
+15 oct  00:
+Geeek!	Found some nasty bug in the MEMOPS: the optimizer was able to use
+	modified registers as LOCAL VARIABLES, so the target (or source) pointer
+	of your memcpy might be displaced to the end of the copy area.
+	Not very Funny! fixed by using a void "asm" command (i.e. nothing
+	compiled ;) that clobbers the modified registers, but does nothing
+
+	Also modified the directory tree: memory objects and relatives now lies
+	in /kernel/mem and /head/mem instead of /core/mem and /core/head ;)
+
+23 oct 00:
+        Added autoinit system
+
+25 oct 00:
+YaarG   DebuGgin' before version 0.3.0, found some nasty bugs (size=-1 passed
+        by BLOCMAN to MEMMAP, makes the whole memory to be overwritten ;)
+        Fixed by making the interface between BM & MM ignoring size < 1.
+
+Whoops  Found the first "General Protection Failure" in descGetLimit :(
+        The exception system seems to be reliable when handler-code is not
+        overwritten ;)
+
+28 oct 00:
+Pfiouu  Okay, now, it should be ready for version 0.3.0: alvSet, avlCursor,
+        Cellman, Blocman, ... Everything seems to be ready and tested to
+        start the REAL work: the naming system and services networks
+
+
+----------------------------------------------------------------------------
+Clicker Kernel versions 0.3.x /---------------------------------------------
+-----------------------------/
+
+----< Main Goal >-----------------------------------------------------------
+
+	Provide the Kernel DynamiX Services (i.e. the Naming System and
+	the objects services). This prepares the introduction of the module
+	loader.
+
+----< Scheduling >----------------------------------------------------------
+
+BTREES	Provides a efficient set-holding technique	3-4 days
+	for storing references between keys & values		
+
+NAMING	Hierarchical store of bindings			3-4 days
+
+SERVICE	Interface-oriented objects network		1 week
+
+----< sub-working >---------------------------------------------------------
+	Might modify the make system to use ELF binaries rather than COFFs
+
+----< versionning >---------------------------------------------------------
+13 nov 2000:    release 0.3.1
+WooW 	This release adds the BTrees main support. You can add, delete and
+        retrieve records from a btree. Now, i'll have to think about a scheme
+	that would allow the transfer from a given implementation of a tree
+	to another one (in order to allow automatic conversion of sets when
+	the amount of held items becomes unapropriated for the current set
+	type.
+
+14 nov 2000:
+	Starting to work on the KDS Naming system (hash function, names
+	handling, etc.)
+	Still have to write the class descriptor for BTREEs.
+	I'll also might need a trick to make EXTENSIONS of a class (no
+	support in constructors up to now :(
+
+17 nov 2000:
+	The "Naming system" will use "virtual sets", that is a list of
+	set_class where each class is given a 'max size'. Overflowing
+	this size makes the set to be converted into the 'next' one.
+
+18 nov 2000:
+	The "sets" as designed in AVLs does not really match my needs
+	for the "naming system" and btrees, so i'll have to design an
+	extension (i.e. something that will allow to work with sets
+	where records are not "pinned" at a fixed position, but may move
+	within the memory (so you'll just get a copy of it rather than
+	an address).
+
+19 nov 2000:
+ShhShh  designed the Virtual Sets Extensions for the KoLib and the cursors
+	for btrees (that's debugged). the hash function and names handling
+	is coded, but not yet tested.
+	The only one think i have to do for the naming system is to write
+	down the API.
+
+20 nov 2000
+YaarGG	some more bugs found in Btrees (damn!) corrected. Hope they were
+	the lasts.
+
+21 nov 2000: version 0.3.3
+	Adding the KDS naming system, a small test has been done for
+	kdsRegister() and kdsLookup(). Now, i'll try to make it run and
+	then go for kdsUnregister, and the modification in kdsRegister.
+
+Yiikes! I've finally succeed in compiling the kernel, and tried to launch
+        it, but hey! it crashed?!
+        Something wrong in SOS (the NumLock key still works -> the pmode
+        is still not active ;).
+        In fact the "theorical" rule of 64Ko for kernel limit was not
+        effective: the maximum size of the kernel depended upon where the
+        file is put in memory (wrapping occured sooner than i thought, so
+        by wiping the BSS, you actually wiped the SOS itself (gr8t !)
+        I've fixed this so that you should assume a "true" 64Ko limit.
+
+
+5 dec 2000: somewhere between 0.3.4 and 0.3.5
+...	Working on the "services" system.
+
+6 dec 2000: 
+Santa!	Modified headers files and class definitions to avoid the "incompatible
+	pointer types" warning that occured everywhere ;)
+	
+	HUGE work done about interface, services, etc. A documentation about 
+	what kds does and looks like should be released on sourceforge soon ;)
+
+        Note that all that "services" part of KDS is not yet included into the
+        kernel, and that's why we're still in the "stable" 0.3.4 version        
+
+8 dec 2000:
+Darn! 	Trying to link together the parts of the kernel (KDS writing phase 1
+	is now over, we're entering the TEST part ;), and ...
+	AARG!
+	I've got no STRCMP function in the kernel !?
+	How is it possible !? I'll have to put it into some kind of KOLIB ??
+	Yep, koLib should be the best place around...
+
+WoowW	Testing the KDS system, registering and messages passing seems to 
+	work fairly, but i still have bugs while registering clients...
+	That's too bad !
+
+9 dec 2000:
+Gr8t?? 	The KDS system tests goes on: you can register clients, make them 
+	move to a new server, then go back to a previous one, etc.
+	But i still dunno how to make the resources control pass from one
+	server to another (i.e. when the second server o'Clock  moves away,
+	the system got stalled, because noone respawns the clock for BigBen
+
+GaaSsp  I had to remove the "info" system from the kernel. Don't really know
+        why, but i've got initialisation troubles when kernel is about 61Ko.
+        Maybe i should put back some "anykey" in the initialisation sequence
+        and check where it hangs (and reboots! damn! that was a long time ago
+        ...)
+
+10 dec 2000:
+Pfouuh! Okay, i found yesterday's bug! indeed, it was due to the fact that,
+        even if the "kernel.kof" file was about 61Ko, the ALLOC size specified
+        in the file header was over 64Ko, so the "diskimage" file base was
+        WITHIN the kernel image ! not that funny, hey!
+        I just put a test to check wether this occurs and return with a
+        warning message, which is definitely greater...
+        Anyway, it'll be time to get rid of that 64Ko constraint, anyway.
+
+
+-----< To Do >----------------------------------------------------------------
+
+	* Check the acces sharing of KDS (as soon as multiprocess exists).
+	* Define a memory class "KMEM_KDS" (as soon as paging exists).
+	* Exports the current kernel informations into KDS at startup.
+	* Define a meta-language to declare imports/exports.
+
+
+------------------------------------------------------------------------------
+Clicker Kernel versions 0.4.x /-----------------------------------------------
+-----------------------------/
+
+-----< Overview >-------------------------------------------------------------
+
+* Module Loader: the system function kload should allow to load and install
+	a "kernel module" into the running. This includes:
+	- loading the module file from SFS to a "convenient" location.
+	- relocate the module file's .text and .data sections if required.
+	- import required symbols and register as client.
+	- export provided servers/symbols to KDS.
+	- launch each "init" methods (potentially one for each server).
+
+	The only modules to be loadable are "shared servers".
+
+* Slang: a language for describing modules:
+	- which services are required, which interfaces ...
+	- import/export symbols from/to the KDS naming system
+	- uses/provides servers.
+
+* Define services from the existing kernel functions, group them into 
+	modules that will be initialised at boot-up.
+
+
+-----< Scheduling >----------------------------------------------------------
+SLANG:	Currently running, should be over and tested @ end of january.
+
+LOADER:	mainly follows structures generated by slang. about 1 week coding, 
+	but also needs a few day to produce a "KMOD" file out of the C code.
+
+SERVICES: Experimenting SLANG and introducing it into the MAKE process.
+	about 1 week with the KMOD producer.
+
+A few test-modules should also be written and tested (2 days),
+A new SOS loader might be necessary (going over the 64Ko limit).
+An information panel on KDS will be welcome for debug.
+
+-----< Versionning >----------------------------------------------------------
+
+29.01.01
+Yup.    Compiling still works with the full KDS system, and the system still
+        runs... The DEBUG messages have been turned off in the memory managers
+        so that we keep the MicroKernel below 64Ko.
+        I'm now going to work on a KDS shower (first naming system and then
+        services).
+
+01.02.01
+WooW    Info pannel for KDS written (not a very smart, but quite efficient)
+        I've changed a bit the way InfoShower handles actions so that only
+        MAKE code (i.e. keypress, not keyrelease) may launch actions.
+        The DEBUG system has also been changed so that you can use ANYKEY()
+        inside of a keyboard-irq-launched (or any other irq-launched) function
+        by using the inb(0x60) instruction directly ;)
+        Note that this will shortcut any CTRL+L or SYSREQ key, anyway, and
+        that you'll have a yellow border during the whole process until you
+        leave the irq handler.
+        This feature is natively disabled, but may be re-enable (with care!!)
+        by defining __DEBUG_INTERRUPTS__  in src/kernel/debug.c
+                
+Dist    The zip file has been split in 3 parts: KERNx_yy.ZIP (which holds the
+        source subdir plus the root directory), MISCx_yy.ZIP and INFOx_yy.ZIP
+        this is due to some changes in the way CLICKER evolves:
+        - the MISC tools change less often than the KERN releases, so it's
+          useless to store them each time ;)
+        - some of the files in /info are now auto-generated html with
+          long names, so info distributions will be .tar.gz and not ZIP from
+          release 0.4.0
+
+02.02.01        SOS version 0.2
+OokaAy  We're at least rid of that 64K limit in the kernel files...      
+
+03.02.01
+OSDEM;) Not a very productive day, but higly instructive
+        Fixed a tiny bug of __kprint_internal (when a string pointer is NULL)
+
+08.02.01
+TiiiII	Lot of days without log! worked on the Slang compiler to make it
+	a bit faster and remove some bugs.
+	Mainly created the kernel/services.c (a file that holds every 	
+	kdsService provided by microKernel ;)
+
+09.02.01
+	ready for release 0.4.1, the kdsIntern system has been modified to
+	keep a trace of which symbolname has already been "intern"ed and at
+	which address, so we can reuse that location within a given module.
+	That memory should be flushed between each module, but you may also
+	make it persistant by defining __KDS_NEVER_FLUSH_INTERNER__
+
+10.02.01	version 0.4.1
+	The kernel will automatically add its defined symbols into KDS at
+	startup as if they came from a module ;)
+	Bug corrected in btDtor (some pointers garbage)
+	SLANG reached version 0.4 with some bugfixes (due to some misknowledge
+	of GCC, indeed)
+	Okay: under Un*X, the "modinit" correctly (?) inserts symbols names
+	and services into KDS... now i'll try it under TRUE clicker before
+	i add servers and clients.
+
+13.02.01	
+Mhhmmh	Found some trick that will allow BLOCMAN to use KDS to find its 
+	page-manager: kdsLock() & kdsUnlock(). Once you're sure that the
+	requested server is directly available to your client (i.e. they're
+	both micro-kernel services ;), you can Lock() the interface for
+	a longer period (let's say a blocman-call scope) and then just use
+	Client->method[XXX](...) in your code (quite better, no Kris ??)
+
+	The same technique could be used (?) to provide DEBUG as a service 
+	(enter & leave would do the Lock()/Unlock() and sign would be a
+	single call), but i think it's better for everyone if enter/leave/sign
+	is a LIBRARY used AT THE CALLER' LEVEL...
+
+15.02.01
+YuP!	Added a "Debug Control Pannel" so that we can dynamically select
+	which debug classes are "visible" and always know what is the current
+	stack.
+	Going to try the kds-way blocman as soon as i found where i forgot
+	an "enter" (or put a exceeding "leave" ;)
+
+Done ;)	So, we got it: we have a "temporary" implementation at startup of
+	memmap, which is replaced on the fly by the "definitive" one when
+	the modInit() is started.
+	Note that due to the special configuration of that way, it's WHEN
+	BLOCMAN BECOMES A CLIENT that the change occurs, not when the new
+	server appears, because the "temporary" client is not a real one.
+
+--- version 0.4.2 reached ---
+  	now, i'll start to work on the module MAKER 
+
+18.02.01
+ModZ! 	The modmaker & modview are now ready... And i got a test module
+	in the disk image ... Hope it'll be loaded correctly.
+	May the Source be with you ...
+
+GOT IT! Okay We reached 0.4.4!! The Modmaker has been a little bit patched
+        to produce "good" modules, but once i stop to write .kmd file as
+        textfiles (makes 0x0a become 0x0a 0x0d :( 
+
+21.02.01
+Hello!  We have a first module, that compiles and adds itself in the
+        disk.img automatically. It links to kprint through ksyms.* and
+        shows a sympathic "hello" message (plus a banner that is due to
+        the "init" function of the module :-)
+        I also added new symbols exported by the kernel (mainly from
+        KSD and SOS).
+
+23.02.01
+AArgh!  Awful bug found while adding ModRemove : strcmp did NOT end
+        when you compare the two same (eq? meaning) stringz !!
+
+03.03.01
+PageZ!  Activating Paging... Fixed the "Aligned Alloc" for usrHeap (that
+        pretended to be alignment-capable without any support).
+        Something'll have to be done because "usrHeap" is, in fact, an
+        extension of System Heap, but is below 4Mo, so it's kernel memory
+        too since we pushed the microKernel limit from 1Mo to 4Mo ;-)
+
+        I also changed SOS so that it clears PG flag (really a bad idea
+        to have PM=0 && PG=1 at exit, unless you wanna see a nice reboot
+        without having to move a finger ;)
+
+05.03.01
+ModZ    Went back to modules (i want a Paging DEBUG and i want it to be
+        a MODULE, because it's not necessary to the system. So,
+        - i changed a bit the build system so that it can deal with many mods
+        - i wrote a small "modlist" tool that will generate a FILE:modlist
+          which tells which modules have to be loaded by the system and in
+          what order.
+        - i added a "modLoadAll" function in the init system
+        - i worked on a system that allows to make module-writing eeasieer.
+          (i mean, a bunch of inline functions that hide kdsInvoque()s).
+
+Page:(  Something seems to get wrong whith de paging system, so i desactivated
+        it for now:
+        - i got a "Unexpected Exception" when it's enabled (something wrong
+          with avl cursors  !?)
+        - i can't get out of the system (ESC hangs and reboot :( when the
+          modLoadAll() function is enabled %(
+        I think i'll have to install a handler for PAGE FAULTS before going
+        any further...
+
+Hmmm..  Okay. Corrected the previous bug (seem that it was due to a bug in
+        the AVL system: the CURSOR list was not initialised to NULL, which
+        is not a fault under UN*X, but under Clicker32 yes, because KALLOC
+        does NOT wipe the allocated memory as CALLOC does)
+
+Aarg.   While reenabling the PAGER test, i got the MEMMAP PAGE 0 becoming
+        USERUSED. That's a pity while this page is actually holding the
+        INTERRUPT TABLE, so it would be a disaster if it was effectively
+        trashed !...
+
+Got It  The MEMMAP bug was due to a misconvertion of the page (gee. i gave
+        a PAGE NUMBER instead of an ADDRESS!). And the same error was made
+        in the pgNewTable, which made the f**in function to block the system
+        at exit. Note that it would be a *GREAT* idea to invalidate the TLB
+        entry of a table-mapping page when you've modified the corresponding
+        PDE (or you can't ensure it's gonna work ;)
+
+	Releasing 0.4.8
+
+07.03.01
+Ploum!	Writing a debug pannel for Paging. Not really amazing except it's a
+	M O D U L E (the first one to be useful ;)
+	Note that only "=r" constraint may be used with "%%cr2", "%%cr3", etc.
+	and not "=g" as i first tought (gee, i'll need to check the difference)
+
+Aaarg.  Forgot a detail: enter, leave, etc. must be declared as POINTER to
+        functions, not as function OR YOU'RE GOING TO HAVE BIG TROUBLES with
+        your modules (including calling datas ;)
+
+Patch   Changed usemod.h to accomodate the last trouble, but now, i can't get
+        a usrHeap anymore !?
+
+GeeEe!  There are HUGE caveats when you make a module: it seems that non-defined
+        symbols are auto-defined by the linker, so you think that infoClient
+        exists, but you use nfoClient instead, and you get weird effects ...
+
+--------------------------------------------------------------------------
+Clicker Kernel ver 0.5.x /------------------------------------------------
+------------------------/
+
+
+08.03.01        V.E.R. = 0.5.0
+WoooaA  Finally done with modules. The first module (paging debugger) is now
+        fully functionnal. I had to make some changes to MODMAKER so that it
+        becomes able to detect unresolved external symbols (not detected by
+        the linker, because we ask it to produce a relocatable output).
+        Maybe we'll need a version 1.2 of the KMOD format because, up to now,
+        there are still troubles with bss wiping (link informations MUST NOT
+        hold pointer to this section while IT WILL RESIDE AT THIS PLACE !)
+        so writing into BSS before bss wiping will result in link-informations
+        loss...
+        We should at least detect and reject this situation in MODMAKER.
+     
+----[   Now let's enter 0.5.0: Adding MULTITASKING  ]------------------------
+
+[x] Need a zone-allocation at page-level.
+[X] Need a Descriptor Table management (only GDT for starting)
+[X] TSS and STACK memory-objects classes
+[-] Thread structure, newThread, killThread
+[x] Dispatcher (a function that will do task-switch ;)
+[x] Clock-driven dispatching
+[ ] Thread wait queues.
+
+Should be possible to get the dispatcher for march 24.
+For the wait queue, i still need a bit time to think about it ...
+
+
+10.03.01
+Woops.  Change the modTest() function so that it tests methods of Hello.
+        Something was wrong in the KDS protocol: kdsSend expected the method
+        to return a kStatus, while kdsInvoque expected a kdsError...
+        So i put kdsError everywhere ;)
+
+11.03.01
+Hmm...  HardWorking on pages (testing the code, but this CAN'T be done 
+        under Linux cuz it's impossible to use the "tables mapping" there...
+        even with completely disabling the actions on system register, this
+        mapping is necessary for the algorithms...
+        There are still some little troubles when you allocate so much in a
+        zone that the zone disappear. I also wonder what would happen if a
+        single page or a 2-pages zone was left...
+
+12.03.01
+PoPooom Bug Tracking on Kris'laptop.
+        - it has an old CRT, so when you start SOS, you just got a blue screen
+        - it seems that this hardware doesn't support Keyboard port read
+          out of a keyboard IRQ, so i defined __NOKEY__ in SOS, which disables
+          every "anykey" command.
+
+        Correction of some errors in the Page Zones manipulations algorithms.
+
+15.03.01
+Ahaah   Began the Descriptor tables management (alloc, free...)
+        Minor bug corrected in segGetLimit.
+        Changed the Paging initialisation so that it tests the Paging bit
+        of kernell.cfg
+
+16.03.01
+C00l    I finally found a trick to produce clean modules (i had large
+        zero-filled area with the two-pass linking scheme, and single
+        pass used "exports.o" as * so you couldn't have the link infos
+        at the end of the file.
+        The solution was just to RENAME sections of exports.o (for now,
+        i just do this manually, but i'll check if it's possible to ask
+        GCC to do it. If not, i'll just write a tiny tool to automate it.
+
+Ooops   Found a bug in the IATBLREG structure definition: i had inverted
+        limit & base ! note that it's necessary to use __attribute__((
+        packed)) because this structure is made of a word followed by a
+        dword.
+
+Hmm...  The paging-bit test did not work (mostly because pgFlags was no
+        more used by the asm-part) so i just directly use SOS_env()->flg
+
+        I'm nearly ready to insert the error management system, now.
+        Just have to find a way to use it _before_ the descrtbl init.
+
+18.03.01
+        Adding the LOG system call. Partially working, but i've a PAGE
+        FAULT to track ...             
+        Okay. The page fault was just due to a stupid error: i forgot
+        that console adresses must be ALIGNED before they can be used,
+        so a write to logCon might go anywhere, which causes the crash.
+
+LOG!    Anyway, the log system is now ready, and i've changed the whole
+        sourcecode to use errno and log...
+        Have a lot of fun tracking bugs ;)
+        Note that all log entries will have a 0 uptime while there's
+        still no clock ...               
+
+19.03.01
+Tblbllb Finished the "descriptor table" subsystem, wrote a module for
+        info pannel and a test module (not yet finished : i still have
+        to try to create gates, segments and TSS, for now, only the LDT
+        creation is tested. I also should try the "free" call)...
+
+        Partially rewrote the "usemod" system to make it more flexible.
+
+23.03.01  --0.5.4--
+Hmm.    The Descriptor Table system has been fully tested, the Log system
+        seems to work great (maybe except for those KLOG_PANIC entries :(
+        So i'm going back to Paging (still some stuffs to check, like
+        zones merging ;)
+
+26.03.01
+Huu ?   Debugging Page tables. Corrected a tiny bug in LOG client for
+        modules :-p
+        It begins to work fine, but there are still some w8rd stuffs ...
+Oki.    Allocation/Dellocation of zones works, table interface is ready,
+        zones merge when possible without causing page faults...
+        Everything seems okay, i'll move to 0.5.6 and begin to add the
+        "blocman" interface to PAgeR (plus a few management functions)
+        and a PageFault handler that handle ZERO and MIRROR pages :)
+
+28.03.01
+Zero!   Woaw! Okay! The "pager" begins to be ready: you can check, take
+        and give back regions of pages and addressing a "ZERO" pages
+        makes it automaticly become present and wiped by the PG FAULT.
+        Anyway, it might be great to remove the "Exception Occured"
+        cuz it's written everywhere during the test.
+
+%-)     I also removed some logs (mostly "ignored 0 pages ...") because
+        it filled up the log and that you couldn't see anything anymore.
+        The "Exception Occured" message has also been removed.
+        Now, i assume the pager is done (version 0.5.8) and i'm going
+        to write the "true" read/write policers before going further.
+        Those policers will at least need to work on single tasking
+        system, and then, i'll begin 0.6.0 and introduce multitasking
+        (@ least;)
+
+:-)     Installed a "clock" service (just counts the number of IRQ0
+        since startup and accumulates it in the "uptime" variable of
+        log.
+
+04.04.01
+MemObjs	Working on the "Stack" memory object... I've added a "pages Cluster"
+	that groups page tables to provide a bigger amount of page with
+	one logical component, but which doesn't allow zones to be bigger
+	than those allocated by a single table (each table remain managed
+	independently
+	- koLib classes already holds all the information necessary to their
+	  use, so we'll just put them into "koLib.*". For instance, 
+	  setAvlClass is registered "koLib.set.avl", and all methods (add, find,
+	  etc.) may be retrieved by the members of the class-structure.
+	- We'll need a patch in modmaker so that we may have a double level of
+	  initialisation:
+	  * if _init() is present, the loader will call _init() rather than
+	    	init(). _init() is provided by the module-helper while init() 
+		is part of the module. _init() should call init().
+	  * if no _init() function is present (i.e. the module uses no helper),
+	    	then the loader directly call init().
+	  * if _init() is present but not init(), then a fake-function called
+		_no_init() will be used  instead of init(). The modmaker should
+		automatically redefine the link from init() to _no_init().
+	
+05.04.01
+Yup!    Integrating "pages clusters" into KDS, working on stack memobj (will
+        be a module)
+Change!	Modified the Memory Objects Access Interface (MOAI) so that it requires
+	the class for each call. The goal is to allow each address space to have
+	a different class structure but share the same code that other spaces.
+
+06.04.01
+pfiuu   "stak" memory object written & tested, had a few bugs (mainly forgot
+        to #define __MOD_USE_SEGMENTS__ before #include <usemod.h>)
+br8k    a "break" key has been inserted to stop the key-ignore feature of
+        DEBUG, so you can "run" the system with [F12]+[SPACE] and look it
+        running then breaking it at any time (but you'll rather have to be
+        fast!) with [PAUSE/BREAK]
+
+08.04.01
+woow.	wrote the "createThread" code, including the Stacks creation, setup,
+	etc. I also choose the "flat-protected stack model" and modified the
+	glocals access macros in order to reflect this choice.
+	Hope this wont make the whole system crash ;)
+
+09.04.01
+okay... a tiny adjustement made and the glocals work. Now writing a task
+        debug-pannel (cuz i'm gonna need it ;)
+        I also changed a bit the R/W sharers so that it performs noop when
+        given a NULL sharer (which happens with some implements before kds
+        initialisation)
+
+WooW!   createThread first test. Made a new thread and called it.
+        AND IT WORKS (still can't believe it !!)
+
+11.04.01
+switch  Wrote a part of the tfe yesterday, and today, i'm introducing the
+        dispatcher. Once the threads have been set active by the scheduler,
+        the dispatcher will dispatch them to the cpu until there's no more
+        threads in the queue. Then, the cpu will just halt.
+
+gee!    It seems to work, but when the system is "halted", the stack fills
+        with calls to irq0 (because we just have halted it before returning
+        from the interrupt!)
+        This is quite a trouble...
+
+Okay ;) I just introduced a "halt Task" wich does nothing but
+                here:  sti;hlt;jmp here
+        When the dispatcher is idle, it simply switch to the HaltTask
+        instead of using the current task to halt. This allows us to remove
+        the halt in the irq handler and just return to the halttask when
+        there's still no work to do :)
+        Note that once the halt task has been entered, the "ESC" key can't
+        be used anymore to quit the system ...
+
+AAAargh the "info pannels" make the system crash when many tasks are present.
+        it seems that this is due to a buffer overwrite in kprint:
+        - the crash always occurs _after_ the interrupt
+        - the crash occurs due to an invalid console in SOS:switchconsole
+        - the interrupted eip is always in __kprint_internal (about 20 tests)
+        - there are several other display glitches on the info pannel
+          (non-interrupt messages tails appears on info pannel !?)
+
+        I suggest this error model:
+
+        | Hello <               the program is writing in the buffer.
+        | (db)DBPAGING\0<       the program is interrupted and the buffer
+                                damaged.
+        | (db)DB<AGING\0        the interrupt returns, the program continues
+                                writing in the buffer...
+        | (db)DBWorld\0<        and the message "DBWorld" outputs on debug
+                                console instead of "HelloWorld" on the
+                                regular console
+
+--------------------------------------------------------------------------
+Clicker Kernel ver 0.6.x /------------------------------------------------
+------------------------/
+
+
+12.04.01  ver 0.6.2
+Wooow   Yesterday's bug fixed: it was effectively due to an acces conflict
+        for the print buffer. I changed the system in this way:
+        - each thread have its own buffer, which is made glocal.
+        - at thread startup, the buffer is NIL. kprint detects it and
+          allocates a new buffer.
+        - to resolve conflicts between "normal" and "interrupt" jobs of the
+          same thread, the buffer pointer is also made glocal.
+Ooops   But it seems to be another trouble in the dbLostZone pannel...
+        And it behaves differently wether you have run djgpp or not.
+        Might it be due to an access conflict to the kAlloc system ??
+
+
+13.04.01
+What?   I can't reproduce yesterday's dbLostZone bug. The kalloc system
+        seemed to work well: in fact, the trouble was due to the fact that
+        sysHeap has a small zone (about 768 bytes) out of the lomembase..
+        himembase limit, so kalloc refuses to give it back...
+
+        I'll have to think about schemes to make the whole kernel threadable,
+        which will probably mean many mutexes everywhere and some resources
+        (like the koList cell manager) glocals to make the sharing faster...
+
+15.04.01
+BugGG   TRacking the same bug. It seems to happens when allocating a zone
+        makes the remaining zone becoming "too short", but it's hard to
+        be more precise (maybe something with a non-respected alignment
+        constraint)...
+        Although, i've found that it's often
+        - inexistant when using "very clean" mode (no TSR)
+        - causes a dbLostZone crash when DJGPP activated
+        - is easier to track when also enabling mouse ;)
+
+AAargh  I found that nasty BuG: it's a STACK OVERFLOw! I had planned to
+        catch stack overflows through page faults, but IT DON'T WORK IF
+        YOU'RE AT KERNEL LEVEL cuz the stack you use to manage the over
+        flow is THE OVERFLOWED STACK...
+        So here's the point:
+        - you don't make any heavy-processing in kernel mode so that you
+          are sure not to overflow the stack
+        - you accept the fact that system stack-overflow causes processor
+          reboot without any warning (anyway, it would be difficult to
+          respawn after such a trouble because you dunno if there are
+          pending operations that might make the system unstable)
+        - you find some trick to make system stacks management different
+          so that a systack overflow still can be handled by the system
+          (for instance, a dedicated task ;)
+        For now, i just changed the way the default "minsize" is computed:
+        if no parameter is given, minsize=the requested size.
+
+        Why did it depends on the memory environment in DOS ?
+        Simply because the stacks are aligned on USS, and esp starts at a
+        multiple of 4K from the USS base. So according to USS displacement,
+        the One-page stack'size may change !!
+
+
+16.04.01
+Gr8t.   The system stack memory object has been added, now i'll install
+        a "crashThread" to handle stack faults.
+Crash!  The crashThread works. Still a tiny display-trouble to fix (the
+        very first access to log makes the string being displayed
+        somewhere else) and i release 0.6.4 ;)
+
+18.04.01
+Ooops   i'm trying to move every info pannels (well, at least most) into
+        one single "debug" module. But (1) i've found a bug in blocman
+        (aligned blocs weren't aligned :'
+        (2) Something's wrong with that module (or the loader).
+               
+
+20.04.01
+Okayy.  The infos pannel trouble was due to a remaining bug: the BSS and
+        the LINK section of a module are in conflict, so any modification
+        of the BSS section (including by the loader) before the call of
+        init() function is hazardous...
+        Another trouble came from the __inline__ for kdsLookup: a function
+        that returns a structure or a union should _never_ be casted to a
+        function returning something else (like an int or pointer) or you're
+        likely to have BIG problems for retrieving arguments (the caller
+        is assumed to alloc some space on stack in order to store the function
+        result. If casting occurs, the caller might ignore this and some
+        params will be scratched by the result).
+
+21.04.01
+SpeeD   Clock upgraded to 1KHz for fancier task switches...
+        Some debug made to do_switch: forget to change "to_switch" when
+        doing the switch immediately was quite a bad idea.
+
+22.04.01
+MODv1.2 Changed the modmaker tool and the module loader so that .link and
+        .bss sections of a module don't overlap anymore.
+
+28.04.01
+Mods	Moved "pgCluster" to a "pager II" module where should also go all the 
+	Address-space stuffs and the "copy on write" items. I'll also try to
+	put the handler for PageFaults overthere, but it might be harder.
+
+hmmm.	Adding the "events" support : preprocessing
+	[-] The preprocessor
+	[x] Checking after a task-activation by the kernel
+	[ ] The Processor
+	[ ] The "end-of-event" handler
+	[ ] Registering & Management
+
+29.04.01 -- version 0.6.7 --
+Oops    I need a true "user heap" for managing events (i mean, that is
+        different for each address space, but that will always be handled
+        the same way (kalloc) by the system.
+        Installing it... removing some bugs on the way ...
+
+01.05.01
+Yeah.   user heap finished. Now i decide this makes 0.6.8 because it works.
+        I'll also create a KDS heap, but first i'll check i'll be able to
+        request a given group.
+
+03.05.01 -- version 0.6.9 --
+OOops.  The system thread had no process ... Fixed ;)
+Yup.    Ported the "true" read/write sharers to Clicker. Now i'll try to
+        include them softly instead of the fake one used by KDS.
+ 
+Worked. Except i had forgot that, at very first stages of init, you might
+        use an implementation while there's still no interface ;)
+        So, i've patched every function so that they just ignore acces when
+        no sharer object is given ...
+        Now the next step is exceptions handling (recovery points) and thread
+        desctruction.
+        
+
+05.05.01
+man!	inserted a "process Manager" that will move into different address
+	spaces to perform operations on threads, etc.
+        This task is a bit special while its stack is in the microkernel
+        area and located in GDT instead of LDT, so it's easier to move it :)
+
+06.05.01
+Argh!   Another bug found (and fixed) in lostz2.asm! That's the very last
+        time i keep some assembly code in such a project !...
+
+09.05.01
+Pfff.	Hot & steamy today, and still bugs in "AVL": deletion didn't ensure
+	that "root->up" will be NULL after the operation, which leeds to 
+	crashes when showing the full content of the tree through cursors.
+Gr8t!   Found and corrected the bug i found two days ago: there was some
+        problems freeing stacks just because they weren't correctly put in
+        the moClass objects set. The faulty function was moCompare. fixed.
+
+----- version 0.6.10 reached ------------------------------------------------
+[x] Thread creation.... ok. (haven't tried it with user stack)
+[X] Multitasking....... ok (preemptive, round robin ;)
+[x] Synchronisation.... semaphores, spinlock, reader/writers.
+[x] Threads deletion... self-kill, remote kill, deferred kill, process manager
+-----------------------------------------------------------------------------
+
+Hey!    There was a bug remaining when a thread remote-killed another one
+        by directly suspending it instead of using the deferred-kill system.
+        Fixed now ;)
+
+15.06.01
+woow.   Adaptating Clicker for a HiNote VP laptop whose keyboard has problems
+        with keys F12 and PGUP. I plan to write a pannel that will allow
+        remote control of other modules and a trick to be able to read the
+        directory of disk image.
+
+17.06.01
+shhht.  TRying to realize a module manager. I'll first have to modify the
+        dbug pannels in order to select the thread that sends debug infos
+        to the debug console.
+
+18.06.01
+gr8     The modules manager module is done and seems to work fine. A curious
+        thing happens when removing an info pannel: as the code remains active,
+        you still have display of info pannels, but all the clients has been
+        desactivated, so line drawing and key registering does not work anymore
+        I'm going to add a "nfoUnregister" to avoid this problem.
+
+        I had to modify the semantic of "shieldThread" in order to allow
+        protection against self-killing. This allow a "reset" function to
+        force thread-kill WHEN MODULE REMOVING COMPLETED. This is very usefull
+        when developping a module manager.
+
+        Semaphore and read/write demos moved to modules
+        Module descriptors include the "init level" of their arrival. This
+        allows module manager to prevent removing core modules (pager, etc.)
+        which could lead to system crash while the other modules usually
+        ASSUME that thread creation/deletion is always possible.
+
+21.06.01 -- release 0.6.14
+summer  Okay. The scheduler replacement is now operationnal! i had to change
+        the protection of "services.sys.scheduler:default" so that you won't
+        suspend by trying to change the interface that holds threadSuspend ;)
+        The module "SchedulerTest" proves it is possible to hot-swap schedulers
+        without any effect on the system's stability.
+        This is the evidence the KDS services are a success !
+
+
+
+27.06.01
+Yup	cleaning up some components (modloader, ...) before adding the async.
+	mod support to kernel.
+Uhh?    Got a General Protection Failure when i attemp to remove a thread when
+        using the new scheduler. Seems that the removed thread is still
+        referenced in the list, but is no more available in the system.
+        Wonder why i never noticed this when the quantum was 1 second ??
+        As far as i can see, this only occurs when we use the remote-thread
+        killing service, which seem never to be used when the "legacy" sched.
+        is in service...
+
+28.06.01
+Clean   Changed the thread methods names to be conform to the rest of the
+        system (used threadXyz instead of xyzThread ;)
+Mods    Defined module format 1.3 for asynchronous mod support. This mainly
+        introduces the "thread" and "queue". See t-cup #001 for more details.
+Sched   Trying to make the NewScheduler module to work correctly when threads
+        got deleted. I've managed to make it delete effectively threads, but
+        some other threads seems to vanish when using the deletion. I'll use
+        a list counter to check the list size before & after each changes.
+        Modified the NewScheduler policy: it was too tricky to force switching
+        so i just put the new thread at the HEAD of the wait queue and remove
+        the urgent_quantum to the activator thread.
+
+09.07.01
+Async   Corrected SLANG to make it accept _thread_ and _queue_ commands.
+        testing asynchronous servers. For now, the thread is created, but
+        the queue is not given to implementations created so that the
+        server remains synchronous :(
+
+10.07.01
+Async   Okay: now the asynchronous server is REALLY synchronous. Just have
+        to store queue and thread ids in the kdsModule descriptor so that
+        they can be killed when the module is removed and we're ready for
+        release 0.7.0 ;)
+        That's done. works fine. releasing (at least :)
+
+----[ @ 0.6.18 ]------------------------------------------------------------
+
+[X] Thread structure, newThread, killThread
+[X] Thread wait queues.
+[x] Automatically building/removing threads & queues for servers
+[x] Thread creation.... ok. (haven't tried it with user stack)
+[X] Multitasking....... ok (preemptive, round robin ;)
+[x] Synchronisation.... semaphores, spinlock, reader/writers.
+[x] Threads deletion... self-kill, remote kill, deferred kill, process manager
+
+-----------------------------------------------------------------------------
+Clicker32 microkernel versions 0.7.x - Adding multiprocess /-----------------
+---------------------------------------------------------/
+
+11.07.01 - version 0.7.1
+Aargh!  I've added a "page frame viewer", but its internal test seems
+        to prove there's a bug in single page allocation/delocation.
+        I'll need deeper case study...
+Okay    Found the trouble: it was just due to the fact that the pfv
+        page table is some kind of 'special case' built table which
+        doesn't set the "single" pointer to PG_NIL. Fixed by pfvInit.
+
+
+12.07.01
+clean	renaming Sptr to _Sptr in core/kernel.asm so that it's easier to
+	export it into KDS.
+	patched saCursor so that it does not generates WARNINGs anymore.
+Pagin2	Added the pgCount service and modified the pageFaultHandler code
+	so that it can receive new behaviour from paging extensions with
+	few overhead (a service would need read/write at each page fault:
+	this is too much)
+
+02.08.01
+        Working on the address spaces manager. changed the structure of
+        pgSpace (include AVL pointers) and its corresponding definition
+        in the ASM part (else you'll likely to get a reboot when calling
+        enablePaging())
+        The ASM part of the kernel will also replace its first bytes by
+        a 0xffff invalid opcode so the system will stop when a NULL-jmp
+        is taken rather than restarting (and destroying the NULL-jmp state)
+
+03.08.01
+        Added a tool in dbPaging that allow the user to see the content of
+        any page as hex bytes and ASCIIs. This should be *very* useful to
+        debug the frame viewer, etc.
+
+05.08.01
+Eeek!	Found a trouble with SLANG grammar: a semi-colon in a string constant 
+	(at top level) is interpreted as the end of an expression !!
+
+	Adding a tester for pager2. Still need to export koListCellProvider to
+	naming system and provide a helper for PAGER(1+2) for modules.
+
+06.08.01
+SeeT    The first tests (page frame viewer and copy-on-write) are ready ...        
+
+07.08.01
+        Page frame viewer, page counters seems to work great. I still need
+        a user-level process and some user-level datas to check everything's
+        correct with the COPY-ON-WRITE stuffs...
+08.08.01
+Ouch!   Got lot of surprises testing space::space(), mostly because i thought
+        CR3 was a dynamic part of the TSS, so i just changed the register and
+        assumed the rest would adapt. But in fact, after the first task switch
+        (roughly, when an anykey() occurs), it turns back to the system space,
+        and might damage it instead of building a new one.
+Pfouuh. nearly 11pm, still fixing bugs ... the user heap cloning is really a
+        difficult part of the whole :(
+        The dbPaging system has weird behaviours when used in multiple spaces
+        environments. I might have to rewrite it (i.e. using pfviewer service)
+10.08.01
+Geee!   Nearly get uhp cloning works, but i forgot the memory classes tree
+        rebuilding. Note that it's not sufficient to avlAdd() the classes in
+        the new tree, you also have to make COPIES of the classes before
+        (otherwise, you'll mix previous existing tree with the new one :(
+
+Woow.   Fixed that nasty one! mainly, it was due to a mistake adding the
+        BLOC class (i added the older one, rather that the new cloned class).
+        now everything works well in the class copy, but i got a CALL NULL
+        in the init function :(
+
+16.08.01
+Hmm...  I implemented a way to keep Persistent Private Objects : variables
+        that will be held in the private heap, but that are located at the
+        same address in every address space. This is convenient for some
+        structure like the private cellProvider (used by PAGER2), etc.
+
+Yeah!!  I finally got it working!!! i can create about twenty new "process"
+        each having its private address space and animating one line of the
+        main screen. 
+
+-- this is now release 0.7.4 --
+
+        It might seems weird, but the address space construction fails when
+        the second test case (a copy of the private heap) has been called
+        before. I still have to pinpoint whether it's due to the private heap
+        class or something else.
+
+05.09.01
+Err ??  I moved the code to my new machine, and i get a system failure
+        when registering the "newprocess" job of ProcManager ...
+
+07.09.01
+TECSX   okay. Found the trouble with virtual copy vs spaceCTor : it was due
+        to a mis-initialisation of the new entry (i left garbage in the
+        "info" entry, so i launched a fake handler ... not fun :)               
+
+UseR    experimenting the "SYSTEM CALL" from kernel 2 kernel: it seems to
+        work fine ... (of course, there's still no resource to be called,
+        so every call fails).
+
+25.09.01
+Yeap!   Working, now. But still c0d1ng clicker when back home, haha !
+        I'm currently adding the user-level support, and i should be
+        soon ready to make the first test of binary interpreter and
+        PROG memory class (hope it won't perform too bad at first try)
+
+Ooops.  Seems it won't be as easy as i thought. Pager II doesn't load
+        anymore :'(
+
+Okay.   Found what it was: i just forgot to update the "service" def.
+        Now, i'll start the test, but first, i need to allow access to
+        the "PROG" resource to allocate memory chunks for user stacks.
+
+        upgrading to 0.7.6 ...
+
+27.09.01
+Ouch    wrote the test module (src/mods/tests/user), and starts the debug
+        seems i'll have work to do, tough.
+
+Hmm.    I really need the BOTTOM_UP service. But current implementation is
+        *very* dirty. It would be far better to do it at the kernel level.
+        Hope it won't be too buggy ...
+
+Fooh... I got my thread and everything, but there are weird stuffs remaining:
+        - all segment got a level 0 instead of 3
+        - code segment has a 0 size !?
+        - there is a "valid" user stack, but i see no system stack?
+        These bugs will be chased tomorrow ...
+
+28.09.01
+Woaich  I corrected the "iaSeg_getLimit" function: it returned 0 instead
+        of 0xfff when the limit=0 and gran=4K was specified.
+        And dunno why ? it lead to a bug discovery in LOSTZ2! Still remaining
+        bugs in this asm part after 4 YEARS !!! That really frighten me !...
+        - zero-sized code segment : fixed
+        - data/code dpl is 0 : fixed
+        Will check the stack, now...
+        
+29.09.01
+Ooouh!  Trying to make the user-level work, but there seem to be dirty
+        code in the Thread initialisation (the user-stack part of it)
+        Also found some h0rr0rs in kds subsystem: some infos structures
+        were allocated in KMEM_USER memory, which means it did not run
+        at all when moving to multi-spaces context :((
+
+        I've also added a "auto-import" feature for memory class that
+        are known in micro-kernel memory.
+
+30.09.01
+Woops   The user program load now works fine, but when activating the
+        user thread, it leads to system stack overflow... HAve t0
+        inv3$tigAt3...
+Hmm...  It seems that a cascade of page faults occur.
+
+03.10.01
+Okay.   At least, i found what was wrong: the new task had no system
+        glocals (or cannot retreive them properly :) I've added a
+        test in processExcList to prevent cascade exception in that
+        case... Just display a "KERNEL PANIC" message on the console 1
+        then SOS_crash() the system.
+
+Iaaarg  HArd, veRy hArD to debug code when the bottom of stack is just
+        near a non-present page! SOS_crash can lead to page faults when
+        displaying the stack ... For now, i just reduced the amount of
+        displayed stack, but i'll need a way to avoid such recursion
+        and over-displaying infos ...
+        Something like a 'SystemCrash' flag set to 1 when calling SOS_crash.
+        If you catch an exception while SystemCrash==1, just SOS_exit instead.
+
+        Implemented the SystemCrash flag, but it curiously don't work (?)
+        Still have to find how to give pages the "USER|WRITE" attributes.
+
+04.10.01
+Blame!  I've found why the system was behaving so w8rdly since last tests.
+        In fact, some line in CONTROL.A$M was preventing exception to occur
+        from USER mode and automagically called SOS_CRASH instead (which
+        meant i had no log, no control of this exception, nothing but a
+        tiny stack...)
+        I think i desactivated this in early stages of development when i
+        got a strange crash incoming from the userlevel while nothing yet
+        was at the user level ;)
+
+Hmmm..  I'm adding zeropage handling in memory class "PROG", but it seems
+        i made mistakes in it ...
+
+NOTE    For further Memory Classes developers:
+        As your classes can be cloned, imported, everything ... please do
+        NOT refer directly to the structure you wrote, but use the class
+        argument of functions instead.
+
+        For further Memory Classes users:
+        Do NOT expect memory classes to have a valid class pointer available.
+        Provide a valid one when calling class methods, either because you
+        got it from a pg structure, or by moClassFind() it.
+
+Err...  Something gets wrong in page fault handling: i get a "GOTO NULL" :'(       
+
+
+05.10.01
+YESS!   It works! It works! My user-level thread runs !!!
+        Well, now, we're at 0.7.10 and we can run USER_LEVEL threads !
+        All we still need is a smart way to produce them (an automated
+        program rather than this bunch of .asm fake programs ...
+        We also need a bunch of classes that would provide "useful" resources
+        like a message displayer, or something else ...
+
+
+19.10.01
+	ALL SOURCES IN ENGLISH -- HAPPY CODING 
+
+20.10.01
+Aargh!  Noticed that the BTREE code allocated it's structures (tree, nodes)
+        in KMEM_USER memory, which is quite troublesome with KDS usage:
+        if not running in the process that defined a set, the set became
+        invalid.
+        So i changed the parameters structures (btXinit and setBtInfos)
+        to include an ALLOCATOR function.
+        _kds_alloc just calls kalloc(KMEM_KDS), but we could use it to
+        use cells as well.
+
+28.10.01
+Yikes!  At least i found why i had so weird behaviour of my user-level
+        code: i had forgot to change the size of it so only the first
+        12 bytes were effectively loaded, rest was just zeroes !
+        I could not say it's fixed: i just padded the code to 256 bytes
+        We will really need a PROG maker :)
+
+        Something weird seems to happen: our resource segment says the
+        resource 0 (well known process resource) is invalid :'(
+
+Uh Ohh. I had previously coded a trick that restores process infos, but
+        it was a content-copy regardless of the current process pointer,
+        so i experienced weird things in the created process (that was
+        returned to the parent copy 8-@
+
+YESSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS!
+        We got it!
+
+        A user program that make system calls to get it's process ID
+        (well, it seems to be a weird response, but who cares), the
+        system uptime (at least this work!) and then displays the
+        result to the console !!!
+
+        Well, in fact, the display part is made by the kernel (including
+        the string that is a "system" constant rather than given by the
+        program.
+        Moreover, we have a CRASH if we try to use the generated console
+        (see usertest.c)
+
+----- This is version 0.7.11 -----
+
+        What do we still have to do before 0.8.0 ?
+
+[ ] make a true program writer
+[ ] cleanup the code
+[/] improve the DBPAGING system so that it supports access from any space
+        to any other space (through pageFrameViewer, for instance)
+
+
+---- What still stinks in Clicker Code -------
+
+[ ] The process ID allocation is a shame !
+[ ] We should define a "services.sys.file" instead on using savage "SOS_map"s
+[ ] The way we create user-level program is not dign to reside on the Net
+[ ] All client stubs of KDS must be written by hand as KDS messages structures
+[ ] Too much demo programs use direct access to default console.
+[ ] Core memory management algorithms are still written in ASM !?!
+[ ] We still can't boot from a floppy :(
+
+----- version 0.7.12 -----
+
+02.11.01
+Pffew   Trying to correct the __NO_DEBUG__ bug. Already found an horror
+        in the test of Private Heap (some side-effect in a sign !) and
+        in DEBUG.H itself (worked bad when module were used).
+
+        Okay ... now it seems to be really cleaner.
+
+10.11.01
+Cleanin	Just browsing the sources to make the code more clean and to remove
+	some architecture-dependencies:
+	- consoles are defined through a macro rather than within the sources
+	- scancodes are now defined as a architecture-dependent feature.
+	- we have a variable to control the "depth" of system log.
+
+12.11.01
+AaargH  kalloc has disappeared from ksyms.* !? dunno how it has happened ...
+        I'm afraid i'll have to make some debugs of the BTREE component with
+        my LinuX box once again ...
+
+13.11.01
+Okay .  Found what was wrongo. some other bug in BTREEs code. I should
+        consider replacing it by a hashtable: btrees are fine because they
+        can guarantee some performances in terms of memory needs and access
+        time, but they are tremendously bug-prone because the code is VERY
+        complex ...
+
+        In the current case, we have
+                                  +-- insert 'kalloc' here
+        +---------------+       +-|-------------+
+        |a|b|c|d|e|f|g|-| <---> |i|k|l|m|n|o|p|q|
+        +---------------+       +---------------+
+
+        lead to
+                         +- insert 'kalloc' here (buggy)
+                         |      +-- instead of inserting here
+        +---------------+|      |---------------+
+        |a|b|c|d|e|f|g|i| <---> |k|l|m|n|o|p|q|-|
+        +---------------+       +---------------+
+
+        So i patched btAdd:peekLeft(), but i guess some similar bug might
+        be lying into btAdd:peekRight()...
+        I should check it when i have a bit more free time ...
+
+
+
+Moduled Now the dbMemmap is a module, which makes our microkernel a bit smaller
+        The display extensions might follow.
+        
+
+16.11.01 
+Kliin	Wrote the "pidtable" interface to make process ids allocation a bit 
+	cleaner. Still have to test it and use it to make a "process infoshower"
+
+17.11.01
+Kliin	Splitted the "debug module" into two components: the debug and the
+	memory debug. Debug holds what we should always need when analyzing
+	kernel evolution like the Debug Control Pannel (to control Debug and
+	Log outputs), the KDS Information Pannel (to browse naming system) and
+	the Descriptors table pannel (infos about gross memory repartition,
+	survey of which thread has the debug focus)
+
+	Those debug pannels will be active at start. The memmory map, lostzone
+	and paging pannels are put in a second module that can be started at
+	will by the Module Manager.
+
+	Doing so will free pannels slots for future informations displayers.
+	
+Whoops  Seems that i made some mistakes in my own standards: the methods of
+        resources classes receive a resource slot (kResource structure) pointer
+        as their first argument, and not the resource descriptor held in that
+        slot as i though (how naive i was !! :)
+        So i changed it and now, we have a pretty "2" value for GETPID()
+        system call rather than the weird 12766 value we received before...
+
+
+19.11.01
+Hmm..   I'm writing the "process table" shower, and trying to have a list of
+        resources slots of a process, BUT the resource segment of the process
+        is something that lies on the PRIVATE part of the memory (argh!) so
+        i'll have to make something special if i want to read it...
+        The idea would be to use a "procman" job that will move to the target
+        address space and copy a part of memory into a buffer allocated within
+        the "Page Frame Viewer" (or microkernel) area ...
+        Let's call it the "x-memcpy" job ...
+
+Nope .  that's not a good idea ... to heavy! i'll try something based on
+        the PAge Frame Viewer.
+
+
+20.11.01
+YeSS    Now the "Process Pannel" can browse resource segments and threads
+        trees anywhere - even using cross-access to memory (without any
+        copies, just playing with mapping :)
+
+        This system will be added into the PAGER debug pannel soon ...
+
+24.11.01
+Niark!  ready to do the first process-kill attemp. Expect some system crash
+Gosh    Expect crash occurs. I'm bored to watch the log to know where modules
+        are located. I'll introduce the "object recognizer", limited to a
+        "toString" like method, so that i can at least view these infos in KDS
+
+        kprints introduced ...
+
+25.11.01
+Aargh!  It seems that the kernel becomes quite buggy when the ProcessManager
+        thread (the one that can move from process to process to perform some
+        actions) is killed... We should either be able to restart the thread
+        or stop the kernel in such case, rather than letting the system run
+        without one of its master component.
+
+Okay!   Now the address space destruction is working. All i need to do is
+        add a "lastchance" function that will kill threads and resources.
+        Note that some threads might be "shielded". If this is the case, then
+        the destruction must be deferred until no more thread get shielded.
+        The last thread that unshield will have the responsibility to
+        retrigger the process destruction.
+
+
+29.11.01
+Hmmm..  I've successfully killed the user-level process, but trying to kill
+        the "SpaceCTOR" threads still reboots the CPU ...
+
+        By the by, there is something very strange within KDS: "ksyms.seg"
+        is supposed to have 10 entries, but i only see 7 of them on the KDS
+        debug pannel. But querying "ghost" entries directly (with a kdsLookup)
+        seems to work because the PAGER-II module can get the correct value
+        for segFree ...
+
+16.12.01
+Back!   That appear/disappear bug bored me. That's why i took some "sabbatics
+        weeks". Now i'm back at job with a new tracking tool : the ability of
+        reliable address space inspection without fearing task switches. When
+        you call a nfoAction on the pager pannel when in the "wrong" address
+        space, the call is transmitted to the right address space through the
+        remoteCall job of the Process Manager.
+
+        I've noticed that crashs after a process deletion seems to occurs on
+        a scheduler access ...                
+
+        Hum, the bug begins to be reproductible. It now always occurs when you
+        create a NEW process after having killed some other. The SSTK page table
+        seem to suffer of the process deletion (a group of page becomes '?'),
+        but it's completely mess'd up when you do the new process . . .
+        Up to now, the crashed thread seems to be the one that attemps to per-
+        -form the process construction (rather than a system thread)
+
+Fixx    the process manager now correctly registers its jobs codes. The
+        problem was due to the fact that some codes were registered BEFORE
+        system.procman.job-codes was built :(              
+
+17.12.01
+AAarg!  The auto-reboot bug strike again !! i don't understand why ... it seems
+        that some random memory region is destroyed! I'll have to find out
+        what's going wrong if i want to have some information (but seems to
+        be rather in the job than in the native code ...)
+
+21.12.01
+No!     That can't be true ! ... But it's true ! I simply forgot to delete
+        the Address Space from the AS tree ... so adding a new address space
+        made the builder process crash ...
+
+        I'm really ashamed to have spent monthes on it !! :-(
+
+23.12.01
+xmess   Well, there was something else that made the deletion hang. I did not
+        noticed it when releasing 0.7.16, because i desactivated the memory
+        class cleanup when doing the tests.
+        The trouble was that a page table (the system stacks) was kept "as is"
+        in every cloned address spaces. This is a pity, because when you del
+        a clone, you will also destroy the system stacks for all microkernel
+        threads (and so, as soon as one of those threads is used, you have
+        a reboot, my friend - because even the Crash Task has its memory on
+        this area and now this area is completely jammed ...
+
+        Now it seems to be more stable, but still we should enforce some test
+        about address space validity before we move in an address space with
+        the Q thread ...
+
+11.2.2
+Clean	Process & PID management functions have been pulled out of the micro
+	kernel and pushed into the user module. This makes more sense while
+	most of the functions rely on the presence of address spaces, and 
+	address spaces ARE in a module ... this should lighten the kernel
+	of a few Kbytes...
+
+Hmm.    The module maker doesn't like assembler code: the constant symbols
+        are interpreted as unresolved externals !!
+
+Gee ... Very much problems with the new configuration. I got weird crashes
+        when i've deleted a process. Moreover, thread remain present in the
+        GDT ...
+
+13.2.2
+Okay.   The process module is running quite fine now, and the SOS_map() ugly
+        function is replaced by the nice sfsMap() kds service. It still needs
+        a good service policy and a list() method.
+
+16.2.2
+Aargh   Trying to make use of the Program Maker in the user test module ...
+        unfortunately, it did not work : a NULL value in the BASE field is
+        leading to a system crash :-(
+
+        Okay. Now pgCluster correctly checks if a region is free before
+        allocating it, does the *right* undo operations when it detects
+        a failure and can send its error code to the caller through KDS.
+        Cyril would kill me if he learns this ;)
+
+23.2.2
+HrdWrk	Changing the microkernel so that it will make use of the new 'memmap.c'
+
+25.2.2
+        First tests of the new memmap component within the microkernel.
+        I'll have to do some cosmetics in modules to have them compile with
+        the new api/paging.h               
+
+Crash.  Of course, it does not work. analyzing stack trace (pretty log :)
+Debug.  Seems there is something wrong in the arguments of the first free
+        zone, but there was also something troublesome with fatal() which
+        tried to do crash recovery for user threads BEFORE we have any threads.
+        now, it'll wait for INIT_STAGE4 to be reached before trying this.
+26.2.2
+Hmmm.   It starts to work, but there seems to be a design flaw: the STATUS
+        structure pointer should be part region, not of the manager !
+
+        Still crashes when we try to create the private Heap (last message
+        was "registering in kalloc system"                
+
+27.2.2
+Ooow    it begins to work, but the Pager2 module does not load already and
+        the PrivateHeap test cause system crash ...
+
+2.3.2
+Hmm     Finally found was were wrong: BLOCMAN assumed memmap would drop
+        request for negative amount of memory (during takes & gives) but
+        the bitmem was considering those request as UNSIGNED numbers ...
+        changed the pg_take and pg_give functions so that they check we
+        don't do unfair requests.
+
+Gr8t!   Now, almost all the modules work with the new system (just a few
+        problems with the memory tests).
+
+20.3.2
+Yo      lostzone is now converted to C, but i'll need a Code Inspection
+        Session to check it works how it should ... Among others, zones
+        merging and boxes update behaves weirdly ...
+
+21.3.2
+Arg.    I have pushed MM_PAGED region to 16M, so that 'memtest' module
+        can load properly. As we still have no paging daemon, once whole
+        memory have been allocated, there's nothing we can do to prevent
+        a system crash when more memory is requested for the system.               
+
+23.3.2
+Hum,    Everything seems to work fine. "User" module has been splitted into
+        "process" module (for generic process, multi-space, resources
+        and system calls) and a "user" module (with PROG memory object and
+        binterpreter).
+        Now i'll make a derivated "tests/syscall" module out of "tests/user"
+        to see how usercopy works.
+
+VICTORY Now, the "hello world" string can come from USER MODE, which means
+        we at last have a generic "print" function call ...
+
+25.3.2
+Arg!    Some badly behaved code overwrites LOSTZONES structures. i'll need
+        80386 hardware debugger to help me logging write access to the
+        detected bad pointer '104c4f43'.
+        The "lzCheck" function already do internal checking of the whole
+        structure and prevents allocator to be used when a bad state is
+        detected ...
+
+29.3.2
+Okay,   identified the bug, without hardware debugging : there was a
+        non-aligned free() call at initialisation.
+
+        Now trying to make 'syscall-test' work. It doesn't crash anymore,
+        but for some weird unknown reason, it doesn't run the Binterpreter.
+        maybe i got wrong with the 'kdsSend' command ...
+        No, the send command is correct, but the Binterpreter cannot read
+        program header ... hum hum hum ...
+
+30.3.2
+Fix     There was some bugging tricks: first sfsOpen() returns the file
+        descriptor in USER memory rather than in kernel memory (too bad),
+        second, sfsRead() was refusing to read the last byte of a file :(
+
+Oops    Something nasty is happening once the second program is run: it seems
+        that it has no page frame viewer in its address space (oops)
+        Is it due to some misuse of PG_CLEAN copy mode ??
+Fix     Cloning an address space produced clones of the system memory classes
+        This is troublesome while they NEED to be cloned (for storing in
+        different trees), but they also need to be REACHABLE while construct
+        -ing the new address space (to know what to clone...)
+        There's still something to be done about it ...
+
+1.4.2
+Pfeew   Lot of tiny bugs patched. Among them, avlCtor() now create objects
+        within KMEM_KERNEL (oops. the address space' tree was built in private
+        memory ... not funny at all 8-@
+        The memory class cloning is now integrated within moFindClass() and
+        address space creation code has been cleaned up and checked.
+
+        ** we now can start a user program from another user program **
+        **   i decrete evolution 8 is reached. we're now at 0.8.0    **
+        **                    happy clicking everyone                **
+
+        Uh, by the by, there's still something wrong with the 'ghost memory
+        classes' when the class is CLONECUSTOM mode. (STAK and SSTK, mainly)
+
+---------- 0.8.0 -- InterProcess Communications Support --------------------
+
+4.4.2
+Great!  I finally found my bug in Btrees: the Enumerator wasn't correctly
+        initialised (the "items" pointer was left unaffected :(
+
+6.4.2
+Pfeew   A nasty bug was discovered with gcc 2.9.5.2 (sizeof(kMutex)==0
+        doesn't pleased the compiler :). I've fixed it and re-enabled the
+        page fault defer support.
+        Watch out: loading <procman> before <process> will crash the system
+        when you'll try to kill a process ...
+
+21.4.2
+clock!	HAd a hard-working evening on KDS2 support ... debugging tomorrow...
+
+23.04.02
+YEah!   Finally, the very first KDS 2.0 module compiles and loads into the
+        system! however,
+        - there is a trap with non-pointer class variables: you must use
+          &system::name to get the system name rather than system::name!
+        - don't forget to declare kdsLookup CORRECTLY: returning a kdsValue
+          or an int is DEFINITIVELY not the same !!
+        - there is too much padding to my tastes : pad32 after some C++
+          functions
+27.04.02
+Great.  The conversion of headers files to C++ is completed (no more 'class')
+        Naming.c has been splitted in two files to makes further development
+        easier. The serial keys registration have been upgraded to support
+        registering of OBJECTS and returning UIDs for those objects.
+
+        koClass.uid = kdsRegister(NULL,"koLib.abc.xyz",
+                                  KDS_OBJECT|KDS_SERIAL_REQUEST);
+
+        should be made possible very soon. Moreover, common serializer now
+        have a reference to the target namer that holds an object, so that
+        it should be possible to
+        1) register an object O with a KDS_SERIAL_REQUEST
+        2) store and publish the serial number
+        3) retrieve the OBJECT (rather than just its name) from the UID.
+
+        This could however require an extension of kdsRlookup semantic :)
+
+01.05.02
+Fine.   The extensions for objects support actually seem not to disturb the
+        existent components (regressive test passed)
+
+        Changed DISK.IMG into RAMDISK.SFS : too much confusion with bootdisk
+        images distributions.
+
+02.05.02
+Hmm..   Object extension first test seems partially concluant, but i got an
+        awful system crash when i try to "enter" it ... Needs more investi-
+        -gations, but it's too late today ...
+
+05.05.02
+Fine,   One can now access an object's field by using lookup("object.field")
+        However, you must detect when using a step-by-step path lookup
+        (as DBKDS or MODLOADER do) if you have a subset or a object and
+        construct compound name from "object" and "field" (it's not possible
+        to call lookup(lookup("object"),"field") as you can do with a subset.
+
+        Something still doesn't work with KDS_SERIAL_REQUEST ...
+
+------- KDS2 resume --------
+    [X] Objects type support and toString()
+    [x] Default recognizer construction and access to members (standard)
+    [x] Common serials registration.
+    [!] Common serials reverse lookup
+
+        Seems that the same compare function is used for both index and
+        reverse index, which leads to misbehaviour of kdsRLookup ...               
+
+08.05.02
+        Common serials reverse lookup is now working properly (two
+        vset_classes are maintained separately: one for key->values and one
+        for value->keys).
+        You can also use a path through an object transparently in KDS
+        for module loading thanks to the "object wrapper" feature that
+        creates namers on demand mapping a given object (thanks to virtual
+        sets feature :)
+
+19.05.02
+Nice    The Interrupt system has been re-worked so that we don't need the
+        ASM stub to handle task switching or events processing anymore.
+        By cleanly unlocking the PIC while in C code, we even can get rid
+        of the task switch deferring scheme.
+        Note that to avoid race conditions, display buffers are allocated
+        at thread construction rather than on first use (that scheme could
+        lead to functions calls loop when the switch deferring is disabled.
+
+Weirdo  Modules of RWdemo are registered with an KDS_INVALID type .. wonder
+        what it means ...
+
+20.05.02
+Aouch   I left an auwful bug in the interrpt.c code : forgot to reset
+        unlocked to 0 on new interrupt.
+
+        Adding the module reference count ... something strange with rmodAdd
+
+25.05.02
+D--bug  Very hard debugging day: trying to identify why kdsCompare() was
+        crashing the system (that was obviously due to a BTREE bug)
+        now, in __PARANOIA__ mode:
+         - every operation on the BTREE will call recCheck() on modified
+           nodes to check the records remain ordered (catch most bugs)
+         - trying to kprint("%s") with an invalid address will be detected
+           and output <STR@12345678> rather than crashing.
+
+26.05.02
+Nice :) Modules dependencies now are rather workin'. We got 'cannot unload'
+        when a module is still loaded, exported symbols removed with the mod,
+        and cleaner module removal (less stuffs forgotten in the process :)
+
+        I decreet this is 0.8.2 ... have a nice dOS
+
+------------------------------------------------------------------------------
+XLR8 extension
+
+	- moving to a stack/task switch technique (stack switch for intra-process 
+	  and task switch for inter-process). see core/control.asm
+	- changing kThread.tss into kThread.id. The process structure will be 
+	  responsible for threadID allocation within its process.
+	  
+  
+03.06.02
+Pffew   after a dozen of reboots, i finally got the DOS mode back after that
+        nasty hang. It was definitively a good idea to stop trying to do
+        crash-recovery when a problem occurs while processing an interrupt.
+
+Hmm...  Seems that i begin to see where the bug is coming from:
+        - the code goes fine until the "task_switch" asm command is called.
+        - (please put an overscan to know if the switch is taken or what).
+        - every non-system task have a SS and ESP value set to 0 :(
+        -> trying to switch to that task should wake up the CRASH task, BUT
+           the crash task has invalid stack state TOO %-@
+
+08.06.02
+Fine.   Finally found the problem (cpu context soup in threadCreate) that
+        introduced glocals mixing and allocation of display buffers in the
+        kernel .text section.
+
+        Now, the built-in demonstration of 0.6.x works using XLR8-legacy
+        threads. I still needs to think how the process will allocate TSS
+        and how the stack will be prepared for running XLR8-fast threads.
+
+13.06.02
+Shhh.   Midnight debugging ... the XLR8-ed threads now work almost fine
+        (they can be created and scheduled), but trying to kill one of
+        them still result in a big crash ... this must be investigated.
+
+20.06.02
+(u-u)   Last release before summer ... Semaphore and read/write demos
+        have been ported to KDS2 and now use a automatic symbols ...
+
+22.06.02
+Aargh   Something very nasty occured with automatic importation ... for
+        some unknown reason, the module get corrupted by some buffer
+        output (??) which lead to a misbehaved relocation list and crash
+        the whole system (or worse, reboots it :(
+        This occurs in the debug module, unfortunately...
+
+23.06.02
+*gasp*  Seems that the dsp_ptr argument of the initial thread wasn't
+        initialized at all and could be any number, thus leading to a
+        randomly-placed buffer !! This wasn't an issue before 0.8.2
+        because we relied on some allocation "on the fly", but it could
+        reasonably be the reason why the system behaved so weirdly these
+        last days ...
+
+24.06.02
+Fine.   There was several little problems (missing/mispelled kds names,
+        but the main problem was the _setupEntry() function did not
+        enforce user-level privileges when creating the stack frame for
+        startup. Result was the process was trying to return to 0x000c
+        code segment but this selector has a mismatch between its CPL=0
+        and its DPL=3, which made a GPF ...
+        Fixed, xlr8 works with userlevel test. This will be released as
+        0.8.3 :)
+
+29.06.02
+Hmmm    The testp2 module now works too (i was simply missing tid_counter:1
+        on processCreate and there was a call to procSetClass' local pointer
+        instead of a call to the function referenced by that pointer.
+
+        But i still can't make syscall test working ...
+                Tux, gimme the power of Diff ...
