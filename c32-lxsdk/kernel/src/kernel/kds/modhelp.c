@@ -218,7 +218,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
   while (def->type!=KDSX_END) {
     if (stg==KMOD_STAGE_AUTO) anykey();
     else sign("processing (%x)\"%s\" ",def->name,def->name);
-    switch(def->type) {
+    switch(def->type&KDSX_COMMANDMASK) {
     case KDSX_SYMBOL:
       sign("regular symbol for exports\n");
       if (stg!=KMOD_STAGE_UNLOAD) {

@@ -390,6 +390,10 @@ kStatus modLoad(char *name)
       type:modtype,
       reset:link->reset,
     };
+
+    dump_mod(mod);
+    anykey();
+
 #ifdef __MOD_DEPENDENCIES__
     mod->filename=(char*) kalloc(KMEM_KDS,strlen(name)+1);
     strcpy(mod->filename,name);
@@ -435,6 +439,7 @@ kStatus modLoad(char *name)
       log(KLOG_LOG,0,"module %s loaded @ %x",mod->name,mod->base);
     }
   }
+  kdsValidate(kdsModules->dom, mod->name);
   ksemSignal(moduleSemaphore);
   seterrno(KERR_OK);
   return intleave(SUCCESS);

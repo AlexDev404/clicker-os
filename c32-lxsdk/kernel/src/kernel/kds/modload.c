@@ -110,7 +110,7 @@ void static _dump_mod(kdsModule *mod)
 {
     sign("--- kdsModule @ %x ---\n",mod);
     if (mod) {
-      sign(" name = (%x) \"%s\"\n",mod->name);
+      sign(" name = (%x) \"%s\"\n",mod->name,mod->name);
       sign(" base = %x\n size = %x\n"
 	,mod->base,mod->size);
       sign(" reset @ %x\n",mod->reset);
@@ -266,6 +266,7 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
   ok=modExportSymbols(mod,def->syms,KMOD_STAGE_NORMAL);
 
   sign("processing servers definitions...\n");
+  dump_mod(mod);
   for (srv=def->srv;ok && srv->id.name;srv++) {
     sign("server %s (type %i, thread %s...",srv->id.name,
 	 mod->type,srv->thread_name);

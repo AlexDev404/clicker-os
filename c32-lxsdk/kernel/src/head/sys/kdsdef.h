@@ -153,7 +153,7 @@ typedef enum kdefSymbolType {
 } kdefSymbolType;
 
   //! decodes the type of a kdefSymbolType.
-#define kdsExportType(defsym) (((defsym)>>8)&KDSX_TYPEMASK)?(((defsym)>>8)&KDSX_TYPEMASK):(KDS_ATOMIC|KDSA_POINTER)
+#define kdsExportType(defsym) (((defsym)>>8)&KDS_TYPEMASK)?(((defsym)>>8)&KDS_TYPEMASK):(KDS_ATOMIC|KDSA_POINTER)
 
   //! entry of the import/export symbol table of the module.
 typedef struct kdefSyms{

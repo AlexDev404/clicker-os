@@ -107,8 +107,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC);
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS/*|DBALLOC*/);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC/*|DBPAGING*/);
 
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
