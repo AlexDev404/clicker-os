@@ -4,5 +4,187 @@
  *****************************************************/
 
 #include <sys/global.h>
-#include <buffer.h>
+#include <api/kernel.api>
+#include <sys/kds.h>
+#include <api/paging.h>
+#include <mem/pager2.h>
 
+#include <buffer.h>
+#include <ioerror.h>
+#include <slang.h>
+
+
+#define PG_DIRIDX(x) ((x)>>22)
+#define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
+
+client("sys.paging","table") pgTableClient;
+// hum. actually, table access needs a zone client ... hum hum. just for locking.
+client("sys.paging","zone") pgZoneClient;
+client("sys.paging","frameViewer") frameViewerClient;
+
+
+
+symbols
+group ("ksyms.io")
+     group("buffer")
+     export("lock")
+     //! locks a list of pages for IO buffering.
+     /*! we create a ioPagesList with enough entries and record the page frames
+      *  we found in it. Every page we read receives the "PG_IO" attribute, so
+      *  that any VM manager may learn it is actually locked and shouldn't be
+      *  swapped out or whatever.
+      *
+      *  if for any reason, the lock fails, we call unlock to restore a clean state.
+      */
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(ioPagesList*,x) //#
+ioPagesList* //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+ioBufferLock(dword absolute, dword size)
+{
+  ioPagesList *pl;
+  int nbpages=size/PG_SIZE;
+  dword lo,hi,i,n;
+  pgSpace *space=pgCurrSpace();
+
+  enter(DBSUB,"io::buffer::lock");
+
+  sign("allocating the pagelist structure for [%x..%x]\n",
+       absolute, absolute+size);
+  
+  if (size%PG_SIZE) nbpages++;
+  if (!(pl=kalloc(KMEM_KERNEL,sizeof(ioPagesList)+nbpages*sizeof(dword))))
+    errsign(KERR_NOMEM,"no more memory for the page list :'(");
+  
+  pl->offset=absolute%PG_SIZE;
+  pl->npages=nbpages;
+
+  /**
+   * here, we sweep the page table and mark pages as "PG_IO".
+   * 'lo' and 'hi' will be on the *same* page table.
+   */
+  for (lo=absolute,n=0;lo<=absolute+size;lo=(lo & 0xFFC00000)+0x00400000) {
+    pgTable tbl;
+    hi=MIN(absolute+size-1,(absolute & 0xFFC00000)|0x003FF000);
+    sign("[%x:%x]",lo,hi);
+
+    if (!pgMapTable(space,PG_DIRIDX(lo),&tbl)) 
+      errlog(KLOG_WARNING,KERR_IO_LOCKING,"cannot map table for locking");
+    
+    sign("mapped:(");
+    for (i=PG_TBLIDX(lo);i<=PG_TBLIDX(hi);i++,n++) {
+      if (!pgIsPresent(tbl.datas[i]) || tbl.datas[i].ia.avl==PG_IO) {
+	pgUnmapTable(&tbl);
+	errlog(KLOG_WARNING,KERR_IO_LOCKING,"page is already locked by another"
+	       "operation.");
+      }
+	
+      tbl.datas[i].ia.avl=PG_IO;
+      pl->frames[n]=pgFrameNo(tbl.datas[i]);
+      sign("#");
+    }
+    pgUnmapTable(&tbl);
+    sign(")\n");
+  }
+  return xleave(ioPagesList*, pl);
+
+ fail:
+  if (n) {
+    sign("restoring clean page status");
+    pl->npages=n;
+    ioBufferUnlock(pl, absolute, size);
+  }
+  if (pl) kfree(pl);
+  return NULL;
+}
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
+export("unlock")
+kStatus ioBufferUnlock(ioPagesList* pl, dword absolute, dword size)
+{
+  dword lo,hi,i,n;
+  pgSpace *space=pgCurrSpace();
+
+  enter(DBIO,"io::buffer::unlock");
+  /**
+   * here, we sweep the page table and mark pages as "PG_IO".
+   * 'lo' and 'hi' will be on the *same* page table.
+   */
+  for (lo=absolute,n=0;n<pl->npages;lo=(lo & 0xFFC00000)+0x00400000) {
+    pgTable tbl;
+    hi=MIN(absolute+size-1,(absolute & 0xFFC00000)|0x003FF000);
+    sign("[%x:%x]",lo,hi);
+
+    if (!pgMapTable(space,PG_DIRIDX(lo),&tbl)) 
+      errlog(KLOG_WARNING,KERR_IO_MAPPING,"cannot map table for locking");
+    
+    sign("mapped:(");
+    for (i=PG_TBLIDX(lo);i<=PG_TBLIDX(hi);i++,n++) {
+      if (!pgIsPresent(tbl.datas[i]) || tbl.datas[i].ia.avl!=PG_IO) {
+	pgUnmapTable(&tbl);
+	errlog(KLOG_WARNING,KERR_IO_MAPPING,"page is already locked by another"
+	       "operation.");
+      }
+	
+      tbl.datas[i].ia.avl=PG_ORDINARY;
+      sign("-");
+    }
+    pgUnmapTable(&tbl);
+    sign(")\n");
+  }
+  return intleave(SUCCESS);
+}
+
+
+export("map")
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(void*,x) //#
+void* //#!type
+//! creates a temporary buffer to access pages of PagesList between [offset .. offset+size-1]
+ioBufferMap(ioPagesList *pl, dword offset, dword size)
+{
+  dword strt=offset+pl->offset;
+  dword stop=offset+pl->offset+size-1;
+  void* buf=NULL;
+  int sframe=strt/PG_SIZE, eframe=stop/PG_SIZE;
+
+  koList *pages=NULL;
+
+  enter(DBIO,"io::buffer::map");
+  if (eframe>pl->npages) errsign(KERR_PARAM,"out of pages list");
+  
+  sign("mapping [%i..%i]",sframe,eframe);
+  for (;eframe>=sframe;eframe--) 
+    pages=lCons(pages,(void*)pl->frames[eframe]);
+  buf=(void*)pgMapList(pages);
+  if (buf) buf+=offset;
+  lDiscard(pages);
+
+  return xleave(void*, buf);
+}
+//#!!
+
+export("unmap")
+void ioBufferUnmap(ioPagesList *pl, void* at, dword size)
+{
+  void* buf=at-pl->offset;
+  int n=(pl->offset+size)/PG_SIZE + ((pl->offset + size)%PG_SIZE)?1:0;
+
+  koList *pages=NULL;
+
+  enter(DBIO,"io::buffer::map");
+  
+  sign("unmapping [%x..%x](#%i pages)",at,at+size,n);
+  pgUnmap(n,(dword)buf);
+  leave();
+}
+
+
+end
+end
+end

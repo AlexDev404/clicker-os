@@ -101,7 +101,7 @@ kStatus ataDoWrite(ioAtaController *ctrl, ioBuffer* io)
 	 /*extra->bytes_this_mult*/0);
 
     if (!(buf = ioBufferMap(io)))
-      errlog(KLOG_ERROR,KERR_IOMAP,"cannot map memory for diskwrite");
+      errlog(KLOG_ERROR,0,"cannot map memory for diskwrite");
     
     sign("buffer mapped @%x",buf);
     for (i=0;i<SECTOR_SIZE/2;i++)

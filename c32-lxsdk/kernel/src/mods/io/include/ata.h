@@ -3,10 +3,12 @@
  **----------------------------------------------------------**
  ** Initial Release : import from The Mobius project         **
  **                   mobius.sf.net                          **
+ ** Last Change : Pype@3.6.3 : added control structures      **
  **************************************************************/
 
 #include <sys/io.h>
-
+#include <resource.h>
+#include <buffer.h>
 
 /* I/O Ports used by winchester disk controllers. */
 
@@ -236,20 +238,24 @@ typedef kStatus (ioAtaIssueRequestFct)(ioAtaController*, struct ioAtaRequest*);
 typedef kStatus (ioAtaProcessIrqFct)(ioAtaController*, struct ioAtaRequest*,
 				     byte);
 
-typedef dword ioAtaBlock;
+typedef enum ioAtaBlock{
+  ATABLK_NONE=0xffffffffU,
+} ioAtaBlock;
+typedef dword ioAtaCount;
+
 
 typedef struct ioAtaRequest {
   struct ioAtaRequest *next; //!< the requests chain.
   ioAtaIssueRequestFct *issue; //!< to be called to perform the request
   ioAtaProcessIrqFct  *handle; //!< to be called when the request completes.
 
+  ioAtaBlock block; //!< disk address where we should start 
   struct kThread* requestor; //!< which thread has required the command ?
 
 } ioAtaRequest;
 
 typedef struct ioAtaDataRequest {  
   ioAtaRequest header;
-  ioAtaBlock block; //!< disk address where we should start 
   struct ioPagesList pages; //!< memory location where we should start.
   ioAtaCount count; //!< how many blocks left to process.
 
@@ -258,6 +264,7 @@ typedef struct ioAtaDataRequest {
 } ioAtaDataRequest;
 
 typedef struct ioAtaNoticeRequest {
+  ioAtaRequest header;
   eId event;
   byte command;
 } ioAtaNoticeRequest;

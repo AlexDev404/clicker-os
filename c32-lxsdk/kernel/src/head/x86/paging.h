@@ -25,12 +25,23 @@
 #define PG_HAS_EXCEPTION
 #define PG_FAULT_EXC 0xe
 
+typedef enum pgUsageTags {
+  PG_ORDINARY,
+  PG_UNUSED1,
+  PG_UNUSED2,
+  PG_REPLACE,
+  PG_USEMASK=PG_REPLACE,
+
+  PG_SPECIAL=4,
+  PG_IO=4,
+} pgUsageTags;
+
 
 
 //! Intel Page Table Entry
 typedef struct IA_pte {
-  int flags:9;
-  int avl:3;
+  unsigned int flags:9;
+  unsigned int avl:3;
   unsigned int frame_addr:20;
 } IA_pte;
 
@@ -143,7 +154,7 @@ void pgFlushOneTlb(void *m)
 
 /*
 static __inline__
-//! définir un nouveau répertoire de pages.
+//! d,Ai(Bfinir un nouveau r,Ai(Bpertoire de pages.
 void pgSetDirectoryAddress(dword d)
 {
   asm volatile("mov %0,%cr3"::"a"(d));

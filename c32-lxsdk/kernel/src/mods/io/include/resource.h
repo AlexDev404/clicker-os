@@ -1,5 +1,6 @@
 #ifndef __IO_RESOURCE_H
 #define __IO_RESOURCE_H
+#include <ioerror.h>
 /****************************************************
  ** Structures describing I/O management resources **
  **------------------------------------------------**
@@ -73,14 +74,4 @@ typedef struct ioOwner {
   void* object;
   kStatus (*release)(struct ioOwner *,struct ioResource*);
 } ioOwner;
-
-enum ioError {
-  KERR_IO_OK,
-  //! attempt to use an inexistent device
-  KERR_IO_NODEVICE=KERR_IOERROR, 
-  //! attempt to use a device that isn't supported by any driver
-  KERR_IO_NODRIVER,              
-  //! attempt to remove a driver that has still devices attached.
-  KERR_IO_DEVICESLEFT,
-};
 #endif

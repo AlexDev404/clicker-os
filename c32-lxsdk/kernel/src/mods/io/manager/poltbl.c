@@ -10,6 +10,7 @@
 #include <api/kernel.api>
 #include <sys/kds.h>
 #include <drivers.h>
+#include <resource.h>
 #include <koLib/list.h>
 #include <koLib/share.h>
 #include <slang.h>

@@ -130,4 +130,7 @@ void log(kErrlevel lvl, kError code,char *format,...);
 
 //! changes "errno", and add record in kernel log, then fail the function
 #define errlog(l,c,f, args...) { log(l,c,f, ## args); err(c);}
+
+#define __ERRVAR
+
 #endif

@@ -16,6 +16,9 @@ typedef int kStatus;
 #define FAIL 0
 #define SUCCESS 1
 
+#define MIN(x,y) ((x)<(y))?(x):(y)
+#define MAX(x,y) ((x)>(y))?(x):(y)
+
 
 //! a version number
 typedef struct kversion{

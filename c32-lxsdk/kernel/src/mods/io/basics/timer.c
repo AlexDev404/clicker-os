@@ -22,6 +22,7 @@
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
+#include <resource.h>
 #include "time.h"
 
 ioOwner ioBasicsModule;

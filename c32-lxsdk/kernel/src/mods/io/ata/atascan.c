@@ -95,7 +95,7 @@ void _printable_status(byte status, char *target)
  */
 static kStatus _identified(ioAtaController* ctrl, ioAtaRequest *rq, byte stat)
 {
-  ioAtaNoticeRequest *r=(ioAtaNoticeReques*) rq;
+  ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
   return FAIL;
@@ -151,7 +151,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   
   kSysLock(&ctrl->lock);
   // XXX: a bit hackish because we know the service isn't running yet.
-  ctrl->request=rq;
+  ctrl->request=(ioAtaRequest*)rq;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
@@ -281,12 +281,12 @@ kStatus _controllerISR(int no, void *c)
   log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
   if (ctrl->request && ctrl->request->handle) {
     sign("deferring handle to %x",ctrl->request->handle);
-    next=ctrl->request->handle(ctl, ctrl->request, ctrl->status);
+    next=ctrl->request->handle(ctrl, ctrl->request, ctrl->status);
     sign("request completed: advance\n");
     ctrl->request=NULL;
   }
   while (!ctrl->request && ctrl->pending) {
-    ioAtaRequest rq=ctrl->pending;
+    ioAtaRequest *rq=ctrl->pending;
     ctrl->pending=ctrl->pending->next;
     sign("now issuing request with %x",rq->issue);
     if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
