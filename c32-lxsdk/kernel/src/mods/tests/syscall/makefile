@@ -49,7 +49,7 @@ program.bin: program.o
 	$(progmk) -i $< -o $@
 
 embed.o: embed.asm load.prg
-	@ $(asm) -fcoff $< -o $@
+	@ $(asm) -f$(objformat) $< -o $@
 
 clean: modclean
 	@ $(clean_backup)
