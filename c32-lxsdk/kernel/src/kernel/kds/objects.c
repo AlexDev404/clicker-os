@@ -138,23 +138,30 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   sign("access granted %x\n",me->stat);
   switch(me->stat) {
   case KDSC_UPDATE:
+  case KDSC_DEFERRED:
     if (!kdsClientRefresh(me)) {
       sign("failure: releasing access.");
       kReleaseRead(&(me->itf->sharer));
       errlog(KLOG_ERROR,KDSE_NOSERVER,
-	     "ERROR:cannot use the client %x anymore!\n",me);
+	  "ERROR:cannot use the client %x anymore!\n",me);
       //      return intleave(KDSE_NOSERVER);
     }
   case KDSC_OK:
     sign("invoking : %x[%i] = ",me->methods,no);
     sign("%x",me->methods[no]);
     if (!(me->imp) || !(me->imp->messages))
-       err=me->methods[no](me->imp->methods[0],msg);
+      //       err=me->methods[no](me->imp->methods[0],msg);
+      err=me->methods[no](me->selected,msg);
     else {
-     struct kMsg m={0,{me->methods[no],msg,me->imp->methods[0]}};
-     sign("queuing call for method %x into %x",me->methods[no],
+      struct kMsg m={0, {
+	me->methods[no],
+	msg,
+	me->selected,//	me->imp->methods[0]
+      }
+      };
+      sign("queuing call for method %x into %x",me->methods[no],
 	   me->imp->messages);
-     kmsgPut(me->imp->messages,&m,NULL);
+      kmsgPut(me->imp->messages,&m,NULL);
     }
     break;
   default:
@@ -218,10 +225,10 @@ kStatus kdsClientRefresh(kdsClient *me)
   if(me->imp) {
     sign("got implementation %x from server %s\n",
 	 me->imp,me->imp->server->name);
-    if (me->names[0]) {
-      sign("building local table");
+    if (me->names && me->names[0]) {
+      sign("building local table from %x:",me->names);
       for(i=0;me->names[i];i++) {
-	sign(".");
+	sign("%x",me->names[i]);
 	m=kdsGetMethod(me->itf,me->names[i]);
 	if (m) me->methods[i]=me->imp->methods[m];
 	else err(KDSE_BADMETHOD);  

@@ -66,8 +66,8 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
   };
   
   sign("preparing queuer request\n");
-  mm=(struct ioq_submit_msg){dev:m->id, rq:&rq->header};
-  sign("submitting request\n");
+  mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
+  sign("submitting request to %x\n",dev->queue);
   return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
  fail:

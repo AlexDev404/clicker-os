@@ -226,21 +226,21 @@ struct kdsClient {
 //! error codes
 typedef enum kdsError {
   KDSE_OK,           //!< (0) no error
-  KDSE_METHODSCOUNT=48, //!< (1) the interface doesnt implement every fct
-  KDSE_BADMETHOD,    //!< (2) one method is not present
-  KDSE_BUILD,        //!< (3) unable to build a new interface
-  KDSE_SYNTAX,       //!< (4) path syntax invalid
-  KDSE_NOENT,        //!< (5) request for an inexistant object (interface;)
-  KDSE_NOMETHOD,     //!< (6) invalid method name
-  KDSE_REJECTED,     //!< (7) processing rejected, message error
-  KDSE_NOTREADY,     //!< (8) attempt to use a non-ready client
-  KDSE_NOSERVER,     //!< (9) no more server for a given client
-  KDSE_ACCESS,       //!< (a) access denied.
-  KDSE_NOPATH,       //!< (b) invalid path
-  KDSE_SYMDUP,       //!< (c) symbol redefinition
-  KDSE_CONST,        //!< (d) attempt to modify a constant binding
-  KDSE_NOIMP,        //!< (e) no implementation available.
-  KDSE_BADTYPE,      //!< (f) trying to do an operation that this 'object' doesn't support.
+  KDSE_METHODSCOUNT=48, //!< 30) the interface doesnt implement every fct
+  KDSE_BADMETHOD,    //!< 31) one method is not present
+  KDSE_BUILD,        //!< 32) unable to build a new interface
+  KDSE_SYNTAX,       //!< 33) path syntax invalid
+  KDSE_NOENT,        //!< 34) request for an inexistant object (interface;)
+  KDSE_NOMETHOD,     //!< 35) invalid method name
+  KDSE_REJECTED,     //!< 36) processing rejected, message error
+  KDSE_NOTREADY,     //!< 37) attempt to use a non-ready client
+  KDSE_NOSERVER,     //!< 38) no more server for a given client
+  KDSE_ACCESS,       //!< 39) access denied.
+  KDSE_NOPATH,       //!< 3a) invalid path
+  KDSE_SYMDUP,       //!< 3b) symbol redefinition
+  KDSE_CONST,        //!< 3c) attempt to modify a constant binding
+  KDSE_NOIMP,        //!< 3d) no implementation available.
+  KDSE_BADTYPE,      //!< 3e) trying to do an operation that this 'object' doesn't support.
 } kdsError;
 
 struct kdsExchange{}; //pour plus tard, quand le message devra traverser

@@ -47,6 +47,7 @@ method("submit") _submit(void *instance, register struct q_submit_msg *m)
   
   enter(DBIO,"ataFifo::submit");
 
+  sign("queue@%x, msg={%i,%x}\n",q,m->dev,m->rq);
   m->status=KERR_IO_UNKNOWN;
   if (m->dev!=q->dev->ID) 
     errlog(KLOG_ERROR,0,"I/O request for device %i badly routed to %i",

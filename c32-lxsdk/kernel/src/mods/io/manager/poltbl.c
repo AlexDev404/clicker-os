@@ -126,6 +126,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 
   enter(DBIOSTORE,"policy.device::send");
 
+  sign("device %i: ",m->id);
   if (pol) {
     struct ioPolicyEntry* p;
     p=krtLookup(&(pol->tbl),m->id);
@@ -167,7 +168,8 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;  
   enter(DBIOSTORE,"policy.device::select");
-  
+
+  sign("device %i:", clnt->preferences);
   if (pol) {
     struct ioPolicyEntry* p;
     if (!clnt->preferences) return xleave(kdsImplement*, KDS_DEFER_LINK);
