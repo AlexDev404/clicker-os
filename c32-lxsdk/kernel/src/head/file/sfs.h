@@ -72,5 +72,15 @@ typedef struct kfileMsg {
   int size;
 } kfileMsg;
 
+#define SFS_NAME_LENGTH 8
+
+
+typedef struct SFSdirentry {
+  int _class;
+  char name[SFS_NAME_LENGTH];
+  int pos;
+  int size;
+} SFSdirentry;
+
 
 #endif

@@ -179,10 +179,10 @@ modmanCheckDirectory()
 
   enter(DBINIT|DBSUB,"modman::checkDirectory");
   sign("counting modules... ");
-  for (d=directory;d->_class!=WORD('N','O','N','E');d++) {
+  for (d=directory;d->_class!=SFS_MAGIC('N','O','N','E');d++) {
     sign("[%ac]\n",12,d);
     anykey();
-    if (d->_class==WORD('K','M','O','D')) nbAvailableMods++;
+    if (d->_class==SFS_MAGIC('K','M','O','D')) nbAvailableMods++;
   }
   sign("%i KMOD files detected\n");
   sign("allocating memory...");
@@ -191,8 +191,8 @@ modmanCheckDirectory()
   filenames=kalloc(KMEM_KERNEL,nbAvailableMods*sizeof(char*));
   sign("done\n");
   sign("collecting filenames");
-  for (d=directory,i=0,n=namestank;d->_class!=WORD('N','O','N','E');d++)
-    if (d->_class==WORD('K','M','O','D')) {
+  for (d=directory,i=0,n=namestank;d->_class!=SFS_MAGIC('N','O','N','E');d++)
+    if (d->_class==SFS_MAGIC('K','M','O','D')) {
       sign(".");
       memcpy(n,d->name,8);
       filenames[i]=n;
