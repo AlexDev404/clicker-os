@@ -266,7 +266,7 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
 		v,b,key);
     }
     else {
-      if(f!=KDS_SERIAL|KDS_REUSE)
+      if(f!=(KDS_SERIAL|KDS_REUSE))
 	{errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");}
       else return intleave(v);
     }

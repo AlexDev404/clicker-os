@@ -83,6 +83,15 @@
 #define   CTL_RESET             0x04    /* reset controller */
 #define   CTL_INTDISABLE        0x02    /* disable interrupts */
 
+#define REG_ALTSTATUS REG_CTL
+#define REG_DRVADDR 0x207
+#define DRVADDR_WRITING 0x40
+#define DRVADDR_HEADMASK 0x3c
+#define DRVADDR_HEAD(x) ((x&DRVADDR_HEADMASK)>>2)
+#define DRVADDR_SELECT0 0x01
+#define DRVADDR_SELECT1 0x02
+
+
 /* ATAPI packet command bytes */
 #define    ATAPI_CMD_START_STOP 0x1B    /* eject/load */
 #define    ATAPI_CMD_READ10     0x28    /* read data sector(s) */

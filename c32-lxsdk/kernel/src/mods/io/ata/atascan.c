@@ -25,6 +25,8 @@
 
 #include "ata.h"
 
+#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
+
 kdsNamer *kdsDisks;
 ioOwner ioAtaModule;
 
@@ -302,15 +304,28 @@ kStatus ataInitController(ioAtaController *ctrl)
    */
   ataReset(ctrl);
   anykey();
-
+#if __ATA_CONTROLLER_DETECTION == __MOBIUS
   r=inb(ctrl->base + REG_CYL_LO);
   outb((~r),ctrl->base + REG_CYL_LO);
-  _nanosleep(100);
+  //  _nanosleep(100);
   sign("read out %i,",r);
   if (inb(ctrl->base + REG_CYL_LO) == r)  {
     sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
     return intleave(FAIL);
   } else sign("ok.\n");
+#else
+#if __ATA_CONTROLLER_DETECTION == __ALTERNATE_STATUS
+  outb(ldh_init(0),ctrl->base+ REG_LDH);
+  _nanosleep(400);
+  r=inb(ctrl->base + REG_DRVADDR);
+  sign("read out %i.\n",r);
+  if (r==0 || r==0xff ||
+      (r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
+    sign("(drvaddr=%i) not found, sorry.\n",r);
+    return intleave(FAIL);
+  } else sign("ok.\n");
+#endif
+#endif
 
   sign("- adding controller to KDS...");
   anykey();

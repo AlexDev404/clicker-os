@@ -85,7 +85,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   /**
    * the 'tank' will hold the bus name plus every feature descriptor.
    */
-  if (!(tank=kalloc(KMEM_USER,len+1+/*size+*/raw->nbfeatures*sizeof(ioKdrvFeature))))
+  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioKdrvFeature))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;
@@ -105,19 +105,20 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
     ioKdrvFeature *feat=(void*)raw->data+raw->features_offset;
     sign("translating %i features:\n",raw->nbfeatures);
     anykey();
-    for (i=0;i<raw->nbfeatures;i++, feat=(((void*)feat)+feat->size)) {
+    for (i=0;i<raw->nbfeatures;i++, feat=(((void*)feat)+feat->size+1)) {
       char *n,*extra;
       sign("checking feature name %ac ...",feat->size,feat->name);
-      for (extra=feat->name;*extra && extra-feat->name<feat->size;extra++);
+      for (extra=feat->name;*extra && *extra!='.' &&
+	     extra-feat->name<feat->size;extra++);
       if (*extra) {
-	sign("invalid name (doesn't have '\\0' in it)");
+	sign("invalid name");
 	continue;
       }
       n=kdsIntern(ioBuses->dom,feat->name);
       sign("interned as \"%s\",",n);
       drv->features[i]=(ioFeature){
 	mode: feat->mode,
-	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KSERIAL()),
+	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KDS_SERIAL,(kdsValue){}),
       };
       kdsValidate(ioBuses->dom,n);
       sign(" registered as %i\n",drv->features[i].serial);
@@ -273,6 +274,9 @@ byte _loadAtBoot(ioBusNfo *bus, byte level)
   sign("loading all drivers from %s with precedence %i",bus->name,level);
   
   for (drv=bus->drivers,prev=NULL; drv; prev=drv,drv=drv->next) {
+    sign("checking (%i %i %i)\n",drv->features[0].mode,
+	 drv->features[0].serial, drv->features[0].extra);
+    anykey();
     if (!drv->loaded && drv->features[0].mode==IOF_REQUEST &&
 	/*	drv->features[0]->size==10 &&
 		!strncmp(drv->features[0]->name,"BOOTLOAD",8)*/
