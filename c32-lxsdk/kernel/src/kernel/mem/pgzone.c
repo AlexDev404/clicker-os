@@ -159,7 +159,7 @@ static pgEntry *_unlink_single(pgTable *t,pgEntry *e)
 //! removes entry _e_ from the linked list that holds it.
 //--------------------------------------------------------------------
 
-static
+
 void _unlink_zone(register pgTable *tbl,register pgEntry *e, pgEntry *prev)
 {
   pgEntry *f=&(tbl->datas[e->h.next]);

@@ -98,14 +98,130 @@ struct moImportObject {
   pgAttributes attr;
 };
 
-void _add_ref(moImportObject *import, mmAddr_t frame, unsigned slot)
-{
-
+struct pagerefentry {
+  word slot; // index in the page table for the entry
+  word next; // chain to the next hash - match.
 }
 
-void _unref(moImportObject *import, unsigned slot)
-{
+struct pagerefs {
+  word size;
+  word free;
+  struct pagerefentry *tbl;
+};
 
+#define EMPTY_SLOT 0xFFFF
+
+
+
+
+void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
+{
+  unsigned index=frame%hash->size;
+  if (hash->tbl[index].slot == EMPTY_SLOT) {
+    hash->tbl[index].slot=slot;
+    hash->tbl[index].next=EMPTY_SLOT;
+  } else {
+    unsigned free=hash->free;
+    for (; hash->tbl[index].next!=EMPTY_SLOT; index=hash->tbl[index].next);
+    hash->tbl[index].next=free;
+    hash->free=hash->tbl[free].next;
+    hash->tbl[free]={slot,EMPTY_SLOT};
+  }
+}
+
+void _unref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
+{
+  unsigned prev=EMPTY_SLOT;
+  unsigned index=frame%hash->size;
+  
+  for (;hash->tbl[index].slot != slot; 
+       index=hash->tbl[index].next) prev=index;
+  if (prev != EMPTY_SLOT) {
+    // the entry we found is in the "open area"
+    hash->tbl[prev].next=hash->tbl[index].next;
+    hash->tbl[index].next=hash->free;
+    hash->free=index;
+  } else {
+    // the entry we found is in the "hash" area ...
+    unsigned next=hash->tbl[index].next;
+    if (next != EMPTY_SLOT) {
+      hash->tbl[index]=hash->tbl[next];
+    } else hash->tbl[index].slot=EMPTY_SLOT;
+    hash->tbl[next].next=hash->free;
+    hash->free=hash->tbl[next];
+  }
+}
+
+unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
+  
+  unsigned index=frame%hash->size;
+  
+  if (hash->tbl[index].slot==EMPTY_SLOT) index=EMPTY_SLOT;
+  for (;index!=EMPTY_SLOT && 
+	 pgFrameNo(mappings[index]) != frame; index=hash->tbl[index].next);
+  return index;
+}
+
+
+static unsigned _findmatch(moImportObject *import, pgEntry *remote,
+		 mmPages_t nbpages, unsigned from)
+{
+  dword start, any, end;
+
+  /*************************/
+  /** FIND A BOTTOM MATCH **/
+  if ((start=_findref(import,pgFrameNo(remote[from])))!=EMPTY_SLOT
+      && start+nbpages < PG_TBL_ENTRIES) {
+    int i=0;
+    pgEntry *ps=&import->entries[start];
+    /* we have a map for the first page already, let's see if we can
+     *  reuse this for the whole mapping ...
+     */
+    while (i < nbpages && pgIsPresent(ps[i]) && 
+	   pgFrameNo(ps[i]) == pgFrameNo(remote[from+i]))
+      i++;
+    if (i == nbpages) {
+      // the full mapping is there. no additionnal stuff required
+      return start;
+    } else if (pgIsFree(ps[i]) && 
+	       (pgZoneFlags(ps[i])==PG_HEAD) &&
+	       pgZoneSize(ps[i]) >= (nbpages-i)) {
+      // we should try to "steal" pages from the contiguous zone 
+      _unlink_zone(import->table,ps+i,(void*) -1);
+      _map(import, remote, nbpages-i, from+i, start+i);
+      pgFreeZone(import->table, start+nbpages, nbpages);
+      return start;
+    }
+  }
+
+  /**********************/
+  /** FIND A TOP-MATCH **/
+  if ((end = _findref(import,pgFrameNo(remote[from+nbpages-1]))) != EMPTY_SLOT
+      && end >= nbpages) {
+    int i=0;
+    pgEntry *pe=&import->entries[end];
+    /* we have a match for the last page already, let's see if we
+     *  can extend 
+     */
+    while (i < nbpages && pgIsPresent(pe[-i]) &&
+	   pgFrameNo(pe[-i]) == pgFrameNo(remote[from+nbpages-i]))
+      i++;
+    if (i == nbpages) {
+      return end-nbpages;
+    } else if (pgIsFree(pe[-i]) && 
+	       pgZoneFlags(pe[-i])==PG_TAIL &&
+	       pgZoneSize(pgZoneHead(pe[-i])) >= (nbpages-i)) {
+      unsigned host=pgZoneHead(pe[-i]);
+      // we should try to "steal" pages from the previous zone.
+      _unlink_zone(import->table, &import->entries[host], (void*)-1);
+      _map(import, remote, nbpages-i, from, end-nbpages);
+      pgFreeZone(import->table,host,(end-nbpages)-host);
+      return end-nbpages;
+    }
+  }
+
+  return -1;
+  
 }
 
 
@@ -113,37 +229,47 @@ void _unref(moImportObject *import, unsigned slot)
 //! simply allocates a new region and map a 'message' on it.
 /*! \todo: write frames to a hash table as they're inserted so that 
  *  later maps can check if a mapping for that page is alredy available.
+
+ if you want to alloc-and-map, just use 
+ zone=pgGetZone(import->table, nbpages);
+ if (zone!=-1) _map (import, remote, nbpages, from, zone);
+ 
  */
-void* _map(moImportObject *import, mmAddr_t exporter, 
-	   unsigned nbpages, unsigned from)
+static void _map(moImportObject *import, pgEntry *remote, 
+		 mmPages_t nbpages, unsigned from, unsigned zone)
 {
-  pgEntry *remote_tbl=pgcacheMap(import->cache, exporter);
-  //  unsigned nbpages=REMOTE_NBPAGES(msg);
+  mmAddr_t frames[nbpages];
+  pgfList *lst;
+  int i; 
+
+  for (i=0;i<nbpages;i++) {
+    frames[i]=pgFrameNo(remote[from+i]);
+    _add_ref(import, frames[i],from+i);
+  }
   
-  dword zone=pgGetZone(import->table, nbpages);
-
-  if (remote_tbl && zone!=-1) {
-    mmAddr_t frames[nbpages];
-    pgfList *lst;
-    int i; //, from=REMOTE_START(msg);
-    for (i=0;i<nbpages;i++) {
-      frames[i]=pgFrameNo(remote[from+i]);
-      _add_ref(import, frames[i],i);
-    }
-    
-    lst=pgListPushTbl(NULL,frames,nbpages);
-
-    pgSetMap(import->base+zone*PG_SIZE,
-	     import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
-    
-    pgListDrop(lst);
-    return a2l(import->base)+zone*PG_SIZE;
-  } else return NULL;
+  lst=pgListPushTbl(NULL,frames,nbpages);
+  
+  pgSetMap(import->base+zone*PG_SIZE,
+	   import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
+  
+  pgListDrop(lst);
 }
 
 
-
+//! undo a mapping.
 void release(moImportObject *import, void* mapping, int nbpages)
 {
-  
+  mmAddr_t frames[nbpages];
+  vaddr_t from=l2a(mapping), to=l2a(mapping)+nbpages*PG_SIZE;
+  int i;
+  dword zone=(from-import->base)/PG_SIZE;
+
+  pgGetMap(from, to, frames);
+  pgSetMap(from, to, NULL, PGMAP_UNMAPPED);
+
+  pgFreeZone(import->table,zone,nbpages);
+  for (i=0; i<nbpages; i++) {
+    _unref(import, frames[i], zone+i); 
+  }
 }
+

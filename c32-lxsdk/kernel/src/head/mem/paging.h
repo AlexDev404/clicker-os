@@ -127,7 +127,7 @@ typedef struct pgTable {
   //  pgSpace *space; -- no longer used
   pgEntry *datas; // massively used.
   ushort free;    // massively used
-  ushort idx;     // for printing purpose only
+  ushort idx;     // for printing purpose *only*
   ushort single;  // mainly used in _*_single() helper functions.
 
 } pgTable;

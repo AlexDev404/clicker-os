@@ -184,9 +184,6 @@ static __inline__
 //! get back the absolute address that led to PAGEFAULT exception
 vaddr_t pgGetPageFaultAddress()
 {
-  //  dword ret;
-
-  //  asm volatile("mov %%cr2,%0":"=r"(ret));
   return rcr2();
 }
 
@@ -194,16 +191,13 @@ static __inline__
 //! get the page directory address (physical)
 dword pgGetDirectoryAddress()
 {
-  //  dword ret;
-  //  asm volatile("mov %%cr3,%0":"=r"(ret));
-  return rcr3(); //ret;
+  return rcr3();
 }
 
 static __inline__
 void pgSetDirectoryAddress(dword pdbr)
 {
   wcr3(pdbr);
-  //  asm volatile("mov %0,%%cr3"::"r"(pdbr));
 }
 
 //=====================================================================
@@ -223,5 +217,6 @@ void pgSetDirectoryAddress(dword pdbr)
 #define pgWriteEnable(x) (x).raw|=PG_WRITABLE
 #define pgWriteProtect(x) (x).raw=((x).raw & (~PG_WRITABLE))|PG_MIRROR
 #define pgZoneSize(x) (extra(x).size)
+#define pgZoneHead(x) (x).t.head;
 #define extra(x) (x).h.extra[0]
 #endif
