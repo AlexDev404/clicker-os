@@ -6,7 +6,7 @@ CFLAGS=-I head -I$(include-path)/ -g -L$(lib-path)/
 tools=$(objformat)2sfs$(EXE_SUFFIX) image$(EXE_SUFFIX) depfiltr$(EXE_SUFFIX) dpfiltr2$(EXE_SUFFIX) symfiltr$(EXE_SUFFIX) \
 	mkinit$(EXE_SUFFIX) slangflt$(EXE_SUFFIX) verfltr$(EXE_SUFFIX) modlist$(EXE_SUFFIX) dosmkall$(EXE_SUFFIX)
 
-all:	$(tools)
+all:	$(tools) debug.o
 
 	@echo done.
 

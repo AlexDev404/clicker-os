@@ -5,8 +5,8 @@
  **      (suivis par ENTER et LEAVE) et permet de fournir de plus amples ren-**
  **      -seignements en cas de CRASH.                                       **
  **--------------------------------------------------------------------------**
- ** REMARQUE: on estime que les appels … ENTER fournissent des pointeurs vers**
- **           des chaŒnes VALIDES, ce qui est g‚n‚ralement le cas.           **
+ ** REMARQUE: on estime que les appels a ENTER fournissent des pointeurs vers**
+ **           des chaines VALIDES, ce qui est generalement le cas.           **
  **--------------------------------------------------------------------------**
  ** Initial Release: PYPE - a long time ago                                  **
  ** Last Change    : PYPE -12-12-99 - indent()/unindent() added              **
@@ -30,13 +30,11 @@
 
 #ifndef __dj_include_errno_h_
 extern int errno;
-extern const char *const sys_errlist[];
 #endif
 //====== VARIABLES ===========================================================
 int DbStk[DEBUGMAXDEPTH];    /* pile pour conserver les masques de debug */
 char *DbNam[DEBUGMAXDEPTH];  /* pile contenant les noms des fonctions    */
 int DbTop=0;
-int DbNoKey=0;
 
 FILE *stdebug=NULL;
 
@@ -64,8 +62,8 @@ void unindent()
      
 
 //===========================================================================
-//  Signaler l'entr‚e dans une proc‚dure: affiche le nouveau niveau de DEBUG
-//  et le nom de cette proc‚dure.
+//  Signaler l'entree dans une procedure: affiche le nouveau niveau de DEBUG
+//  et le nom de cette procedure.
 //===========================================================================
 void enter(int mask, char *name)
 { 
@@ -82,7 +80,7 @@ void enter(int mask, char *name)
 }
 
 //===========================================================================
-//  Signaler la sortie d'une proc‚dure.
+//  Signaler la sortie d'une procedure.
 //===========================================================================
 void leave()
 { 
@@ -97,7 +95,7 @@ void leave()
   else DbTop--;
 }
 //===========================================================================
-//  Signaler la sortie d'une proc‚dure.
+//  Signaler la sortie d'une procedure.
 //===========================================================================
 int intleave(int r)
 { 
@@ -113,7 +111,7 @@ int intleave(int r)
   return r;
 }
 //===========================================================================
-//  Sous-proc‚dure de SIGN: Afficher le contenu du fichier DESC.
+//  Sous-procedure de SIGN: Afficher le contenu du fichier DESC.
 //===========================================================================
 void dump_file(FILE *desc,int pos)
 {  
@@ -127,8 +125,8 @@ void dump_file(FILE *desc,int pos)
 }
 
 //===========================================================================
-//   Sous-procedure de SIGN. Afficher un tableau de NB ‚l‚ments situ‚ … 
-//   partir de l'adresse POS et de type TYPE (caractŠres ou entiers)
+//   Sous-procedure de SIGN. Afficher un tableau de NB elments situe
+//   partir de l'adresse POS et de type TYPE (caracteres ou entiers)
 //===========================================================================
 void dump_array(int nb,void *pos,char type)
 {  int j;
@@ -138,6 +136,14 @@ void dump_array(int nb,void *pos,char type)
      int *ptr=pos;
      for (j=0;j<nb;j++) {
        fprintf(stdebug,"%6d ",*ptr);
+       ptr++;
+     }
+   }
+   break; 
+   case 'x': {
+     int *ptr=pos;
+     for (j=0;j<nb;j++) {
+       fprintf(stdebug,"%8x ",*ptr);
        ptr++;
      }
    }
@@ -161,7 +167,7 @@ void dump_array(int nb,void *pos,char type)
 
 //===========================================================================
 //   Afficher un message de mise au point. Le format de ce message est 
-//   analogue aux messages trait‚s par printf.
+//   analogue aux messages traites par printf.
 //===========================================================================
 void sign(char *s,...)
 { va_list para;              /* pointeur d'acces aux parametres de l'appel */
@@ -225,7 +231,7 @@ void sign(char *s,...)
 #ifdef _ENHANCED_
 	case 'r': 
 	  {
-	    /* Affiche un RECORD de maniŠre r‚cursive. */
+	    /* Affiche un RECORD de maniere recursive. */
 	    void *record=(void*)va_arg(para,void*);
 	    debugRecord *template=(debugRecord*)va_arg(para,void*);
 	    int i;
@@ -312,7 +318,7 @@ void sign(char *s,...)
 	  s++;
 	  break;
 	}
-	DbNewLine=0;     // on a ‚crit sur cette ligne !
+	DbNewLine=0;     // on a ,Ai(Bcrit sur cette ligne !
       }
       else {
 	if (t=='\n') {
@@ -338,8 +344,7 @@ void sign(char *s,...)
 //   attendre la pression d'une touche
 //===========================================================================
 void anykey(void)
-{
-  if (!DbNoKey) {
+{  
   if (DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
     if (DbPid) fprintf(stdebug,"[%d] :",DbPid);
     if(!DbNewLine) fprintf(stdebug,"\n");
@@ -347,7 +352,6 @@ void anykey(void)
     fprintf(stdebug,"<any key>");
     getchar();
     indent();
-  }
   }
 } 
 
@@ -357,19 +361,12 @@ void anykey(void)
 void error(char *cause)
 {
   char *location;
-  int i;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
   location=(DbNam[l])?DbNam[l]:NOTRACE;
 
   fprintf(stderr,"\nError in %s : %s\a\n",
 	  location,
 	  cause);
-  fprintf(stderr,"\a\nBackTrace:");
-    for(i=0;i<=DbTop;i++)
-      fprintf (stderr,"%i\t:%s\n",i,DbNam[i]?DbNam[i]:NOTRACE);
-    if (DbTop>DbLvl) fprintf(stderr,"-- truncated (%d) --\n",DbTop);
-  fflush(stderr);
-
   fflush(stderr);
   exit(-1);
 }
@@ -378,8 +375,7 @@ void fatal(char *cause)
 {
   char *location;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
-  int i;
-
+  
   if (cause) {
     if (DbNam[l]) location=DbNam[l];
     else location=NOTRACE;
@@ -387,16 +383,18 @@ void fatal(char *cause)
 	    errno,
 	    cause,
 	    location,
-	    sys_errlist[errno]);
+	    strerror(errno));
   }
+  else {
+    int i;
 
-  fprintf(stderr,"\a\nBackTrace:");
-    for(i=0;i<=DbTop;i++)
+    fprintf(stderr,"\a\nBackTrace:");
+    for(i=0;i<=l;i++)
       fprintf (stderr,"%i\t:%s\n",i,DbNam[i]?DbNam[i]:NOTRACE);
-    if (DbTop>DbLvl) fprintf(stderr,"-- truncated (%d) --\n",DbTop);
+  }
   fflush(stderr);
   //  HndExit();
-  exit(errno?errno:-1);
+  exit(errno);
 };
 
 
