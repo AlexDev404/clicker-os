@@ -1,5 +1,7 @@
 #ifndef __IO_MANAGER_DEVICE_POLICY
-#define __DEV_POLICY_CACHED_AVL
+#define __IO_MANAGER_DEVICE_POLICY
+
+#define DEVPOL_CACHED_AVL
 
 
 typedef unsigned ioDevID;
@@ -12,9 +14,26 @@ typedef struct ioMessage {
    ioDevID id;
 } ioMessage;
 
-#define __DECLARATIONS
-#include "polset.h"
-#undef  __DECLARATIONS
+#ifdef DEVPOL_CACHED_AVL
+#include <koLib/setavl.h>
+
+#define POLICY_CACHE_SIZE 4
+#define DBIOSTORE DBIO
+
+struct ioPolicyEntry {
+   avlNode *pointers;
+   ioDevID id;
+   kdsImplement *imp;
+   ioDriver *drv;
+};
+
+#define __PS_DECL\
+   avlTree *tree;\
+   struct ioPolicyEntry *cache[POLICY_CACHE_SIZE]
+#else
+#error "no policy implementation selected."
+#endif
+
 
 //! stores and manage ID->(driver, implement) relationship. 
 /*! as the KDS framework has no place to give specific data
@@ -26,7 +45,7 @@ typedef struct ioMessage {
  *  list but instead the ioPolicyInfo :)
  */
 typedef struct ioPolicyInfo {
-#ifdef __DEVPOL_VIRTUAL_METHODS
+#ifdef DEVPOL_VIRTUAL_METHODS
   /*! function used by the servers to add instance of driver to
    *  the service.
    */

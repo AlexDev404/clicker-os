@@ -89,7 +89,7 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
     v=res->uid; tp=KDS_ATOMIC|KDSA_INT;
     break;
   case 'o':
-    v=res->owner; tp=KDS_ATOMIC|KDSA_POINTER;
+    v=(dword)res->owner; tp=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'l':
     if (res->clss == IO_MEMORY) v=res->req.mem.lo;
@@ -236,6 +236,31 @@ kStatus reset()
 
   return intleave(SUCCESS);
 }
+
+/***********************************************************
+ ** device control policy.                                **
+ ** slang included here so that we're free to use any     **
+ ** implementation without slang problems.                **
+ ***********************************************************/
+
+typedef void ioPolicyInfo;
+typedef void ioDriver;
+
+symbols
+group("ksyms.io")
+export("addInstance") 
+     kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
+			   kdsImplement *srv);
+
+export("delInstance")
+     kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
+end
+
+group("system.policy")
+     export("device") extern kdsPolicy devicePolicy;
+end
+end
+
 
 service("sys.iobroker","default")
      interface("manager",{"addDevice"});
