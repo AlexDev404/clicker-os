@@ -49,6 +49,49 @@ import("koLib.cellProvider")
      struct cmControl* kolistCellProvider=NULL;
 end
 
+//! make sure the provider fits the requestor
+/*! this function will browse the two features list and decide whether
+ *  the "provider" is valid regarding to the requestor exigences.
+ *
+ *  if requestor has a "REQUEST x", then the provider must either
+ *  "SUPPORT X" or "PROVIDE X".
+ *
+ *  XXX: could be made more performant if we had sorted and known-sized
+ *       feature lists.
+ */
+kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
+{
+  ioFeature *r,*p;
+  kStatus ok=SUCCESS;
+  enter(DBIO|DBMISC,"ioBroker::checkFeatures");
+
+  for (r=requestor; ok && r->mode!=IOF_END; r++) {
+    if (r->mode!=IOF_REQUEST) continue;
+    sign("checking request for %i (%s)",r->serial, r->description);
+    for (p=provider;p->mode!=IOF_END; p++)
+      if ((p->mode == IOF_PROVIDE || p->mode==IOF_SUPPORT) &&
+	  p->serial == r->serial) break;
+    if (p->mode==IOF_END) errsign(0,"missing.");
+  }
+      
+  return intleave(ok);
+}
+
+//! compute the utility of "provider" for "requestor"
+/*! we assume provider and requestor are compatible, i.e. 
+ *  checkFeatures(requestor,provider) && checkFeatures(provider,requestor) == #T
+ */
+int testUtility(ioFeature *requestor, ioFeature *provider)
+{
+  ioFeature *r,*p;
+  int utility;
+
+  enter(DBIO|DBMISC,"ioBroker::testUtility");
+  
+  for (r=requestor; r->mode!=
+
+
+
 server("iomanager","sys.iobroker")
 implements("manager")
 method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
@@ -149,7 +192,8 @@ implements("ondemand")
 
     for (cptr=comp;cptr;cptr=lCdr(cptr)) {
       drv=lCar(cptr);
-      utility=testUtility(drv->features, dev->features);
+      // check utilities : device is the requestor and driver the provider.
+      utility=testUtility(dev->features,drv->features);
       sign("<%s=$%i>",drv->name,utility);
       if (utility>ubest) {
 	bestdrv=drv;
