@@ -38,19 +38,18 @@ sub write_back_exports {
   dbmopen %exports, ".exports",0666;
 
   print STDERR "writing exports for $context->{name}\n";
-    
+
   $exports{"clients-$context->{name}"}=join ',', keys %kdefClient;
-  $exports{"servers-$context->{name}"}=join ',', keys %kdefServers;
-  $exports{"service-$context->{name}"}=join ','  keys %kdefService;
-    
+  $exports{"servers-$context->{name}"}=join ',', keys %kdefServer;
+  $exports{"service-$context->{name}"}=join ',', keys %kdefService;
+
   foreach (keys %kdefClient) {
-      $exports{$_}=$kdefClient{$_};
+    $exports{$_}=$kdefClient{$_};
   }
 
   foreach (keys %kdefServer) {
-      my @commands=();
-      my @implements=();
-      
+    $exports{$_}=join ',', @{$kdefServer{$_}->{interface}};
+    $exports{"prefix-$_"}=join ',', @{$kdefServer{$_}->{prefix}};
   }
     
   print STDERR keys %kdefClient;
@@ -120,6 +119,11 @@ sub server_hook {
     my $service=$code->content(1);
     $service =~ s/"(.*)"/$1/;
 
+    $context->{servername}=$context->{upper}->{name};
+    $context->{servername}=~s/\.c//;
+    $context->{servername}.=keys %kdefServer;
+    $kdefServer{$context->{servername}}={};
+
     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
     $context->{naked}='yes';
@@ -148,6 +152,14 @@ sub server_implements_hook {
 
     $context->{prefix}=
       $kdefService{$context->{servicename}}->{$context->{interface}};
+
+    my $servername=$context->{upper}->{servername};
+    print STDERR "processing '$servername'\n";
+
+    push @{$kdefServer{$servername}->{interface}},
+      $context->{interface};
+    push @{$kdefServer{$servername}->{prefix}},
+      $context->{prefix};
 
     $context->{hooks}->{method}=['CLIENT.METHODS', \&method_hook];
     $context->{hooks}->{message}=['CLIENT.MESSAGE', \&method_hook];
@@ -243,8 +255,8 @@ sub client_declaration_hook {
 
     &write_prefix($service, $interface, $prefix, $svc);
 
-    $kdefClient{$prefix}="{ service:\"$service\", interface:\"".
-      $interface."\", &$prefix"."Client, {NULL}}";
+    $kdefClient{$prefix}="service:\"$service\", interface:\"".
+      $interface."\", &$prefix"."Client";
     $kdefService{$service}->{$interface}=$prefix;
 
   } else {

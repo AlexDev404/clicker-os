@@ -24,6 +24,9 @@ $(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
 	@ echo "transcoding $<"
 	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
 
+exports.c: .exports*
+	@ perl $(CLICKER)/tools/misc/mkexports.pl user.c prog.c binterpr.c
+
 %.o: %.asm
 	@ $(asm) -f$(objformat) -o $@ $< -i ../../head/asm/
 

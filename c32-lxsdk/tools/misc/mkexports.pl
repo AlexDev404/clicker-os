@@ -39,15 +39,17 @@ ___
 
 #declare clients, etc.
 
+
+foreach(@files) {
+  &write_implements($_);
+}
+
+
 print OUT "kdefRegularClient define_clients[]={\n";
 foreach(@files) {
   &write_clients($_);
 }
 print OUT "\n};\n";
-
-foreach(@files) {
-  &write_implements($_);
-}
 
 
 # we have one 'implement' entry per server. It may contain any number
@@ -55,31 +57,41 @@ foreach(@files) {
 # with how many methods, etc in order to create a 'template' structure
 # that we then fill in.
 
-# .exports: {implements-<file>} will contain a list servers tags.
+# .exports{implements-<file>} will contain a list servers tags.
 # each {server-name} is a list of service:interface names that we implement
+# .exports{prefix-<servername>} contains the list of prefixes as defined for
+# interfaces used by a given server.
 
 sub write_implements {
   my $filename=shift;
   my @servers=split /,/,$exports{"servers-$filename"};
   my @structure=();
   my @value=();
+  my @declarations=();
   my $imp=1;
-  
+
   foreach $s (@servers) {
     my $itf=1;
     my @interfaces=split /,/,$exports{$s};
+    my @prefixes  =split /,/,$exports{"prefix-$s"};
 
     foreach $i (@interfaces) {
       my @methods=split /,/,$kdsidl{$i};
-      my $nrmethods=$#methods;
-      push @structure,<<___
-     kdefImplement h$imp;
-     kdefMethod    m$imp[$nrmethods];
-___
-	;
-      push @value,<<___
-      h$imp: {
-___
-	;
+      my $nrmethods=$#methods+1;
+      push @structure, "   kdefImplement h$imp;\n   kdefMethod m$imp\[$nrmethods];\n";
+      push @value,     "   h$imp:\ { {name:\"$i\"}, $nrmethods, {";
+      foreach (@methods) {
+	push @value,   "      {{name:\"$_\"}, proc: _$prefixes[0]_$_},";
+	push @declarations, "kdsProcPtr _$prefixes[0]_$_;";
+      }
+      shift @prefixes;
+    }
+
+    local $"="\n";
+    print OUT "@declarations\nstruct {\n@structure}$s={\n@value};\n";
   }
+}
+
+sub write_clients {
+
 }
