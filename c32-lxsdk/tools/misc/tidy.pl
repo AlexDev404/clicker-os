@@ -119,7 +119,7 @@ while (<>) {
       $interface=$1;
       $base = $2;
       $base =~ s/extends\s+//;
-      $dbm{"$base-$service:$interface"}=$base;
+      $dbm{"base-$service:$interface"}=$base;
       $starts_with = ($base ne "")?"__\U$svc\E_\U$base\E_LAST_METHOD-1":"0";
       &start_interface;
       @methods=qw//;

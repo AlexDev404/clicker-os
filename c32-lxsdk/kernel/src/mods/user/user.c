@@ -8,9 +8,9 @@
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
 
-#include <api/kernel.api>
 @plugin "client.pl"
-#include <sys/global.h>
+client "sys.binterpreter":program as prog;
+
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <syscall.h>
@@ -24,7 +24,7 @@ typedef enum syscodes{
 
 void processSyscall();
 
-client "sys.binterpreter":program as prog;
+
 
 kStatus init()
 {

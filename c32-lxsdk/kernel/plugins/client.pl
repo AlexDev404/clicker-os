@@ -1,8 +1,3 @@
-# @using <api file> { 
-#   kds.service.name = prefix;
-#   kds.service.* = prefix;
-# }
-
 # informations about the services, interfaces and methods are stored in
 # a dbm file built from the .IDL files ...
 
@@ -12,9 +7,6 @@ print STDERR "using CLIENT plugin for module\n";
 
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
-
-dbmopen %exports,".exports",0666 or 
-  die "cannot access/create exports binary database";
 
 exists $context->{hooks}->{'using'} and 
   die "client.pl: keyword 'using' already registered";
@@ -26,10 +18,32 @@ $context->{hooks}->{client}=['CLIENT.DECL', \&client_declaration_hook];
 $context->{hooks}->{using}=['CLIENT.USING', \&client_using_hook];
 $context->{hooks}->{server}=['CLIENT.SERVER', \&server_hook];
 
-%files=();
-%clients=();
+push @{$context->{terminators}},['CLIENT.EXPORTS', \&write_back_exports];
+
+# lists the clients we've met. 
+%kdefClient=();
+
+# lists the servers we've met
+%kdefServer=();
+
+# for each service, what's the list of interface used.
+%kdefService=();
 
 true;
+
+sub write_back_exports {
+  unshift @{$context->{init}}, "#include <sys/global.h>\n";
+  unshift @{$context->{init}}, "#include <api/kernel.api>\n";
+
+
+  print STDERR keys %kdefClient;
+  print STDERR keys %kdefServer;
+  print STDERR keys %kdefService;
+
+  %kdefClient=();
+  %kdefServer=();
+  %kdefService=();
+}
 
 
 sub check_service {
@@ -38,18 +52,19 @@ sub check_service {
   my $service=  $code->content(1);
   my $interface=$code->content(3);
   my $prefix=   $code->content(5);
-  
+
   $service=~s/"(.*)"/$1/;
   my $apiname=  $kdsidl{"whereis-$service"};
-  
+
   $apiname or die "service '$service' isn't known\n";
-  
+
   $kdsidl{$service}=~ /$interface/ or 
     die "no interface '$interface' in $apiname, $service\n";
-  
-  
+
   my $svc=$kdsidl{"macro-$service"};
   $svc or die "no macro for $service";
+
+  $kdefService{$service}={} if (!exists $kdefService{$service});
   
   if (! ($context->{kds_api}=~ /$apiname/) ) {
     $context->{kds_api}.=$apiname;
@@ -57,48 +72,44 @@ sub check_service {
   } else {
     $code->content(0,"");
   }
-  return ($service, $interface, $prefix);
+  return ($service, $interface, $prefix, $svc);
 }
 
 sub write_prefix {
-    my ($service, $interface, $prefix, $svc)=@_;
-
-    while ($interface) {
-      unshift @{$context->{init}},"#define __\U$svc\E".
-	"_\U$interface\E_PREFIX(x) $prefix##x\n";
-      $interface=$kdsidl{"base-$service:$interface"};
-    }
+  my ($service, $interface, $prefix, $svc)=@_;
+  
+  while ($interface) {
+    unshift @{$context->{init}},"#define __\U$svc\E".
+      "_\U$interface\E_PREFIX(x) $prefix##x\n";
+    $interface=$kdsidl{"base-$service:$interface"};
+  }
 }
 
 
 # we saw a 'server "<service>" { ... } block.
 # reminder: as this is a BLOCK mode, it'll be evaluated in the new context.
+# we can't do much things by now but recording that we have another server
+# in the current file for a given service.
 sub server_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
   $mode eq 'BLOCK' or die "unexpected 'server' in mode '$mode'";
-  
+
   die "client in context $context->{name} is not allowed"
     if exists $context->{upper}->{upper};
-  
-  $exports{"server-$context->{upper}->{name}"}=""
-    if !exists $files{$context->{name}};
-  $files{$context->{name}}++;
 
-  if ($code->match(0,qw(THIS LITT))) {
+  if ($code->match(0,qw(THIS LITT SBLK))) {
     my $service=$code->content(1);
     $service =~ s/"(.*)"/$1/;
 
     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
-    $context->{name}="";
     $context->{naked}='yes';
     $code->content(0,'','');
   } else {
     die "invalid construct with 'server'";
   }
-
 }
 
 # now we have 'implements <interface> { ... }
@@ -107,14 +118,39 @@ sub server_implements_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
+  $mode eq 'BLOCK' or die "unexpected 'implements' in mode '$mode'";
+
   die "client in context $context->{name} is not allowed"
     if !exists $context->{upper}->{servicename};
 
-  $context->{servicename}=$context->{upper}->{servicename};
-  $context->{interface}="";
-  $context->{name}="";
-  $context->{naked}='yes';
+  if ($code->match(0,qw(THIS WORD SBLK))) {
+    $context->{servicename}=$context->{upper}->{servicename};
+    $context->{interface}=$code->content(1);
+    $context->{naked}='yes';
+    $code->content(0,"/* methods for $service:$interface */",'','');
+
+    $kdefService{$service}->{$interface}++;
+
+    $context->{hooks}->{method}=['CLIENT.METHODS', \&method_hook];
+
+  } else {
+    print STDERR $code->show."\n";
+    die "invalid construct with 'implements'";
+  }
 }
+
+
+# we have 'method <name>(
+sub method_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+
+  if ($mode eq 'BLOCK') {
+    die "'method' not allowed out of 'implements' block"
+      if !exists $context->{upper}->{interface};
+  }
+}
+
 
 
 # we saw a 'using "<service>":<interface> = prefix;'
@@ -126,12 +162,8 @@ sub client_using_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
-  die "client in context $context->{name} is not allowed"
+  die "'using' in context $context->{name} is not allowed"
     if exists $context->{upper};
-
-  $exports{"clients-$context->{name}"}=""
-    if !exists $files{$context->{name}};
-  $files{$context->{name}}++;
 
   if ($code->match(0,qw(THIS LITT OPER:: WORD WORD:as WORD))) {
     my ($service, $interface, $prefix, $svc)=&check_service($code);
@@ -139,20 +171,13 @@ sub client_using_hook {
 
     &write_prefix($service,$interface,$prefix,$svc);
 
-    $exports{"clients-$context->{name}"}.=$prefix."Client,";
-    $exports{files}=$exports{files}.$context->{name}.","
-      if !($exports{files}=~/$context->{name}/);
-
-    $exports{"client-$prefix"}=
-      "{ service:\"$service\", interface:\"".
-	$interface."\", &$prefix"."Client, {NULL}}";
-
-
+    $kdefService{$service}->{$interface}++;
 
   } else {
     print STDERR  $code->show."\n";
-    die "invalid construct with 'client'\n";
+    die "invalid construct with 'using'\n";
   }
+  return 0;
 }
 
 # we saw a 'client "<service>":<interface> = prefix;'
@@ -178,16 +203,13 @@ sub client_declaration_hook {
 
     &write_prefix($service, $interface, $prefix, $svc);
 
-    $exports{"clients-$context->{name}"}.=$prefix."Client,";
-    $exports{files}=$exports{files}.$context->{name}.","
-      if !($exports{files}=~/$context->{name}/);
-
-    $exports{"client-$prefix"}=
-      "{ service:\"$service\", interface:\"$interface\", &$prefix".
-	"Client, {NULL}}";
+    $kdefClient{$prefix}="{ service:\"$service\", interface:\"".
+      $interface."\", &$prefix"."Client, {NULL}}";
+    $kdefService{$service}->{$interface}++;
 
   } else {
     print STDERR  $code->show."\n";
     die "invalid construct with 'client'\n";
   }
+  return 1;
 }

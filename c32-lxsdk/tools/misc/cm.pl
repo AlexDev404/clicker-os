@@ -122,7 +122,7 @@ foreach my $in (@input) {
   # this function also handles 
   while (defined $_) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
-    &process($prefix);
+    &process($prefix,"#line ".$fhin->input_line_number." \"$in\"\n");
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
       print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
@@ -133,33 +133,30 @@ foreach my $in (@input) {
     } if !$QUIET;
     $_=$suffix?$suffix:&get_input();
     my $wait=<STDIN> if $WAITK;
+
+  }
+
+  foreach (@{$context->{terminators}}) {
+    print STDERR "processing terminators for $_->[0]...\n";
+    &{$_->[1]}('TERMINATED');
   }
 
   open OUT,">$options{out}" or die "cannot open output file";
   $"='';
   print OUT "/* -- initialisation -- */\n";
-  foreach (@{$context->{init}}) {
-    #the 'hash' rule is mandatory to keep things working with the preprocessor
-    s/^\s*#/\#/;
-    # but those other rulez are just here for prettyness...
-    s/\s*\(/(/;
-    s/\s*,/,/;
-    print OUT ;
-  }
+  &print_output('init');
 
   print OUT "/* -- body -- */\n";
-  foreach(@{$context->{body}}) {
-    #the 'hash' rule is mandatory to keep things working with the preprocessor
-    s/^\s*#/\#/;
-    s/\n\s*#/\n\#/mg;
-    # but those other rulez are just here for prettyness...
-    s/\s*\(/(/;
-    s/\s*,/,/;
-    print OUT ;
-  }
+  &print_output('body');
 
   print OUT "/* -- cleanup -- */\n";
-  foreach (@{$context->{cleanup}}) {
+  &print_output('cleanup');
+}
+exit 0;
+
+sub print_output {
+  my $key=shift;
+  foreach (@{$context->{$key}}) {
     #the 'hash' rule is mandatory to keep things working with the preprocessor
     s/^\s*#/\#/;
     # but those other rulez are just here for prettyness...
@@ -168,7 +165,7 @@ foreach my $in (@input) {
     print OUT ;
   }
 }
-exit 0;
+
 
 # this is a dirty-work part. This function receives a line of
 # input and will extract 'long tokens' appart (like strings, 
@@ -266,9 +263,10 @@ sub get_input {
 # to translate them into tokens, and eventually process those tokens.
 sub process {
   my $input=shift;
+  my $lineno=shift;
   my $l;
   while ($input) {
-    
+
     #    print STDERR "$input>>";
     $input =~ s/^[\s\t]+//;
     $l = length $input;
@@ -356,10 +354,13 @@ sub process {
     # once translations have occured, lists are flattened
     # and the result is written to the current block's body.
     if ($lists_depth==0 && $input=~s/^;//) {
-#      $QUIET or print "@tagged";
-      &process_tags('INSTR') if @tagged;
-      push @{$context->{body}}, $indent . &flatten(\@running) . ";\n";
+      #      $QUIET or print "@tagged";
+      my $tokens=@tagged?(&process_tags('INSTR')):1;
+      my $flat=&flatten(\@running);
+      push @{$context->{body}}, $lineno if $flat;
+      push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"");
     }
+
 
     if ($lists_depth>=0 && $input=~s/^;[\s\t]*//) {
       push @running, {type=>'LSEP', content=>';'};
@@ -369,10 +370,12 @@ sub process {
     # we create it, process any tag and use the remaining 
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
+      push @{$context->{body}}, $lineno;
       &create_new_block();
       #      push @{$context->{body}}, "// entering BLOCK on $input\n";
       $context->{indent}=$indent;
       $indent.=$options{indent};
+      push @running, {type=>'SBLK', content=>''};
       &process_tags('BLOCK') if @tagged;
       $context->{name}=&flatten(\@running);
     }
@@ -444,14 +447,16 @@ sub lookup_hooks {
 # re-numbering should be required :)
 sub process_tags {
   my $mode=shift;
+  my $ret=1;
 #  $QUIET or print STDERR "processing ".($#tagged+1)." tags as $mode\n";
   
   while (@tagged) {
 #    print "[@{$tagged[-1]}]\n";
     my ($hook_name, $hook_handler, $tag_index) = @{pop @tagged};
 
-    &$hook_handler($mode, $hook_name, $tag_index, \@running);
+    $ret&=&$hook_handler($mode, $hook_name, $tag_index, \@running);
   }
+  return $ret;
 }
 
 

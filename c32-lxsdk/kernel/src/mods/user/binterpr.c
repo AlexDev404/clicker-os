@@ -13,7 +13,7 @@
 #include <sys/global.h>
 
 client "sys.scheduler":default as thread;
-using "sys.binterpreter":program as prog;
+using "sys.binterpreter":program as prg;
 
 #include <api/kpaging.api>
 #include <glocals.h>
@@ -53,10 +53,10 @@ struct kProcessClass userProgramClass = {
     max_threads:1,
 };
 
-
-group "system.templates.thread" {
-     export("program")
-
+/* -- later -- 
+  group "system.templates.thread" {
+  export("program")
+*/
      //! creates a thread for user-level.
      /*! this is the offered template for user-level programs and
       *  will usually be called through progDoThread.
@@ -102,8 +102,8 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   th=threadCreate(pnfo,entry,KT_LEVEL|KT_STACK,&params);
   sign(th?"%x\n":"<failed>",th->id);
   return xleave(kThread*, th);
-     }
 }
+
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kThread*,x) //#
@@ -264,18 +264,18 @@ kStatus progDoLoad(sfsFileImage *img, struct prog_entry_load *_e,
 
 
 server "sys.binterpreter" {
-  implements "program" {
-     //! Checks the file represented by "img" is a 'PROG' file
-
-method ("check") progCheck(void *s,sfsFileImage *img)
+  implements program {
+    //! Checks the file represented by "img" is a 'PROG' file
+    
+method check(void *s, message m)
 {
   prog_header hdr;
-  return sread(img,0,PRGHSZ,&hdr) &&
-    hdr.sfs.magic==SFS_PROGRAM_MAGIC &&
-    hdr.version.major==PROG_VERSION_MAJOR &&
-    hdr.version.minor==PROG_VERSION_MINOR;
+  return (sread(m->img,0,PRGHSZ,&hdr) &&
+	  hdr.sfs.magic==SFS_PROGRAM_MAGIC &&
+	  hdr.version.major==PROG_VERSION_MAJOR &&
+	  hdr.version.minor==PROG_VERSION_MINOR)?KDSE_OK:KERR_FORMAT;
 }
-
+ 
 //---------------------------------------------------------------------
 //! Create a process that will run the given program.
 /*! We suppose that a new process structure has already been allocated
@@ -283,22 +283,23 @@ method ("check") progCheck(void *s,sfsFileImage *img)
  *  do is create the execution environment for that process (segments
  *  and resources entries).
  *///------------------------------------------------------------------
-method("init") progBuild(void *s,sfsFileImage *img)
+method init(void *s, message m)
 {
+  sfsFileImage *img=m->img;
   prog_header hdr;
   prog_entry e={type:-1};
   sfs_offset itbl;
-
+  
   int limit=-1;
   int num=0;
   int progRes=-1;
   koList *threads=NULL;
   koList *memobjs=NULL;
-
+  
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
-
+  
   enter(DBFILE|DBPROC,"services.system.binterpreter(prog).program:init");
-
+  
   sign("defining process class\n");
   procSetClass(pnfo,&userProgramClass);
   _showPnfo(pnfo);
