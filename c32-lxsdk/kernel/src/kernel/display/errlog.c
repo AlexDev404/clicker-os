@@ -75,7 +75,7 @@ method("log") _log(void *s, register logLogMsg *m)
 
     kprintc(&logCon,"%4x (%4x, %i):> %s",
 	    logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
-    
+    /* kprintc should have handled null sg->dsp_buffer */
     p=&(sg->dsp_ptr);
     start=sg->dsp_ptr++;
     

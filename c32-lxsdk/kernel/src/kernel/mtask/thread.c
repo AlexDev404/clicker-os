@@ -291,12 +291,7 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     /** gp was buggy 'glocals' before */
     gp->__sys=((sysGlocals*)gp)-1;
     // just make sure it is wiped out ;)
-    memset(gp->__sys,0,sizeof(sysGlocals));
-    *gp->__sys=(sysGlocals) {
-      thread:t,
-      space:pnfo->space,
-      _DbTop:1,
-    };
+    sysGlocalsInit(gp->__sys,t,pnfo->space);
     
     ctx->esp0-=(12+sizeof(sysGlocals));
 
@@ -315,8 +310,8 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     gp->__gloc=(kGlocals*)glocals;
     gp->__sys=((sysGlocals*)glocals)-1;
     sign("system glocals @ %x\n",gp->__sys);
-    gp->__sys->thread=t;
-    gp->__sys->space=pnfo->space;
+    // just make sure it is wiped out ;)
+    sysGlocalsInit(gp->__sys,t,pnfo->space);
 
     ctx->esp=glocals-sizeof(sysGlocals)-4;
     ctx->ss0=ctx->ss;

@@ -39,6 +39,26 @@ typedef struct sysGlocals {
   struct glocalEvents *events;
 } sysGlocals;
 
+
+
+/*! make sure the new sysglocals is initialized regardless of *where*
+ *  it was initialized.
+ *  If you wish to assume a variable in SysGlocals is always initialized
+ *  correctly, please initialize it HERE...
+ *  You can safely assume other variables are initialized to 0 ...
+ */
+static inline void sysGlocalsInit(sysGlocals* sg, struct kThread * t, 
+				  struct pgSpace *spce) 
+{
+  memset(sg,0,sizeof(sysGlocals));
+  *sg=(sysGlocals) {
+    thread:t,
+    space:spce,
+    _DbTop:1,
+  };
+}
+
+
 /*! this structure describe the glocal variable for user-mode.
  *  as the kernel use the fields of this structure, the glocals
  *  structure of a programming environment MUST be an extension
