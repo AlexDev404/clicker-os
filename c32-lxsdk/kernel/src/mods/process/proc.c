@@ -242,7 +242,7 @@ kStatus procLastChance(kProcess *tokill)
   tokill->flags|=KPROC_DONTKEEPZOMBIES;
 
   sign("killing all threads:");
-  c=avlMap(tokill->threads);
+  c=(avlcursor_object*)avlMap(tokill->threads);
 
   t=(kThread**)kalloc(KMEM_KERNEL,tokill->nbthreads*sizeof(kThread*));
 
@@ -260,7 +260,7 @@ kStatus procLastChance(kProcess *tokill)
 
      sign("[%x",t[i]->id);
      anykey();
-     threadKill(t[i]->id);
+     threadKill(t[i]->id,HYDE_SYNC);
      sign("]");
 
   }
@@ -293,9 +293,10 @@ void procKill(kProcess* proc, procKillLastChanceFct *lc)
 
   enter(DBPROC,"proc::kill");
   proc->stat=KPROC_KILLED;
-  proc->lastchance=lc?:procLastChance;
+  proc->lastchance=lc?lc:procLastChance;
   sign("sending PROC_KILLPROCESS back\n");
-  procPostJob(PROC_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid);
+  hydePostJob(HYDE_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid,
+	      HYDE_SYNC);
   leave();
 }
 

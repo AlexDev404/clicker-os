@@ -4,8 +4,8 @@
 
 // small trick to avoid "redifining LOG" error messages.
 #define __ERROR_H
-
-#include "sys/global.h"
+#define __TOOLS__
+#include <sys/ktypes.h>
 #include <sys/sos.h>
 #include <stdio.h>
 

@@ -155,7 +155,7 @@ implements("cow")
      method("release") _pgCowRelease();
 end
 
-implements("spaces")
+implements("space")
      method("create") _spaceCtor();
      method("destroy") spaceDtor();
 end
@@ -174,5 +174,5 @@ client("sys.error","log") logClient;
 
 service("sys.paging","default")
      interface("frameViewer",{"map","unmap"});
-     interface("spaces",{"create","destroy"});
+     interface("space",{"create","destroy"});
 end

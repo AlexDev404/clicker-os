@@ -341,8 +341,9 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
     } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
   }
   kownSignal(set->lock);
-  sign("returning area [%x..%x]\n",created->ad.k.base, created->ad.k.limit);
-
+  if (created) sign("returning area [%x..%x]\n",created->ad.k.base, 
+		    created->ad.k.limit);
+  else sign("failed.\n");
   parano_dump(set);
 
   return xleave(pgAreaInfo*,created);

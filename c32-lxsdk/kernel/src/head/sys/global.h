@@ -40,19 +40,11 @@
 #define __IA32__
 #define __CLICKER__
 #define __FLAT_STACK__
-#define size_t int
 
-/* ===================================================================
-     machine types (assumes an INT is a 32bits value).
-   ===================================================================*/
-typedef unsigned int dword;
-typedef unsigned short int word;
-typedef unsigned char byte;
-typedef unsigned long ulong;
-typedef unsigned short ushort;
 
-#include <sys/memops.h>
 #include <sys/ktypes.h>
+#include <sys/memops.h>
+#include <sys/code32a.h>
 #include <sys/debug.h>
 #include <sys/error.h>
 

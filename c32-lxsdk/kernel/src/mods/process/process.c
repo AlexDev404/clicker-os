@@ -68,23 +68,10 @@ kStatus init()
 }
 
 client("sys.error","log") logClient;
-client("sys.paging","cluster") clusterClient;
 kdsClient* pidClient;
 
 // note: we should define another policy than "default" for this service!
 service("sys.binterpreter","default")
 	interface("program",{"check","init"});
 end
-
-#include <sys/svcstruc.h>
-// the client stub...
-void log(kErrlevel lvl, kError code,char *format,...)
-{
-  va_list args;
-  logLogMsg m;
-  va_start(args,format);
-  m=(logLogMsg){lvl,code,format,args};
-  kdsInvoque(logClient,1,&m);
-}
-
 

@@ -28,6 +28,12 @@
 #include <sys/thread.h>
 #include <api/display.api>
 #include <api/kpaging.api>
+
+#ifndef __NO_PROCESS__
+#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
+#include <api/process.api>
+#endif
+
 #include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
@@ -47,7 +53,7 @@ implements("p2-check")
 method("pageFrameViewer") pfvTest(void *,void*);
 method("virtualCopyTable") cowTest(void*, void*);
 method("spaceCTOR") spaceTest(void*,void*);
-//method("spaceCLONE") spaceTest3(void*,void*);
+method("procCreate") spaceTest3(void*,void*);
 method("spaceDTOR") spaceTest2(void*,void*);
 end
 end
@@ -55,7 +61,7 @@ end
 client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
 client("sys.scheduler","default") SchedulerClient;
-client("sys.paging","spaces") pgsClient;
+client("sys.paging","space") pgsClient;
 client("sys.paging","frameViewer") pfvClient;
 
 
@@ -101,7 +107,7 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "pageFrameViewer","virtualCopyTable","spaceCTOR",//"spaceCLONE",
+  "pageFrameViewer","virtualCopyTable","spaceCTOR","procCreate",
   "spaceDTOR"
 };
 
@@ -157,13 +163,18 @@ kError cowTest(void*s,void*m)
 }
 
 
-/*/ if the address space creation succeeded, the "nope" function will run
- * in a new thread, scrolling the "new space demonstration" on the screen.
- */
-int row=0;
-void nope()
+kStatus st1init(struct kMsg *m)
 {
-  static char* text=" New space demonstration ";
+  enter(DBMISC,"newspace test init");
+  log(KLOG_LOG,0,"^_^ new address space ready, descriptor=%x",pgCurrSpace());
+  return intleave(SUCCESS);
+}
+
+
+int row=0;
+void st3thread()
+{
+  static char* text=" <=> <=> [-()-] <=> <=> ";
   int i=0,j=1;
   int r=row++;
   log(KLOG_LOG,0,"new thread in new space ready, descriptor=%x",pgCurrSpace());
@@ -177,14 +188,24 @@ void nope()
   }
 }
 
-
-kStatus st1init(struct kMsg *m)
+kStatus st3init(struct kMsg *m)
 {
-  enter(DBMISC,"newspace test init");
-  log(KLOG_LOG,0,"^_^ new address space ready, descriptor=%x",pgCurrSpace());
-  return intleave(SUCCESS);
+  kProcess *proc=NULL;
+  kThread *thr=NULL;
+  enter(DBMISC,"proccreate test init");
+  log(KLOG_LOG,0,"O_O new address space ready. building process.");
+  proc=procCreate(pgCurrSpace,"testp2:procCreate",
+		  KPROC_KERNAL|KPROC_DONTKEEPZOMBIES);
+  pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
+  if (proc) {
+    thr=threadCreate(proc, st3thread,KT_NONE,NULL);
+    if (thr) log(KLOG_LOG,0,"^_^ demonstration thread started.");
+    else log(KLOG_LOG,0,">_< demonstration thread failed.");
+  } else log(KLOG_LOG,0,">_< process creation failed.");
+    
 }
 
+client("sys.process","pidTable") pidClient;
 
 kStatus spaceTest(void*s,void*m)
 {
@@ -195,6 +216,17 @@ kStatus spaceTest(void*s,void*m)
 
   return intleave(KERR_OK);
 }
+
+kStatus spaceTest3(void*s,void*m)
+{
+  enter(DBMISC,"space::testCleanCTOR");
+
+  log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
+  pgs_create(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
+
+  return intleave(KERR_OK);
+}
+
 
 
 kStatus spaceTest2(void *s, void *m)
@@ -301,7 +333,7 @@ void display(console *con)
 
 service("showers","default")
 interface("p2-check",{"pageFrameViewer","virtualCopyTable",
-		      "spaceCTOR","spaceDTOR"});
+		      "spaceCTOR","procCreate","spaceDTOR"});
 
 end
 service("sys.showinfo","default")

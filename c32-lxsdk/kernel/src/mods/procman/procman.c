@@ -17,8 +17,10 @@
 
 
 #include <api/kernel.api>
-#include <api/process.api>
 #include <sys/global.h>
+
+#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
+#include <api/process.api>
 #include <koLib/share.h>
 #include <sys/thread.h>
 #include <sys/resource.h>
@@ -26,14 +28,14 @@
 #define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
 #define __DISPLAY_BOX_PREFIX(x) print##x
 #include <api/display.api>
+
+#include <api/kpaging.api>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-#include <mem/paging.h>
-#include <api/process.h>
 #include <koLib/setavl.h>
 #include <slang.h>
 
-typedef void (dbp_type)(pgSpace*);
+#include "noexport.h"
 
 symbols
 import("ksyms.dbPagingSetSpace") dbp_type *dbPagingSetSpace=NULL;
@@ -42,15 +44,13 @@ end
 
 
 
-void procmanDisplay(console *con);
 int pannel;          //!< display pannel we got
-typedef enum subPannelChoice {THREADS_PANNEL,RESOURCES_PANNEL,SPACE_PANNEL} spc;
 int subpannel;
 kdsService *tester;
 
 int viewed;
 int lastViewable;
-struct pidmsg showed[20];
+struct pidnfo showed[20];
 
 #ifdef __MULTIPLE_ADDRESS_SPACE
 
@@ -88,6 +88,8 @@ fail:
   if (directory) pgUnmap(1,(dword)directory);
   return xleave(void*,page+(linear%PG_SIZE));
 }
+
+
 #define xUnmap(x) pgUnmap(1,(dword)x)
 #else
 void *xMapPage(pgSpace *space,dword linear)
@@ -102,7 +104,7 @@ kStatus init()
 {
   enter(DBINIT,"process Shower::init");
   //  _init();
-  if (!(pannel=nfoRegister("process",procmanDisplay)))
+  if (!(pannel=nfo_register("process",procmanDisplay)))
     return intleave(FAIL);
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
     errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
@@ -113,49 +115,52 @@ kStatus init()
 void reset()
 {
   enter(DBINIT,"process Shower::reset");
-  nfoUnregister("process",pannel);
+  nfo_unregister("process",pannel);
   leave();
 }
 
 void getPids()
 {
-   int i;
-   struct pidmsg pm={0,NULL};
-
-   lastViewable=0;
-   enter(DBPROC|DBNFO,"procman::getpids");
-   for (i=0; i<20; i++) {
-     pidEnum(&pm);
-     if (pm.pid!=-1) showed[i]=pm;
-     else {
-	lastViewable=i;
-	break;
-     }
-   }
-   if (!lastViewable) {
-     showed[0]=(struct pidmsg){
-       pid:	sysProcess.pid,
-       proc:    &sysProcess,
-     };
-     lastViewable=1;
-   }
-   leave();
+  kPid pid=0;
+  kProcess *p;
+  int i;
+  
+  lastViewable=0;
+  enter(DBPROC|DBNFO,"procman::getpids");
+  for (i=0; i<20; i++) {
+    p=pid_enumerate(pid);
+    if (p) {
+      showed[i]=(struct pidnfo) { pid, p };
+      pid=p->pid;
+    } else {
+      lastViewable=i;
+      break;
+    }
+  }
+  if (!lastViewable) {
+    showed[0]=(struct pidnfo){
+      pid:	sysProcess.pid,
+      proc:    &sysProcess,
+    };
+    lastViewable=1;
+  }
+  leave();
 }
 
 void displayProcessTable(console *con)
 {
   int i;
   enter(DBPROC|DBNFO,"procman::displayProcessTable");
-
+  
   kprintc(con,"%CPID -- program name   --CPU--state",
 	  CON_GOTO(2,3));
   for (i=0;i<lastViewable;i++) {
     if (i==viewed) kprintc(con,"%C",CON_COLOR(WHITE,BLUE));
     kprintc(con,"%C %4i  %s%C%2i%%    %c",
-	CON_GOTO(2,4+i),showed[i].pid,
-	showed[i].proc?showed[i].proc->progname:"invalid process",
-	0, // no cpu usage tracking available yet ...
-	showed[i].proc?showed[i].proc->stat:'?');
+	    CON_GOTO(2,4+i),showed[i].pid,
+	    showed[i].proc?showed[i].proc->progname:"invalid process",
+	    0, // no cpu usage tracking available yet ...
+	    showed[i].proc?showed[i].proc->stat:'?');
     if (i==viewed) kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
   }
   leave();
@@ -378,7 +383,7 @@ end
 
 
 
-void sendRefresh(console *con)
+void sendRefresh(console *con, char ignored)
 {
   kdsSend(tester,"process:refresh",con);
 }
@@ -386,24 +391,24 @@ void sendRefresh(console *con)
 void prevpid(console* con, char k)
 {
   if (viewed>0) viewed--;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 void nextpid(console* con, char k)
 {
   if (viewed<lastViewable-1) viewed++;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 void slidelf(console* con, char k)
 {
   subpannel=(subpannel-1)%4;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 void sliderg(console* con, char k)
 {
   subpannel=(subpannel+1)%4;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 
@@ -417,7 +422,7 @@ void killpid(console *con, char k)
     procKill(showed[viewed].proc,NULL);
   viewed=0;
 #endif
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 void viewAS(console *con,char k)
@@ -433,27 +438,27 @@ void procmanDisplay(console *con)
 {
    enter(DBNFO,"procman::display");
    kprintc(con,"%C",CON_CLEAR);
-   printbox(con,0,2,80,21,bigBox);
+   print_box(con,0,2,80,21,bigBox);
 
-   sendRefresh(con);
-   printvline(con,40,2,20,209,207,179);
-   printhline(con,40,12,40,195,182,196);
+   sendRefresh(con,0);
+   print_vline(con,40,2,20,209,207,179);
+   print_hline(con,40,12,40,195,182,196);
 
 
-   nfoSetAction(sc(HOME),sendRefresh);
-   nfoSetAction(sc(MVUP),prevpid);
-   nfoSetAction(sc(MVDN),nextpid);
-   nfoSetAction(sc(MVLF),slidelf);
-   nfoSetAction(sc(MVRG),sliderg);
-   nfoSetAction(sc(DELETE),killpid);
-   nfoSetAction(sc(ENTER),viewAS);
+   nfo_setAction(sc(HOME),sendRefresh);
+   nfo_setAction(sc(MVUP),prevpid);
+   nfo_setAction(sc(MVDN),nextpid);
+   nfo_setAction(sc(MVLF),slidelf);
+   nfo_setAction(sc(MVRG),sliderg);
+   nfo_setAction(sc(DELETE),killpid);
+   nfo_setAction(sc(ENTER),viewAS);
 
    leave();
 
 }
 
 client("sys.showinfo","basic") nfoClient;
-client("display","box") boxClient;
+client("display","box") printClient;
 client("sys.process","pidTable") pidClient;
 
 service("showers","default")

@@ -231,6 +231,8 @@ kStatus pgCoreInit()
       {"Paging (contd)",INIT_STAGE3|INIT_USES,pgMoreInit},
 ******************/
 
+symbols
+objexp("system.moclass.pool")
 moClass moPoolClass = {
   pname:"pool",
   size: sizeof(moClass),
@@ -238,11 +240,11 @@ moClass moPoolClass = {
   super: &moRootClass,
 };
 
-
+export("ksyms.mo.defaultPool")
 moObject moDefaultPool={
   _class:&moPoolClass
 };
-
+end
 
 extern mmManager bitMemMan;
 
