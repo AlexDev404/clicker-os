@@ -7,6 +7,10 @@ LDFLAGS=
 BINDIR=../bin
 OBJECTS=$(BINDIR)/clp.o $(BINDIR)/debug.o
 
+
+
+RM=rm
+
 all: $(OBJECTS)
 
 $(BINDIR)/%.o: %.c ../head/*.h 
@@ -16,8 +20,8 @@ $(BINDIR)/%.o: %.c ../head/*.h
 clean:
 	@echo '  * tools.misc.shared.clean'
 	@echo '    Cleaning object files ...'
-	@ -$(RM) *.o $(NOERROR)
+	@ -$(RM) *.o 2>/dev/null
 	@echo '    Cleaning backup files...'
-	@ -$(CLEANUP) $(NOERROR)
+	@ -$(RM) *~ 2>/dev/null
 	@echo '  * tools.misc.shared.clean: Done.'
 
