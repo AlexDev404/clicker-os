@@ -44,20 +44,7 @@ extern moClass progClass;
 #define _read(_o,_s,_t,_str) if(sread(img,_o,_s,_t)==-1) {errsign(KERR_FORMAT,"cannot read %s",_str);}
 
 #define usrCheck(x,s) (x>=0 && x<s)
-/*
-typedef int (karfct)(kresSegment *, kResource *);
-typedef kresSegment* (kscfct)(int);
-typedef kStatus (kcrfct)(char*, kresClass*);
-typedef word (cldfct)(int);
-symbols group("ksyms")
 
-       import("kresAddResource") karfct* kresAddResource;
-       import("kresSegmentCtor") kscfct* kresSegmentCtor;
-       import("kresClassRegister") kcrfct* kresClassRegister;
-
-import("seg.ldt") cldfct* createLdt;
-end
-*/
 symbols
 import("koLib.cellProvider")
 struct cmControl *kolistCellProvider=NULL;
@@ -83,13 +70,13 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   kProcess *pnfo=getSysGlocals()->thread->pnfo;
 
   stkInit sp={
-	size:65536,
-	minsize:4,
-	dataseg:pnfo->defData,
-	ldt:pnfo->ldt,
-	dpl:3,
-	flags:0,
-	cluster:pnfo->userSpace,
+    size:65536,
+    minsize:4,
+    dataseg:pnfo->defData,
+    ldt:pnfo->ldt,
+    dpl:3,
+    flags:0,
+    cluster:pnfo->userSpace,
   };
 
   moClass* stackClass=NULL;
@@ -160,6 +147,7 @@ kThread* progDoThread(sfsFileImage *img, prog_header *hdr,
  *  \rem: we curently don't support memory class importing: the
  *         memory class code is supposed to be present a priori.
  *         in the current address space.
+ *
  *  \param limit: is used to restrict the valid 'target' field values.
  *         Before a valid 'prog' entry has been found, its value is
  *         set to -1, which enforces 'target' skip. As a side effect,
@@ -375,11 +363,6 @@ end //server
 
 
 typedef kStatus (kresClassRegisterFct)(char *shortid,kresClass* _class);
-/*
-  symbols
-  import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
-  end
-*/
 
 kresClass programResourceClass={
   "Program",0,NULL,NULL,

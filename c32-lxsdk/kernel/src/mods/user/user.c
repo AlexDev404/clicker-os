@@ -14,10 +14,10 @@
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-//#include <usemod.h>
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <slang.h>
+
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID

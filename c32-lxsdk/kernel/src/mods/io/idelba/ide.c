@@ -210,7 +210,7 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   
   sign("sending SCCH=%ac\n",4,&addr);
   
-  if (!ataSetup(ctrl, addr, CMD_READ, request->count)) errsign("setup failed");
+  if (!ataSetup(ctrl, addr, CMD_READ, request->count)) errsign(0,"setup failed");
   
   log(KLOG_LOG, 0, "issued read command to %s",ctrl->pname);
 
@@ -261,6 +261,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
   }
 }
 
+#ifndef __ATA_READ_ONLY__
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
@@ -295,7 +296,7 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
   
   sign("sending SCCH=%ac\n",4,&addr);
   
-  if (!ataSetup(ctrl, addr, CMD_WRITE, request->count)) errsign("setup failed");
+  if (!ataSetup(ctrl, addr, CMD_WRITE, request->count)) errsign(0,"setup failed");
   
   if (!ataWaitFor(ctrl, STATUS_BSY, 0)) 
     errlog(KLOG_ERROR,KERR_HARDWARE,"[%s]: not ready for writing",ctrl->pname);
@@ -320,7 +321,6 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
 #define __FAIL_RETURN(x) return x  //#
 
 
-#ifndef __ATA_READ_ONLY__
 //! completes a write request.
 /*! Check the status of the controller and read the data if everything is 
  *  fine. send either completed or failed event accordingly.
@@ -357,7 +357,7 @@ diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
     return intleave(IO_DISK_DONE);
   }
 }
-
+#endif
 
 
 kdsService *diskService;

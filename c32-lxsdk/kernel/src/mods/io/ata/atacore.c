@@ -36,14 +36,11 @@
 #include <resource.h>
 #include <ata.h>
 
-#ifndef __VIRTUAL_PROCESSOR__
-#define ATA_STATUS_WAITTIME 5000
-#define DEFAULT_CPUSPEED 1000
-#else
-#warning "compiling for virtual processor"
-#define ATA_STATUS_WAITTIME 50
+extern int fastClock;
+
+#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
 #define DEFAULT_CPUSPEED 10
-#endif
+
 
 symbols
 import("system.hardware.cpuspeed") unsigned cpuspeed=DEFAULT_CPUSPEED;
@@ -210,7 +207,7 @@ _nanosleep(unsigned count)
   int nc=count/1000; //nc == amount of micro seconds to wait.
   while (nc) {
     // wait one whole microsecond
-    for (i=0;i<cpuspeed;i++);
+    for (i=0;i<cpuspeed*(fastClock?:1);i++);
     nc--;
   }
 

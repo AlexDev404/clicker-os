@@ -55,6 +55,8 @@ typedef struct _entry {
 } _entry;
 
 extern int uptime;
+extern int fastClock;
+
 //! definition of the core KDS tree
 /*! - system : all the infos about the running system are here.
  *        - name : the system kernel's name (Clicker32)
@@ -84,6 +86,8 @@ _entry toAdd[]={
   {"services-var.sys",SET},
   {"services-var.sys.kds",SET},
   {"services-var.sys.kds.domains",SET},
+  {"services-var.sys.timing",SET},
+  {"services-var.sys.timing.fastclock",PTR(fastClock)},
   {""}
 };
 
@@ -110,7 +114,7 @@ void modCreateDefaultSets()
   enter(DBKDS|DBINIT,"mod::createDefaults");
   for (i=0;*(toAdd[i].name);i++) {
     char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
-    sign("registering %s",s);
+    sign("registering %s -",s);
     anykey();
     kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value);
   }

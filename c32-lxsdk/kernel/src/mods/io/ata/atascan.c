@@ -30,14 +30,10 @@
 #include <ata.h>
 #include <disk.h>
 
-#ifndef __VIRTUAL_PROCESSOR__
-#define ATA_STATUS_WAITTIME 5000
-#define DEFAULT_CPUSPEED 1000
-#else
-#warning "compiling for virtual processor"
-#define ATA_STATUS_WAITTIME 50
-#define DEFAULT_CPUSPEED 10
-#endif
+extern int fastClock;
+
+#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
+#define DEFAULT_CPUSPEED 10*(fastClock?:1)
 
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
