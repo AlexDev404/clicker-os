@@ -17,8 +17,9 @@
 #include <koLib/setavl.h>
 #include <sys/kalloc.h>
 #include <koLib/krefs.h>
+
 #ifndef __MODULE__
-extern moClass cmCoreClass;
+extern struct cmClass cmCoreClass;
 #endif
 typedef struct cmBlocHead cmBlocHead;
 typedef struct cmObject cmObject;
@@ -173,6 +174,7 @@ struct cmBlocHead {
 
 cmObject *cmCreate(cmClass *_class,cmInit *p);
 kStatus cmDestroy(cmClass *_class,cmObject *me);
+kStatus cmHandler(cmClass *_class, cmObject *it, moMessage msg);
 
 #ifndef __MODULE_HELPER__
 static inline cmObject *cmReuseBySize(int size)

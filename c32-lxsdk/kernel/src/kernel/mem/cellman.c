@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*******************************************************************
  ** Name:	Cell Manager.					  **
  ** Class:	Memory Object (Hosted)			          **
@@ -13,7 +14,7 @@
  ** Initial release: Pype - 13.10.00                              **
  ** Last Change: Pype - 17.10.00 : support blocman fake alignement**
  **                                handler & find doesn't stop k. **
- ** Pype - 26.11.03 - using moclass rather than memobj
+ ** Pype - 26.11.03 - using moclass rather than memobj            **
  *******************************************************************/
 //#define __NO_DEBUG__
 
@@ -22,6 +23,7 @@
 #include <einstein.h>
 #include <sys/display.h>
 #include <sys/error.h>
+#include <slang.h>
 
 #define __PROFILE__
 
@@ -58,15 +60,17 @@ cmClass cmCoreClass={
     size:sizeof(cmCoreClass),
     mode:MOCLASS_KREFERENCE,
     super:NULL,
-    handler:cmHandler,
+    handler:(moHandler*)cmHandler,
     create:(moCreate*)cmCreate,
     destroy:(moDestroy*)cmDestroy,
   },
+  reusable:(avlTree)
+  setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare),
 };
-
+#endif
 group("ksyms.mo.cell")
-export("new") void* _new(cmControl *me);
-export("free") void _free(cmControl *me,void *ptr);
+export("new") void* _new(cmObject *me);
+export("free") void _free(cmObject *me,void *ptr);
 end
 end
 
@@ -96,7 +100,7 @@ kStatus listCheck(cmBlocHead *list)
 //-------------------------------------------------------------
 //! removes a block from the block list
 //-------------------------------------------------------------
-void cmUnlinkBloc(cmControl *me,cmBlocHead *b)
+void cmUnlinkBloc(cmObject *me,cmBlocHead *b)
 {
   enter(DBMEM|DBMISC,"cellman.bloc::unlink");
   sign("unlinking %x<-%x->%x...\n",b->prev,b,b->next);
@@ -112,7 +116,7 @@ void cmUnlinkBloc(cmControl *me,cmBlocHead *b)
  *  the Block. the "next" field of the block will point to the
  *  first block in the controller blocks list.
  *///---------------------------------------------------------
-void cmPrepareBloc(cmControl *me,cmBlocHead *b)
+void cmPrepareBloc(cmObject *me,cmBlocHead *b)
 {
   cmCell *c,*prev;
 
@@ -141,7 +145,7 @@ void cmPrepareBloc(cmControl *me,cmBlocHead *b)
 /*! Freeing the block guarantees it will be unregistered from the 
  *  references table and returning block memory to the system.
  *///----------------------------------------------------------------
-static void _giveBloc(cmControl *me,cmBlocHead *b)
+static void _giveBloc(cmObject *me,cmBlocHead *b)
 {
   enter(DBMEM|DBMISC,"cellman.bloc::give");
   sign("o removing from the blocs list\n");
@@ -169,7 +173,7 @@ static void _giveBloc(cmControl *me,cmBlocHead *b)
  *  -> provided blocks are oredered, this means no more block has free
  *  cells, so we allocate a new block.
  *///-------------------------------------------------------------------
-static cmBlocHead *_getBloc(cmControl *me)
+static cmBlocHead *_getBloc(cmObject *me)
 {
   cmBlocHead *b;
 
@@ -221,19 +225,22 @@ group("ksyms.mo.cell")
  * @{
  */
 
+
 export("Create")
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(cmObject *,x) //#
+cmObject * //#!type
 //! builds a new cell manager
-cmObject *cmCreate(cmClass *class,cmInit *p)
+cmCreate(cmClass *class,cmInit *p)
 {
   int bs,cs;
-  cmControl *ctrl=NULL;
-  moObject *mo=NULL;
+  cmObject *me=NULL;
   int i,j;
 
   enter(DBMEM,"cellman::cellman");
   anykey();
   sign("checking parameters...");
-  if (!p) return xleave (moObject*,NULL);
+  if (!p) errsign(KERR_PARAM,"no parameters");
 
   bs=p->blocsize;
   sign("requested blocsize is %x,",bs);
@@ -247,26 +254,21 @@ cmObject *cmCreate(cmClass *class,cmInit *p)
   if (cs&(sizeof(int)-1) || !cs) cs=(cs&(sizeof(int)-1))+sizeof(int);
   sign(" effective will be %x\n",cs);
   
-  if (cs>(bs-sizeof(cmBlocHead))) {
-    sign("cells too big for that bloc size");
-    return xleave(moObject*,NULL);
-  }
+  if (cs>(bs-sizeof(cmBlocHead))) 
+    errsign(KERR_PARAM,"cells too big for that bloc size");
+
   sign("o allocating new controler\n");
   anykey();
-  if ((ctrl=kalloc(p->ctrlp,sizeof(cmControl))) &&
-      (mo=kalloc(p->ctrlp,sizeof(moObject)))) {
+  if ((me=kalloc(p->ctrlp,sizeof(cmObject)))) {
     sign("o making validator\n");
     anykey();
-    krtNew(&(ctrl->auth));
+    krtNew(&(me->auth));
 
     sign("o initializing controler\n");
     anykey();
-    ctrl->mo=mo;
-    ctrl->new=_new;
-    ctrl->free=_free;
-    ctrl->cellsize=cs;
-    ctrl->prop=p->blocp;
-    ctrl->threshold=p->threshold;
+    me->cellsize=cs;
+    me->prop=p->blocp;
+    me->threshold=p->threshold;
     sign("o setting blocs policy\n");
     anykey();
     {
@@ -274,30 +276,18 @@ cmObject *cmCreate(cmClass *class,cmInit *p)
 				(p->give)?p->give:_giveBloc,
 				(p->kill)?p->kill:_giveBloc,
 				bs,(bs-sizeof(cmBlocHead))/cs,NULL,NULL};
-      ctrl->bloc=init;
+      me->bloc=init;
     }
-    
-    sign("o initializing memory object\n");
-    mo->base=ctrl;
-    mo->size=sizeof(cmControl);
-    mo->controller=ctrl;
-    mo->alist=NULL;
-
-    sign("o adding into class objects set\n");
-    if (!moAddObject(class,mo))
-      error ("unexpected fail in moAddObject!");
-  }
-  else {
+  } else {
     sign("not enough memory for system zones");
-    if (ctrl) kfree(ctrl);
-    if (mo) kfree(mo);
-    ctrl=NULL;
+    if (me) kfree(me);
+    me=NULL;
   }
-
-  leave();
-  return mo;
+  return xleave(cmObject*,me);
 }
-
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 export("Destroy")
 //------------------------------------------------------------------
@@ -305,9 +295,8 @@ export("Destroy")
 /*! We call to the imported method "KILL" to free definitively all
  *  blocks, including those laying in the "pool"
  *///---------------------------------------------------------------
-kStatus cmDestroy(cmClass *class,cmObject *mo)
+kStatus cmDestroy(cmClass *class,cmObject *me)
 {
-  cmControl *me=(cmControl*)mo->controller;
   cmBlocHead *a,*b;
   enter(DBMEM,"cellman::~cellman");
   sign("o releasing blocs");
@@ -324,11 +313,8 @@ kStatus cmDestroy(cmClass *class,cmObject *mo)
     sign(".");
   }
   sign(" done.\n");
-  sign("o removing memory object\n");
-  moDelObject(class,me->mo);
   sign("o releasing control memory\n");
   krtKill(&(me->auth));
-  kfree(me->mo);
   kfree(me);
   leave();
 }
@@ -342,14 +328,14 @@ export("reuse")
  *  Note: only managers that have been build with the 'reuse' function will
  *  be allowed to be reused ;)
  */
-cmControl *cmReuse(moClass *clss, int size)
+cmObject *cmReuse(cmClass *clss, int size)
 {
-  cmControl *ctrl=NULL;
-  moObject *mo=NULL;
+  cmObject *me=NULL;
+
   enter(DBMEM,"cellman::reuse(by size)");
   sign("looking up the reusable repository for size %i",size);
-  ctrl=avlFind(&((cmVtable*)clss->vtable)->reusable,&size);
-  if (!ctrl) {
+  me=avlFind(&(clss->reusable),&size);
+  if (!me) {
     cmInit init={
       ctrlp: KMEM_USER,
       blocp: KMEM_USER,
@@ -360,20 +346,19 @@ cmControl *cmReuse(moClass *clss, int size)
     cmReference *ref=NULL;
     sign("no controller so far. Creating one ...");
     anykey();
-    if ((mo=cellManNew(clss,&init)) &&
+    if ((me=cmCreate(clss,&init)) &&
 	(ref=kalloc(KMEM_USER,sizeof(cmReference)))) {
-      *ref=(cmReference){size:size, control:mo->controller};
+      *ref=(cmReference){size:size, control:me};
       sign("creation successful, inserting in 'reusable' tree\n");
-      avlAdd(&((cmVtable*)clss->vtable)->reusable,ref,NULL);
-      ctrl=mo->controller;
+      avlAdd(&clss->reusable,ref,NULL);
     } else {
       sign("creation failed. rolling back\n");
       if (ref) kfree(ref);
-      if (mo) cellManKill(clss,mo);
-      ctrl=NULL;
+      if (me) cmDestroy(clss,me);
+      me=NULL;
     }
   }
-  return xleave(cmControl*, ctrl);
+  return xleave(cmObject*, me);
 }
 
 
@@ -391,7 +376,7 @@ end
  *  block absolute address
  *  This address is then checked by the KREFS authentifier ...
  *///-----------------------------------------------------------------
-/*static*/ cmBlocHead *_retrieve(cmControl *me,void *ptr)
+/*static*/ cmBlocHead *_retrieve(cmObject *me,void *ptr)
 {
   cmBlocHead *b=a2l((void*)((dword)(l2a(ptr))&(~(me->bloc.size-1))));
   enter(DBMEM|DBMISC,"cellman::retrieve");
@@ -413,7 +398,7 @@ end
  *  It will be "pushed" back in the list if the following block
  *  has at least twice more free cells (hysteresis)
  *///------------------------------------------------------------
-static void* _new(cmControl *me)
+void* _new(cmObject *me)
 {
   cmBlocHead *a,*b;
   cmCell *p;
@@ -468,7 +453,7 @@ static void* _new(cmControl *me)
  *  If the block becomes completely free, it's given back to 
  *  the block manager.
  *///----------------------------------------------------------
-static void _free(cmControl *me,void *ptr)
+void _free(cmObject *me,void *ptr)
 {
   cmBlocHead *a,*b;
   cmCell *c=(cmCell*)ptr;
@@ -521,7 +506,7 @@ kStatus cellManFind(moClass *class,void *addr, moObject **res)
 //! messages handler.
 /*! For now, the manager is only able to count aliases.
  *///----------------------------------------------------------------
-kStatus cmHandler(moClass *class,moObject *it,moMessage msg)
+kStatus cmHandler(cmClass *class,cmObject *it,moMessage msg)
 {
   enter (DBMEM|DBMISC,"cellman::handler");
   switch(MOMSG_TYPE(msg)) {
@@ -534,29 +519,15 @@ kStatus cmHandler(moClass *class,moObject *it,moMessage msg)
       /** when the class is imported in a new environment, we just drop
        *  its vtable, which will 'reset' class-wide variables.
        */
-      class->vtable=kalloc(KMEM_USER,sizeof(cmVtable));
-      ((cmVtable*)class->vtable)->reuse=_reuseBySize;
-      ((cmVtable*)class->vtable)->reusable=(avlTree)
+      class->reusable=(avlTree)
 	setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare);
       return intleave(SUCCESS);
     default:
       errlog(KLOG_WARNING,0,"no applyable command");
     }
     
-  case MOMSG_QUERY:
-    switch(MOMSG_CODE(msg)) {
-    case MOQRY_NBALIAS: {
-      int i=0;
-      if (it) {
-	moAlias *p;
-	for (p=it->alist;p;p=p->next) i++;
-      }
-      *((int*)msg.io)=i;
-      return intleave(SUCCESS);
-    }
-    default:
-      return intleave(FAIL);
-    }
+  default:
+    return intleave(FAIL);
   }
 }
 

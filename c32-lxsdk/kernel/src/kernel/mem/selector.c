@@ -466,7 +466,7 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
       case IATYPE_LDT: {
 	dword base=va_arg(args,dword);
 	dword limit=va_arg(args,dword);
-	pgSpace *extra=(pgSpace*)va_arg(args,pgSpace*);
+	//	pgSpace *extra=(pgSpace*)va_arg(args,pgSpace*);
 	sign("making a LDT entry");
 	if (ldt) throw(KLOG_ERROR,KERR_GDTREQ,
 			"attempt to create a LDT in another LDT!");
