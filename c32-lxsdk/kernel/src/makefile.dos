@@ -54,4 +54,4 @@ coffrenamer=$(toolpath)/modmakr2/cfrename.exe
 makeall=$(toolpath)/misc/dosmkall.exe all $(SUBDIRS)
 #cleanall=for %i in ($(SUBDIRS)) do make -C %i clean
 cleanall=$(toolpath)/misc/dosmkall.exe clean $(SUBDIRS)
-progmk=$(toolpath)/progmk/progmk.exe
+progmk=$(toolpath)/pmk/progmk.exe

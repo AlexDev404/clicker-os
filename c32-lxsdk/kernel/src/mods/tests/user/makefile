@@ -42,7 +42,8 @@ program.bin: program.o
 #	copy program.bin +test.bin test.prg
 
 %.o: %.asm
-	$(asm) -f$(objformat) $< -o $@
+#	$(asm) -f$(objformat) $< -o $@
+	$(asm) -fcoff $< -o $@
 
 %.e: %.c
 	$(cc) -E $< -I ../../../head -I ../../../core/head >$@

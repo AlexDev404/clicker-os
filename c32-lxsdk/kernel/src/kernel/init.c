@@ -9,7 +9,7 @@
  ** Last Changes   : Pype - 10.10.00 - systemheap initializing    **
  **       Pype - xx.03.01 - use System Log instead of ERROR       **
  *******************************************************************/
-
+#define __PARANOIA__
 #define __DEBUG__
 #define __SYNCHRONIZED_EXIT__
 #include <sys/global.h>
@@ -87,6 +87,9 @@ void kinit()
   kprint("use SHIFT+F1 .. SHIFT+F4 to switch consoles\n");
 #ifdef __DEBUG__
   kprint("kernel in debug-mode press [SHIFT+SPACE] to bypass anykey()\n");
+#endif
+#ifdef __PARANOIA__
+  kprint("kernel in paranoia mode. extensive useless tests running\n");
 #endif
   asm volatile("sgdt %0"::"m"(gdtr));
   kprint("GDTR: limit = %4x - base %x \n",gdtr.limit,gdtr.base);

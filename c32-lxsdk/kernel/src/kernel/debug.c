@@ -25,6 +25,9 @@
 //#define __NO_DEBUG__
 #define __DEBUG_C
 #define __DEBUG_STATUS__
+
+#define __PARANOIA__
+
 //#define __DEBUG_INTERRUPTS__
 //#define __NO_CRASH_RECOVERY__
 

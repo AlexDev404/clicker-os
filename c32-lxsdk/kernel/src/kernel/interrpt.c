@@ -15,6 +15,8 @@
  **     processExcList loops :(                              **
  *************************************************************/
 //#define __NO_DEBUG__
+#define __PARANOIA__
+
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/display.h>
@@ -260,7 +262,7 @@ export("irqDumpState")
 void irqDumpState(excCpuState *st)
 {
   dword cr0,cr2,cr3;
-  kprintc(&logCon,"-ÄÄÄ- KERNEL PANIC -ÄÄÄ-\n");
+  kprintc(&logCon,"-- KERNEL PANIC --\n");
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
 //  asm volatile("mov %%cr3,%0":"=r"(cr3));
@@ -279,7 +281,7 @@ void irqDumpState(excCpuState *st)
 	st->esi,st->edi,st->esp,st->ebp);
   kprintc(&logCon,"exception %2x   error code %x\n",
 	st->number,st->errcode);
-  kprintc(&logCon,"ú- -ÄÄÄÄÄÄúÄÄÄÄÄÄÄÄ-ÄÄ-ú\n");
+  kprintc(&logCon,"·- -·--·\n");
 }
 
 

@@ -335,7 +335,9 @@ group("ksyms.events")
      //! the default "ignore" handler. Used by the kernel to drop some requests.
      void eHandlerIgnore(eId id, dword d1, dword d2) 
 {
-  char *pname = kdsRLookup(wellknown_events,"*",id,NULL);
+  char *pname;
+  log(KLOG_LOG,0,"kernel received event #%i",id);
+  pname = kdsRLookup(wellknown_events,"*",id,NULL);
   log(KLOG_LOG,0,"ignoring event %x (%s)",id,pname);
 }
 end
