@@ -3,7 +3,7 @@
 
 
 
-all: _tools _kernel _infos
+all: _tools _kernel _servers _infos
 	@ echo "all done :)"
 
 include infos.$(OSTYPE)
@@ -18,6 +18,9 @@ _kernel:
 	@ $(MAKE) -v
 	@ echo "re-building kernel & modules"
 	@ $(MAKE) -C kernel all
+
+_servers:
+	@ $(MAKE) -C servers/video all
 
 clean: _infos_clean
 	@ $(MAKE) -C tools clean
