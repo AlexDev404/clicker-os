@@ -189,6 +189,10 @@ kError pfvUnmap(void *s, register struct pfv_unmap_msg *m)
   unsigned tofree;
   enter(DBPAGING,"pfv::unmap");
 
+  if (m->at < 0xffc00000 + PFV_RESERVED) 
+    errsign(KERR_PARAM,"invalid 'at' parameter %x",m->at);
+
+
   pgLockMap();
 
   sign("Releasing frame %x mapped at %x\n",m->mapped,m->at);
