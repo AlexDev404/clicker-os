@@ -66,10 +66,10 @@ service sys.paging {
    *     can be released (i.e. one process detach from them)
    */
   interface cow {
-    void share(vaddr_t from,to;);
-    status map(vaddr_t from, to;);
+    void share(vaddr_t {from, to};);
+    status map(vaddr_t {from, to};);
     status take(vaddr_t addr);
-    void release(vaddr_t from,to;);
+    void release(vaddr_t {from, to};);
   }
 
   /** access the address space manager
