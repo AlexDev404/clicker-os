@@ -1,18 +1,10 @@
-/* -- slang -- */
 /***********************************************************
  ** Recognizers, etc. for ATA device and driver detection **
  **-------------------------------------------------------**
  ** Initial release : Pype, 29.05.03                      **
  ***********************************************************/
-
-#include <api/kernel.api>
-#include <sys/global.h>
-
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __TIMING_CLOCK_PREFIX(x) ti##x
-#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/iobasics.api>
-#include <api/iobroker.api>
+@plugin "client.pl","symbols.pl"
+client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
 #include <sys/display.h>
 #include <slang.h>
@@ -277,8 +269,8 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
     v=(dword) ioPrintFeatures(f);
     t=KDS_ATOMIC|KDSA_ALPHA;
     break;
-  }
-  default:
+  } 
+ default:
     break;
   }
 

@@ -164,12 +164,14 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
 	kmsgPut(me->imp->messages,&m,NULL);
       }
     } else {
-      sign("missing implementation of method %i(%s) on %s:%s",
-	     no, me->names[no], me->itf->svc->name, me->itf->pname);
-      anykey();
-      errlog(KLOG_SEVERE,KDSE_NOSERVER,
-	     "missing implementation of method %i(%s) on %s:%s",
-	     no, me->names[no], me->itf->svc->name, me->itf->pname);
+      kprint("missing implementation of method %i(%s) on %s:%s",
+	   no, me->names[no], me->itf->svc->name, me->itf->pname);
+      /*      anykey();
+	      errlog(KLOG_SEVERE,KDSE_NOSERVER,
+	      "missing implementation of method %i(%s) on %s:%s",
+	      no, me->names[no], me->itf->svc->name, me->itf->pname);
+      */
+      fatal("missing implementation");
     }
     break;
   default:

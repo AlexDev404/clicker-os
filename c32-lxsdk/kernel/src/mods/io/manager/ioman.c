@@ -260,18 +260,16 @@ typedef void ioDriver;
 
 group "ksyms.io" {
 
-char* public ioPrintFeatures(ioFeature* lst);
+  char* public ioPrintFeatures(ioFeature* lst);
+  kStatus public ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
+			       kdsImplement *srv);
 
 
-     kStatus public ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, 
-			   kdsImplement *srv);
-
-
-     kStatus public ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
+  kStatus public ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
 }
 
 group "system.policy" {
-     extern kdsPolicy export("device") devicePolicy;
+  extern kdsPolicy export("device") devicePolicy;
 }
 
 

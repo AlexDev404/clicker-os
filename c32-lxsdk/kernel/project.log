@@ -2499,3 +2499,14 @@ Yeekz!  Yet another bug ??
 	
 	now fixed ;)
       
+17.01.05
+Hmm	finally have the ioman loading with all busdrivers scanning devices
+	again. It still says something bad about "missing policy" somewhere
+	in ioAddInstance. 
+	
+	Weirdly enough, i fail to see *where* ioAddInstance is eventually
+	called ... it appears that no implementation is given at the time
+	the fucntion is called.
+	
+	We certainly need an extension of the ".idl" files parser to save
+	information about the policy of services created.

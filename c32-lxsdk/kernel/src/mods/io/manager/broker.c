@@ -105,13 +105,18 @@ int testUtility(ioFeature *requestor, ioFeature *provider)
 kStatus _loadDriver(ioDriverNfo *drv) 
 {
   kStatus result;
+  struct Modules_loadx_msg m={
+    drv->name,
+    &drv->loaded,
+  };
+
   enter(DBIO,"ioBroker::loadDrv");
 
-  switch(result=ModulesLoadx(drv->name,&drv->loaded)) {
+  switch(kdsInvoque(ModulesClient,__SYS__KDS_MODULEX_LOADX,&m)) {
   case KDSE_OK:
     log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
-	drv->name,drv->loaded->name,result);
-    drv->ctrl=(ioDriverControl*) result;
+	drv->name,drv->loaded->name,m.result);
+    drv->ctrl=(ioDriverControl*) m.result;
     break;
   case KERR_MODREG:
     if (!drv->loaded) 

@@ -40,6 +40,9 @@ kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
    p->drv=instance;
    p->imp=srv;
    sign("created (%i -> %x, %x)\n",p->id, p->drv, p->imp);
+   if (!pol) errlog(KLOG_SEVERE,0,"missing policy for service %s:%s",
+		    srv?srv->itf->svc->name:"<noimp>",
+		    srv?srv->itf->pname:"<noimp>");
 
    ksemWait(pol->lock);
    p->backup=krtLookup(&(pol->tbl),instance->id);

@@ -23,12 +23,7 @@ using "sys.kds":modulex as _mod;
 using "sys.error":log as log;
 
 client "sys.paging":zero as pgz;
-/*
-  client "sys.files":map as sfs;
-  client "sys.paging":zero as pgZero;
-*/
 
-//#include <sys/svcstruc.h>
 #include <sys/kds.h>
 #include <sys/error.h>
 #include <sys/sos.h>
@@ -60,14 +55,14 @@ server "sys.kds" {
 
     method loadx(void *s, message m) {
       if ( (m->result=modLoad(m->name,m->target)) ) return KDSE_OK;
-      else return errno;
+      else return errno?errno:-1;
     }
   }
 }
 
      
 //------------------------------------------------------------------
-//! Service D'affichage ,Ai(Btendu
+//! extended display services
 //------------------------------------------------------------------
 extern struct nfoStatus nfoState;
 extern console debugCon;

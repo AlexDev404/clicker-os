@@ -17,8 +17,7 @@
  ******************************************************************/
 @plugin "symbols.pl","client.pl"
 symbols "atacore";
-client "timing":wakeup as ti;
-client "timing":clock as ti;
+client "timing":notify as tin;
 client "sys.iobroker":manager as io;
 
 #include <sys/io.h>
@@ -69,7 +68,7 @@ kStatus export("waitFor") ataWaitFor(ioAtaController *ctrl, byte mask, byte valu
 
   sign("programming the time-out (store value @%x): ",timeout);
   anykey();
-  notifier=timing_notifySetAfter(ATA_STATUS_WAITTIME,&ctrl->timeout);
+  notifier=tinSetAfter(ATA_STATUS_WAITTIME,&ctrl->timeout);
   sign("%i ticks to go for %x",ATA_STATUS_WAITTIME,notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
@@ -83,7 +82,7 @@ kStatus export("waitFor") ataWaitFor(ioAtaController *ctrl, byte mask, byte valu
     ctrl->needReset++;
     return intleave(FAIL);
   } else {
-    timing_notifyCancel(notifier);
+    tinCancel(notifier);
     sign("wait_for completed succesfully. status=%i",status);
     anykey();
     return intleave(SUCCESS);
