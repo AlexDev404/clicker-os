@@ -2239,3 +2239,10 @@ hmmm	barely coded the last week ;) i now almost have a testbed for the
 	module's type, the mod pointer looks like being NULL %-|)
 
 	sounds like i have another coding week ahead :-p
+
+20.04.04
+woo	I took a few hours to code and once again it's l4t3 ... quite much
+	progress in the address space re-creation and memory classes stuff.
+	The 'vtable' of memory classes can now be packed at runtime :)
+
+	Hope i'll have the time for more code tomorrow ^_^
