@@ -8,6 +8,8 @@
 
 #ifndef __VIRTUAL_PROCESSOR__
 #define __FAST_CLOCK__
+#else
+#undef __FAST_CLOCK__
 #endif
 #define __PARANOIA__
 
@@ -67,6 +69,8 @@ kStatus clockInit()
   outb(0x36,0x43);
   outb(1193%256,0x40);
   outb(1193/256,0x40);
+#else
+  kprint("slowed down for Virtual CPU support");
 #endif
   return intleave(SUCCESS);
 }

@@ -1,3 +1,4 @@
+include $(CLICKER)/tools/config.$(OSTYPE)
 BLOCKSIZE=512
 tools = pad exe2boot pad2 config
 sos = fsos.exe
@@ -61,7 +62,7 @@ bootsect.bin: bootsect.asm defs.ash toload.ash util.asm
 	@echo "creating boot sector from $?"
 	$(asm) -fbin -o bootsect.bin bootsect.asm
 
-toload.ash: $(sos)
+toload.ash: $(sos) exe2boot
 	@echo "generating $(sos) localisation infos"
 	exe2boot $(sos) >toload.ash
 
