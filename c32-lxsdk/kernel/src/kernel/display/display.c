@@ -71,7 +71,7 @@ end
 char dsp_buffer[257];
 
 #ifdef __DSP_ENHANCED__
-#include "enhanced/display.c"
+#include "enhance.c"
 #endif
 
 //! has 1 bit per keyboard key (1=pressed, 0=released)
@@ -505,9 +505,10 @@ int _consoleSwap(int no, void *data)
     kprintc(&debugCon,"%C",CON_CLEAR);
     ret=SUCCESS;
   }
+  return ret;
 }
 
-#include "tests/display.c"
+#include "tests.c"
 
 /**** modinit ****
  {"display",2,displayInit,testEnhanced},
