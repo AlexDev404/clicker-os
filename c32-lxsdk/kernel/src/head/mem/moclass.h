@@ -5,10 +5,11 @@
 #ifndef __MEM_MOCLASS_H
 #define __MEM_MOCLASS_H
 #include <sys/global.h>
-
+#include <mem/momsg.h>
+#include <koLib/bitfield.h>
 
 typedef enum moClassMode {
-  MOCLASS_INVALID,   //!< the moClass cannot be used.
+  MOCLASS_SINGLETON,  //!< no cloning of any kind. single instance system wide
   MOCLASS_KREFERENCE, //!< the moClass is a system-wide reference
   MOCLASS_EREFERENCE, //!< the moClass is a environment-wide reference
   MOCLASS_KCLONED,    //!< the moClass has been cloned from a kref
@@ -45,7 +46,7 @@ struct moImplemented {
   int max;
 }
 
-
+//--------------------------------------------------------------------
 //! a memory class, defining how events should be handled, etc.
 /*! there will be one instance of the 'memory class' structure
  *  for each running process that uses the class, plus a 'reference'
@@ -57,7 +58,7 @@ struct moImplemented {
  *  
  *  as the area owners are now memory objects, we no longer need a 
  *  'set of every created instance' for a memory class.
- */
+ *///-----------------------------------------------------------------
 typedef struct moClass {
   char *pname; //!< the class' name.
   int size;    //!< the length of the moClass descriptor (0 =>sizeof(moClass))
@@ -73,6 +74,26 @@ typedef struct moClass {
   moKill *kill;
 
   struct moImplemented implements[3]; // (MOMSG_xxx >> 30) -1
+};
+
+//--------------------------------------------------------------------
+//! structure of a memory object. 
+/*! each memory object has a list of virtual regions associated
+ *  with it which can be obtained through listing the address space's
+ *  tree and filtering on the object's address as owner.
+ *  for the sake of Simplicity, we'll also store a koList of those
+ *  regions at the object.
+ *
+ *  An external program that want to list regions of a moObject should
+ *  use the MOQRY(VMAP) message to get a cursor on it.
+ *///-----------------------------------------------------------------
+typedef struct moObject {
+  struct moClass _class; //!< this is the class pointer
+  union {
+    koList *lst;
+    pgArea **ary;
+    pgArea *one;
+  } regions;
 };
 
 
