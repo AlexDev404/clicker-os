@@ -1,8 +1,8 @@
 /*****************************************************************************
- ** Name:	Stack (user-level)					    **
- ** Class:	Memory Object						    **
+ ** Name:	Stack (user-level)					            **
+ ** Class:	Memory Object					   **
  **=========================================================================**
- ** Goal: 	Dynamic creation of stacks protected against overflows...   **
+ ** Goal: 	Dynamic creation of stacks protected against overflows... **
  **-------------------------------------------------------------------------**
  ** Initial Release: Pype - 3.4.1 - needed to create threads...             **
  ** Last debug: pype - 29.9.1 - corrected pages count in initialisation     **
@@ -65,8 +65,6 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 
 
   enter(DBMISC,"stack::stack");
-
-  //  skiplevel=-1;
 
   sign("o allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));

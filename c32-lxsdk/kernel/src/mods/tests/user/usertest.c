@@ -72,10 +72,6 @@ sfsFileImage fakeFile={
 kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-#ifdef __WAIT_USER__
-  skiplevel=-1;
-  DbPid=kCurrentTask();
-#endif
   enter(DBMISC,"newspace test init");
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
   sign("creating new process ...");

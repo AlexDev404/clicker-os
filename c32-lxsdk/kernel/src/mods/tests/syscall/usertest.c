@@ -74,11 +74,6 @@ sfsFileImage fakeFile={
 kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  //  kThread *t;
-  /*
-    skiplevel=-1;
-    DbPid=kCurrentTask();
-  */
   enter(DBMISC,"newspace test init");
   anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
@@ -131,7 +126,6 @@ kStatus _conkill(kresDescriptor *d)
 /* what time is it, kernel ? */
 int _getuptime(console *con, kresParams *p)
 {
-  //  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
   return uptime;
 }
 

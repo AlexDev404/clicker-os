@@ -44,8 +44,6 @@ server "dev.net" {
    }
 
    on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
-     skiplevel=-1;
-     DbPid=kCurrentTask();
      enter(DBIO,"ne2k::wakeup");
      policy_ptr=pol;
      server_ptr=imp;
@@ -76,8 +74,6 @@ ioDriverControl driver={
 
 kStatus init()
 {
-  skiplevel=-1;
-  DbPid=kCurrentTask();
   enter(DBIO,"NE2k::init");
   anykey();
   if (!(netService=kdsLookup(NULL,"services.dev.net",NULL).ptr))

@@ -148,8 +148,6 @@ server "dev.disk" {
    *  implementation pointers at wake-up
    */
   on wakeup(kdsImplement *imp, ioPolicyInfo *pol) {
-    skiplevel=-1;
-    DbPid=kCurrentTask();
     enter(DBIO,"IDE::wakeup");
     policy_ptr=pol;
     server_ptr=imp;
