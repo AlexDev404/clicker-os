@@ -2,7 +2,7 @@
 #define __EINSTEIN_H
 
 #ifndef __MEMOPS_H
-extern void *code32a asm("code32a");
+extern void *code32a;
 #endif
 /* convert logical (relative to kernel segments) to absolute
    (relative to 0x0000000) pointer
