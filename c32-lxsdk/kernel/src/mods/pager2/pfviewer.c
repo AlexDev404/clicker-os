@@ -11,7 +11,7 @@
  ***************************************************************/
 
 #define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-
+#define __SYS__PAGING_MULTIFRAMEVIEWER_PREFIX(x) pfv##x
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/moclass.h>
@@ -189,12 +189,8 @@ pfv_Map(void *s, register struct pfv_map_msg *m)
   return errno;
 }
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kError,x) //#
-kError //#!type
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
-pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
+
+kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
 {
   mmAddr_t real=MM_NOTFOUND;
   unsigned tofree;
@@ -230,12 +226,8 @@ pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
   return errno;
 }
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kError,x) //#
-kError //#!type
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
-pfv_Replace(void *s, register struct pfv_replace_msg *m)
+
+kError pfv_Replace(void *s, register struct pfv_replace_msg *m)
 {
   unsigned free=PG_NIL;
   mmAddr_t frame=MM_NOTFOUND;
@@ -291,13 +283,6 @@ pfv_Replace(void *s, register struct pfv_replace_msg *m)
   return errno;
 }
 
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
-/*! @} */
 
 pgTable pfvAlloc={
   idx:0x3FF,
@@ -305,6 +290,135 @@ pgTable pfvAlloc={
   single:PG_NIL,
   datas:NULL,
 };
+
+
+kError pfv_RangeMap(void *s, register struct pfv_rangeMap_msg *m)
+{
+  unsigned free=PG_NIL;
+  pgfList lst={from:m->tomap, to:m->tomap+m->nb, next:NULL};
+  vaddr_t mapped;
+
+  enter(DBPAGING,"pfv::rangemap");
+  pgLockMap();
+  
+  /** find nb consecutive pages for the mapping **/
+
+  free=pgGetZone(&pfvAlloc,m->nb);
+  sign("allocated %i pages from %i\n",m->nb,free);
+  if (free==PG_NIL)
+    errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %x",m->tomap);
+
+  mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
+
+  m->mapped=mapped;
+  sign("mapping frame %x @%x\n",m->tomap, mapped);
+  if (!pgSetMap(mapped, mapped+PG_SIZE*m->nb, &lst, PGMAP_SYSTEM))
+    errsign(0,"failed. returning page to the free list\n");
+
+  pgUnlockMap();
+  return intleave(KDSE_OK);
+
+ fail:
+  if (free!=PG_NIL) {
+    pgFreeZone(&pfvAlloc,free,m->nb);
+  }
+  pgUnlockMap();
+  m->mapped=INV_VADDR;
+  return errno;
+}
+
+//! creates a mapping for a list of pages.
+/*! the list is passed as a pgfList and will be used as-is. The 
+ *  size of the required region is computed on the fly by summing
+ *  all the pgListCount of the list components.
+ */
+
+kError pfv_ListMap(void *s, register struct pfv_listMap_msg *m) 
+{
+  unsigned free;
+  vaddr_t mapped;
+
+  mmPages_t nb=0;
+
+  enter(DBPAGING,"pfv::listmap");
+  pgLockMap();
+  
+  /** compute the size of m->list **/
+  {
+    struct pgfList *pl;
+    for (pl=m->lst;pl;pl=pl->next)
+      nb+=pgListCount(pl);
+  }
+
+  /** find nb consecutive pages for the mapping **/
+
+  free=pgGetZone(&pfvAlloc,nb);
+  sign("allocated %i pages from %i\n",nb,free);
+  if (free==PG_NIL)
+    errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %i entries",nb);
+
+  mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
+
+  m->mapped=mapped;
+  sign("mapping frames @%x\n", mapped);
+  if (!pgSetMap(mapped, mapped+PG_SIZE*nb, m->lst, PGMAP_SYSTEM))
+    errsign(0,"failed. returning page to the free list\n");
+
+  pgUnlockMap();
+  return intleave(KDSE_OK);
+
+ fail:
+  if (free!=PG_NIL) {
+    pgFreeZone(&pfvAlloc,free,nb);
+  }
+  pgUnlockMap();
+  m->mapped=INV_VADDR;
+  return errno;
+}
+
+//! removes a collection of pages from the frameviewer mapping.
+/*! these pages *must* have been allocated with rangeMap or listMap.
+ *  pages allocated with map() may *not* be dellocated with munmap()
+ *  but should use unmap() instead.
+ */
+kError pfv_mUnmap(void *s, register struct pfv_munmap_msg *m)
+{
+  //  mmAddr_t real=MM_NOTFOUND;
+  unsigned tofree;
+  enter(DBPAGING,"pfv::unmap");
+
+  pgLockMap();
+
+  if (m->at < 0xffc00000 || m->at+PG_SIZE*m->nb > 0xffc00000 + PFV_RESERVED) 
+    errsign(KERR_PARAM,"invalid 'at' parameter %x",m->at);
+
+  sign("Releasing %i frames mapped at %x\n",m->nb,m->at);
+  pgSetMap(m->at,m->at+PG_SIZE*m->nb,NULL,PGMAP_UNMAPPED);
+  
+  tofree=(m->at - 0xffc00000)/PG_SIZE;
+
+  sign("releasing %i pages from %i",m->nb,tofree);
+
+  pgFreeZone(&pfvAlloc,tofree,m->nb);
+
+  pgUnlockMap();
+
+  sign("all done\n");
+  
+  return intleave(KDSE_OK);
+ fail:
+  pgUnlockMap();
+  return errno;
+
+
+}
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
+/*! @} */
 
 //! initializes frame viewer service.
 /*! gets the last page table (4G-4M .. 4G-1) for page viewer service

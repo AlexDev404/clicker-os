@@ -1,7 +1,9 @@
 /* -- slang -- */
-/*****************************************************
- ** Manage memory                                   **
- *****************************************************/
+/*********************************************************
+ ** Manage memory                                       **
+ **-----------------------------------------------------**
+ ** Needs to be ported to the new Paging infrastructure **
+ *********************************************************/
 #include <api/kernel.api>
 #include <sys/global.h>
 
@@ -246,7 +248,7 @@ void ioBufferUnmap(ioPagesList *pl, void* at, dword size)
   enter(DBIO,"io::buffer::map");
   
   sign("unmapping [%x..%x](#%i pages)",at,at+size,n);
-  pgUnmap(n,(dword)buf);
+  pfvUnmap(n,(dword)buf);
   leave();
 }
 

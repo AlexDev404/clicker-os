@@ -8,8 +8,8 @@
 
 #define __SYS__IOBROKER_ONDEMAND_PREFIX(x) brk##x
 
-#include <sys/global.h>
 #include <api/kernel.api>
+#include <sys/global.h>
 #include <api/iobroker.api>
 #include <sys/kds.h>
 #include <drivers.h>
@@ -144,7 +144,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   log(KLOG_WARNING,KDSE_NOSERVER,
       "send: no driver to handle request to device %i",m->id);
   
-  ok=brk_load(itf->svc->name,m->id);
+  ok=brkLoad(itf->svc->name,m->id)!=NULL;
   
   kAccessRead(&itf->sharer);
   if (ok) {

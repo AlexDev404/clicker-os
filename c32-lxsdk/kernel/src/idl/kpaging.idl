@@ -90,8 +90,8 @@ service sys.paging {
    *  The legacy 'frameviewer' itf is limitted to single page mappings.
    *  look for extensions if you're concerned about multi-pages linear mapping
    *
-   *  
-   *  
+   *  if the mapping was not possible, INV_VADDR is returned (thus trying
+   *  to get a logical address out of it will return a NULL pointer).
    */
   interface frameViewer {
     vaddr_t map(mmAddr_t tomap;) mapped;
@@ -106,10 +106,10 @@ service sys.paging {
 
   interface multiFrameViewer extends frameViewer {
     // same as frameViewer.map, but using a collection of contiguous frames.
-    vaddr_t rangeMap(mmAddr_t tomap; unsigned nb) mapped;
+    vaddr_t rangeMap(mmAddr_t tomap; mmPages_t nb) mapped;
     // same as frameViewer.map, but using several frames from a list.
-    vaddr_t listMap(pgfList *lst;) mapped;
+    vaddr_t listMap(pgfList* lst;) mapped;
     // same as unmap, but handles several pages in a row.
-    void munmap(vaddr_t at; unsigned nb);
+    void munmap(vaddr_t at; mmPages_t nb);
   }
 }

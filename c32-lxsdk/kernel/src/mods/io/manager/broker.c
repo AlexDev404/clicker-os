@@ -43,6 +43,242 @@ client("sys.files","map") sys_filesClient;
 client("sys.iobroker","manager") ioClient=LOCAL;
 
 
+//  <<<<<<< broker.c
+#define KOLIST_ITEM_TYPE ioFeature*
+/* symbols
+   import("koLib.cellProvider")
+   struct cmControl* kolistCellProvider=NULL;
+   end
+*/
+
+//! make sure the provider fits the requestor
+/*! this function will browse the two features list and decide 
+ *  whether the "provider" is valid regarding to the requestor 
+ *  exigences.
+ *  if requestor has a "REQUEST x", then the provider must either
+ *  "SUPPORT X" or "PROVIDE X".
+ *
+ *  XXX: could be made more performant if we had sorted and 
+ *       known-sized feature lists.
+ */
+kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
+{
+  ioFeature *r,*p;
+  kStatus ok=SUCCESS;
+  enter(DBIO|DBMISC,"ioBroker::checkFeatures");
+
+  for (r=requestor; ok && r->mode!=IOF_END; r++) {
+    if (r->mode!=IOF_REQUEST) continue;
+    sign("checking request for %i (%s)",r->serial, r->description);
+    for (p=provider;p->mode!=IOF_END; p++)
+      if ((p->mode == IOF_PROVIDE || p->mode==IOF_SUPPORT) &&
+	  p->serial == r->serial) break;
+    if (p->mode==IOF_END) errsign(0,"missing.");
+  }
+      
+  return intleave(ok);
+}
+
+//! compute the utility of "provider" for "requestor"
+/*! we assume provider and requestor are compatible, i.e. 
+ *  checkFeatures(requestor,provider) && 
+ *  checkFeatures(provider,requestor) == #T
+ */
+int testUtility(ioFeature *requestor, ioFeature *provider)
+{
+  ioFeature *r,*p;
+  int utility=0;
+
+  enter(DBIO|DBMISC,"ioBroker::testUtility");
+  
+  for (r=requestor; r->mode!=IOF_END;r++) {
+    if (r->mode==IOF_PROVIDE && r->extra) {
+      sign("<%i>",r->serial);
+      for (p=provider; p->mode!=IOF_END; p++)
+	if (p->serial==r->serial && 
+	    (p->mode==IOF_SUPPORT || p->mode==IOF_REQUEST)) {
+	  utility+=r->extra;
+	  sign("+%i",r->extra);
+	  break;
+	}
+    }
+  }
+  return intleave(utility);
+}
+
+
+//---------------------------------------------------------------------------
+//! requests the broker to load a given driver.
+/*! we will try to load the file that contains the module.
+ * - If the module wasn't present and loads successfully we return SUCCESS.
+ * - If the module was already present (and is returned into drv->loaded),
+ *   we also return SUCCESS.
+ * - If for some other reason, we cannot load the module, we return FAIL.
+ *///------------------------------------------------------------------------
+kStatus _loadDriver(ioDriverNfo *drv) 
+{
+  kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
+  //  kError err;
+  
+  enter(DBIO,"ioBroker::loadDrv");
+
+  switch(kdsInvoque(ModulesClient,0,&msg)) {
+  case KDSE_OK:
+    log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
+	drv->name,drv->loaded->name,msg.result);
+    drv->ctrl=(ioDriverControl*) msg.result;
+    break;
+  case KERR_MODREG:
+    if (!drv->loaded) 
+      errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
+    log(KLOG_LOG,0,"driver %s was already loaded as %s. (ctrl@%x)",
+	drv->name,drv->loaded->name,drv->ctrl);
+    break;
+  default:
+    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
+    return intleave(FAIL);
+    break;
+  }
+  return intleave(SUCCESS);
+}
+
+
+
+
+
+server("iomanager","sys.iobroker")
+implements("manager")
+method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
+{
+  ioBusNfo *bus;
+  int nb = lLength(m->features)+1;
+  koList *l;
+  int i;
+  
+  enter(DBIO,"ioBroker::addDevice");
+
+  if ((bus=kdsLookup(ioBuses,m->busname,NULL).ptr) &&
+      (m->dev=kalloc(KMEM_USER,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
+    sign("initializing %s.%s @ %x\n",m->busname, m->devname, m->dev);
+    *m->dev=(ioDeviceNfo) {
+      pname:m->devname,
+      bus:bus,
+      features: (void*)(m->dev+1),
+      data:m->data,
+    };
+    sign("adding features list");
+    for (l=m->features,i=0;l;l=lCdr(l),i++) {
+      m->dev->features[i]=*(lCar(l));
+#ifdef __PARANOIA__
+      if (m->dev->features[i].mode>=IOF_INVALID)
+	log(KLOG_ERROR,"feature <%s> for device %s has bad mode %i",
+	    m->dev->features[i].description, m->devname, 
+	    m->dev->featyres[i].mode);
+#endif
+      sign(".");
+    }
+    m->dev->features[i]=(ioFeature){mode:IOF_END};
+    sign("done\n");
+  } else {
+    log(KLOG_WARNING,KERR_NOENT,"bus %s not found",m->busname);
+  }
+  sign("dropping features list.\n");
+  lDiscard(m->features);
+  
+  return intleave(KDSE_OK);
+}
+
+
+method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
+{
+  enter(DBIO,"broker::createBus");
+  
+  m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
+  if (!m->bus) {
+    sign("bus %s doesn't exist already. Creating ...\n");
+    if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
+      errsign(KERR_NOMEM,"!bus");
+    *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
+    if (!kdsRegister(ioBuses,m->bus->name,KOBJ(m->bus))) {
+      kdsDiscard(ioBuses->dom,m->bus->name);
+      errsign(0,"can't register");
+    }
+    kdsValidate(ioBuses->dom,m->bus->name);
+  }
+  return intleave(KDSE_OK);
+}
+end
+
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE ioDriverNfo*  //#!list
+implements("ondemand")
+     method("load") _loadDrv(void *s, register struct brk_load_msg* m)
+{
+  kdsNamer *devclass=NULL;
+  byte type;
+  ioDeviceNfo *dev=NULL;
+
+  m->driver=NULL;
+
+  enter(DBIO,"broker::load");
+  log(KLOG_DEBUG,0,"requested to load driver for device #%i in class %s",
+      m->device,m->svcname);
+
+  if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) 
+    errlog(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
+  
+  dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
+  if (type==KDS_OBJECT) {
+    ioBusNfo *bus=dev->bus;
+    ioDriverNfo *drv=NULL, *bestdrv=NULL;
+    int utility, ubest=-1;
+    koList *comp=NULL,*cptr=NULL;
+
+    sign("located device at %x on bus %x\n",dev,bus);
+    
+    sign("filtering compatible drivers from bus %s",bus->name);
+    for (drv=bus->drivers; drv; drv=drv->next) {
+      sign("<%s>",drv->name);
+      if (checkFeatures(drv->features, dev->features) &&
+	  checkFeatures(dev->features, drv->features))
+	comp=lCons(drv,comp);
+    }
+    sign("%i drivers remaining",lLength(comp));
+    sign("selecting the best driver\n");
+
+    for (cptr=comp;cptr;cptr=lCdr(cptr)) {
+      drv=lCar(cptr);
+      // check utilities : device is the requestor and driver the provider.
+      utility=testUtility(dev->features,drv->features);
+      sign("<%s=$%i>",drv->name,utility);
+      if (utility>ubest) {
+	bestdrv=drv;
+	ubest=utility;
+	sign(":) ");
+      }
+    }
+
+    if (!bestdrv) 
+      errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
+
+    /******
+     ** TODO : if not loaded, load it.
+     ** get its "ioDriverControl" and call ctrl.addDevice(dev)
+     ******/
+    sign("loading the driver\n");
+    _loadDriver(bestdrv);
+    if (bestdrv->ctrl) {
+      sign("adding device\n");
+      if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
+    } else errlog(KLOG_ERROR,0,"failed to load driver");
+  } else 
+    errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
+	   m->device);
+  return intleave(KDSE_OK);
+}
+//#!!
+end
+end
 
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) goto fail
@@ -217,40 +453,6 @@ void _scanSFSDirectory(SFSdirentry *directory)
   leave();
 }
 
-//---------------------------------------------------------------------------
-//! requests the broker to load a given driver.
-/*! we will try to load the file that contains the module.
- * - If the module wasn't present and loads successfully we return SUCCESS.
- * - If the module was already present (and is returned into drv->loaded),
- *   we also return SUCCESS.
- * - If for some other reason, we cannot load the module, we return FAIL.
- *///------------------------------------------------------------------------
-kStatus _loadDriver(ioDriverNfo *drv) 
-{
-  kdsModLoadXMsg msg={name:drv->name,target:&(drv->loaded)};
-  //  kError err;
-  
-  enter(DBIO,"ioBroker::loadDrv");
-
-  switch(kdsInvoque(ModulesClient,0,&msg)) {
-  case KDSE_OK:
-    log(KLOG_LOG,0,"driver %s successfully loaded as %s (ctrl@%x).",
-	drv->name,drv->loaded->name,msg.result);
-    drv->ctrl=(ioDriverControl*) msg.result;
-    break;
-  case KERR_MODREG:
-    if (!drv->loaded) 
-      errlog(KLOG_WARNING,0,"driver %s fakes to be already loaded!",drv->name);
-    log(KLOG_LOG,0,"driver %s was already loaded as %s. (ctrl@%x)",
-	drv->name,drv->loaded->name,drv->ctrl);
-    break;
-  default:
-    log(KLOG_LOG,0,"failed to load driver %s.",drv->name);
-    return intleave(FAIL);
-    break;
-  }
-  return intleave(SUCCESS);
-}
 
 //! loads all the drivers that are on the bus.
 void _loadAll(ioBusNfo *bus)
@@ -302,211 +504,6 @@ byte _loadAtBoot(ioBusNfo *bus, byte level)
   }
   return intleave(next);
 }
-
-
-#define KOLIST_ITEM_TYPE ioFeature*
-/*symbols
-  import("koLib.cellProvider")
-  struct cmControl* kolistCellProvider=NULL;
-  end
-*/
-
-//! make sure the provider fits the requestor
-/*! this function will browse the two features list and decide 
- *  whether the "provider" is valid regarding to the requestor 
- *  exigences.
- *  if requestor has a "REQUEST x", then the provider must either
- *  "SUPPORT X" or "PROVIDE X".
- *
- *  XXX: could be made more performant if we had sorted and 
- *       known-sized feature lists.
- */
-kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
-{
-  ioFeature *r,*p;
-  kStatus ok=SUCCESS;
-  enter(DBIO|DBMISC,"ioBroker::checkFeatures");
-
-  for (r=requestor; ok && r->mode!=IOF_END; r++) {
-    if (r->mode!=IOF_REQUEST) continue;
-    sign("checking request for %i (%s)",r->serial, r->description);
-    for (p=provider;p->mode!=IOF_END; p++)
-      if ((p->mode == IOF_PROVIDE || p->mode==IOF_SUPPORT) &&
-	  p->serial == r->serial) break;
-    if (p->mode==IOF_END) errsign(0,"missing.");
-  }
-      
-  return intleave(ok);
-}
-
-//! compute the utility of "provider" for "requestor"
-/*! we assume provider and requestor are compatible, i.e. 
- *  checkFeatures(requestor,provider) && 
- *  checkFeatures(provider,requestor) == #T
- */
-int testUtility(ioFeature *requestor, ioFeature *provider)
-{
-  ioFeature *r,*p;
-  int utility=0;
-
-  enter(DBIO|DBMISC,"ioBroker::testUtility");
-  
-  for (r=requestor; r->mode!=IOF_END;r++) {
-    if (r->mode==IOF_PROVIDE && r->extra) {
-      sign("<%i>",r->serial);
-      for (p=provider; p->mode!=IOF_END; p++)
-	if (p->serial==r->serial && 
-	    (p->mode==IOF_SUPPORT || p->mode==IOF_REQUEST)) {
-	  utility+=r->extra;
-	  sign("+%i",r->extra);
-	  break;
-	}
-    }
-  }
-  return intleave(utility);
-}
-
-
-
-
-
-
-
-server("iomanager","sys.iobroker")
-implements("manager")
-method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
-{
-  ioBusNfo *bus;
-  int nb = lLength(m->features)+1;
-  koList *l;
-  int i;
-  
-  enter(DBIO,"ioBroker::addDevice");
-
-  if ((bus=kdsLookup(ioBuses,m->busname,NULL).ptr) &&
-      (m->dev=kalloc(KMEM_USER,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
-    sign("initializing %s.%s @ %x\n",m->busname, m->devname, m->dev);
-    *m->dev=(ioDeviceNfo) {
-      pname:m->devname,
-      bus:bus,
-      features: (void*)(m->dev+1),
-      data:m->data,
-    };
-    sign("adding features list");
-    for (l=m->features,i=0;l;l=lCdr(l),i++) {
-      m->dev->features[i]=*(lCar(l));
-#ifdef __PARANOIA__
-      if (m->dev->features[i].mode>=IOF_INVALID)
-	log(KLOG_ERROR,"feature <%s> for device %s has bad mode %i",
-	    m->dev->features[i].description, m->devname, 
-	    m->dev->featyres[i].mode);
-#endif
-      sign(".");
-    }
-    m->dev->features[i]=(ioFeature){mode:IOF_END};
-    sign("done\n");
-  } else {
-    log(KLOG_WARNING,KERR_NOENT,"bus %s not found",m->busname);
-  }
-  sign("dropping features list.\n");
-  lDiscard(m->features);
-  
-  return intleave(KDSE_OK);
-}
-
-
-method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
-{
-  enter(DBIO,"broker::createBus");
-  
-  m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
-  if (!m->bus) {
-    sign("bus %s doesn't exist already. Creating ...\n");
-    if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
-      errsign(KERR_NOMEM,"!bus");
-    *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
-    if (!kdsRegister(ioBuses,m->bus->name,KOBJ(m->bus))) {
-      kdsDiscard(ioBuses->dom,m->bus->name);
-      errsign(0,"can't register");
-    }
-    kdsValidate(ioBuses->dom,m->bus->name);
-  }
-  return intleave(KDSE_OK);
-}
-end
-
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE ioDriverNfo*  //#!list
-implements("ondemand")
-     method("load") _loadDrv(void *s, register struct brk_load_msg* m)
-{
-  kdsNamer *devclass=NULL;
-  byte type;
-  ioDeviceNfo *dev=NULL;
-
-  m->driver=NULL;
-
-  enter(DBIO,"broker::load");
-  log(KLOG_DEBUG,0,"requested to load driver for device #%i in class %s",
-      m->device,m->svcname);
-
-  if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) 
-    errlog(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
-  
-  dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
-  if (type==KDS_OBJECT) {
-    ioBusNfo *bus=dev->bus;
-    ioDriverNfo *drv=NULL, *bestdrv=NULL;
-    int utility, ubest=-1;
-    koList *comp=NULL,*cptr=NULL;
-
-    sign("located device at %x on bus %x\n",dev,bus);
-    
-    sign("filtering compatible drivers from bus %s",bus->name);
-    for (drv=bus->drivers; drv; drv=drv->next) {
-      sign("<%s>",drv->name);
-      if (checkFeatures(drv->features, dev->features) &&
-	  checkFeatures(dev->features, drv->features))
-	comp=lCons(drv,comp);
-    }
-    sign("%i drivers remaining",lLength(comp));
-    sign("selecting the best driver\n");
-
-    for (cptr=comp;cptr;cptr=lCdr(cptr)) {
-      drv=lCar(cptr);
-      // check utilities : device is the requestor and driver the provider.
-      utility=testUtility(dev->features,drv->features);
-      sign("<%s=$%i>",drv->name,utility);
-      if (utility>ubest) {
-	bestdrv=drv;
-	ubest=utility;
-	sign(":) ");
-      }
-    }
-
-    if (!bestdrv) 
-      errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
-
-    /******
-     ** TODO : if not loaded, load it.
-     ** get its "ioDriverControl" and call ctrl.addDevice(dev)
-     ******/
-    sign("loading the driver\n");
-    _loadDriver(bestdrv);
-    if (bestdrv->ctrl) {
-      sign("adding device\n");
-      if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
-    } else errlog(KLOG_ERROR,0,"failed to load driver");
-  } else 
-    errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
-	   m->device);
-  return intleave(KDSE_OK);
-}
-//#!!
-
-end
-end
-
 
 
 

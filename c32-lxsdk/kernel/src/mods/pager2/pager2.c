@@ -162,10 +162,13 @@ implements("space")
      method("destroy") spaceDtor();
 end
 
-implements("frameViewer")
+implements("multiFrameViewer")
      method("map") pfv_Map();
      method("unmap") pfv_Unmap();
      method("replace") pfv_Replace();
+     method("rangeMap") pfv_RangeMap();
+     method("listMap") pfv_ListMap();
+     method("munmap") pfv_mUnmap();
 end
 
 end
