@@ -9,15 +9,36 @@
 # <extension> ::= extends <interface-name>
 # <argument>  ::= <type> <name>
 
+# in addition from producing .API files, this tool will add the description
+# of the KDS interfaces to a binary database (DBM file) that other tools can
+# use instead of parsing the file again ...
+
+
+
 #$QUIET=$ENV{QUIET} or $ENV{C32_QUIET} or $ENV{C32_TOOLS_QUIET};
 $QUIET=0;
 
 $mode=0;
 
+dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0666
+  or die "cannot access/create bin/kdsidl DBM";
 
 open (OUT,">$ARGV[0]") or die("cannot create output file $ARGV[0]");
 select OUT;
-shift @ARGV;
+$outname=shift @ARGV;
+$outname=~ s:.*/([^/]+)$:$1:;
+
+
+foreach my $x (split /,/,$dbm{"<api/$outname>"}) {
+  print STDERR "cleaning up $x\n";
+  foreach (split /,/,$dbm{$x}) {
+    print STDERR "cleaning up $_\n";
+    $dbm{"$x:$_"}="";
+  }
+  $dbm{$x}="";
+}
+$dbm{"<api/$outname>"}="";
+
 
 
 $reKdsName="[a-z][a-zA-Z\.\-]*";
@@ -97,7 +118,8 @@ while (<>) {
       $mode=2;
       $interface=$1;
       $base = $2;
-      $base =~ s/extends\s//;
+      $base =~ s/extends\s+//;
+      $dbm{"$base-$service:$interface"}=$base;
       $starts_with = ($base ne "")?"__\U$svc\E_\U$base\E_LAST_METHOD-1":"0";
       &start_interface;
       @methods=qw//;
@@ -153,7 +175,7 @@ while (<>) {
     }
   };
 }
-
+dbmclose %dbm;
 exit 0;
 
 sub analyze_method_args {
@@ -199,6 +221,9 @@ sub output_method_message {
     $metretn or die "method $method has return type and no return name";
     print "\t$mettype $metretn; //!< return \n };\n";
   }
+
+  $dbm{"$service:$interface"}=($dbm{"$service:$interface"})?
+    ($dbm{"$service:$interface"}.','.$method):$method;
 }
 
 # generates the inline function that wraps around kdsInvoque ...
@@ -283,7 +308,7 @@ sub start_interface {
   print "#define __\U$svc\E_$ITF\_PREFIX(x) $svc\_$interface##x\n";
   print "#endif\n";
   print "\nextern struct kdsClient *__\U$svc\E_$ITF\_PREFIX(Client);";
-
+  $dbm{$service}=($dbm{$service})?($dbm{$service}.','.$interface):$interface;
 }
 
 sub output_interface_datas {
@@ -295,7 +320,10 @@ sub start_service {
   $svc=$service;
   $svc=~ s/\./__/g;
   $svc=~ s/-/_/g;
-
+  $dbm{"<api/$outname>"}=$dbm{"<api/$outname>"}?
+    ($dbm{"<api/$outname>"}.",".$service):$service;
+  $dbm{"whereis-$service"}="<api/$outname>";
+  $dbm{"macro-$service"}=$svc;
 }
 
 sub output_service_datas {

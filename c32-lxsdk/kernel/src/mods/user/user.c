@@ -10,11 +10,11 @@
  *****************************************************************/
 
 #include <api/kernel.api>
-
+@plugin "client.pl"
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <api/kpaging.api>
+//#include <api/kpaging.api>
 #include <syscall.h>
 #include <slang.h>
 
@@ -27,7 +27,9 @@ typedef enum syscodes{
 
 void processSyscall();
 
-kdsClient *pidClient;
+//kdsClient *pidClient;
+
+client (sys.binterpreter):program = prog;
 
 kStatus init()
 {
@@ -40,11 +42,12 @@ kStatus init()
   return intleave(ok);
 
 }
-    
-kdsClient* pidClient;
+  
+/* 
+   kdsClient* pidClient;
 
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
-
+   // note: we should define another policy than "default" for this service!
+   service("sys.binterpreter","default")
+   interface("program",{"check","init"});
+   end
+*/

@@ -1,4 +1,4 @@
-#!/usr/bin/perl -I /home/martin/work/CodeMonkey
+#!/usr/bin/perl
 # this is the tokenizer filter. It will read the input stream and
 # extract syntactic blocks that can be parsed independently.
 
@@ -10,6 +10,9 @@ use strict;
 
 my $QUIET=$ENV{PPP_QUIET};
 my $WAITK=$ENV{PPP_WAITKEY};
+
+#push @INC, "$ENV{CLICKER}/kernel/plugins";
+#print STDERR "path @INC";
 
 my %option_names=
   ("help" => "show this helps", 
@@ -132,15 +135,39 @@ foreach my $in (@input) {
   }
 
   open OUT,">$options{out}" or die "cannot open output file";
-
+  $"='';
   print OUT "/* -- initialisation -- */\n";
-  print OUT @{$context->{init}};
-  print OUT "/* -- body -- */\n";
-  print OUT @{$context->{body}};
-  print OUT "/* -- cleanup -- */\n";
-  print OUT @{$context->{cleanup}};
-}
+  foreach (@{$context->{init}}) {
+    #the 'hash' rule is mandatory to keep things working with the preprocessor
+    s/^\s*#/\#/;
+    # but those other rulez are just here for prettyness...
+    s/\s*\(/(/;
+    s/\s*,/,/;
+    print OUT ;
+  }
 
+  print OUT "/* -- body -- */\n";
+  foreach(@{$context->{body}}) {
+    #the 'hash' rule is mandatory to keep things working with the preprocessor
+    s/^\s*#/\#/;
+    s/\n\s*#/\n\#/mg;
+    # but those other rulez are just here for prettyness...
+    s/\s*\(/(/;
+    s/\s*,/,/;
+    print OUT ;
+  }
+
+  print OUT "/* -- cleanup -- */\n";
+  foreach (@{$context->{cleanup}}) {
+    #the 'hash' rule is mandatory to keep things working with the preprocessor
+    s/^\s*#/\#/;
+    # but those other rulez are just here for prettyness...
+    s/\s*\(/(/;
+    s/\s*,/,/;
+    print OUT ;
+  }
+}
+exit 0;
 
 # this is a dirty-work part. This function receives a line of
 # input and will extract 'long tokens' appart (like strings, 
@@ -214,9 +241,9 @@ sub get_input {
   chomp $ln if defined $ln;
 
   $ln =~ /^\@plugin[\s\t]+"(.*)"$/ and do {
-    -r $1 or die "no such plugin $1";
+    -r "$ENV{CLICKER}/kernel/plugins/$1" or die "no such plugin $1";
     $QUIET or print STDERR "[processing plugin $1: ";
-    do "$1" or die "plugin $1 cannot be found ($!, $@)";
+    do "$ENV{CLICKER}/kernel/plugins/$1" or die "plugin $1 cannot be found ($!, $@)";
     $QUIET or print STDERR "ok]\n";
     $ln=&get_input();
   };

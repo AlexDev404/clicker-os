@@ -1,0 +1,62 @@
+# @using <api file> { 
+#   kds.service.name = prefix;
+#   kds.service.* = prefix;
+# }
+
+# informations about the services, interfaces and methods are stored in
+# a dbm file built from the .IDL files ...
+
+use Tokens::Filter;
+
+print STDERR "using CLIENT plugin for $context->{name}\n";
+
+dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
+  die "cannot access kds/idl binary database";
+
+exists $context->{hooks}->{'@using'} and 
+  die "client.pl: keyword '\@using' already registered";
+
+exists $context->{hooks}->{client} and
+  die "client.pl: keyword 'client' already registered";
+
+$context->{hooks}->{client}=['CLIENT.DECL', \&client_declaration_hook];
+$context->{hooks}->{'@using'}=['CLIENT.USING', \&client_using_hook];
+
+
+
+true;
+
+
+# we saw a 'client (<service>):<interface> = prefix;'
+# - just check the kdsidl to make sure we have the appropriate <api> file
+#   included, the proper prefix defined, etc.
+# - replace the line by a proper C declaration, using the prefix as expected.
+# - insert the appropriated initialization code in 'export' stream.
+sub client_declaration_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  
+  if ($code->match(0,qw(THIS LIST OP:: WORD OP:= WORD))) {
+    my $service=  $code->content(1);
+    my $interface=$code->content(3);
+    my $prefix=   $code->content(5);
+    my $apiname=  $kdsidl{"whereis-$service"};
+
+    $apiname or die "service '$service' isn't known\n";
+
+    $kdsidl{$service}=~ /$interface/ or 
+      die "no interface '$interface' in $apiname, $service\n";
+
+    if (! $context->{kds_api}=~ /$apiname/ ) {
+      $context->{kds_api}.=$apiname;
+      push @{$context->{init}}, "#include $apiname\n";
+    }
+    my $svc=$dbm{"macro-$service"};
+    while ($interface) {
+      unshift @{$context->{init}},"#define __\U$svc\E_$\U$interface\E_PREFIX(x) $prefix##x\n";
+      $interface=$dbm{"base-$service:$interface"};
+    }
+  } else {
+    die "invalid construct with 'client'\n";
+  }
+}
