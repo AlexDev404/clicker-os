@@ -529,6 +529,12 @@ kStatus mmInit()
 	 sos->kernelbase+(dword)sos->himembase, 
 	 sos->kernelbase+(dword)sos->himemtop);
 
+  if (sos->himemtop - sos->himembase<0x00400000) 
+    fatal("+4MB required");
+  if (l2a(sos->himembase) > 0x00400000) {
+    fatal("not enough memory in 1-4MB range");
+  }
+
   mmKernelRegion.state=&mmKstate;
   mmKstate.lock=(kSemaphore)ksemInit(1);
   sign("mmKstate.lock=[%ac]\n",sizeof(kSemaphore),&(mmKstate.lock));

@@ -38,8 +38,8 @@ static inline mmAddr_t mm_abs2mm(vaddr_t a) {
 static inline vaddr_t mm_mm2abs(mmAddr_t m) {
   return (vaddr_t)(m << MM_PAGESIZE);
 }
-#define l2mm(x) abs2mm(l2a(x))
-#define mm2l(x) a2l(mm2abs(x))
+#define l2mm(x) mm_abs2mm(l2a(x))
+#define mm2l(x) a2l(mm_mm2abs(x))
 
 //! an amount of pages.
 typedef dword mmPages_t;

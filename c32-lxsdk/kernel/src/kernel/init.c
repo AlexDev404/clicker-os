@@ -134,7 +134,8 @@ void kinit()
 	CON_COLOR(WHITE,BLACK),CON_COLOR(LGREY,BLACK));
   kprint("use SHIFT+F1 .. SHIFT+F4 to switch consoles\n");
 #ifdef __DEBUG__
-  kprint("kernel in debug-mode press [SHIFT+SPACE] to bypass anykey()\n");
+  kprint("kernel in debug-mode(%x) press [SHIFT+SPACE] to bypass anykey()\n",
+	 DbMsk);
 #endif
 #ifdef __PARANOIA__
   kprint("kernel in paranoia mode. extensive useless tests running\n");
@@ -203,7 +204,6 @@ void kinit()
   log(KLOG_LOG,0,"System Initialisation %Ccomplete%C",
 		CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok.\n");
-//    DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBPROC);
 
 #ifdef __SYNCHRONIZED_EXIT__
   kprint("--\n"

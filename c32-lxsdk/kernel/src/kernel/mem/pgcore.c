@@ -19,7 +19,7 @@
 #include <sys/kalloc.h>
 #include <sys/interrpt.h> // for the PageFault handler
 #include <mem/memmap.h>
-#include <sys/sos.h>      // for the "paging" flag
+#include <sys/sos.h>      // for the "paging" flag & memory report.
 #include <mem/momsg.h>
 #include <sys/display.h>
 #include <slang.h>
@@ -174,8 +174,6 @@ kStatus pgCoreInit()
   sysSpace.directory=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
   sign("first table...\n");
   FirstTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
-  /*  sign("last table...\n");
-      LastTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);*/
 
   if (!sysSpace.directory || !FirstTable /*|| !LastTable*/)
     errlog(KLOG_SEVERE,KERR_NOMEM,"can't prepare system address space");
@@ -184,8 +182,6 @@ kStatus pgCoreInit()
        l2a(sysSpace.directory),l2a(FirstTable));
   anykey();
   sysSpace.pdbr_copy=l2a(sysSpace.directory);
-
-  //  sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
 
   sign("- clearing tables...");
   anykey();
@@ -251,14 +247,14 @@ extern mmManager bitMemMan;
 
 mmRegion kPagedRegion={
   pname:"system pages pool",
-  base: 0x01000000>>MM_PAGESIZE, // leave the first 16Mb unused (for buffers)
-  limit:0x02000000>>MM_PAGESIZE, // just take 8Megs for system zone.
   attr: MM_PAGED,
 };
 
 /**** modinit_h ****/
 kStatus pgMoreInit()
 {
+  mmAddr_t min = l2mm(Sptr.himembase), max=l2mm(Sptr.himemtop);
+
   enter(DBPAGING|DBINIT,"pg::moreinit");
   sysSpace.areas=pgAreaSetCreate();
   if (!sysSpace.areas) errlog(KLOG_SEVERE,0,"cannot create root area set");
@@ -271,6 +267,21 @@ kStatus pgMoreInit()
 
   sign("done\nproviding a pool of physical memory for page frames\n");
   anykey();
+  
+  sign("computing size of MM_PAGED area using [%x..%x]\n",min,max);
+  
+  if (min<0x00400) min=0x00400;
+  if (max<=0x01000) {
+    sign("system is short on RAM. 1MB reserved for buffers\n");
+    kPagedRegion.base=min+0x00100;
+    kPagedRegion.limit=max;
+  } else {
+    sign("system has plenty of RAM. %iMB reserved for buffers\n",
+	 (0x01000-min)/0x00100);
+    kPagedRegion.base=0x01000;
+    kPagedRegion.limit=max;
+  }
+
   mmRegionRegister(&kPagedRegion,&bitMemMan);
   sign("adding area\n");
   anykey();

@@ -107,15 +107,8 @@ typedef struct SFSheader{
 } SFSheader;
 
 
-#ifndef __MODULE__
 extern struct SOSapi Sapi;
-extern struct SOSptr Sptr/* asm("Sptr")*/;
-#else
-extern struct SOSapi *_Sapi;
-extern struct SOSptr *_Sptr;
-#define Sapi (*_Sapi)
-#define Sptr (*_Sptr)
-#endif
+extern struct SOSptr Sptr;
 
 //! displays a message. 
 /*! the message is a null-terminated formatted string.
@@ -132,8 +125,8 @@ static kInitHeader *SOS_env();
 static void SOS_exit();
 //! emergency halt.
 static void SOS_crash();
-#ifdef __IA32__
 
+#ifdef __IA32__
 __inline__ void SOS_print(char *msg)
 {
 	asm volatile ("call *%0" :: "m" (Sapi.print), "S" (msg));
@@ -195,8 +188,6 @@ __inline__ void SOS_crash()
   }
 }
 #endif
-
-
 #endif /* __IA32__ */
 
 #endif /* __SOS_H */
