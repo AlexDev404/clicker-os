@@ -56,6 +56,17 @@ sub sethook {
   }
   return;
 }
+sub disable {
+  my $self=shift;
+  my @keywords=@_;
+
+  foreach my $keyword(@keywords) {
+    exists $main::context->{hooks}->{$keyword} and 
+      die "$self->{CALLER}: keyword $keyword cannot be disabled";
+    $main::context->{hooks}->{$keyword}=[];
+  }
+  return;
+}
 
 sub terminator {
   my $self=shift;
@@ -67,7 +78,21 @@ sub toString {
   my $self=shift;
   return $self->{CALLER};
 }
+# write stuffs to the 'body' section
+sub write {
+  my $self=shift;
+  my $depth=shift;
+  my $href=$main::context;
+  my @values=@_;
 
+  while ($depth) {
+    exists $href->{upper} or
+      die "excessive depth $depth in wrinit @_ on $main::context->{name}";
+    $href=$href->{upper};
+    $depth--;
+  }
+  push @{$href->{body}},@values;
+}
 
 # write stuffs to the 'init' section
 sub wrinit {
@@ -84,7 +109,7 @@ sub wrinit {
   }
   push @{$href->{init}},@values;
 }
-# write stuffs to the 'init' section
+# write stuffs to the 'cleanup' section
 sub wrfini {
   my $self=shift;
   my $depth=shift;
@@ -97,7 +122,7 @@ sub wrfini {
     $href=$href->{upper};
     $depth--;
   }
-  push @{$href->{cleanup}},@values;
+  unshift @{$href->{cleanup}},@values;
 }
 
 

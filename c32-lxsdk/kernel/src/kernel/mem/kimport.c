@@ -105,7 +105,7 @@ struct pagerefs {
 
 
 
-typedef struct moImportObject {
+struct moImportObject {
   moObject obj;
 
   struct pgTablesCache *cache;
@@ -125,7 +125,7 @@ typedef struct moImportObject {
   vaddr_t base;
   mmPages_t size;
   moObject *pool;
-} moImportObject;
+};
 
 
 

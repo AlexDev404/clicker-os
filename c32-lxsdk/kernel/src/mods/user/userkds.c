@@ -5,57 +5,54 @@
  ** Initial release: pype, not released yet.                     **
  *****************************************************************/
 @plugin "resource.pl","list.pl"
-#include <syscall.h>
-#include <sys/resource.h>
 
-/* all the available operations */
-typedef enum kdscodes {
-  KDS_METHODS,
-};
-
+#include <sys/kds.h>
+#include <mem/import.moh>
+#include <koLib/cursor.h>
 
 @resource kdsName as 'KNAM' {
   private {
-   //! store the namer where we are
-   kdsNamer *namer;
-   //! the memory object used for local imports mapping
-   moImportObject *import;
-   //! the iterator (if we have to iterate ;)
-   xset_cursor_object *iterate;
-   //! the last namer we found (for enter() call)
-   kdsNamer *child;
-   //! the mappings local to this namer
-   @list(struct local_import*) mappings; 
-  }
+    //! store the namer where we are
+    kdsNamer *namer;
+    //! the memory object used for local imports mapping
+    moImportObject *import;
+    //! the iterator (if we have to iterate ;)
+    xsetcursor_object *iterate;
+    //! the last namer we found (for enter() call)
+    kdsNamer *child;
+    //! the mappings local to this namer
+    @list(struct local_import*) mappings; 
+  };
   
   //! prepare the resource slot for the naming.
   /*! params 1 and 2 define the user-string containing the requested path.
    */
-  create(@user(char*) upath) {
+  create(@user(char*) upath) 
+  {
     byte type;
-    namer=kdsLookup(NULL,upath,&type);
-    assert(type==KDS_SET;
+    namer=kdsLookup(NULL,upath,&type).set;
+    //    assert(type==KDS_SET);
     import=moLookup("import");
     if(!import) {
-       moImportInit params=
-	 {
-	    pool: getSysGlocals()->thread->pnfo->user;
-	 };
-       moClass *_class=moFindClass("import");
-       import=_class->create(_class,&params);
+      moImportInit params={
+	pool: getSysGlocals()->thread->pnfo->user,
+      };
+      moClass *_class=moFindClass("import");
+      import=(moImportObject*)_class->create(_class,&params);
     }
-    assert(import);
+    //    assert(import);
   }
   
   destroy() {
+    // release all mappings.
   }
 
   //! tells how many entries exists in the set.
-  method unsigned count()  {
+  method count()  {
      return namer->store->items;
   }
 
-  method kdsBindingFlag lookup(@user(char*) key, @out(kdsValue) target, 
+  method lookup(@user(char*) key, @out(kdsValue) target, 
 			       @out(unsigned)len) {
 	  
      byte type;

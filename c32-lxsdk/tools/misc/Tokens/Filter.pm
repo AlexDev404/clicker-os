@@ -46,6 +46,25 @@ sub new {
   return $self;
 }
 
+sub subset {
+  my $ref=shift;
+  my $subitem=shift;
+  my $new={};
+  my $path=$ref->{PATH};
+  my $coderef=$ref->{HERE};
+  $subitem+=$ref->{THIS};
+  %{$new}=%{$ref};
+
+  $$coderef[$subitem]->{type} eq 'LIST'
+    or die "sub-set $subitem of ".$ref->show." is not a list";
+  push @{$path},$subitem;
+  $new->{HERE}=$$coderef[$subitem]->{content};
+  $new->{THIS}=0;
+  bless $new;
+  return $new;
+}
+
+
 sub show {
   my $self=shift;
   my $name="path @{$self->{PATH}} leads to ($self->{THIS}) [";

@@ -474,6 +474,11 @@ sub process_instruction {
 
   push @running, {type=>'EOI',content=>''};
   my $tokens=@tagged?(&process_tags('INSTR')):1;
+
+  # the catch-all-instruction hook (if needed, use with care)
+  &{$context->{default}}('INSTR','',0,\@running)
+    if exists $context->{default};
+
   my $flat=&flatten(\@running);
   push @{$context->{body}}, "@lineno\n" if $flat;
   push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"\n");
@@ -538,6 +543,7 @@ sub lookup_hooks {
       $ctx="";
     }
   }
+  $hook="" if $hook && !@{$hook};
 #  $QUIET or print STDERR $hook?"< @{$hook} >\n":"\n";
   return $hook;
 }
