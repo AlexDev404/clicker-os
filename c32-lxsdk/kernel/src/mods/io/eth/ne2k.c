@@ -40,12 +40,17 @@ kdsService *netService;
   provide: "net";
 }
 
+byte dontClearDMABit ;
+
 void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page)
 {
    const byte *data ;
    byte s ;
    int i = 0 ;
    length = (length+1)&~1 ;
+
+   dontClearDMABit = 1 ;
+
    log(KLOG_LOG,0,"ne2k-toNic: Preparing For Remote Transfer") ;
    out(d->ioport + REMOTEBYTECOUNT0, (length>>0)&0x00ff) ;
    out(d->ioport + REMOTEBYTECOUNT1, (length>>8)&0x00ff) ;
@@ -64,17 +69,21 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
      nanosleep(100) ;
      i++ ;
      if(i>0xF){
-       kprint("\n") ;
        i=0 ;
+       kprint("\n") ;
      }
      data++ ;
      length-- ;
    }
-   kprint("\n-------------------------------------------------\n") ;
-   log(KLOG_LOG,0,"ne2k-toNic: Waiting For End Of Remote DMA Interrupt Signal") ;
-   while(((s=inb(d->ioport + INTERRUPTSTATUS))&0x40)==0)
-     ;
-   out(d->ioport + INTERRUPTSTATUS, 0x40) ;
+   kprint("\n-------------------------------------------------\n",length) ;
+   /* Confirm in log if ne2k-isr recieved end of remote DMA
+      need to come up with a new way to detect using isr */
+   log(KLOG_LOG,0,"ne2k-toNic: Waiting For Remote DMA Complete Interrupt") ;
+   while (((s=inb(d->ioport + INTERRUPTSTATUS)) & 0x40) == 0)
+        ;
+   log(KLOG_LOG,0,"ne2k-toNic: Manual Clear Of Remote DMA Complete Bit") ;
+   out(d->ioport + INTERRUPTSTATUS, 0x40);
+   dontClearDMABit = 0 ;
    log(KLOG_LOG,0,"ne2k-toNic: Remote Transfer Complete") ;
 }
 
@@ -145,12 +154,21 @@ int _ne2kHandler(int no, void *data)
 					  intStatus&0x40?"Remote DMA Complete ":"",
 					  intStatus&0x80?"Reset Status ":"") ;
 
+  if(intStatus&0x40){
+    log(KLOG_LOG,0,"ne2k-isr: Remote DMA Completed") ;
+    if(!dontClearDMABit){
+      log(KLOG_LOG,0,"ne2k-isr: Clearing Remote DMA Bit") ;
+      out(ioport + INTERRUPTSTATUS, 0x40) ;
+    }else{
+      log(KLOG_LOG,0,"ne2k-isr: Leaving Remote DMA Bit For Manual Clear") ;
+    }
+  }
   if(intStatus&0x1){ /* packet recv */
     log(KLOG_LOG,0,"ne2k-isr: Packet received [No Driver Support Yet!]") ;
   }
   if(intStatus&0x2){ /* packet transmitted */
     log(KLOG_LOG,0,"ne2k-isr: Packet Transmitted") ;
-    out(ioport + INTERRUPTSTATUS, 0x0a) ; /* reset ptx and txe bits */
+    out(ioport + INTERRUPTSTATUS, 0x8 | 0x2) ; /* reset ptx and txe bits */
     txStatus = inb(ioport + TRANSMITSTATUS) ;
     log(KLOG_LOG,0,"ne2k-isr: Errors : %s%s%s%s%s%s%s",
                                           txStatus&0x1?"None Detected ":"",
@@ -170,6 +188,9 @@ kStatus initNe2k(ne2kDevice* dev)
          unsigned i ;
          byte Buffer[32] ;
          byte WordLength ;
+
+         dontClearDMABit = 0 ;
+
          log(KLOG_LOG,0,"ne2k-init: Reseting Card") ;
          out(dev->ioport + NE_RESET, inb(dev->ioport + NE_RESET)) ;
          while((inb(dev->ioport + INTERRUPTSTATUS)&0x80)==0)
