@@ -2113,3 +2113,9 @@ damn!	1am again ... doh ...
 	to load and loads nothing :'(
 	So when you actually try to access the map, it will scan your whole
 	memory until it finally hit some protected memory area (if any)
+	
+wow.	Back. Fixed the problem with linux bootools. There's something bad
+	in the way pgfListTables are managed. It cannot remember of the
+      	'current pointer' used as 'pgListNext()' modifies it. One option
+	would be to insert a 'this was the pointer to be freed' in the
+	list so that things may be resumed...

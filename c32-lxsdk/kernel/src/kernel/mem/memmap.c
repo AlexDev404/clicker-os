@@ -196,6 +196,8 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
     sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
     regions.datas[rg].free=man->page(regions.datas[rg].state,pos,used);
   } else {
+    log(KLOG_PANIC,0,"failed to handle mmPage(%x,%s,%i)",
+	pos,used==MM_FREE?"free":"used",attr);
     fatal("can't handle mmPage request");
   }
   kSysUnlock(regions.lock);
@@ -242,7 +244,7 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
 {
   mmAddr_t which;
 
-  enter(DBMEM|DBALLOC,"mm::list");
+  enter(DBMEM/*|DBALLOC*/,"mm::list");
   sign("committing pages: ");
   while(frames) {
     if (frames->from>0 && frames->to>frames->from+1) {
@@ -250,8 +252,9 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
       mmArea(frames->from,frames->to-frames->from,used,attr);
       frames=frames->next;
     } else {
-      sign(".");
-      mmPage(pgListNext(frames),used,attr);
+      which=pgListNext(frames);
+      sign("[%x]",which);
+      if (which!=MM_NOTFOUND) mmPage(which,used,attr);
       if (!pgListCount(frames)) {
 	sign(">>");
 	frames=frames->next;

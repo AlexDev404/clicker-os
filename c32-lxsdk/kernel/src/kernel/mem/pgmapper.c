@@ -245,13 +245,18 @@ pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
   pgEntry *pte=pgMapEntry(from);
   int i;
   enter(DBPAGING,"pgmap::get");
-
+  sign("reading [%x..%x]: ",from, to);
   if(!frames) frames=kalloc(KMEM_KERNEL,sizeof(mmAddr_t)*(to-from)/PG_SIZE);
   if (!frames) errsign(KERR_NOMEM,"cannot auto-allocate frames table");
 
   for (i=0;i<(to-from)/PG_SIZE;i++) {
-    if (pgIsPresent(*pte)) frames[i]=pgFrameNo(*pte);
-    else frames[i]=MM_NOTFOUND;
+    if (pgIsPresent(*pte)) {
+      sign("<%x>",pgFrameNo(*pte));
+      frames[i]=pgFrameNo(*pte);
+    } else {
+      frames[i]=MM_NOTFOUND;
+      sign("-");
+    }
     pte++;
   }
 

@@ -148,6 +148,7 @@ systkCreate(stkClass *class,systkInit *params)
     me->base=truelowest;
     me->size=asize<<12;
     me->selector=sel;
+    me->ldt=params->ldt;
   }
   leave();
   return me;
@@ -171,21 +172,24 @@ systkCreate(stkClass *class,systkInit *params)
 /*! Please do NOT call this for the current stack or you're going
  *  to face a hardware reboot
  *///============================================================
-kStatus systkDestroy(stkClass *class,stkObject *myMo)
+kStatus systkDestroy(stkClass *class,stkObject *me)
 {
   pgfList* frames=NULL;
   enter(DBMEM,"systack::~systack");
-  sign("killing systack @ %x",myMo);
+  sign("killing systack @ %x",me);
   sign("o deleting selector(s)...\n");
-  segFree(0,myMo->selector);
+  segFree(me->ldt,me->selector);
 
   sign("o freeing pages...\n");
   frames=pgListPushTbl(NULL,
-		       pgGetMap(myMo->base,myMo->base+myMo->size,NULL),
-		       myMo->size>>12
+		       pgGetMap(me->base,me->base+me->size,NULL),
+		       me->size>>12
 		       );
   mmList(frames,MM_FREE,MM_PAGED);
   pgListDrop(frames);
+
+  pgaSetup(NULL,me->base, me->base+me->size, NULL);
+
   //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
   return intleave(SUCCESS);
 }
