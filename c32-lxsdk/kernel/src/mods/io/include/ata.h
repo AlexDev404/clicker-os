@@ -1,8 +1,9 @@
 /**************************************************************
  ** ATA registers & operations descriptions.                 **
+ ** See your favourite ATA documentation for more info.      **
  **----------------------------------------------------------**
  ** Initial Release : import from The Mobius project         **
- **                   mobius.sf.net                          **
+ **                   mobius.sf.net - (C)                           **
  ** Last Change : Pype@3.6.3 : added control structures      **
  **************************************************************/
 
@@ -137,6 +138,9 @@ enum {
 /*! this is how the data are structured in the "virtual sector" returned
  *  when we call ATA_IDENTIFY command. If it don't please you, complain
  *  to the hdd manufacturers :)
+ *
+ *  for more information, refer to section 8.15 (ATA IDENTIFY command), table
+ * 27 of http://www.t13.org/docs2002/d1410r3b.pdf (ATA/ATAPI-6)
  */
 struct ataIdentify
 {
@@ -154,7 +158,7 @@ struct ataIdentify
   short vend_bytes_long;	  /* no. vendor bytes on long cmd */
   char firmware[8];
   char model[40];
-  short mult_support;	  /* vendor stuff and multiple cmds */
+  short mult_support;	  /* Maximum number of sectors that shall be transferred per interrupt on READ/WRITE MULTIPLE commands */
   short _reserved_48;
   short capabilities;
   short _reserved_50;
@@ -187,13 +191,13 @@ struct ataIdentify
  *   schedule IO accesses and group close requests.
  *///----------------------------------------------------------------------
 typedef struct ioAtaGeometry {
-  unsigned lcylinders;  // logical cylinders (to be used for translation)
+  unsigned lcylinders;  //!< logical cylinders (to be used for translation)
   unsigned lsectors;
   unsigned lheads;
-  unsigned pcylinders;  // physical amount of cylinders (informative only)
+  unsigned pcylinders;  //!< physical amount of cylinders (informative only)
   unsigned psectors;
   unsigned pheads;
-  byte ldhprefs; //!< preferences for LDH flags.
+  unsigned max_sectors; //!< maximal amout of sectors transferrable at once.
 } ioAtaGeometry;
 
 
@@ -263,12 +267,14 @@ typedef struct ioAtaDeviceNfo {
   ioDeviceNfo* parent; //!< link to the device info passed to the broker
 
   int ldhDefault; //!< disk and lba bits for this device.
+  
 
   enum ioAtaMode mode;
   char *serial; //!< serial number (see ATA specs)
   char *firmware; //!< firmware revision (see ATA specs)
   char *model;  //!< disk model, null-terminated (see ATA specs)
   ioAtaGeometry *geo; //!< pointer to the geometry structure.
+  struct ataIdentify *raw; //!< the IDENTIFY sector, if you're not please with this
 } ioAtaDeviceNfo;
 
 

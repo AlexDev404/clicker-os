@@ -49,6 +49,10 @@ ioDiskProcessIrqFct _handleRead;
  *     for the given m.dev identifier.
  *  \param m.id : the first logical block to be transferred.
  *  \param m.sectors : the amount of blocks to be transferred.
+ *     if m.sectors is larger than the maximal amount of sectors that the
+ *     drive can exchange at once, we just split the request among several
+ *     smal requests.
+ *
  *  \param m.target : a buffer (page list) where to write to.
  *     if none is provided, we assume that "offset" is an absolute address
  *     at which data should be written and we build a page list.
@@ -65,7 +69,8 @@ ioDiskProcessIrqFct _handleRead;
 int doRead(ataDevice *dev, register struct io_read_msg *m)
 {
   struct ioq_submit_msg mm;
-  ioAtaDataRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest));
+  ioAtaDataRequest *rq=NULL;
+  int count;
 
 
   enter(DBIO,"ide::read");
@@ -74,6 +79,8 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
     sign("creating a buffer (none provided)");
     m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
     if (!m->target) {
+
+      /** ?? what is this good for ? **/
       ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);
       m->offset=0;
       goto fail;
@@ -83,30 +90,36 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
   sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
        m->dev,m->id,m->id+m->sectors, m->target);
 
+  for (count=m->sectors; count>0; count -= rq->count) {
+    if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
 
-  sign("pages list@%x. initializing request@%x\n",m->target,rq);
-  *rq=(ioAtaDataRequest) {
-    header: {
-      block:m->id,
-      requestor: getSysGlocals()->thread,
-      issue: _issueRead,
-      handle: _handleRead,
-    },
-    pages: m->target,
-    offset: m->offset,
-    count: m->sectors,
-    dev:dev,
-    completed: m->done,
-    failed: m->done,
-  };
+    sign("pages list@%x. initializing request@%x\n",m->target,rq);
+    *rq=(ioAtaDataRequest) {
+      header: {
+	block:m->id,
+	requestor: getSysGlocals()->thread,
+	issue: _issueRead,
+	handle: _handleRead,
+      },
+      pages: m->target,
+      offset: m->offset,
+      count: MIN(count,dev->geo->max_sectors),
+      dev:dev,
+      completed: (count<dev->geo->max_sectors)?m->done:EID_NOEVENT,
+      failed: m->done,
+    };
   
-  sign("preparing queuer request\n");
-  mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
-  sign("submitting request to %x\n",dev->queue);
+    sign("preparing queuer request\n");
+    mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
+    sign("submitting request to %x\n",dev->queue);
+
+    
+
   m->status=geterrno();
   return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
  fail:
+  log(KLOG_ERROR,0,"cannot issue read request");
   if (rq) kfree(rq);
   m->status=geterrno();
   return intleave(KDSE_OK);

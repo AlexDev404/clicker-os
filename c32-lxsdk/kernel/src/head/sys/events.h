@@ -21,6 +21,7 @@ typedef enum ePriority {
 #define E_DO_PREPROCESS SUCCESS
 
 typedef enum eId{
+  EID_NOEVENT   =0, //!< the null event id is kept for "no event" purpose.
   EID_TYPEMASK  =0x80000000, //!< Identify the type of the event
   EID_WELLKNOWN =0,          //!< system-defined event 
 

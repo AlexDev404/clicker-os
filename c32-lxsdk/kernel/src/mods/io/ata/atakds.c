@@ -75,7 +75,8 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
   enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
   nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
 	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
-	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE);
+	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+
+	     SECTOR_SIZE);
   
   if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
   sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
@@ -91,6 +92,8 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
     geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
 			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
   };
+  nfo->raw=(struct ataIdentify*)(nfo->geo+1);
+  memcpy(nfo->raw,info,sizeof(struct ataIdentify));
  sign("- copying ASCII info\n");
   anykey();
 
@@ -116,7 +119,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
   anykey();
 
   nfo->ldhDefault=ldh_init(drive);
-
+  nfo->geo->max_sectors=info->mult_support;
 
   {
     koList *features=NULL;
@@ -236,7 +239,7 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   dword v=0;
   static char *fields[]={"ID","Serial","Firmware","Model","features",
 			 "lcylinders","lheads","lsectors",
-			 "sector-size","disk-size",NULL};
+			 "sector-size","disk-size","mult-sectors",NULL};
 
   ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID;
@@ -253,6 +256,7 @@ dword ataLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   case 'S': v=(dword) dev->serial;   t=KDS_ATOMIC|KDSA_ALPHA; break;
   case 'F': v=(dword) dev->firmware; t=KDS_ATOMIC|KDSA_ALPHA; break;
   case 'M': v=(dword) dev->model;    t=KDS_ATOMIC|KDSA_ALPHA; break;
+  case 'm': v=dev->geo->max_sectors; t=KDS_ATOMIC|KDSA_INT;   break;
   case 'l':
     t=KDS_ATOMIC|KDSA_INT;
     switch(*(path+1)) {
