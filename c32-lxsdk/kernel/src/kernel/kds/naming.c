@@ -73,6 +73,8 @@ void kdsNamerDtor(kdsNamer *n)
 {
   enter(DBKDS,"namer::~namer");
   
+  sign("deleting %x using domain %s\n",n,(n&&n->dom)?n->dom->name:"<no namer>");
+  
   if (n->store) vsetDtor(n->store);
   if (n->reverse) vsetDtor(n->reverse);
   n->dom->free(n);

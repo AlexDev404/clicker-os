@@ -22,7 +22,7 @@ void kdsFlushInterner(kdsDomain* dom) {
   enter(DBKDS|DBSTORE,"kdsInterner::Flush");
   if (!dom->interner) {
     sign("first-time building...");
-    dom->interner=(kdsNamer*)kdsNamerCtor(NULL,0,0);
+    dom->interner=(kdsNamer*)kdsNamerCtor(dom,0,0);
     sign("interner @ %x\n",dom->interner);
   }
     
@@ -30,7 +30,7 @@ void kdsFlushInterner(kdsDomain* dom) {
   else {
     sign("flushing...");
     kdsNamerDtor(dom->interner);
-    if (dom->interner=(kdsNamer*)kdsNamerCtor(0,0))
+    if (dom->interner=(kdsNamer*)kdsNamerCtor(dom,0,0))
       fatal("cannot flush interner");
     sign("done\n");
   }

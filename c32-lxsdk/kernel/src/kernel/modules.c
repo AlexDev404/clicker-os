@@ -264,15 +264,17 @@ kStatus modInit()
     sign("%x",moduleSemaphore);
   else return intleave(FAIL);
 
-  sign("looking up sysstem.modules.*:");
-  kdsModules=_kds("system.modules").set;
 
   // reminder: if an operation gets NULL as namer, it will use
   // the GLOBAL (root) namer.
   modNamers=lCons(NULL,NULL);
-
-  kdsFlushInterner(kdsModules->dom);
+  kdsFlushInterner(&kdsMain);
   modCreateDefaultSets();
+
+  sign("looking up sysstem.modules.*:");
+  if (!(kdsModules=kdsLookup(NULL,"system.modules",NULL).set)) 
+    return intleave(FAIL);
+  sign("kdsModules @ %x, under domain %s\n",kdsModules, kdsModules->dom->name);
   rmodInit();
   sign("exporting symbols...\n");
   anykey();
