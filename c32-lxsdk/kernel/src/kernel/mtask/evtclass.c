@@ -88,9 +88,11 @@ cmInit defsInit = {
 private kStatus _initEventClass() 
 {
   moObject *it=NULL;
+  sign("creating cells allocator for messages");
   if (it=cmClass.new(&cmClass,&messagesInit)) {
     messages = (cmControl*) it->controller;
   } else return FAIL;
+  sign("creating cells allocator for queues");
   if (it=cmClass.new(&cmClass,&queuesInit)) {
     queues = (cmControl*) it->controller;
     return SUCCESS;

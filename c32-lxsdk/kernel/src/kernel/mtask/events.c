@@ -301,3 +301,29 @@ int eNested()
     log(KLOG_SEVERE,KTE_EVENT_NOEVENT,"attemp to terminate an inexistent event callback session");
   return getSysGlocals()->events->nested;
 }
+
+kdsNamer* wellknown_events=NULL;
+
+symbols
+group("ksyms.events")
+
+     export("ignore")
+     //! the default "ignore" handler. Used by the kernel to drop some requests.
+     void eHandlerIgnore(eId id, dword d1, dword d2) 
+{
+  char *pname = kdsRLookup(
+    log(KLOG_DEBUG,0,"ignoring event %x (%s)",id,pname);
+}
+
+/**** modinit_h ****/
+kStatus eInit()
+{
+  enter(DBINIT,"events::init");
+
+  if (!_initEventClass()) return intleave(FAIL);
+  wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,kdsNil);
+  
+  
+  
+
+}
