@@ -1,0 +1,73 @@
+/**************************************************************
+ ** Ports-access interface for message-passing               **
+ **----------------------------------------------------------**
+ ** Initial release: 21.01.05                                **
+ **************************************************************/
+
+
+#define NIL_KPORT  (unsigned)-1
+
+//! tells the state of a port.
+/*! we're organizing it such that stat&=~KPORT_LISTENING
+ *  returns to the corresponding "busy" state ;)
+ */
+typedef enum kpState {
+  KPORT_BUSY,       //!< this port has a thread, but it's not listening atm.
+  KPORT_LISTENING,  //!< yeah! the thread that ownz port *is* listening ;)
+
+  KPORT_INACTIVE,   //!< this port is owned, but it drops every message atm.
+  /*!< this is a nice way to avoid queueing of any type when there's no
+   *   purpose of receiving messages right now.
+   */
+  KPORT_ONLYONE =   KPORT_INACTIVE|KPORT_LISTENING,
+
+  KPORT_GROUPBUSY,  //!< this port is part of a group.
+  KPORT_GROUPLISTEN=KPORT_GROUPBUSY|KPORT_LISTENING,
+  /*!< we have to look at the owner's box status to tell if the thread
+   *   is actually listening, or if it hadn't got the time to dismiss
+   *   GROUPLISTEN state on all the ports' group.
+   */
+
+  KPORT_INVALID,    //!< this is a free port and it shouldn't receive msg.
+  KPORT_DONTUSETHIS,//!< or it'll mean "back to invalid once msg received"
+} kpState;
+
+typedef unsigned kport_id;
+
+//! a port. There's where kMsg have to go through.
+typedef struct kPort {
+  kpState state;
+  kThread *owner;   //!< each non-invalid port has an owner.
+  kpid_t allowed;   //!< we may restrict which process is allowed to send
+  /*!< note that kernel-emitted messages are *always* allowed since the
+   *   kernel doesn't send a message to a port unless an allowed thread
+   *   asked so.
+   */
+} kPort;
+
+//! the type of holder also tells what to do at msg. acknowledgement.
+enum kHolderType {
+  KHOLDER_SELFOWNED,
+  KHOLDER_PLEASEREPLY,
+  KHOLDER_FREEHOLDER,
+  KHOLDER_GROUPLISTEN,
+  KHOLDER_GROUPRECEIVED,
+  KHOLDER_MSGDROPPED,
+};
+
+//! a message holder (mailbox)
+/*! it can be a thread-hosted holder or a pool-allocated holder.
+ */
+typedef struct kHolder {
+    enum kHolderType type;
+    struct kHolder *next;
+    kMsg msg;
+} kHolder;
+
+
+kport_id createPort(void);
+kStatus  releasePort(kport_id);
+kStatus  kpSend   (kPort*, kMsg*);
+kStatus  kpSubmit (kPort*, kMsg*);
+kport_id kpReceive(kPort*, kMsg*);
+void     kpDiscardAll(kPort*);
