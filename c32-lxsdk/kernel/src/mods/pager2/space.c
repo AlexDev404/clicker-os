@@ -261,7 +261,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
 	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
   pgViewerUnmap(l2a(newtbl),dirframe);
 
-  
+  log(KLOG_LOG,0,"hyde's job completed. pgSpace ready.");
 
   avlAdd(addressSpaces,me,NULL);
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
@@ -440,6 +440,12 @@ kStatus newSpaceJob(struct kMsg *job)
   sign("creating new area set for the new address space");
   if (!(newSpace->areas=pgAreaSetCreate()))
     errlog(KLOG_ERROR,0,"failed to build another area set");
+
+  if (!(newSpace->areas->lock) || !(newSpace->areas->byAddr)
+      || !(newSpace->areas->bySize))
+    errlog(KLOG_SEVERE,0,"missing stuff in new area set [l%x,@%x,#%x]\n",
+	   (newSpace->areas->lock),(newSpace->areas->byAddr),
+	   (newSpace->areas->bySize));
 
   if (!_restoreOthers(mos,newSpace,nbmos,tables))
     errsign(0,"failed to restore memory classes");

@@ -19,6 +19,10 @@
 #include <koLib/share.h>
 #include <slang.h>
 //#define __PARANOIA__
+#ifndef __QUEUE_EXTENSION__
+#error "we require __QUEUE_EXTENSION__"
+#endif
+
 #define new() (kQueue*)kalloc(KMEM_KERNEL,sizeof(kQueue))
 #define free(x) kfree(x)
 

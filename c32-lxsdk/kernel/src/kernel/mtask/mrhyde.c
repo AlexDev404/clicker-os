@@ -78,10 +78,11 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     kmsgPut(mrHydeJobList,&m,NULL);
     break;
   case (unsigned)HYDE_SYNC:
-    log(KLOG_DEBUG,0,"thread %x calls hyde in experimental SYNC mode",getSysGlocals()->thread);
+    log(KLOG_DEBUG,0,"thread %x calls hyde in xpSYNC mode (notify=%x)",
+	getSysGlocals()->thread,hyde_internal_notifier);
     kownWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;
-    kmsgPut(mrHydeJobList,&m,hyde_internal_notifier);
+    kmsgPut(mrHydeJobList,&m,&hyde_internal_notifier);
     ksemWait(hyde_internal_notifier);
     log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
     kownSignal(hyde_internal_lock);
@@ -146,16 +147,18 @@ void hydeRestoreContext(struct pcontext *pctx)
  *///------------------------------------------------------------------------
 void mrHyde()
 {
+  int code;
   struct kMsg job;
   kSemaphore *notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
     kmsgGet(mrHydeJobList,&job,&notify);
+    code=job.code;
 
     enter(DBPROC,"mrhyde::loop");
-    log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x}\n",job.code,
-	job.data[0],job.data[1],job.data[2]);
-    switch(job.code&HYDE_MESSAGE) {
+    log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
+	job.data[0],job.data[1],job.data[2],notify);
+    switch(code&HYDE_MESSAGE) {
     case HYDE_KILLTHREAD:
       sign("mrHyde: killing thread %x in space %x",
 	  job.data[1],job.data[0]);
@@ -170,26 +173,28 @@ void mrHyde()
 
       hydeSaveContext(&pctx);
 
-      if (mrHydeDynamicRegistered[job.code&HYDE_MESSAGE]) {
+      if (mrHydeDynamicRegistered[code&HYDE_MESSAGE]) {
 	sign("transmitting request to dynamic register handler %x\n",
-		mrHydeDynamicRegistered[job.code&HYDE_MESSAGE]);
-	mrHydeDynamicRegistered[job.code&HYDE_MESSAGE](&job);
+		mrHydeDynamicRegistered[code&HYDE_MESSAGE]);
+	mrHydeDynamicRegistered[code&HYDE_MESSAGE](&job);
       } else {
-	log(KLOG_WARNING,0,"unknown command %x to hyde manager",job.code);
+	log(KLOG_WARNING,0,"unknown command %x to hyde manager",code);
       }
 
       hydeRestoreContext(&pctx);
 
       break;
     }
-      if (job.code&HYDE_SIGNALWHENDONE) {
-	log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
-	ksemSignal(notify);
-      }
+    }
+    sign("job done. Considering notifying for %x (using %x)",code,notify);
+    if (code&HYDE_SIGNALWHENDONE) {
+      log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
+      ksemSignal(notify);
+    }
     leave();
   }
-  }
 }
+
 
 /**** modinit_h ****/
 

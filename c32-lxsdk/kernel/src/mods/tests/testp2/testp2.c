@@ -208,17 +208,25 @@ kStatus st3init(struct kMsg *m)
   kProcess *proc=NULL;
   kThread *thr=NULL;
   enter(DBMISC,"proccreate test init");
+  skiplevel=-1;
   log(KLOG_LOG,0,"O_O new address space ready. building process.");
+  sign("creating process ...");
+  anykey();
   proc=procCreate(pgCurrSpace(),"testp2:procCreate",
 		  KPROC_KERNAL|KPROC_DONTKEEPZOMBIES);
-
+  sign("%x\n",proc);
   if (!proc) errlog(KLOG_LOG,0,">_< process creation failed.");
+  sign("setting class %x\n");
+  anykey();
   procSetClass(proc,&testProgramClass);
-
+  
+  sign("creating thread ...");  
+  anykey();
   thr=threadCreate(proc, st3thread,KT_NONE,NULL);
+  sign("%x\n",thr);
   if (!thr) errlog(KLOG_LOG,0,">_< demonstration thread failed.");
   sign("activating thread ...");
-
+  anykey();
   if (threadActivate(thr)!=KDSE_OK)
      log(KLOG_LOG,0,"^_^ demonstration thread started.");
   else errlog(KLOG_LOG,0,"/_\\ cannot start created thread (%i).",errno);

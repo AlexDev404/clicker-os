@@ -72,13 +72,11 @@ systkCreate(stkClass *class,systkInit *params)
   word sel=0;
 
   enter(DBMISC,"systack::systack");
-  //  skiplevel=-1;
   sign("- allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
-  //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
   sign("got %x\n",me);
 
-  if (me/* && alias*/) {
+  if (me) {
     vaddr_t base, stacklowest,truelowest;
     mmPages_t asize=(params->size>>12)+((params->size & 0xfff)?3:2);
     me->_class=class;
@@ -110,9 +108,6 @@ systkCreate(stkClass *class,systkInit *params)
       if (!(me->area=pgaAlloc(NULL,asize*PG_SIZE,NULL,(moObject*)me)))
 	errlog(KLOG_SEVERE,KERR_NOMEM,"cannot allocate vaddr for systack");
       truelowest=pgaBase(me->area);
-      /*	if ((truelowest=pgClusterGet(stkCluster(class),asize))==-1)
-		goto fail;
-      */
     }
     stacklowest+=truelowest;
 
@@ -127,7 +122,6 @@ systkCreate(stkClass *class,systkInit *params)
     segUnlock(params->ldt,sel);
     sign("ok\n");
     sign("loading the pages...\n",params->size);
-    //    pgTake((void*)truelowest,asize,0);
     {
       pgfList* frames=mmAllocMulti(MM_PAGED,asize);
       pgLockMap();

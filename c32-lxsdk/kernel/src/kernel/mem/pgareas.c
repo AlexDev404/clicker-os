@@ -236,7 +236,7 @@ pgAreaSetCreate() {
   enter(DBPAGING,"pgAreaSet::pgAreaSet()");
   
   sign("* allocating memory ...\n");
-  if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
+  if (!(me=kalloc(KMEM_KERNEL,sizeof(pgAreaSet))))
     errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
   sign("* creating sub-objects ...\n");
   
@@ -249,7 +249,7 @@ pgAreaSetCreate() {
  };
  if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
  if (!me->bySize || !me->byAddr) errlog(KLOG_ERROR,0,"cannot create tree");
-
+ if (!me->lock) errlog(KLOG_ERROR,0,"cannot create a lock");
  parano_dump(me);
 
  
@@ -507,7 +507,9 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   if (!owner) owner=&moDefaultPool;
   kownWait(set->lock); // readProlog
 
-  if (!owner || !set || limit<=base) errlog(KLOG_WARNING,KERR_PARAM,"check parameters");
+  if (!owner || !set || limit<=base) 
+    errlog(KLOG_WARNING,KERR_PARAM,"check parameters (%x, %x, %x,%x)",
+	   set,base,limit,owner);
 
   sign("setting up [%x..%x]=>%s@%x on %x\n",base,limit,owner->_class->pname,
        owner,set);

@@ -8,7 +8,7 @@ moddir=../..
 
 modname=PAGER-II-test
 modtarget=0x200000
-modtype=system
+modtype=system --x-mihdr MDEP process
 
 #slang-extra=-dblevel 5 -dbnokey -dbfile slang.err
 
