@@ -3,7 +3,7 @@
  **----------------------------------------------------------**
  ** Initial Release : import from The Mobius project         **
  **                   mobius.sf.net                          **
- ** $Id: ata.h,v 1.1 2003/03/18 23:05:11 pype Exp $   **
+ ** $Id: ata.h,v 1.2 2003/03/20 20:46:09 pype Exp $   **
  **************************************************************/
 
 
@@ -113,6 +113,7 @@ typedef struct ioAtaGeometry {
   unsigned pcylinders;  // physical amount of cylinders ?
   unsigned psectors;
   unsigned pheads;
+  byte ldhprefs; //!< preferences for LDH flags.
 } ioAtaGeometry;
 
 /*! the different drives from the same controller seems
@@ -122,18 +123,31 @@ typedef struct ioAtaGeometry {
  *  to have a lock at this place.
  */
 typedef struct ioAtaController {
-  ushort port; //!< base address to access this controller
+  char *pname; //!< identifies the controller within KDS.
+  ushort base; //!< base address to access this controller
   kMutex lock; //!< guarantees exclusive access to the controller.
   byte command; //!< what is this for ??
   byte status; //!< and this ??
   byte needReset; //!< ?
 } ioAtaController;
 
+typedef enum ioAtaMode {
+  ATA_PHYSICAL_DEVICE,
+  ATA_PARTITION_DEVICE,
+
+#define ATA_NFO_SERIAL_SIZE 20
+#define ATA_NFO_FIRMWARE_SIZE 8
+#define ATA_NFO_MODEL_SIZE 40
 
 typedef ioAtaDeviceNfo {
-  /// extends ioDeviceNfo
-  char serial[20];
-  char firmware[8];
-  char model[40];
-  ioAtaGeometry *;
+  unsigned ID;
+  ioAtaMode mode;
+  union {
+    struct {
+      char *serial; 
+      char *firmware;
+      char *model;
+    } physical;
+  } info;
+  ioAtaGeometry geo*;
 } ioAtaDeviceNfo;
