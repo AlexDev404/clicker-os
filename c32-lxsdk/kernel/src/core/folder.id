@@ -1,0 +1,160 @@
+<html>
+<title> files in Clicker 32 /src/core directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/core </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Folder description </h2><a name=".">
+	the "core" subsystem contains every stuff cannot be removed
+	from the system - this is the base for the micro-kernel
+</a>
+<h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="config.asm">config.asm</a></td>
+<td>asm program</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>_prepare, 
+_setBreakPoints, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>CreateIdt, 
+_modNamers, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__OLD_MEMMAP__, 
+__OLD_LOSTZONE__, 
+__OLD_MEMMAP__, 
+</td></tr>
+<tr valign="top"><td><u><b>includes</b></u></td>
+<td>global.ash, 
+sos.ash, 
+head/kernel.ash, 
+head/einstein.ash, 
+</td></tr>
+<tr valign="top" bgcolor="#ffffcc"><td><u>infos</u></td>
+<td><a name="config.asm">
+	All the configuration (mostly of IDT and GDT) and the
+	initial modules setup. (main routine is _prepare).
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="config.d">config.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="control.asm">control.asm</a></td>
+<td>asm program</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>_last_eip, 
+CreateIdt, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>_ePreprocess, 
+_toswitch, 
+_kresCallHandler, 
+_irqSetDefaults, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>thread.e_incoming, 
+__EXTERNAL_SPI__, 
+__INTERRUPTS_EXTERNS__, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__internal_list_processors__, 
+__USE_EVENTS__, 
+__VIRTUAL__, 
+__EXTERNAL_SPI__, 
+</td></tr>
+<tr valign="top"><td><u><b>includes</b></u></td>
+<td>global.ash, 
+head/kernel.ash, 
+sos.ash, 
+interrpt.inc, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="control.d">control.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="folder.nfo">folder.nfo</a></td>
+<td>informations</td><td>
+<table><tr valign="top"><td> content </td>
+<td><dir><li>The CORE of the system should provide the following services:<dir>
+</dir></li>
+<li>Current Files <dir>
+<li> EINSTEIN </li>
+<li> BIGBROTHER </li>
+</dir></li>
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="head/FOLDER.ID"><b>head/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="kernel.asm">kernel.asm</a></td>
+<td>asm program</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>idtbase, 
+gdtbase, 
+gdtr, 
+kernelGlocals, 
+systemGlocals, 
+_start, 
+_enablePaging, 
+_farCall, 
+_farJmp, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>_prepare, 
+_dsp_buffer, 
+_toswitch, 
+_kinit, 
+_dspTestKey, 
+_sysSpace, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>__KERNEL_ASM__, 
+__RAW_BADOP__, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__RAW_BADOP__, 
+</td></tr>
+<tr valign="top"><td><u><b>includes</b></u></td>
+<td>global.ash, 
+head/kernel.ash, 
+head/einstein.ash, 
+sos.ash, 
+</td></tr>
+<tr valign="top" bgcolor="#ffffcc"><td><u>infos</u></td>
+<td><a name="kernel.asm">
+	System Registers (all important kernel variables) and initialization
+	sequence 
+</a></td>
+</tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kernel.d">kernel.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="mem/FOLDER.ID"><b>mem/</b></a></td>
+<td>directory</td><td><a name="mem">
+ 	here should come system memory management.
+	(a.k.a. Einstein subsystem)
+</a></td>
+</tr>
+<tr valign="top"><td><a href="rule.mak">rule.mak</a></td>
+<td> .mak fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

@@ -1,0 +1,2285 @@
+     1                                  ;²-*- asm -*-²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+     2                                  ;			CONFIGURATION & STARTUP  
+     3                                  ;------------------------------------------------------------------------------
+     4                                  ; This component ensures the initialisation of remaining low-level component
+     5                                  ; through the _prepare function               
+     6                                  ;------------------------------------------------------------------------------
+     7                                  ; Initial Release :	 Tasm version
+     8                                  ; Last Debug :	Pype -- 03.10.00:in mmfree, used adresses inst. of content for
+     9                                  ;				 mmOldp and mmPtr (that's quite bad)
+    10                                  ; in .mmfree, the freed section was not aligned on a paragraph boundary.
+    11                                  ;   it might cause a heap jam when allocating a zone left less than 16 bytes
+    12                                  ;
+    13                                  ; Last Change : __OLD_MEMMAP__ flag: the memmap is no more ASM component.
+    14                                  ;²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+    15                                  
+    16                                  ;--INCLUDES--------------------------------------------------------------------
+    17                                  %include "global.ash"
+    18                              <1> ;=-*- asm -*- =========================================
+    19                              <1> ; Holds main definition for the whole project.
+    20                              <1> ;====================================================== 
+    21                              <1> %define __THIS_IS_A_COMMENT__
+    22                              <1> %macro REM 0
+    23                              <1> 	%ifndef __THIS_IS_A_COMMENT__
+    24                              <1> %endmacro
+    25                              <1> 
+    26                              <1> %macro ENDREM 0
+    27                              <1> 	%endif
+    28                              <1> %endmacro
+    29                              <1> 
+    30                              <1> %include "enhance.ash"
+    31                              <2> ;;=-*- asm -*-====================================================
+    32                              <2> ;; Nash Enhancement. contains some macros to make nasm's usage 
+    33                              <2> ;; easier
+    34                              <2> ;; Last change :	 Cextern & Cglobal
+    35                              <2> ;;================================================================
+    36                              <2> %ifndef __ENHANCE_ASH__
+    37                              <2> %push __NONE__
+    38                              <2> %define __ENHANCE_ASH__
+    39                              <2> %endif
+    40                              <2> 
+    41                              <2> ;;; helpful macro for portable assembly code. Will generate underscores
+    42                              <2> ;;; or not in the symbols used across the C/ASM barrier ...
+    43                              <2> ;;; A symbol declared Cglobal will be exported either as _sym or sym
+    44                              <2> ;;; according to platform preferences. In the ASM code, both _sym and
+    45                              <2> ;;; sym are available and exchangeable by the mean of macros (i.e.
+    46                              <2> ;;; either _sym -> sym or sym->_sym).
+    47                              <2> 
+    48                              <2> ;;; One of the goals of such a change is to remove every asm("...") 
+    49                              <2> ;;; declarations from the C source code ...
+    50                              <2> %macro Cextern 1
+    51                              <2> %ifndef __NO_UNDERSCORE__
+    52                              <2> extern _%1
+    53                              <2> %define %1 _%1
+    54                              <2> %else
+    55                              <2> extern %1
+    56                              <2> %define _%1 %1
+    57                              <2> %endif
+    58                              <2> %endmacro
+    59                              <2> 
+    60                              <2> %macro Cglobal 1
+    61                              <2> %ifndef __NO_UNDERSCORE__
+    62                              <2> global _%1
+    63                              <2> %define %1 _%1
+    64                              <2> %else
+    65                              <2> global %1
+    66                              <2> %define _%1 %1
+    67                              <2> %endif
+    68                              <2> %endmacro
+    69                              <2> 
+    70                              <2> 	
+    71                              <2> %macro THISIS 2
+    72                              <2> %ifdef __%1_%2__
+    73                              <2> 	%error "WARNING, REDEFINITION OF BLOCK" %1
+    74                              <2> %else
+    75                              <2> 	%define __%1_%2__
+    76                              <2> %endif
+    77                              <2> %endmacro	
+    78                              <2> 
+    79                              <2> ;;------ Save/Restore registers ----------------------------------
+    80                              <2> ;; allows NASM to conditionnal save/restore registers into macros
+    81                              <2> ;; SAVEON	: forces regs saving (default for new block)
+    82                              <2> ;; SAVEOFF	: disables regs saving for this block (and only)
+    83                              <2> ;; SAVE		: saves somes registers if regsaving is enabled
+    84                              <2> ;; RESTORE	: restores saved registers (if rsaving is enabled)
+    85                              <2> ;;----------------------------------------------------------------
+    86                              <2> 
+    87                              <2> %macro SAVEON 0
+    88                              <2> %ifctx with
+    89                              <2>   %ifdef %$NO_REG_SAVING
+    90                              <2>     %undef %$NO_REG_SAVING
+    91                              <2>   %endif
+    92                              <2> %endif
+    93                              <2> %endmacro
+    94                              <2> 
+    95                              <2> %macro SAVEOFF 0
+    96                              <2> %ifctx with
+    97                              <2>   %define %$NO_REG_SAVING
+    98                              <2> %endif
+    99                              <2> %endmacro
+   100                              <2> 
+   101                              <2> %macro save 1-*
+   102                              <2> %ifctx with
+   103                              <2>   %ifndef %$NO_REG_SAVING
+   104                              <2>     %rep %0
+   105                              <2> 	push %1
+   106                              <2>         %rotate 1
+   107                              <2>     %endrep
+   108                              <2>   %endif
+   109                              <2> %else
+   110                              <2>   %rep %0
+   111                              <2> 	push %1
+   112                              <2> 	%rotate 1
+   113                              <2>   %endrep
+   114                              <2> %endif
+   115                              <2> %endmacro
+   116                              <2> 
+   117                              <2> %macro restore 1-*
+   118                              <2> %ifctx with
+   119                              <2>   %ifndef %$NO_REG_SAVING
+   120                              <2>     %rep %0
+   121                              <2>       %rotate -1
+   122                              <2>       pop %1
+   123                              <2>     %endrep
+   124                              <2>   %endif
+   125                              <2> %else
+   126                              <2>   %rep %0
+   127                              <2> 	%rotate -1
+   128                              <2> 	pop %1
+   129                              <2>   %endrep
+   130                              <2> %endif
+   131                              <2> %endmacro
+   132                              <2> 
+   133                              <2> 
+   134                              <2> ;;------ Access to structures ------------------------------------
+   135                              <2> ;; allows nasm to "remember" which structure we use
+   136                              <2> ;; WITH <reg>,<name>: tell nasm <reg> points to a structure <name>
+   137                              <2> ;; ENDWITH          : tell nasm nearest WITH is over
+   138                              <2> ;; LOAD <reg>,<mmbr>: loads <reg> with the <mmbr> field of <name>
+   139                              <2> ;; STORE <reg>,<mbr>: stores <reg> into the <mbr> field of <name>
+   140                              <2> ;; CHECK <size>,<mbr>,<value>
+   141                              <2> ;;----------------------------------------------------------------
+   142                              <2> %macro with 2
+   143                              <2> 	%push with
+   144                              <2> 	%define %$withreg %1
+   145                              <2> 	%define %$withname %2
+   146                              <2> %endmacro
+   147                              <2> 
+   148                              <2> %macro endwith 0
+   149                              <2> 	%ifctx with
+   150                              <2> 	%pop
+   151                              <2> 	%else
+   152                              <2> 	%error ENDWITH without WITH !
+   153                              <2> 	%endif
+   154                              <2> %endmacro
+   155                              <2> 
+   156                              <2> %macro load 2
+   157                              <2> 	%ifctx with
+   158                              <2> 	mov %1,[(%$withreg)+%$withname%2]
+   159                              <2> 	%else
+   160                              <2> 	%error LOAD can only be used within a WITH block
+   161                              <2> 	%endif
+   162                              <2> %endmacro
+   163                              <2> 
+   164                              <2> %macro store 2
+   165                              <2> 	%ifctx with
+   166                              <2> 	mov [(%$withreg)+%$withname%2],%1
+   167                              <2> 	%else
+   168                              <2> 	%error STORE can only be used within a WITH block
+   169                              <2> 	%endif
+   170                              <2> %endmacro
+   171                              <2> 
+   172                              <2> %macro check 3
+   173                              <2>         %ifctx with
+   174                              <2> 	cmp %1[%$withreg + %$withname%2],%3
+   175                              <2> 	%else
+   176                              <2>         %error CHECK can only be used within a WITH block
+   177                              <2>         %endif
+   178                              <2> %endmacro
+   179                              <2> 
+   180                              <2> %macro check 2
+   181                              <2> 	%ifctx with
+   182                              <2> 	cmp [%$withreg + %$withname%1],%2
+   183                              <2> 	%else
+   184                              <2> 	%error "CHECK outside of a WITH block"
+   185                              <2> 	%endif
+   186                              <2> %endmacro
+   187                              <2> 
+   188                              <2> ;;----- Easy use of structures -------------------------------------
+   189                              <2> ;; this allows nasm to provides a user-friendly set of operations
+   190                              <2> ;; on structures
+   191                              <2> ;; member(memb)	: generates a memory reference to <name>.<memb>
+   192                              <2> ;; sizeof(sname): is the size of structure (sname)
+   193                              <2> ;; uninit sname : just reserve the space for a instance of sname 
+   194                              <2> ;;------------------------------------------------------------------
+   195                              <2> 
+   196                              <2> %define member(x) (x)+(%$withreg)+%$withname
+   197                              <2> %define sizeof(sname) ((sname)_size)
+   198                              <2> %macro uninit 1
+   199                              <2>         resb %1_size
+   200                              <2> %endmacro
+   201                              <2> 
+   202                              <2> 
+   203                              <2> %macro bitfield 1-*
+   204                              <2> %push bitfield
+   205                              <2> %define %$name %1
+   206                              <2> %define %$value 1
+   207                              <2> %rep (%0 - 1)
+   208                              <2> 	%rotate 1
+   209                              <2> 	%define %$name%1 %$value
+   210                              <2> 	%assign %$value (%$value * 2)
+   211                              <2> %endrep
+   212                              <2> %pop
+   213                              <2> %endmacro
+   214                              <2> 
+   215                              <2> %macro mpush 1-*
+   216                              <2> %rep %0
+   217                              <2> 	push %1
+   218                              <2> %rotate 1
+   219                              <2> %endrep
+   220                              <2> %endmacro
+   221                              <2> 
+   222                              <2> %macro mpop 1-*
+   223                              <2> %rep %0
+   224                              <2> %rotate -1
+   225                              <2> 	pop %1
+   226                              <2> %endrep
+   227                              <2> %endmacro
+   228                              <2> 
+   229                              <2> %macro fcall 1-*
+   230                              <2> %rep (%0 - 1)
+   231                              <2> %rotate -1
+   232                              <2> 	push %1
+   233                              <2> %endrep
+   234                              <2> %rotate -1
+   235                              <2> 	call %1
+   236                              <2> 	add esp,(%0 - 1)*4
+   237                              <2> %endmacro
+   238                              <2> 
+   239                              <2> 
+   240                              <2> %macro method 1-*
+   241                              <2>   %ifctx with
+   242                              <2> 
+   243                              <2>     %rep (%0 - 1)
+   244                              <2>       %rotate -1
+   245                              <2> 	push %1
+   246                              <2>     %endrep
+   247                              <2>     %rotate -1
+   248                              <2>     call [%$withreg + %$withname%1]
+   249                              <2>     add esp,(%0 - 1)*4
+   250                              <2> 
+   251                              <2>   %else
+   252                              <2>     %error "METHOD outside of a WITH block"
+   253                              <2>   %endif
+   254                              <2> 
+   255                              <2> %endmacro
+   256                              <2> 
+   257                              <2> 	
+   258                              <2> ;;-------------------------------------------------------------
+   259                              <2> ;; Macros définissant les fonctions 
+   260                              <2> 
+   261                              <2> %ifdef __FUNCTION_ENHANCEMENT__	
+   262                              <2> %define DEFAULT_STACK_FRAME 8	
+   263                              <2> 		;;  usage: FUNCTION <functioname>
+   264                              <2> %macro function 1
+   265                              <2> %1:
+   266                              <2> %push function
+   267                              <2> %define %$varpos 0
+   268                              <2> %define %$argpos DEFAULT_STACK_FRAME
+   269                              <2> %endmacro
+   270                              <2> 
+   271                              <2> %macro const 2
+   272                              <2> %ifnctx function
+   273                              <2> 	%error "CONST out of a FUNCTION block!"
+   274                              <2> %endif
+   275                              <2> %define %$%1 %2
+   276                              <2> %endmacro
+   277                              <2> 
+   278                              <2> %macro var 1
+   279                              <2> %ifnctx function
+   280                              <2> 	%error "VAR out of a FUNCTION block!"
+   281                              <2> %endif
+   282                              <2> %define %$%1 [ebp-%$varpos]
+   283                              <2> %assign %$varpos (%$varpos + 4)
+   284                              <2> %endmacro
+   285                              <2> 
+   286                              <2> %macro arg 1
+   287                              <2> %ifnctx function
+   288                              <2> 	%error "ARG out of a FUNCTION block!"
+   289                              <2> %endif
+   290                              <2> %define %$%1 [ebp+%$argpos]
+   291                              <2> %assign %$argpos (%$argpos + 4)	
+   292                              <2> %endmacro
+   293                              <2> 	
+   294                              <2> %macro begin
+   295                              <2> %ifnctx function
+   296                              <2> 	%error "BEGIN out of a FUNCTION block!"
+   297                              <2> %endif
+   298                              <2> 	push ebp
+   299                              <2> 	mov ebp,esp
+   300                              <2> %if (%$varpos > 0)
+   301                              <2> 	sub esp,%$varpos
+   302                              <2> %endif
+   303                              <2> %endmacro
+   304                              <2> 
+   305                              <2> %macro endfunction
+   306                              <2> %ifnctx function
+   307                              <2> 	%error "ENDFUNCTION out of a FUNCTION block!"
+   308                              <2> %endif
+   309                              <2> %pop
+   310                              <2> %endmacro
+   311                              <2> %endif
+   312                              <2> 
+   313                              <2> %macro aln 2
+   314                              <2> 	mov %1,%2
+   315                              <2> 	sub %1,[code32a]
+   316                              <2> %endmacro
+   317                              <1> %define __DEBUG_MAJOR__
+   318                              <1> %include "debug.ash"
+   319                              <2> ;==-*- asm -*-=======================================================
+   320                              <2> ;== This file contains macros and constants for debugging purpose 
+   321                              <2> ;====================================================================
+   322                              <2> BLACK    equ  0
+   323                              <2> BLUE     equ  1
+   324                              <2> GREEN    equ  2
+   325                              <2> CEYLAN   equ  3
+   326                              <2> RED      equ  4
+   327                              <2> MAGENTA  equ  5
+   328                              <2> BROWN    equ  6
+   329                              <2> LGREY    equ  7
+   330                              <2> GREY     equ  8
+   331                              <2> LBLUE    equ  9
+   332                              <2> LGREEN   equ 10
+   333                              <2> LCEYLAN  equ 11
+   334                              <2> LRED	 equ 12
+   335                              <2> LMAGENTA equ 13
+   336                              <2> YELLOW	 equ 14
+   337                              <2> WHITE    equ 15
+   338                              <2> 
+   339                              <2> %macro NODEBUG 0
+   340                              <2> %ifdef __DEBUG__
+   341                              <2> %undef __DEBUG__
+   342                              <2> %endif
+   343                              <2> %endmacro
+   344                              <2> 
+   345                              <2> %macro NODEBUGATALL 0
+   346                              <2> %ifdef __DEBUG__
+   347                              <2> %undef __DEBUG__
+   348                              <2> %endif
+   349                              <2> %ifdef __DEBUG_MAJOR__
+   350                              <2> %undef __DEBUG_MAJOR__
+   351                              <2> %endif
+   352                              <2> %endmacro
+   353                              <2> 
+   354                              <2> 
+   355                              <2> ;-------------------------------------------------------------------
+   356                              <2> ; minor debug point (only present if __DEBUG__) 
+   357                              <2> %macro debug 0
+   358                              <2> %ifdef __DEBUG__
+   359                              <2> 	int 3
+   360                              <2> %endif
+   361                              <2> %endmacro
+   362                              <2> 
+   363                              <2> ;------------------------------------------------------------------
+   364                              <2> ; major debug point (present if __DEBUG__ or __MAJOR_DEBUG__)
+   365                              <2> ; followed by a "NOP" so you can easily identify major breakpoints
+   366                              <2> ; (if both minor and major breakpoints are present)
+   367                              <2> %macro dbug0 0
+   368                              <2> %ifdef __DEBUG__
+   369                              <2> 	int 3
+   370                              <2> 	nop
+   371                              <2> %elif __DEBUG_MAJOR__
+   372                              <2> 	int 3
+   373                              <2> %endif
+   374                              <2> %endmacro
+   375                              <2> 
+   376                              <2> %macro premarker 0
+   377                              <2> %ifndef __NEVER_MARKER__
+   378                              <2> %ifdef __DEBUG__
+   379                              <2> 	save ax,dx
+   380                              <2> 	mov dx,0x03c0
+   381                              <2> 	mov al,0x31
+   382                              <2> 	out dx,al
+   383                              <2> 	inc dx
+   384                              <2> 	in al,dx
+   385                              <2> 	dec dx
+   386                              <2> 	restore ax,dx
+   387                              <2> %elif __DEBUG_MAJOR__
+   388                              <2> 	save ax,dx
+   389                              <2> 	mov dx,0x03c0
+   390                              <2> 	mov al,0x31
+   391                              <2> 	out dx,al
+   392                              <2> 	inc dx
+   393                              <2> 	in al,dx
+   394                              <2> 	dec dx
+   395                              <2> 	restore ax,dx
+   396                              <2> %endif
+   397                              <2> %endif
+   398                              <2> %endmacro
+   399                              <2> 
+   400                              <2> ;-----------------------------------------------------------------
+   401                              <2> ; change the overscan color of the screen. that's the most basic
+   402                              <2> ; debug feature i can provide
+   403                              <2> %macro marker 1
+   404                              <2> %ifndef __NEVER_MARKER__
+   405                              <2> %ifdef __DEBUG__
+   406                              <2> 	save eax,edx
+   407                              <2> 	mov dx,0x03c0
+   408                              <2> 	mov al,0x31		; overscan color, normal crt
+   409                              <2> 	out dx,al
+   410                              <2> 	mov al,%1		; send colour value
+   411                              <2> 	out dx,al
+   412                              <2> 	restore eax,edx
+   413                              <2> %else
+   414                              <2>   %ifdef __DEBUG_MAJOR__
+   415                              <2> 	save eax,edx
+   416                              <2> 	mov dx,0x03c0
+   417                              <2> 	mov al,0x31
+   418                              <2> 	out dx,al
+   419                              <2> 	mov al,%1
+   420                              <2> 	out dx,al
+   421                              <2> 	restore eax,edx
+   422                              <2>   %endif
+   423                              <2> %endif
+   424                              <2> %endif
+   425                              <2> %endmacro
+   426                              <2> 
+   427                              <2> 
+   428                              <2> ;;----------------------------------------------------------------
+   429                              <2> ;; show the current value of %1 on main screen from pos(%2,%3)
+   430                              <2> ;; no other side-effect
+   431                              <2> ;; assumes gs=zero_sel
+   432                              <2> %macro showint 3
+   433                              <2> %ifdef __DEBUG__
+   434                              <2> 	pushad
+   435                              <2> 	mov eax,%1
+   436                              <2> %ifctx dump
+   437                              <2> %else
+   438                              <2> 	push es
+   439                              <2> 	push eax
+   440                              <2> 	mov ax,gs
+   441                              <2> 	mov es,ax
+   442                              <2> 	mov edi,0x000BA000
+   443                              <2> 	pop eax
+   444                              <2> %endif
+   445                              <2> 
+   446                              <2> 	pos ebx,%2,%3
+   447                              <2> 	call putd
+   448                              <2> %ifctx dump
+   449                              <2> %else
+   450                              <2> 	pop es
+   451                              <2> %endif
+   452                              <2> 	popad
+   453                              <2> %endif
+   454                              <2> 	;DEBUG
+   455                              <2> %endmacro
+   456                              <2> 
+   457                              <2> %macro dmpregs 1
+   458                              <2> %ifdef __DEBUG__
+   459                              <2> %push dump
+   460                              <2> 	pushad
+   461                              <2> 	push es
+   462                              <2> 	mov ax,gs
+   463                              <2> 	mov es,ax
+   464                              <2> 	push edi
+   465                              <2> 	mov edi,0x000ba000
+   466                              <2> 	showint %1,70,0
+   467                              <2> 	mov ebp,eax
+   468                              <2> 	showint ebp,70,1
+   469                              <2> 	showint ebx,70,2
+   470                              <2> 	showint ecx,70,3
+   471                              <2> 	showint edx,70,4
+   472                              <2> 	showint esi,70,5
+   473                              <2> 	pop ebp
+   474                              <2> 	showint ebp,70,6
+   475                              <2> 	mov bp,ds
+   476                              <2> 	showint ebp,70,7
+   477                              <2> 	marker 0x1F
+   478                              <2> 	call waitkey
+   479                              <2> 	marker BLUE
+   480                              <2> 	pop es
+   481                              <2> 	popad
+   482                              <2> %pop
+   483                              <2> %endif ;DEBUG
+   484                              <2> %endmacro
+   485                              <2> 
+   486                              <2> ;-----------------------------------------------------------------
+   487                              <2> ; compute a "gotoxy" offset for a given register
+   488                              <2> ; usage: POS <reg32>,<x*2>,<y>
+   489                              <2> ; puts in <reg32> an offset to get at (<x>,<y>)
+   490                              <2> ; OPTIMISED FOR SIZE (smart-macro)
+   491                              <2> %macro pos 3
+   492                              <2>   %ifnum %3
+   493                              <2>     %ifnum %2			; both x & y are immediates ;-)
+   494                              <2>       %if (%3 = 0) && (%2 = 0)
+   495                              <2> 	xor %1,%1
+   496                              <2>       %else
+   497                              <2> 	mov %1,(160*%3)+%2
+   498                              <2>       %endif
+   499                              <2>     %else			; only y is immediate :-)
+   500                              <2> 	mov %1,160*%3
+   501                              <2> 	add %1,%2
+   502                              <2>     %endif
+   503                              <2>   %else
+   504                              <2> 	mov %1,160		; only x is immediate :-/
+   505                              <2> 	imul %1,%3
+   506                              <2>     %ifnum %2
+   507                              <2>       %if (%2 = 0)
+   508                              <2>       %elif (%2 < 128)
+   509                              <2> 	add %1,byte %2
+   510                              <2>       %else
+   511                              <2> 	add %1,%2
+   512                              <2>       %endif
+   513                              <2>     %else
+   514                              <2> 	add %1,%2		; no immediates :-(
+   515                              <2>     %endif
+   516                              <2>   %endif
+   517                              <2> %endmacro
+   518                              <2> 
+   519                              <2> 
+   520                              <2> %macro poke 3
+   521                              <2> %ifdef __DEBUG__	
+   522                              <2> 	mov %3 [gs:0x000B8000+%2],%1
+   523                              <2> %endif
+   524                              <2> %endmacro
+   525                              <2> 
+   526                              <2> %macro poke 2
+   527                              <2> %ifdef __DEBUG__
+   528                              <2> 	mov [gs:0x000B8000+%2],%1
+   529                              <2> %endif
+   530                              <2> %endmacro
+   531                              <2> 
+   532                              <2> %macro sign 1+
+   533                              <2> %ifdef __DEBUG__
+   534                              <2> section .data
+   535                              <2> %%message: db %1,0
+   536                              <2> 
+   537                              <2> section .text
+   538                              <2> 	SOS_print _Sapi,%%message
+   539                              <2> %endif ;DEBUG
+   540                              <2> %endmacro
+   541                              <1> %define __PROCESS__             ; comment it if u just need INTELTSS
+   542                              <1> %include "cpu.inc"
+   543                              <2> ;**-*- asm -*-*******************************************************
+   544                              <2> ;** Architecture-dependant structures          			   **
+   545                              <2> ;********************************************************************
+   546                              <2> ;** Writer: 	Pype - 25/11/99				           **
+   547                              <2> ;** Last change:Pype - new descriptor table        	    	   **
+   548                              <2> ;** Last debug: Pype - corrected IA_CODESEG & IA_DATASEG           **
+   549                              <2> ;********************************************************************
+   550                              <2> 
+   551                              <2> ;; constants for TYPE field of descriptors
+   552                              <2> IA_TYPEMASK	equ 0x1F	
+   553                              <2> IA_CODESEG	equ 0x18	; code segment descriptor
+   554                              <2> IA_DATASEG	equ 0x10	; data segment descriptor
+   555                              <2> IA_LDT		equ 0x02	; Local Descript.Table descriptor
+   556                              <2> IA_TSKGATE	equ 0x05	; Task Gate (to 386 TSS)
+   557                              <2> IA_TSS		equ 0x09	; Non-busy TSS descriptor
+   558                              <2> IA_CALLGATE	equ 0x0C	; Call Gate
+   559                              <2> IA_INTGATE	equ 0x0E	; Interrupt Gate
+   560                              <2> IA_TRAPGATE	equ 0x0F	; Trap Gate
+   561                              <2> 
+   562                              <2> IAD_EXPDOWN	equ 0x04	; data-expand-down bit
+   563                              <2> IAD_WRITABLE	equ 0x02	; data-writable bit
+   564                              <2> IAD_ACCESSED	equ 0x01	; set by hardware
+   565                              <2> 	
+   566                              <2> IAC_CONFORM	equ 0x04	; Conforming Segment
+   567                              <2> IAC_READABLE	equ 0x02	; Readable Segment
+   568                              <2> IAC_ACCESSED	equ 0x01
+   569                              <2> 
+   570                              <2> ;; constants for DPL field of descriptors & present bit
+   571                              <2> IA_DPL3		equ 0x60
+   572                              <2> IA_DPL2		equ 0x40
+   573                              <2> IA_DPL1		equ 0x20
+   574                              <2> IA_DPL0		equ 0x00
+   575                              <2> 
+   576                              <2> IA_PRESENT	equ 0x80	; object present in memory
+   577                              <2> 
+   578                              <2> ;; constants for flags
+   579                              <2> IA_GRANULARITY  equ 0x8000	; 1:limit in 4K units
+   580                              <2> IA_BIG		equ 0x4000	; 1:32-bits entity (code&stack)
+   581                              <2> IA_FLAGMASK	equ 0xF000	
+   582                              <2> 
+   583                              <2> 
+   584                              <2> IA_SELDPL	equ 3
+   585                              <2> IA_SELTABLE	equ 4
+   586                              <2> 
+   587                              <2> IA_CF	equ 1
+   588                              <2> IA_PF	equ 4
+   589                              <2> IA_AF	equ 16
+   590                              <2> IA_ZF	equ 64
+   591                              <2> IA_SF 	equ 128
+   592                              <2> IA_TF	equ 256
+   593                              <2> IA_IF	equ 512
+   594                              <2> IA_DF	equ 1024
+   595                              <2> IA_OF	equ 2048
+   596                              <2> 
+   597                              <2> IA_IOPL equ 4096|8192
+   598                              <2> IA_NT	equ 1<<0x0e
+   599                              <2> IA_RF	equ 1<<0x10
+   600                              <2> IA_VM	equ 1<<0x11
+   601                              <2> 	
+   602                              <2> ;====================================================================
+   603                              <2> ;== DESCRIPTOR                                     
+   604                              <2> ;== segment descriptor structure (Intel)                             
+   605                              <2> ;====================================================================
+   606                              <2> struc IAdesc 
+   607 00000000 <res 00000002>      <2> .limlo:   resw 1
+   608 00000002 <res 00000002>      <2> .baslo:   resw 1
+   609 00000004 <res 00000001>      <2> .basme:   resb 1
+   610 00000005 <res 00000001>      <2> .type :   resb 1
+   611 00000006 <res 00000001>      <2> .limhi:   resb 1
+   612 00000007 <res 00000001>      <2> .bashi:   resb 1
+   613                              <2> endstruc
+   614                              <2> 
+   615                              <2> ;---------------------------------------------------------------
+   616                              <2> ;<instance>: mk_IAdescriptor limlo,baslo,basme,type,limhi,bashi
+   617                              <2> %macro mk_IAdesc 6
+   618                              <2>    istruc IAdesc
+   619                              <2> 	at IAdesc.limlo, dw %1
+   620                              <2> 	at IAdesc.baslo, dw %2
+   621                              <2> 	at IAdesc.basme, db %3
+   622                              <2> 	at IAdesc.type , db %4
+   623                              <2> 	at IAdesc.limhi, db %5
+   624                              <2> 	at IAdesc.bashi, db %6
+   625                              <2>    iend
+   626                              <2> %endmacro
+   627                              <2> 
+   628                              <2> ; ---------------------------------------------------------------
+   629                              <2> ; <instance> :make_IAdesc base,limit,options
+   630                              <2> %macro make_IAdesc 3
+   631                              <2>   istruc IAdesc
+   632                              <2>    at IAdesc.limlo, dw (%2 & 0xFFFF)	; low word for LIMIT 
+   633                              <2>    at IAdesc.baslo, dw (%1 & 0xFFFF)	; low word for BASE
+   634                              <2>    at IAdesc.basme, db ((%1 >> 16) & 0xFF)	; 3rd byte of BASE
+   635                              <2>    at IAdesc.type,  db (%3 & 0xFF)		; low byte of TYPE 
+   636                              <2> 	;; flags + limit
+   637                              <2>    at IAdesc.limhi, db (((%2 >> 16) & 0x0F) + ((%3 >> 8) & 0xF0))
+   638                              <2>    at IAdesc.bashi, db (%1 >> 24)
+   639                              <2>  iend
+   640                              <2> %endmacro
+   641                              <2> 	
+   642                              <2> ;====================================================================
+   643                              <2> ;== TBLREG
+   644                              <2> ;== system table registers (Ldtr, gdtr, idtr  --  Intel)             
+   645                              <2> ;====================================================================
+   646                              <2> struc IAtblreg
+   647 00000000 <res 00000002>      <2> .limit:   resw 1
+   648 00000002 <res 00000004>      <2> .base :   resd 1
+   649                              <2> endstruc
+   650                              <2> 
+   651                              <2> ;----------------------------------------------------------------
+   652                              <2> ;<ident>: mk_IAtblreg limit,base
+   653                              <2> %macro mk_IAtblreg 2
+   654                              <2>   istruc IAtblreg
+   655                              <2> 	at IAtblreg.limit, dw %1
+   656                              <2> 	at IAtblreg.base , dd %2
+   657                              <2>   iend
+   658                              <2> %endmacro
+   659                              <2> 
+   660                              <2> ;%ifdef __VIRTUAL__
+   661                              <2> %include "vregiste.ash"
+   662                              <3> ;==================================================================
+   663                              <3> ;== VREGISTERS
+   664                              <3> ;== sous-structure d'un TSS': registres virtuels.
+   665                              <3> ;==================================================================
+   666                              <3> struc vregisters 
+   667                              <3> .vax:                      ; label word  	;0
+   668 00000000 <res 00000001>      <3>   	.val: resb 1
+   669 00000001 <res 00000001>      <3>   	.vah: resb 1
+   670                              <3> .vcx:                      ; label word  	;2
+   671 00000002 <res 00000001>      <3> 	.vcl: resb 1
+   672 00000003 <res 00000001>      <3> 	.vch: resb 1
+   673                              <3> .vdx:                      ; label word  	;4
+   674 00000004 <res 00000001>      <3> 	.vdl: resb 1
+   675 00000005 <res 00000001>      <3> 	.vdh: resb 1
+   676                              <3> .vbx:                      ; label word  	;6
+   677 00000006 <res 00000001>      <3> 	.vbl: resb 1
+   678 00000007 <res 00000001>      <3> 	.vbh: resb 1
+   679                              <3> 
+   680 00000008 <res 00000002>      <3> 	.vsp: resw 1     ;8
+   681 0000000A <res 00000002>      <3> 	.vbp: resw 1     ;10
+   682 0000000C <res 00000002>      <3> 	.vsi: resw 1     ;12
+   683 0000000E <res 00000002>      <3> 	.vdi: resw 1     ;14
+   684                              <3> 
+   685 00000010 <res 00000002>      <3> 	.ves: resw 1     ;16
+   686 00000012 <res 00000002>      <3> 	.vint: resb 2    ;18
+   687 00000014 <res 00000002>      <3> 	.vss: resw 1     ;20
+   688 00000016 <res 00000002>      <3> 	.vds: resw 1     ;22
+   689 00000018 <res 00000004>      <3> 	.vflg: resw 2    ;24
+   690                              <3> endstruc
+   691                              <2> ;%endif
+   692                              <2> 
+   693                              <2> ;====================================================================
+   694                              <2> ;== INTELTSS
+   695                              <2> ;== strict-intel (386) TaskState Segment
+   696                              <2> ;== Before using, you'd need to wipe all datas (with zeroes)
+   697                              <2> ;== and then set correct value into the SS0:ESP0 registers.
+   698                              <2> ;== Fields have absolute-names so that they can be reused easily
+   699                              <2> ;== with derived structures
+   700                              <2> ;====================================================================
+   701                              <2> ITSIZE equ 26*4
+   702                              <2> 	
+   703                              <2> struc inteltss
+   704                              <2> 	;; SYSTEM REGISTERS
+   705 00000000 <res 00000004>      <2> BACK:	    resw 2		;backward link
+   706 00000004 <res 00000004>      <2> ESP0:	    resd 1		; level0 stack (mapped on EXCSTACK)
+   707 00000008 <res 00000004>      <2> _SS0:	    resw 2  ; level0 stack segment
+   708 0000000C <res 00000004>      <2> ESP1:	    resd 1
+   709 00000010 <res 00000004>      <2> _SS1:	    resw 2
+   710 00000014 <res 00000004>      <2> ESP2:	    resd 1
+   711 00000018 <res 00000004>      <2> _SS2:	    resw 2
+   712 0000001C <res 00000004>      <2> _CR3:	    resd 1
+   713 00000020 <res 00000004>      <2> _EIP:	    resd 1
+   714 00000024 <res 00000004>      <2> EFLG:	    resd 1		; should be initialized to 0x0002
+   715                              <2> 	;; GENERAL REGISTERS
+   716 00000028 <res 00000004>      <2> _EAX:	    resd 1            
+   717 0000002C <res 00000004>      <2> _ECX:	    resd 1
+   718 00000030 <res 00000004>      <2> _EDX:	    resd 1
+   719 00000034 <res 00000004>      <2> _EBX:	    resd 1
+   720 00000038 <res 00000004>      <2> _ESP:	    resd 1
+   721 0000003C <res 00000004>      <2> _EBP:	    resd 1
+   722 00000040 <res 00000004>      <2> _ESI:	    resd 1
+   723 00000044 <res 00000004>      <2> _EDI:	    resd 1
+   724                              <2> 	;; SEGMENTS REGISTERS
+   725 00000048 <res 00000004>      <2> _ES:	    resw 2
+   726 0000004C <res 00000004>      <2> _CS:	    resw 2
+   727 00000050 <res 00000004>      <2> _SS:	    resw 2
+   728 00000054 <res 00000004>      <2> _DS:	    resw 2
+   729 00000058 <res 00000004>      <2> _FS:	    resw 2
+   730 0000005C <res 00000004>      <2> _GS:	    resw 2
+   731 00000060 <res 00000004>      <2> _LDT:	    resw 2
+   732 00000064 <res 00000002>      <2> _TRAP:	    resw 1
+   733 00000066 <res 00000002>      <2> _IOB:	    resw 1		;base for IOtable
+   734                              <2> endstruc
+   735                              <2> 
+   736                              <2> 
+   737                              <2> 	
+   738                              <2> %ifdef __PROCESS__
+   739                              <2> %include "process.ash"
+   740                              <3> ;; ================================================================
+   741                              <3> ;; SMALLTSS
+   742                              <3> ;; minimal informations about a process:
+   743                              <3> ;; * name (PROG)                 "UNTITLED00000000"
+   744                              <3> ;; * supervisor (SPOF,SUPS,SUPT)
+   745                              <3> ;;     SPOF,SUPS=far pointer to supervisor trap
+   746                              <3> ;; OR  SUPT=task gate for supervisor gate (0 to use trap instead)
+   747                              <3> ;; * shared ressources           default=0        
+   748                              <3> ;;=================================================================
+   749                              <3> STSIZE equ ITSIZE + 7*4  
+   750                              <3> 
+   751                              <3> struc smaltss 
+   752                              <3> .it:  uninit inteltss	; inherited structure.
+   753                              <4> .it:  
+   754 00000000 <res 00000068>      <4>         resb %1_size
+   755 00000068 <res 00000010>      <3> PROG:	resb 16		; process name
+   756 00000078 <res 00000004>      <3> SHar:	resd 1		; shared ressources (FPU...) control
+   757                              <3> 	;; PROCESS CONTROL REGISTERS                 
+   758 0000007C <res 00000004>      <3> 	SPOF    resd 1		; supervisor trap offset
+   759 00000080 <res 00000002>      <3> 	SUPS    resw 1          ; supervisor trap segment
+   760 00000082 <res 00000002>      <3> 	SUPT    resw 1            ; supervisor tss
+   761                              <3> endstruc
+   762                              <3> 
+   763                              <3> ; VALUE FOR "SHAR" REGISTER:
+   764                              <3> ;; 	bits 0-1: task type: 
+   765                              <3> ;	00=Intel | 01=Small | 10=System | 11=Full
+   766                              <3> ;	  bits 4-7	: virtual registers present
+   767                              <3> ;	  bits 8-B	: FPU state present
+   768                              <3> ;	  bits C-F	: MMX state present
+   769                              <3> ;	  bits 18-1B	: IOMAP present
+   770                              <3> ;	  bits 1C-1F	: IntMap preset
+   771                              <3>                                                          
+   772                              <3> ;;=================================================================
+   773                              <3> ;; SYSTSS:
+   774                              <3> ;; this is a "standalone" task with no process-links
+   775                              <3> ;; (cannot be scheduled or dispatched)
+   776                              <3> ;;=================================================================
+   777                              <3> YTSIZE equ STSIZE + 7*4
+   778                              <3>                                                          
+   779                              <3> struc systss 
+   780                              <3> 	;; INHERITED STRUCTURE
+   781                              <3> sts:	uninit smaltss 
+   782                              <4> sts:	
+   783 00000000 <res 00000084>      <4>         resb %1_size
+   784                              <3> 	;; PROCESS CONTROL REGISTERS
+   785 00000084 <res 00000004>      <3> EPOFF:	   resd 1		; entry point
+   786 00000088 <res 00000004>      <3> EPSEG:	   resw 2		; entry point segment
+   787 0000008C <res 00000004>      <3> STAT:	   resd 1		; program status
+   788 00000090 <res 00000004>      <3> ENDOFF:	   resd 1		; normal process exit
+   789 00000094 <res 00000004>      <3> GCODE:	   resw 2 		; main code segment
+   790                              <3> 	;; EXCEPTIONS MANAGEMENT REGISTERS
+   791 00000098 <res 00000004>      <3> ETFLG:	   resd 1		; mask for Error Trap
+   792 0000009C <res 00000004>      <3> ETPTR:	   resd 1		;Error Trap Routine (inside GCODE)
+   793                              <3> endstruc
+   794                              <3> 	;;================================================================
+   795                              <3> 	;; FULLTSS
+   796                              <3> 	;; Complete Process Structure.
+   797                              <3> 	;; Allows a linked list of process
+   798                              <3> FTSIZE equ YTSIZE + 24                        
+   799                              <3> 
+   800                              <3> struc fulltss
+   801                              <3> 	;; INHERITED
+   802                              <3> yt:	uninit systss 
+   803                              <4> yt:	
+   804 00000000 <res 000000A0>      <4>         resb %1_size
+   805                              <3> 	;; IDENTIFICATION REGISTERS
+   806 000000A0 <res 00000002>      <3> 	PrTss 	resw 1		; link to next & previous TSS in a list
+   807 000000A2 <res 00000002>      <3> 	NxTss 	resw 1		
+   808 000000A4 <res 00000004>      <3> 	TSLOCK	resd 1		; call me if you wanna lock me !
+   809                              <3> 				;(GCODE!)
+   810 000000A8 <res 00000004>      <3> 	MlBASE	resd 1		; MAIL segment base address
+   811 000000AC <res 00000004>      <3> 	RsBASE	resd 1		; ressources segment base address
+   812                              <3> 	;; EXCEPTIONS MANAGEMENT
+   813 000000B0 <res 00000004>      <3> 	ShrIn	resd 1		; shared ressources initializer 
+   814 000000B4 <res 00000004>      <3> 	ShrOut	resd 1		; shared ressources restorer
+   815                              <3> endstruc
+   816                              <2> %endif
+   817                              <1> 
+   818                                  %include "sos.ash"
+   819                              <1> ;====-*- asm -*-======- sos.ash -==================================
+   820                              <1> ;== Here comes definitions of S.O.S. such as interface structures =
+   821                              <1> ;==================================================================
+   822                              <1> %define SOS_VERSION_MINOR 2
+   823                              <1> %define SOS_VERSION_MAJOR 0
+   824                              <1> 
+   825                              <1> ;; ================================================================
+   826                              <1> ;; Interfaces: The Kernel get two pointers to such structures which
+   827                              <1> ;; define the available services to SOS. The size and the organisa-
+   828                              <1> ;; -tion of these structures may differ from one version of SOS to
+   829                              <1> ;; another: DO ALWAYS ENSURE YOU GOT THE VERSION YOU WAN'T, both by
+   830                              <1> ;; specifying the version you at least need (in kernel.cfg) and by
+   831                              <1> ;; asking the effective running version with the VER system call.
+   832                              <1> ;; ----------------------------------------------------------------
+   833                              <1> ;; SYSTEM CALLS 0 to 2 may ALWAYS be assumed to be:
+   834                              <1> ;; 00 - exit :  normal exit to SOS.
+   835                              <1> ;; 01 - crash:  emergency exit to SOS.
+   836                              <1> ;; 02 - ver:	SOS version query
+   837                              <1> ;; FUTURE are fields reserved for future extensions and shouldnt be
+   838                              <1> ;;	used in any way. See info/sos.nfo for further infos.
+   839                              <1> ;; ================================================================
+   840                              <1> struc SOSapi
+   841 00000000 <res 00000004>      <1> .exit:	resd 1			; NORMAL EXIT
+   842 00000004 <res 00000004>      <1> .crash: resd 1			; EMERGENCY EXIT
+   843 00000008 <res 00000004>      <1> .ver:	resd 1			; ASK SOS VERSION
+   844 0000000C <res 00000004>      <1> .env:	resd 1			; POINTER TO ENVIRONNEMENT (kernel.cfg)
+   845 00000010 <res 00000004>      <1> .map:	resd 1			; MAP A FILE IN MEMORY
+   846 00000014 <res 00000004>      <1> .show:	resd 1			; SHOW A CONSOLE
+   847 00000018 <res 00000004>      <1> .print:	resd 1			; PRINT OUT SOME TEXT
+   848 0000001C <res 00000004>      <1> .FUTURE:resd 1
+   849                              <1> endstruc
+   850                              <1> 
+   851                              <1> struc SOSptr
+   852 00000000 <res 00000004>      <1> .sosbase:	resd 1		; base for SOS 16bits datas (base of GDT)
+   853 00000004 <res 00000004>      <1> .code16a:	resd 1		; base for SOS 16bits segments
+   854 00000008 <res 00000004>      <1> .kernelbase:	resd 1		; base for KERNEL flat segments.
+   855 0000000C <res 00000004>      <1> .lomembase:	resd 1		; start of SYSTEM-AVAILABLE memory
+   856 00000010 <res 00000004>      <1> .lomemtop:	resd 1		; end of SYSTEM-AVAILABLE memory
+   857 00000014 <res 00000004>      <1> .himembase:	resd 1		; start of USER-AVAILABLE memory
+   858 00000018 <res 00000004>      <1> .himemtop:	resd 1		; end of USER-AVAILABLE memory
+   859 0000001C <res 00000004>      <1> .maxhimem:	resd 1		; total amount of available PHYSICAL mem
+   860                              <1> endstruc
+   861                              <1> 
+   862                              <1> 
+   863                              <1> ;; --------------------------------------------------
+   864                              <1> ;; copy SOS table into kernel'address space.
+   865                              <1> %macro SOS_copytables 2
+   866                              <1> 	mov esi,eax
+   867                              <1> 	mov edi,%2
+   868                              <1> 	mov ecx,SOSptr_size
+   869                              <1> 	rep movsb
+   870                              <1> 	mov esi,edx
+   871                              <1> 	mov edi,%1
+   872                              <1> 	mov ecx,SOSapi_size
+   873                              <1> 	rep movsb
+   874                              <1> %endmacro
+   875                              <1> 	
+   876                              <1> ;;----------------------------------------------------
+   877                              <1> ;; Check if we got requested version of SOS.
+   878                              <1> ;; ZERO flag will be set if we got the right version
+   879                              <1> ;; the parameter is the address of SOSapi (or a copy)
+   880                              <1> %macro SOS_checkver 1
+   881                              <1> 	call [%1+SOSapi.ver]
+   882                              <1> 	cmp ah,SOS_VERSION_MAJOR
+   883                              <1> 	jne ..@badversion
+   884                              <1> 	cmp al,SOS_VERSION_MINOR
+   885                              <1> ..@badversion:
+   886                              <1> %endmacro
+   887                              <1> 
+   888                              <1> ;; ------------------------------------------------------
+   889                              <1> ;; Displays a message on the console.
+   890                              <1> ;; SOS_print api,message offset
+   891                              <1> %macro SOS_print 2
+   892                              <1> 	save esi
+   893                              <1> 	mov esi,%2
+   894                              <1> 	call [%1+SOSapi.print]
+   895                              <1> 	restore esi
+   896                              <1> %endmacro
+   897                              <1> 
+   898                              <1> ;; -------------------------------------------------------
+   899                              <1> ;; Get the position (and size) of a file. Note that ALL
+   900                              <1> ;; filenames should be 8 bytes (even if shorter).
+   901                              <1> ;; SOS_map api,filename offset
+   902                              <1> %macro SOS_map 2
+   903                              <1> 	save edx
+   904                              <1> 	mov edx,%2
+   905                              <1> 	call [%1+SOSapi.map]
+   906                              <1> 	restore edx
+   907                              <1> %endmacro
+   908                              <1> 
+   909                              <1> ;; -------------------------------------------------------
+   910                              <1> ;; stores in %2 the pointer to the KERNEL.CFG file
+   911                              <1> %macro SOS_env 2
+   912                              <1> 	mov %2,[%1+SOSapi.env]
+   913                              <1> %endmacro
+   914                              <1> 	
+   915                              <1> %macro SOS_exit 1
+   916                              <1> 	jmp [%1+SOSapi.exit]
+   917                              <1> %endmacro
+   918                              <1> 
+   919                              <1> %macro SOS_crash 1
+   920                              <1> 	jmp [%1+SOSapi.crash]
+   921                              <1> %endmacro
+   922                              <1> 	
+   923                              <1> ;; ------------------------------------------------------
+   924                              <1> ;; SOS_print codes. only put here for information purpose
+   925                              <1> ;; they may be used as-is in messages.
+   926                              <1> %define SOSCODE_SWITCHCON 0x0E	; select another console temporary
+   927                              <1> %define SOSCODE_CLEARCON 0x0C	; FORM FEED: clear console
+   928                              <1> %define SOSCODE_RETURN	 0x0D	; CARRIAGE RETURN
+   929                              <1> %define SOSCODE_WAITKEY	 0x17	; is a symbol with something
+   930                              <1> 				;; looking like a key and a double arrow.
+   931                              <1> %define SOSCODE_FORCEASCII 0x01
+   932                              <1> %define SOSCODE_SETCOLOR 0x02
+   933                              <1> %define SOSCODE_GOTOXY	 0x03
+   934                              <1> 
+   935                              <1> %define SOSCODE_UP 0x18
+   936                              <1> %define SOSCODE_DN 0x19
+   937                              <1> %define SOSCODE_RG 0x1A
+   938                              <1> %define SOSCODE_LF 0x1B
+   939                              <1> 	
+   940                              <1> %define UNIXCODE_RETURN  0x0A
+   941                              <1> %define UNIXCODE_BACKSPACE 0x08
+   942                              <1> 
+   943                              <1> %macro SOS_clear 0
+   944                              <1> 	db SOSCODE_CLEARCON
+   945                              <1> %endmacro
+   946                              <1> %macro SOS_color 2		; foreground - background
+   947                              <1> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+   948                              <1> %endmacro
+   949                              <1> %macro SOS_gotoxy 2		; x - y
+   950                              <1> 	db SOSCODE_GOTOXY,%2,%1	; row - column order is smarter
+   951                              <1> %endmacro
+   952                              <1> %macro SOS_ascii 1-*
+   953                              <1> %rep %0
+   954                              <1> 	db SOSCODE_FORCEASCII,%1
+   955                              <1> 	%rotate 1
+   956                              <1> %endrep
+   957                              <1> %endmacro
+   958                              <1> %macro SOS_anykey 0
+   959                              <1> 	db SOSCODE_WAITKEY
+   960                              <1> %endmacro
+   961                              <1> 
+   962                              <1> ;==================================================================
+   963                              <1> ;== HEADER
+   964                              <1> ;== Structure of config file "KERNELL.CFG" header
+   965                              <1> ;==================================================================
+   966                              <1> ;field  size    description                     from version... 
+   967                              <1> ;__________________________________________________________________  
+   968                              <1> struc kinit_header 
+   969 00000000 <res 00000004>      <1> .id:   	resd 1	;magic (Ccfg)			0.0		0
+   970 00000004 <res 00000002>      <1> .Cfv:	resw 1	;Config file version		0.0		4
+   971 00000006 <res 00000002>      <1> .Knv:	resw 1	;SOS version			0.1		6
+   972 00000008 <res 00000004>      <1> .Flags: resd 1	;Flags				0.1		8
+   973 0000000C <res 00000002>      <1> .tGdt:	resw 1	;Gdt size	                not by SOS	C
+   974 0000000E <res 00000002>      <1> .tIdt:	resw 1	;Idt size			NSBSOS		E
+   975 00000010 <res 00000004>      <1> .mSys:	resd 1	;minimal system (lo) memory	NSBSOS		10
+   976 00000014 <res 00000004>      <1> .mUser:	resd 1	;minimal user (hi) memory	NSBSOS		14
+   977 00000018 <res 00000002>      <1> .MMv:	resw 1	;Memory Map version		NS		18
+   978 0000001A <res 00000002>      <1> .PGv:	resw 1	;version de la pagination	NS		1A
+   979 0000001C <res 00000004>      <1> .con:	resd 1	;position de base de la console	NS		1C
+   980 00000020 <res 00000002>      <1> .nbCon:	resw 1  ;nombre de consoles possibles	NS		20
+   981 00000022 <res 00000002>      <1> 	resw 1 	;nombre de s-dlod … charger	NS		22
+   982 00000024 <res 0000000C>      <1> .fPrg:	resw 6	;Nø du premier programme	NS		24
+   983                              <1> 	      	;				NS		26
+   984                              <1> 	      	;nombre de volumes		NS		28
+   985                              <1> 	       	;position des volumes		NS		2a
+   986                              <1> 	      	;nombre de programmes		NS		2c
+   987                              <1> 	      	;postion des programmes		NS		2e
+   988 00000030 <res 0000000C>      <1> .kername:	resb 12	; filename for Kernal   0.1		30
+   989 0000003C <res 0000000C>      <1> .diskimg:	resb 12	; filename SFS image	0.2		3c
+   990 00000048 <res 00000004>      <1> 	resd 1	;				NS		48
+   991                              <1> endstruc
+   992                              <1> 
+   993                              <1> struc SFSheader
+   994 00000000 <res 00000004>      <1> .magic:	resd 1			; magic (file class)
+   995 00000004 <res 00000004>      <1> .lsize:	resd 1			; load-size (bytes to load)
+   996 00000008 <res 00000004>      <1> .alloc:	resd 1			; amount of bytes to allocate
+   997 0000000C <res 00000004>      <1> .entry:	resd 1			; logical entrypoint
+   998                              <1> endstruc
+   999                              <1> 
+  1000                              <1> struc SFSdirentry
+  1001 00000000 <res 00000004>      <1> .magic:	resd 1
+  1002 00000004 <res 00000008>      <1> .name:	resd 2
+  1003 0000000C <res 00000004>      <1> .pos:	resd 1
+  1004 00000010 <res 00000004>      <1> .size:	resd 1
+  1005                              <1> endstruc
+  1006                              <1> 
+  1007                              <1> KMAGIC		equ 'CCfg'
+  1008                              <1> KFLG_PAGING	equ 0x00000002	; is paging needed ?
+  1009                              <1> KFLG_ZKERNEL	equ 0x00000100	; is Kernel file packed ?
+  1010                              <1> KFLG_DISKIMG	equ 0x00000200	; should we load a Disk Image (SFS)
+  1011                              <1> KFLG_OLDCRT	equ 0x00000010  ; is it a 486-like CRT controler ?
+  1012                                  %include "head/kernel.ash"
+  1013                              <1> ;**-*- asm -*-****************************************************
+  1014                              <1> ;** Description of macros, import/export for the CLICKER kernel **
+  1015                              <1> ;**-------------------------------------------------------------**
+  1016                              <1> ;** Initial release: PYPE 12/8/00	                        **
+  1017                              <1> ;*****************************************************************
+  1018                              <1> 
+  1019                              <1> %include "gdt.ash"
+  1020                              <2> ; Clicker S.O.S. system -- -*- asm -*-
+  1021                              <2> 
+  1022                              <2> TSSSIZE equ 128
+  1023                              <2> S_codeos equ 0x08
+  1024                              <2> S_dataos equ 0x10
+  1025                              <2> S_zeroos equ 0x18
+  1026                              <2> S_v86tss equ 0x20
+  1027                              <2> S_coderl equ 0x28
+  1028                              <2> S_datarl equ 0x30
+  1029                              <2> S_tssker equ 0x38
+  1030                              <2> S_trash  equ 0x40
+  1031                              <2> S_host	 equ 0x58
+  1032                              <2> 
+  1033                              <2> %ifdef __PROCESS__
+  1034                              <2> 	tsskersize equ fulltss_size + vregisters_size
+  1035                              <2> %else
+  1036                              <2> 	tsskersize equ inteltss_size
+  1037                              <2> %endif
+  1038                              <2> %define GDT_NBDESCR 14
+  1039                              <2> 
+  1040                              <2> 	
+  1041                              <2> 
+  1042                              <2> 
+  1043                              <2> 
+  1044                              <2> 
+  1045                              <1> %define __USE_EVENTS__
+  1046                              <1> 	
+  1047                              <1> ;=================================================================
+  1048                              <1> ; EXPORTS
+  1049                              <1> ;=================================================================
+  1050                              <1> 
+  1051                              <1> %ifdef __KERNEL_ASM__
+  1052                              <1> ; -- SOS imported symbols ----------------------------------------
+  1053                              <1> Cglobal Sapi
+  1054                              <1> Cglobal Sptr
+  1055                              <1> Cglobal code32a
+  1056                              <1> Cglobal lomembase
+  1057                              <1> Cglobal lomemtop
+  1058                              <1> Cglobal himembase
+  1059                              <1> Cglobal himemtop
+  1060                              <1> Cglobal maxhimem
+  1061                              <1> 
+  1062                              <1> ; -- descriptor tables vars --------------------------------------
+  1063                              <1> Cglobal idtbase
+  1064                              <1> Cglobal idtr
+  1065                              <1> Cglobal gdtbase
+  1066                              <1> Cglobal gdtr
+  1067                              <1> 
+  1068                              <1> ; -- miscellaneous -----------------------------------------------
+  1069                              <1> global DbCd
+  1070                              <1> global HexTable
+  1071                              <1> global pgFlag
+  1072                              <1> 
+  1073                              <1> ;=================================================================
+  1074                              <1> ; IMPORTS
+  1075                              <1> ;=================================================================
+  1076                              <1> 
+  1077                              <1> %else
+  1078                              <1> ; -- SOS imported symbols ----------------------------------------
+  1079                              <1> Cextern Sapi
+  1080                              <2> %ifndef __NO_UNDERSCORE__
+  1081                              <2> extern _%1
+  1082                              <2> %define %1 _%1
+  1083                              <2> %else
+  1084                              <2> extern %1
+  1085                              <2> %define _%1 %1
+  1086                              <2> %endif
+  1087                              <1> Cextern	Sptr
+  1088                              <2> %ifndef __NO_UNDERSCORE__
+  1089                              <2> extern _%1
+  1090                              <2> %define %1 _%1
+  1091                              <2> %else
+  1092                              <2> extern %1
+  1093                              <2> %define _%1 %1
+  1094                              <2> %endif
+  1095                              <1> Cextern code32a
+  1096                              <2> %ifndef __NO_UNDERSCORE__
+  1097                              <2> extern _%1
+  1098                              <2> %define %1 _%1
+  1099                              <2> %else
+  1100                              <2> extern %1
+  1101                              <2> %define _%1 %1
+  1102                              <2> %endif
+  1103                              <1> Cextern lomembase
+  1104                              <2> %ifndef __NO_UNDERSCORE__
+  1105                              <2> extern _%1
+  1106                              <2> %define %1 _%1
+  1107                              <2> %else
+  1108                              <2> extern %1
+  1109                              <2> %define _%1 %1
+  1110                              <2> %endif
+  1111                              <1> Cextern lomemtop
+  1112                              <2> %ifndef __NO_UNDERSCORE__
+  1113                              <2> extern _%1
+  1114                              <2> %define %1 _%1
+  1115                              <2> %else
+  1116                              <2> extern %1
+  1117                              <2> %define _%1 %1
+  1118                              <2> %endif
+  1119                              <1> Cextern himembase
+  1120                              <2> %ifndef __NO_UNDERSCORE__
+  1121                              <2> extern _%1
+  1122                              <2> %define %1 _%1
+  1123                              <2> %else
+  1124                              <2> extern %1
+  1125                              <2> %define _%1 %1
+  1126                              <2> %endif
+  1127                              <1> Cextern himemtop
+  1128                              <2> %ifndef __NO_UNDERSCORE__
+  1129                              <2> extern _%1
+  1130                              <2> %define %1 _%1
+  1131                              <2> %else
+  1132                              <2> extern %1
+  1133                              <2> %define _%1 %1
+  1134                              <2> %endif
+  1135                              <1> Cextern maxhimem
+  1136                              <2> %ifndef __NO_UNDERSCORE__
+  1137                              <2> extern _%1
+  1138                              <2> %define %1 _%1
+  1139                              <2> %else
+  1140                              <2> extern %1
+  1141                              <2> %define _%1 %1
+  1142                              <2> %endif
+  1143                              <1> 
+  1144                              <1> ; -- descriptor tables vars --------------------------------------
+  1145                              <1> Cextern idtbase
+  1146                              <2> %ifndef __NO_UNDERSCORE__
+  1147                              <2> extern _%1
+  1148                              <2> %define %1 _%1
+  1149                              <2> %else
+  1150                              <2> extern %1
+  1151                              <2> %define _%1 %1
+  1152                              <2> %endif
+  1153                              <1> Cextern idtr
+  1154                              <2> %ifndef __NO_UNDERSCORE__
+  1155                              <2> extern _%1
+  1156                              <2> %define %1 _%1
+  1157                              <2> %else
+  1158                              <2> extern %1
+  1159                              <2> %define _%1 %1
+  1160                              <2> %endif
+  1161                              <1> Cextern gdtbase
+  1162                              <2> %ifndef __NO_UNDERSCORE__
+  1163                              <2> extern _%1
+  1164                              <2> %define %1 _%1
+  1165                              <2> %else
+  1166                              <2> extern %1
+  1167                              <2> %define _%1 %1
+  1168                              <2> %endif
+  1169                              <1> Cextern gdtr
+  1170                              <2> %ifndef __NO_UNDERSCORE__
+  1171                              <2> extern _%1
+  1172                              <2> %define %1 _%1
+  1173                              <2> %else
+  1174                              <2> extern %1
+  1175                              <2> %define _%1 %1
+  1176                              <2> %endif
+  1177                              <1> 
+  1178                              <1> ; -- miscellaneous -----------------------------------------------
+  1179                              <1> extern DbCd
+  1180                              <1> extern HexTable
+  1181                              <1> extern pgFlag
+  1182                              <1> %endif
+  1183                              <1> 
+  1184                              <1> ;=================================================================
+  1185                              <1> ; MACROS
+  1186                              <1> ;=================================================================
+  1187                              <1> 
+  1188                              <1> ;--- core_SysAlloc size,errortrap,target -------------------------
+  1189                              <1> ; Allocate some memory in the system-free memory
+  1190                              <1> ; %1 = number of bytes to allocate
+  1191                              <1> ; %2 = branch on error
+  1192                              <1> ; %3 = temporary register (gets the allocated memory)
+  1193                              <1> %macro core_SysAlloc 3
+  1194                              <1> 	mov %3,[lomembase]
+  1195                              <1> 	push %3
+  1196                              <1> 	add %3,%1
+  1197                              <1> 	cmp %3,[lomemtop]
+  1198                              <1> 	ja %2
+  1199                              <1> 	mov [lomembase],%3
+  1200                              <1> 	pop %3
+  1201                              <1> %endmacro
+  1202                              <1> 
+  1203                              <1> 
+  1204                              <1> %macro errorMessage 2
+  1205                              <1> Err%1:
+  1206                              <1> 	SOS_color LRED,BLACK
+  1207                              <1> 	db %2,0x0d,0x00
+  1208                              <1> %endmacro
+  1209                              <1> 
+  1210                              <1> %macro error 1
+  1211                              <1> 	SOS_print _Sapi,Err%1
+  1212                              <1> 	SOS_exit _Sapi
+  1213                              <1> %endmacro
+  1214                              <1> 
+  1215                              <1> 
+  1216                              <1> ;===============================================
+  1217                              <1> ; EXCEPTIONS MANAGEMENT
+  1218                              <1> ;===============================================
+  1219                              <1> 
+  1220                              <1> struc erShot
+  1221 00000000 <res 00000004>      <1> ._es:	resd 1
+  1222 00000004 <res 00000004>      <1> ._ds:	resd 1
+  1223 00000008 <res 00000004>      <1> ._fs:	resd 1
+  1224 0000000C <res 00000004>      <1> ._gs:	resd 1
+  1225 00000010 <res 00000004>      <1> ._ss:	resd 1
+  1226                              <1> 
+  1227 00000014 <res 00000004>      <1> ._edi:	resd 1
+  1228 00000018 <res 00000004>      <1> ._esi:	resd 1
+  1229 0000001C <res 00000004>      <1> ._ebp:	resd 1
+  1230 00000020 <res 00000004>      <1> ._esp:	resd 1
+  1231 00000024 <res 00000004>      <1> ._ebx:	resd 1
+  1232 00000028 <res 00000004>      <1> ._edx:	resd 1
+  1233 0000002C <res 00000004>      <1> ._ecx:	resd 1
+  1234 00000030 <res 00000004>      <1> ._eax:	resd 1
+  1235                              <1> 
+  1236 00000034 <res 00000004>      <1> .number:	resd 1
+  1237 00000038 <res 00000004>      <1> .errcode:	resd 1
+  1238                              <1> 
+  1239 0000003C <res 00000004>      <1> ._eip:	resd 1
+  1240 00000040 <res 00000004>      <1> ._cs:	resd 1
+  1241 00000044 <res 00000004>      <1> ._flags:	resd 1
+  1242                              <1> endstruc
+  1243                              <1> 
+  1244                              <1> struc erUlShot
+  1245 00000000 <res 00000048>      <1> 	resb erShot_size
+  1246 00000048 <res 00000004>      <1> ._esp:	resd 1
+  1247 0000004C <res 00000004>      <1> ._ss:	resd 1
+  1248                              <1> endstruc
+  1249                              <1> 
+  1250                              <1> struc erVmShot
+  1251 00000000 <res 00000050>      <1> 	resb erUlShot_size
+  1252 00000050 <res 00000004>      <1> ._es:	resd 1
+  1253 00000054 <res 00000004>      <1> ._ds:	resd 1
+  1254 00000058 <res 00000004>      <1> ._fs:	resd 1
+  1255 0000005C <res 00000004>      <1> ._gs:	resd 1
+  1256                              <1> endstruc
+  1257                              <1> 
+  1258                              <1> 
+  1259                              <1> ;=============================================
+  1260                              <1> ;= System Objects Definition
+  1261                              <1> ;=============================================
+  1262                              <1> 
+  1263                              <1> struc sysObject
+  1264 00000000 <res 00000004>      <1> .name:	resb 4
+  1265 00000004 <res 00000002>      <1> .version: resb 2
+  1266 00000006 <res 00000002>      <1> .class:	  resw 1
+  1267 00000008 <res 00000008>      <1> .more:	  resd 2
+  1268                              <1> endstruc
+  1269                              <1> 
+  1270                              <1> %macro mkSysObj 4-6 0,0
+  1271                              <1> 	db %1
+  1272                              <1> 	db %2,%3
+  1273                              <1> 	dw %4
+  1274                              <1> 	dd %5,%6
+  1275                              <1> %endmacro
+  1276                              <1> 
+  1277                              <1> %define SO_NONE 0
+  1278                              <1> %define SO_DATA 1
+  1279                              <1> %define SO_OBJECT 2
+  1280                              <1> %define SO_CLASS 3
+  1281                              <1> 	
+  1282                              <1> %macro sysAddService 1
+  1283                              <1> %endmacro
+  1284                                  %include "head/einstein.ash"
+  1285                              <1> ;****-*- asm -*-**********************************************************
+  1286                              <1> ; Structures, exports, constants... defined for using Memory Management **
+  1287                              <1> ; Note that those infos are designed to be used INSIDE the memorymanager**
+  1288                              <1> ; (the "Einstein" module), and not to be exported to the rest of the    **
+  1289                              <1> ; system                                                                **
+  1290                              <1> ;-----------------------------------------------------------------------**
+  1291                              <1> ;  Initial Release:	PYPE -- 29/08/00:	MemMap			**
+  1292                              <1> ;  Last Change:		PYPE -- 06/09/00:	LostZone added		**
+  1293                              <1> ;*************************************************************************
+  1294                              <1> 
+  1295                              <1> ; core-Modules readiness
+  1296                              <1> 
+  1297                              <1> %define __LOST_READY__
+  1298                              <1> 
+  1299                              <1> 
+  1300                              <1> ; Public definitions
+  1301                              <1> ;;; OBSOLETE :	 extern _segGetType,_segGetBase,_segGetSize 
+  1302                              <1> 
+  1303                              <1> 
+  1304                              <1> 
+  1305                              <1> %ifdef __EINSTEIN_ASM__
+  1306                              <1> global getbase,getsize
+  1307                              <1> %else
+  1308                              <1> extern getbase,getsize
+  1309                              <1> %endif
+  1310                              <1> 	
+  1311                              <1> %ifdef __MEMMAP_ASM__
+  1312                              <1> Global mmInit,mmSeekPage,mmMarkPage
+  1313                              <1> Global _mmPtr,mmSize,_MemMap,mmOldp
+  1314                              <1> Global mmSeekInfos,MMTable
+  1315                              <1> %else
+  1316                              <1> extern mmInit,mmSeekPage,mmMarkPage
+  1317                              <1> extern _mmPtr,mmSize,_MemMap,mmOldp
+  1318                              <1> extern mmSeekInfos,MMTable
+  1319                              <1> %endif
+  1320                              <1> 
+  1321                              <1> %ifdef __LOSTZ2_ASM__
+  1322                              <1> global _lzSystem,lzClass,lzInit,LostZn
+  1323                              <1> %else
+  1324                              <1> extern lzClass,lzInit,LostZn
+  1325                              <1> %endif
+  1326                              <1> 
+  1327                              <1> 
+  1328                              <1> 
+  1329                              <1> ;==============================================================
+  1330                              <1> ; MEMory MAP
+  1331                              <1> ;==============================================================
+  1332                              <1> ;Constants used inside of the page map. 
+  1333                              <1> UsrUsed equ 0
+  1334                              <1> UsrFree equ 1
+  1335                              <1> SysUsed equ 2
+  1336                              <1> SysFree equ 3
+  1337                              <1> 
+  1338                              <1> UUmask  equ 0x00000000
+  1339                              <1> UFmask  equ 0x55555555
+  1340                              <1> SUmask  equ 0xaaaaaaaa
+  1341                              <1> SFmask	equ 0xffffffff
+  1342                              <1> 
+  1343                              <1> mmRefreshing equ 1
+  1344                              <1> mmRefreshNeed equ 2	
+  1345                              <1> 
+  1346                              <1> ;; Structure for system object "MemMap"
+  1347                              <1> 
+  1348                              <1> struc mmStruct
+  1349 00000000 <res 00000010>      <1> 	resb sysObject_size	; definition of the system object
+  1350                              <1> 
+  1351                              <1> ;;-- Methods ---------------------------------------------------
+  1352 00000010 <res 00000004>      <1> .mkarea:resd 1		; mark an area of pages.
+  1353 00000014 <res 00000004>      <1> .seek:	resd 1		; seek for a given type of page.
+  1354 00000018 <res 00000004>      <1> .mkpage:resd 1		; mark a single page.
+  1355 0000001C <res 00000004>      <1> .fresh:	resd 1		; refresh internal infos.
+  1356                              <1> 
+  1357                              <1> ;;-- Internal infos --------------------------------------------
+  1358 00000020 <res 00000004>      <1> .ptr:	resd 1			; base physical position of the map.
+  1359 00000024 <res 00000004>      <1> .size:	resd 1			; size (in bytes) of the map.
+  1360 00000028 <res 00000004>      <1> .oldp:	resd 1			; for backward compatibility
+  1361 0000002C <res 00000004>      <1> .flag:	resd 1			; lock when refreshing.
+  1362                              <1> 	
+  1363                              <1> ;;-- Seek Hints ------------------------------------------------
+  1364 00000030 <res 00000010>      <1> .nbpg:	resd 4			; total avl. pages in each class.
+  1365 00000040 <res 00000010>      <1> .low:	resd 4			; lowest page in each class
+  1366 00000050 <res 00000010>      <1> .high:	resd 4			; highest page in each class
+  1367 00000060 <res 00000010>      <1> .last:	resd 4			; last page found in each class
+  1368                              <1> 
+  1369                              <1> 
+  1370                              <1> endstruc
+  1371                              <1> 
+  1372                              <1> ;; Structure of a zone descriptor
+  1373                              <1> 
+  1374                              <1> struc lzZone
+  1375 00000000 <res 00000004>      <1> .magic:	resd 1
+  1376 00000004 <res 00000004>      <1> .size:	resd 1
+  1377 00000008 <res 00000004>      <1> .next:	resd 1
+  1378 0000000C <res 00000004>      <1> .prev:	resd 1
+  1379                              <1> endstruc
+  1380                              <1> 	
+  1381                              <1> ;; Structure for system object "LostZone"
+  1382                              <1> 
+  1383                              <1> 
+  1384                              <1> 	
+  1385                              <1> struc lzStruct
+  1386 00000000 <res 00000010>      <1> 	resb sysObject_size
+  1387                              <1> ;; -------> public members <-------------------------------------------------
+  1388                              <1> .first:
+  1389 00000010 <res 00000004>      <1> .firstmagic:	resd 1		; list head (some extra infos in "prev")
+  1390 00000014 <res 00000004>      <1> .firstsize:	resd 1		; cell size (always zero)
+  1391 00000018 <res 00000004>      <1> .list:		resd 1		; the usefull list.
+  1392 0000001C <res 00000002>      <1> .segment:	resw 1		; segment of the datas
+  1393 0000001E <res 00000002>      <1> .nbBoxes:	resw 1		; number of boxes (64Ko) to manage.
+  1394                              <1> ;; -------> methods <--------------------------------------------------------
+  1395 00000020 <res 00000004>      <1> .add:		resd 1		; "free" method
+  1396 00000024 <res 00000004>      <1> .get:		resd 1		; "alloc" method
+  1397 00000028 <res 00000004>      <1> .refresh:	resd 1		; "refresh infos" method
+  1398                              <1> ;; -------> private members <------------------------------------------------
+  1399 0000002C <res 00000004>      <1> .base:		resd 1		; start of controlled memory in the segment
+  1400 00000030 <res 00000004>      <1> .task:		resd 1		; "hide" magic (dunno why here)
+  1401 00000034 <res 00000004>      <1> .fuse:		resd 1		; zone-merging function
+  1402                              <1> .entries:			; start with bloc entries...
+  1403                              <1> endstruc
+  1404                              <1> 
+  1405                              <1> struc space
+  1406 00000000 <res 00000010>      <1> .avlPointers	resd 4
+  1407 00000010 <res 00000004>      <1> .pdbr:		resd 1
+  1408 00000014 <res 00000004>      <1> .use:		resd 1
+  1409 00000018 <res 00000004>      <1> .lpdbr:		resd 1
+  1410 0000001C <res 00000004>      <1> .lfirst:	resd 1
+  1411 00000020 <res 00000004>      <1> .llast:		resd 1
+  1412                              <1> endstruc
+  1413                                  
+  1414                                  global _prepare
+  1415                                  extern CreateIdt		; 	,_displayInit
+  1416                                  
+  1417                                  section .data
+  1418                                  ;------------------------------------------------------------------------------
+  1419                                  ; messages
+  1420                                  ;------------------------------------------------------------------------------
+  1421                                  banner:
+  1422                                  	SOS_clear
+  1423 00000000 0C                  <1> 	db SOSCODE_CLEARCON
+  1424                                  	SOS_gotoxy 0,0
+  1425 00000001 030000              <1> 	db SOSCODE_GOTOXY,%2,%1
+  1426                                  	SOS_color WHITE,BLACK
+  1427 00000004 020F                <1> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1428 00000006 FAFA2DC4C42DC42043-     	db 'úú-ÄÄ-Ä Clicker Kernel booting by S.O.S. system úÄÄ-ÄúPPP Team 2001úÄÄÄÄ-Äú  ú  '
+  1429 0000000F 6C69636B6572204B65-
+  1430 00000018 726E656C20626F6F74-
+  1431 00000021 696E6720627920532E-
+  1432 0000002A 4F2E532E2073797374-
+  1433 00000033 656D20FAC4C42DC4FA-
+  1434 0000003C 505050205465616D20-
+  1435 00000045 32303031FAC4C4C4C4-
+  1436 0000004E 2DC4FA2020FA2020   
+  1437                                  	SOS_color LGREY,BLACK
+  1438 00000056 0207                <1> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1439                                  	SOS_gotoxy 0,1
+  1440 00000058 030100              <1> 	db SOSCODE_GOTOXY,%2,%1
+  1441 0000005B FB2050726F74656374-     	db 251,' Protected mode correctly initialized',0x0d
+  1442 00000064 6564206D6F64652063-
+  1443 0000006D 6F72726563746C7920-
+  1444 00000076 696E697469616C697A-
+  1445 0000007F 65640D             
+  1446                                  	SOS_anykey
+  1447 00000082 17                  <1> 	db SOSCODE_WAITKEY
+  1448 00000083 00                      	db 0
+  1449                                  
+  1450 00000084 024F4D4D3A2057726F-     INITER7 db 2,79,'MM: Wrong Version',2,7,0
+  1451 0000008D 6E672056657273696F-
+  1452 00000096 6E020700           
+  1453 0000009A 024F4E2E452E4D2E20-     INITER8 db 2,79,'N.E.M. 4 paging',2,7,0
+  1454 000000A3 3420706167696E6702-
+  1455 000000AC 0700               
+  1456 000000AE 024F50473A2057726F-     INITER9 db 2,79,'PG: Wrong Version',2,7,0
+  1457 000000B7 6E672056657273696F-
+  1458 000000C0 6E020700           
+  1459 000000C4 024F53797348656170-     INITERA db 2,79,'SysHeap Failure',2,7,0
+  1460 000000CD 204661696C75726502-
+  1461 000000D6 0700               
+  1462                                  
+  1463                                  errorMessage sysmem,'Not enough system memory'
+  1464                              <1> Err%1:
+  1465                              <1> 	SOS_color LRED,BLACK
+  1466 000000D8 020C                <2> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1467 000000DA 4E6F7420656E6F7567- <1> 	db %2,0x0d,0x00
+  1468 000000E3 682073797374656D20- <1>
+  1469 000000EC 6D656D6F72790D00    <1>
+  1470                                  errorMessage usermem,'Not enough user memory'
+  1471                              <1> Err%1:
+  1472                              <1> 	SOS_color LRED,BLACK
+  1473 000000F4 020C                <2> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1474 000000F6 4E6F7420656E6F7567- <1> 	db %2,0x0d,0x00
+  1475 000000FF 682075736572206D65- <1>
+  1476 00000108 6D6F72790D00        <1>
+  1477                                  
+  1478                                  
+  1479 0000010E FB2047647420696E69-     INITOK2 db 251,' Gdt initialized',0Dh,0
+  1480 00000117 7469616C697A65640D-
+  1481 00000120 00                 
+  1482                                  errorMessage gdtsize,'bad GDT size'
+  1483                              <1> Err%1:
+  1484                              <1> 	SOS_color LRED,BLACK
+  1485 00000121 020C                <2> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1486 00000123 626164204744542073- <1> 	db %2,0x0d,0x00
+  1487 0000012C 697A650D00          <1>
+  1488                                  errorMessage gdtmem,'more mem 4 GDT'
+  1489                              <1> Err%1:
+  1490                              <1> 	SOS_color LRED,BLACK
+  1491 00000131 020C                <2> 	db SOSCODE_SETCOLOR,%1 + 16 * %2
+  1492 00000133 6D6F7265206D656D20- <1> 	db %2,0x0d,0x00
+  1493 0000013C 34204744540D00      <1>
+  1494                                  
+  1495                                  section .text
+  1496                                  
+  1497                                  
+  1498                                  
+  1499                                  
+  1500                                  ConfigGDT:
+  1501                                  ;=============================================================================
+  1502                                  ;== ConfigGdt                                                               ==
+  1503                                  ;== modify the General Descriptor Table according to the request written    ==
+  1504                                  ;== in the file KERNELL.CFG						    ==
+  1505                                  ;==-------------------------------------------------------------------------==
+  1506                                  ;== this assumes the KERNELL.CFG has been checked and that GDT hasn't been  ==
+  1507                                  ;== moved yet                   					    ==
+  1508                                  ;== Expects ds:esi = the config file.                                       ==
+  1509                                  ;=============================================================================
+  1510 00000000 60                      	pushad
+  1511                                  ;	push esi
+  1512                                  	sign 'ConfigGdt:'
+  1513                              <1> %ifdef __DEBUG__
+  1514                              <1> section .data
+  1515 00000143 436F6E666967476474- <1> %%message: db %1,0
+  1516 0000014C 3A00                <1>
+  1517                              <1> 
+  1518                              <1> section .text
+  1519                              <1> 	SOS_print _Sapi,%%message
+  1520                              <2> 	save esi
+  1521                              <3> %ifctx with
+  1522                              <3>   %ifndef %$NO_REG_SAVING
+  1523                              <3>     %rep %0
+  1524                              <3> 	push %1
+  1525                              <3>         %rotate 1
+  1526                              <3>     %endrep
+  1527                              <3>   %endif
+  1528                              <3> %else
+  1529                              <3>   %rep %0
+  1530                              <3> 	push %1
+  1531                              <3> 	%rotate 1
+  1532                              <3>   %endrep
+  1533 00000001 56                  <4> 	push %1
+  1534                              <4> 	%rotate 1
+  1535                              <3> %endif
+  1536 00000002 BE[43010000]        <2> 	mov esi,%2
+  1537 00000007 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1538                              <2> 	restore esi
+  1539                              <3> %ifctx with
+  1540                              <3>   %ifndef %$NO_REG_SAVING
+  1541                              <3>     %rep %0
+  1542                              <3>       %rotate -1
+  1543                              <3>       pop %1
+  1544                              <3>     %endrep
+  1545                              <3>   %endif
+  1546                              <3> %else
+  1547                              <3>   %rep %0
+  1548                              <3> 	%rotate -1
+  1549                              <3> 	pop %1
+  1550                              <3>   %endrep
+  1551                              <4> 	%rotate -1
+  1552 0000000D 5E                  <4> 	pop %1
+  1553                              <3> %endif
+  1554                              <1> %endif
+  1555                                  ;----> 1. Tests <-----------------------------------------------------------
+  1556                                  	with esi,kinit_header
+  1557                              <1> 	%push with
+  1558                              <1> 	%define %$withreg %1
+  1559                              <1> 	%define %$withname %2
+  1560 0000000E 0FB7460C                	movzx eax,word [member(0).tGdt]
+  1561 00000012 3D0A000000              	cmp eax,10 		;we at least need 0x0a descriptors
+  1562 00000017 723B                    	jb .error0
+  1563 00000019 3D00200000              	cmp eax,8192		;and we cant store more than 64K
+  1564 0000001E 7334                    	jae .error0
+  1565 00000020 C1E003                  	shl eax,3		;8 octets per entry -> eax = byte size
+  1566                                  ;----> 2. Allocates some SYSTEM memory for the new table <------------------
+  1567                                  	sign 'allocating...'
+  1568                              <1> %ifdef __DEBUG__
+  1569                              <1> section .data
+  1570 0000014E 616C6C6F636174696E- <1> %%message: db %1,0
+  1571 00000157 672E2E2E00          <1>
+  1572                              <1> 
+  1573                              <1> section .text
+  1574                              <1> 	SOS_print _Sapi,%%message
+  1575                              <2> 	save esi
+  1576                              <3> %ifctx with
+  1577                              <3>   %ifndef %$NO_REG_SAVING
+  1578                              <3>     %rep %0
+  1579                              <3> 	push %1
+  1580                              <3>         %rotate 1
+  1581                              <3>     %endrep
+  1582 00000023 56                  <4> 	push %1
+  1583                              <4>         %rotate 1
+  1584                              <3>   %endif
+  1585                              <3> %else
+  1586                              <3>   %rep %0
+  1587                              <3> 	push %1
+  1588                              <3> 	%rotate 1
+  1589                              <3>   %endrep
+  1590                              <3> %endif
+  1591 00000024 BE[4E010000]        <2> 	mov esi,%2
+  1592 00000029 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1593                              <2> 	restore esi
+  1594                              <3> %ifctx with
+  1595                              <3>   %ifndef %$NO_REG_SAVING
+  1596                              <3>     %rep %0
+  1597                              <3>       %rotate -1
+  1598                              <3>       pop %1
+  1599                              <3>     %endrep
+  1600                              <4>       %rotate -1
+  1601 0000002F 5E                  <4>       pop %1
+  1602                              <3>   %endif
+  1603                              <3> %else
+  1604                              <3>   %rep %0
+  1605                              <3> 	%rotate -1
+  1606                              <3> 	pop %1
+  1607                              <3>   %endrep
+  1608                              <3> %endif
+  1609                              <1> %endif
+  1610 00000030 3D0E000000              	cmp eax,GDT_NBDESCR	; check wether the current table is tall enough
+  1611 00000035 7643                    	jbe .dontchange		; (would be stupid to move it, then)
+  1612                                  	core_SysAlloc eax,.error1,ebx
+  1613 00000037 8B1D[00000000]      <1> 	mov %3,[lomembase]
+  1614 0000003D 53                  <1> 	push %3
+  1615 0000003E 01C3                <1> 	add %3,%1
+  1616 00000040 3B1D[00000000]      <1> 	cmp %3,[lomemtop]
+  1617 00000046 771F                <1> 	ja %2
+  1618 00000048 891D[00000000]      <1> 	mov [lomembase],%3
+  1619 0000004E 5B                  <1> 	pop %3
+  1620 0000004F E94F000000              	jmp .zeroes
+  1621                                  	endwith
+  1622                              <1> 	%ifctx with
+  1623                              <1> 	%pop
+  1624                              <1> 	%else
+  1625                              <1> 	%error ENDWITH without WITH !
+  1626                              <1> 	%endif
+  1627                                  ;----> R. error while transferring GDT <-----------------------------------
+  1628                                  .error0:
+  1629                                  	error gdtsize
+  1630                              <1> 	SOS_print _Sapi,Err%1
+  1631                              <2> 	save esi
+  1632                              <3> %ifctx with
+  1633                              <3>   %ifndef %$NO_REG_SAVING
+  1634                              <3>     %rep %0
+  1635                              <3> 	push %1
+  1636                              <3>         %rotate 1
+  1637                              <3>     %endrep
+  1638                              <3>   %endif
+  1639                              <3> %else
+  1640                              <3>   %rep %0
+  1641                              <3> 	push %1
+  1642                              <3> 	%rotate 1
+  1643                              <3>   %endrep
+  1644 00000054 56                  <4> 	push %1
+  1645                              <4> 	%rotate 1
+  1646                              <3> %endif
+  1647 00000055 BE[21010000]        <2> 	mov esi,%2
+  1648 0000005A FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1649                              <2> 	restore esi
+  1650                              <3> %ifctx with
+  1651                              <3>   %ifndef %$NO_REG_SAVING
+  1652                              <3>     %rep %0
+  1653                              <3>       %rotate -1
+  1654                              <3>       pop %1
+  1655                              <3>     %endrep
+  1656                              <3>   %endif
+  1657                              <3> %else
+  1658                              <3>   %rep %0
+  1659                              <3> 	%rotate -1
+  1660                              <3> 	pop %1
+  1661                              <3>   %endrep
+  1662                              <4> 	%rotate -1
+  1663 00000060 5E                  <4> 	pop %1
+  1664                              <3> %endif
+  1665                              <1> 	SOS_exit _Sapi
+  1666 00000061 FF25[00000000]      <2> 	jmp [%1+SOSapi.exit]
+  1667                                  .error1:
+  1668                                  	error gdtmem
+  1669                              <1> 	SOS_print _Sapi,Err%1
+  1670                              <2> 	save esi
+  1671                              <3> %ifctx with
+  1672                              <3>   %ifndef %$NO_REG_SAVING
+  1673                              <3>     %rep %0
+  1674                              <3> 	push %1
+  1675                              <3>         %rotate 1
+  1676                              <3>     %endrep
+  1677                              <3>   %endif
+  1678                              <3> %else
+  1679                              <3>   %rep %0
+  1680                              <3> 	push %1
+  1681                              <3> 	%rotate 1
+  1682                              <3>   %endrep
+  1683 00000067 56                  <4> 	push %1
+  1684                              <4> 	%rotate 1
+  1685                              <3> %endif
+  1686 00000068 BE[31010000]        <2> 	mov esi,%2
+  1687 0000006D FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1688                              <2> 	restore esi
+  1689                              <3> %ifctx with
+  1690                              <3>   %ifndef %$NO_REG_SAVING
+  1691                              <3>     %rep %0
+  1692                              <3>       %rotate -1
+  1693                              <3>       pop %1
+  1694                              <3>     %endrep
+  1695                              <3>   %endif
+  1696                              <3> %else
+  1697                              <3>   %rep %0
+  1698                              <3> 	%rotate -1
+  1699                              <3> 	pop %1
+  1700                              <3>   %endrep
+  1701                              <4> 	%rotate -1
+  1702 00000073 5E                  <4> 	pop %1
+  1703                              <3> %endif
+  1704                              <1> 	SOS_exit _Sapi
+  1705 00000074 FF25[00000000]      <2> 	jmp [%1+SOSapi.exit]
+  1706                                  ;-----> 6b. Sets the system register if no change is needed <--------------
+  1707                                  .dontchange:
+  1708                                  	sign 'nochange.'
+  1709                              <1> %ifdef __DEBUG__
+  1710                              <1> section .data
+  1711 0000015C 6E6F6368616E67652E- <1> %%message: db %1,0
+  1712 00000165 00                  <1>
+  1713                              <1> 
+  1714                              <1> section .text
+  1715                              <1> 	SOS_print _Sapi,%%message
+  1716                              <2> 	save esi
+  1717                              <3> %ifctx with
+  1718                              <3>   %ifndef %$NO_REG_SAVING
+  1719                              <3>     %rep %0
+  1720                              <3> 	push %1
+  1721                              <3>         %rotate 1
+  1722                              <3>     %endrep
+  1723                              <3>   %endif
+  1724                              <3> %else
+  1725                              <3>   %rep %0
+  1726                              <3> 	push %1
+  1727                              <3> 	%rotate 1
+  1728                              <3>   %endrep
+  1729 0000007A 56                  <4> 	push %1
+  1730                              <4> 	%rotate 1
+  1731                              <3> %endif
+  1732 0000007B BE[5C010000]        <2> 	mov esi,%2
+  1733 00000080 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1734                              <2> 	restore esi
+  1735                              <3> %ifctx with
+  1736                              <3>   %ifndef %$NO_REG_SAVING
+  1737                              <3>     %rep %0
+  1738                              <3>       %rotate -1
+  1739                              <3>       pop %1
+  1740                              <3>     %endrep
+  1741                              <3>   %endif
+  1742                              <3> %else
+  1743                              <3>   %rep %0
+  1744                              <3> 	%rotate -1
+  1745                              <3> 	pop %1
+  1746                              <3>   %endrep
+  1747                              <4> 	%rotate -1
+  1748 00000086 5E                  <4> 	pop %1
+  1749                              <3> %endif
+  1750                              <1> %endif
+  1751 00000087 0F0105[00000000]        	sgdt [gdtr]
+  1752 0000008E A1[02000000]            	mov eax,[gdtr+IAtblreg.base]
+  1753 00000093 2B05[00000000]          	sub eax,[code32a]
+  1754 00000099 A3[00000000]            	mov [gdtbase],eax
+  1755 0000009E E970000000              	jmp .exit
+  1756                                  ;----> 4. Zeroes the allocated memory <------------------------------------
+  1757                                  .zeroes:
+  1758                                  	sign 'wiping...'
+  1759                              <1> %ifdef __DEBUG__
+  1760                              <1> section .data
+  1761 00000166 776970696E672E2E2E- <1> %%message: db %1,0
+  1762 0000016F 00                  <1>
+  1763                              <1> 
+  1764                              <1> section .text
+  1765                              <1> 	SOS_print _Sapi,%%message
+  1766                              <2> 	save esi
+  1767                              <3> %ifctx with
+  1768                              <3>   %ifndef %$NO_REG_SAVING
+  1769                              <3>     %rep %0
+  1770                              <3> 	push %1
+  1771                              <3>         %rotate 1
+  1772                              <3>     %endrep
+  1773                              <3>   %endif
+  1774                              <3> %else
+  1775                              <3>   %rep %0
+  1776                              <3> 	push %1
+  1777                              <3> 	%rotate 1
+  1778                              <3>   %endrep
+  1779 000000A3 56                  <4> 	push %1
+  1780                              <4> 	%rotate 1
+  1781                              <3> %endif
+  1782 000000A4 BE[66010000]        <2> 	mov esi,%2
+  1783 000000A9 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1784                              <2> 	restore esi
+  1785                              <3> %ifctx with
+  1786                              <3>   %ifndef %$NO_REG_SAVING
+  1787                              <3>     %rep %0
+  1788                              <3>       %rotate -1
+  1789                              <3>       pop %1
+  1790                              <3>     %endrep
+  1791                              <3>   %endif
+  1792                              <3> %else
+  1793                              <3>   %rep %0
+  1794                              <3> 	%rotate -1
+  1795                              <3> 	pop %1
+  1796                              <3>   %endrep
+  1797                              <4> 	%rotate -1
+  1798 000000AF 5E                  <4> 	pop %1
+  1799                              <3> %endif
+  1800                              <1> %endif
+  1801 000000B0 89C1                    	mov ecx,eax		; size
+  1802 000000B2 89DF                    	mov edi,ebx		; position
+  1803 000000B4 50                      	push eax		; ---------> on stack
+  1804 000000B5 57                      	push edi
+  1805 000000B6 31C0                    	xor eax,eax
+  1806 000000B8 C1E902                  	shr ecx,2
+  1807 000000BB F3AB                    	rep stosd		; wiping . . .
+  1808                                  ;----> 5. Copy the existing descriptors (assume S_HOST haven't been used)<----
+  1809                                  	sign 'copying...'
+  1810                              <1> %ifdef __DEBUG__
+  1811                              <1> section .data
+  1812 00000170 636F7079696E672E2E- <1> %%message: db %1,0
+  1813 00000179 2E00                <1>
+  1814                              <1> 
+  1815                              <1> section .text
+  1816                              <1> 	SOS_print _Sapi,%%message
+  1817                              <2> 	save esi
+  1818                              <3> %ifctx with
+  1819                              <3>   %ifndef %$NO_REG_SAVING
+  1820                              <3>     %rep %0
+  1821                              <3> 	push %1
+  1822                              <3>         %rotate 1
+  1823                              <3>     %endrep
+  1824                              <3>   %endif
+  1825                              <3> %else
+  1826                              <3>   %rep %0
+  1827                              <3> 	push %1
+  1828                              <3> 	%rotate 1
+  1829                              <3>   %endrep
+  1830 000000BD 56                  <4> 	push %1
+  1831                              <4> 	%rotate 1
+  1832                              <3> %endif
+  1833 000000BE BE[70010000]        <2> 	mov esi,%2
+  1834 000000C3 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1835                              <2> 	restore esi
+  1836                              <3> %ifctx with
+  1837                              <3>   %ifndef %$NO_REG_SAVING
+  1838                              <3>     %rep %0
+  1839                              <3>       %rotate -1
+  1840                              <3>       pop %1
+  1841                              <3>     %endrep
+  1842                              <3>   %endif
+  1843                              <3> %else
+  1844                              <3>   %rep %0
+  1845                              <3> 	%rotate -1
+  1846                              <3> 	pop %1
+  1847                              <3>   %endrep
+  1848                              <4> 	%rotate -1
+  1849 000000C9 5E                  <4> 	pop %1
+  1850                              <3> %endif
+  1851                              <1> %endif
+  1852 000000CA B916000000              	mov ecx,S_host/4
+  1853 000000CF 8B35[00000000]          	mov esi,[_Sptr]
+  1854 000000D5 2B35[00000000]          	sub esi,[code32a]
+  1855 000000DB 5F                      	pop edi
+  1856 000000DC 57                      	push edi
+  1857 000000DD F3A5                    	rep movsd
+  1858                                  ;----> 6. Change the "system registers" and the GDTR. <--------------------
+  1859                                  	sign 'changing...'
+  1860                              <1> %ifdef __DEBUG__
+  1861                              <1> section .data
+  1862 0000017B 6368616E67696E672E- <1> %%message: db %1,0
+  1863 00000184 2E2E00              <1>
+  1864                              <1> 
+  1865                              <1> section .text
+  1866                              <1> 	SOS_print _Sapi,%%message
+  1867                              <2> 	save esi
+  1868                              <3> %ifctx with
+  1869                              <3>   %ifndef %$NO_REG_SAVING
+  1870                              <3>     %rep %0
+  1871                              <3> 	push %1
+  1872                              <3>         %rotate 1
+  1873                              <3>     %endrep
+  1874                              <3>   %endif
+  1875                              <3> %else
+  1876                              <3>   %rep %0
+  1877                              <3> 	push %1
+  1878                              <3> 	%rotate 1
+  1879                              <3>   %endrep
+  1880 000000DF 56                  <4> 	push %1
+  1881                              <4> 	%rotate 1
+  1882                              <3> %endif
+  1883 000000E0 BE[7B010000]        <2> 	mov esi,%2
+  1884 000000E5 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  1885                              <2> 	restore esi
+  1886                              <3> %ifctx with
+  1887                              <3>   %ifndef %$NO_REG_SAVING
+  1888                              <3>     %rep %0
+  1889                              <3>       %rotate -1
+  1890                              <3>       pop %1
+  1891                              <3>     %endrep
+  1892                              <3>   %endif
+  1893                              <3> %else
+  1894                              <3>   %rep %0
+  1895                              <3> 	%rotate -1
+  1896                              <3> 	pop %1
+  1897                              <3>   %endrep
+  1898                              <4> 	%rotate -1
+  1899 000000EB 5E                  <4> 	pop %1
+  1900                              <3> %endif
+  1901                              <1> %endif
+  1902 000000EC 5B                      	pop ebx			; gets the target position back
+  1903 000000ED 891D[00000000]          	mov [gdtbase],ebx
+  1904 000000F3 031D[00000000]          	add ebx,[code32a]
+  1905 000000F9 891D[02000000]          	mov [gdtr+IAtblreg.base],ebx
+  1906 000000FF 58                      	pop eax			; gets the size back
+  1907 00000100 48                      	dec eax
+  1908 00000101 66A3[00000000]          	mov [gdtr+IAtblreg.limit],ax
+  1909 00000107 0F0115[00000000]        	lgdt [gdtr]
+  1910 0000010E E900000000              	jmp .exit
+  1911                                  ;----> 7. Make paranoiacs feel better <------------------------------------
+  1912                                  .exit:
+  1913                                  	SOS_print _Sapi,INITOK2
+  1914                              <1> 	save esi
+  1915                              <2> %ifctx with
+  1916                              <2>   %ifndef %$NO_REG_SAVING
+  1917                              <2>     %rep %0
+  1918                              <2> 	push %1
+  1919                              <2>         %rotate 1
+  1920                              <2>     %endrep
+  1921                              <2>   %endif
+  1922                              <2> %else
+  1923                              <2>   %rep %0
+  1924                              <2> 	push %1
+  1925                              <2> 	%rotate 1
+  1926                              <2>   %endrep
+  1927 00000113 56                  <3> 	push %1
+  1928                              <3> 	%rotate 1
+  1929                              <2> %endif
+  1930 00000114 BE[0E010000]        <1> 	mov esi,%2
+  1931 00000119 FF15[18000000]      <1> 	call [%1+SOSapi.print]
+  1932                              <1> 	restore esi
+  1933                              <2> %ifctx with
+  1934                              <2>   %ifndef %$NO_REG_SAVING
+  1935                              <2>     %rep %0
+  1936                              <2>       %rotate -1
+  1937                              <2>       pop %1
+  1938                              <2>     %endrep
+  1939                              <2>   %endif
+  1940                              <2> %else
+  1941                              <2>   %rep %0
+  1942                              <2> 	%rotate -1
+  1943                              <2> 	pop %1
+  1944                              <2>   %endrep
+  1945                              <3> 	%rotate -1
+  1946 0000011F 5E                  <3> 	pop %1
+  1947                              <2> %endif
+  1948 00000120 61                      	popad
+  1949 00000121 C3                      	ret
+  1950                                  
+  1951                                  _prepare:
+  1952                                  ;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+  1953                                  ;±±  _Start
+  1954                                  ;±±  Initialize system, prepare tables, etc.
+  1955                                  ;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+  1956                                  
+  1957 00000122 C705[00000000]496E-     	mov dword [DbCd],'Init'		;Debug Code "INITialisation"
+  1958 0000012A 6974               
+  1959                                  
+  1960                                  ;---> 1. Print the BOOT banner. <---------------------------------------------
+  1961                                  	SOS_print _Sapi,banner
+  1962                              <1> 	save esi
+  1963                              <2> %ifctx with
+  1964                              <2>   %ifndef %$NO_REG_SAVING
+  1965                              <2>     %rep %0
+  1966                              <2> 	push %1
+  1967                              <2>         %rotate 1
+  1968                              <2>     %endrep
+  1969                              <2>   %endif
+  1970                              <2> %else
+  1971                              <2>   %rep %0
+  1972                              <2> 	push %1
+  1973                              <2> 	%rotate 1
+  1974                              <2>   %endrep
+  1975 0000012C 56                  <3> 	push %1
+  1976                              <3> 	%rotate 1
+  1977                              <2> %endif
+  1978 0000012D BE[00000000]        <1> 	mov esi,%2
+  1979 00000132 FF15[18000000]      <1> 	call [%1+SOSapi.print]
+  1980                              <1> 	restore esi
+  1981                              <2> %ifctx with
+  1982                              <2>   %ifndef %$NO_REG_SAVING
+  1983                              <2>     %rep %0
+  1984                              <2>       %rotate -1
+  1985                              <2>       pop %1
+  1986                              <2>     %endrep
+  1987                              <2>   %endif
+  1988                              <2> %else
+  1989                              <2>   %rep %0
+  1990                              <2> 	%rotate -1
+  1991                              <2> 	pop %1
+  1992                              <2>   %endrep
+  1993                              <3> 	%rotate -1
+  1994 00000138 5E                  <3> 	pop %1
+  1995                              <2> %endif
+  1996                                  
+  1997                                  	SOS_env _Sapi,esi
+  1998 00000139 8B35[0C000000]      <1> 	mov %2,[%1+SOSapi.env]
+  1999                                  
+  2000                                  ;---> 2. Test the available amount of memory for Kernel <---------------------
+  2001                                  	with esi,kinit_header
+  2002                              <1> 	%push with
+  2003                              <1> 	%define %$withreg %1
+  2004                              <1> 	%define %$withname %2
+  2005                                  	sign 0x0d,'Checking memory...',SOSCODE_WAITKEY
+  2006                              <1> %ifdef __DEBUG__
+  2007                              <1> section .data
+  2008 00000187 0D436865636B696E67- <1> %%message: db %1,0
+  2009 00000190 206D656D6F72792E2E- <1>
+  2010 00000199 2E1700              <1>
+  2011                              <1> 
+  2012                              <1> section .text
+  2013                              <1> 	SOS_print _Sapi,%%message
+  2014                              <2> 	save esi
+  2015                              <3> %ifctx with
+  2016                              <3>   %ifndef %$NO_REG_SAVING
+  2017                              <3>     %rep %0
+  2018                              <3> 	push %1
+  2019                              <3>         %rotate 1
+  2020                              <3>     %endrep
+  2021 0000013F 56                  <4> 	push %1
+  2022                              <4>         %rotate 1
+  2023                              <3>   %endif
+  2024                              <3> %else
+  2025                              <3>   %rep %0
+  2026                              <3> 	push %1
+  2027                              <3> 	%rotate 1
+  2028                              <3>   %endrep
+  2029                              <3> %endif
+  2030 00000140 BE[87010000]        <2> 	mov esi,%2
+  2031 00000145 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2032                              <2> 	restore esi
+  2033                              <3> %ifctx with
+  2034                              <3>   %ifndef %$NO_REG_SAVING
+  2035                              <3>     %rep %0
+  2036                              <3>       %rotate -1
+  2037                              <3>       pop %1
+  2038                              <3>     %endrep
+  2039                              <4>       %rotate -1
+  2040 0000014B 5E                  <4>       pop %1
+  2041                              <3>   %endif
+  2042                              <3> %else
+  2043                              <3>   %rep %0
+  2044                              <3> 	%rotate -1
+  2045                              <3> 	pop %1
+  2046                              <3>   %endrep
+  2047                              <3> %endif
+  2048                              <1> %endif
+  2049 0000014C A1[00000000]            	mov eax,[lomemtop]
+  2050 00000151 2B05[00000000]          	sub eax,[lomembase]
+  2051 00000157 3B4610                  	cmp eax,[member(0).mSys]
+  2052 0000015A 7313                    	jae .sysmemOk
+  2053                                  	error sysmem
+  2054                              <1> 	SOS_print _Sapi,Err%1
+  2055                              <2> 	save esi
+  2056                              <3> %ifctx with
+  2057                              <3>   %ifndef %$NO_REG_SAVING
+  2058                              <3>     %rep %0
+  2059                              <3> 	push %1
+  2060                              <3>         %rotate 1
+  2061                              <3>     %endrep
+  2062 0000015C 56                  <4> 	push %1
+  2063                              <4>         %rotate 1
+  2064                              <3>   %endif
+  2065                              <3> %else
+  2066                              <3>   %rep %0
+  2067                              <3> 	push %1
+  2068                              <3> 	%rotate 1
+  2069                              <3>   %endrep
+  2070                              <3> %endif
+  2071 0000015D BE[D8000000]        <2> 	mov esi,%2
+  2072 00000162 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2073                              <2> 	restore esi
+  2074                              <3> %ifctx with
+  2075                              <3>   %ifndef %$NO_REG_SAVING
+  2076                              <3>     %rep %0
+  2077                              <3>       %rotate -1
+  2078                              <3>       pop %1
+  2079                              <3>     %endrep
+  2080                              <4>       %rotate -1
+  2081 00000168 5E                  <4>       pop %1
+  2082                              <3>   %endif
+  2083                              <3> %else
+  2084                              <3>   %rep %0
+  2085                              <3> 	%rotate -1
+  2086                              <3> 	pop %1
+  2087                              <3>   %endrep
+  2088                              <3> %endif
+  2089                              <1> 	SOS_exit _Sapi
+  2090 00000169 FF25[00000000]      <2> 	jmp [%1+SOSapi.exit]
+  2091                                  .sysmemOk:
+  2092 0000016F A1[00000000]            	mov eax,[himemtop]
+  2093 00000174 2B05[00000000]          	sub eax,[himembase]
+  2094 0000017A 3B4614                  	cmp eax,[member(0).mUser]
+  2095 0000017D 7313                    	jae .usermemOk
+  2096                                  	error usermem
+  2097                              <1> 	SOS_print _Sapi,Err%1
+  2098                              <2> 	save esi
+  2099                              <3> %ifctx with
+  2100                              <3>   %ifndef %$NO_REG_SAVING
+  2101                              <3>     %rep %0
+  2102                              <3> 	push %1
+  2103                              <3>         %rotate 1
+  2104                              <3>     %endrep
+  2105 0000017F 56                  <4> 	push %1
+  2106                              <4>         %rotate 1
+  2107                              <3>   %endif
+  2108                              <3> %else
+  2109                              <3>   %rep %0
+  2110                              <3> 	push %1
+  2111                              <3> 	%rotate 1
+  2112                              <3>   %endrep
+  2113                              <3> %endif
+  2114 00000180 BE[F4000000]        <2> 	mov esi,%2
+  2115 00000185 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2116                              <2> 	restore esi
+  2117                              <3> %ifctx with
+  2118                              <3>   %ifndef %$NO_REG_SAVING
+  2119                              <3>     %rep %0
+  2120                              <3>       %rotate -1
+  2121                              <3>       pop %1
+  2122                              <3>     %endrep
+  2123                              <4>       %rotate -1
+  2124 0000018B 5E                  <4>       pop %1
+  2125                              <3>   %endif
+  2126                              <3> %else
+  2127                              <3>   %rep %0
+  2128                              <3> 	%rotate -1
+  2129                              <3> 	pop %1
+  2130                              <3>   %endrep
+  2131                              <3> %endif
+  2132                              <1> 	SOS_exit _Sapi
+  2133 0000018C FF25[00000000]      <2> 	jmp [%1+SOSapi.exit]
+  2134                                  ;-----> 3. Initialize System Objects <-----------------------------------
+  2135                                  .usermemOk:
+  2136                                  	sign 'ok.',0x0d
+  2137                              <1> %ifdef __DEBUG__
+  2138                              <1> section .data
+  2139 0000019C 6F6B2E0D00          <1> %%message: db %1,0
+  2140                              <1> 
+  2141                              <1> section .text
+  2142                              <1> 	SOS_print _Sapi,%%message
+  2143                              <2> 	save esi
+  2144                              <3> %ifctx with
+  2145                              <3>   %ifndef %$NO_REG_SAVING
+  2146                              <3>     %rep %0
+  2147                              <3> 	push %1
+  2148                              <3>         %rotate 1
+  2149                              <3>     %endrep
+  2150 00000192 56                  <4> 	push %1
+  2151                              <4>         %rotate 1
+  2152                              <3>   %endif
+  2153                              <3> %else
+  2154                              <3>   %rep %0
+  2155                              <3> 	push %1
+  2156                              <3> 	%rotate 1
+  2157                              <3>   %endrep
+  2158                              <3> %endif
+  2159 00000193 BE[9C010000]        <2> 	mov esi,%2
+  2160 00000198 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2161                              <2> 	restore esi
+  2162                              <3> %ifctx with
+  2163                              <3>   %ifndef %$NO_REG_SAVING
+  2164                              <3>     %rep %0
+  2165                              <3>       %rotate -1
+  2166                              <3>       pop %1
+  2167                              <3>     %endrep
+  2168                              <4>       %rotate -1
+  2169 0000019E 5E                  <4>       pop %1
+  2170                              <3>   %endif
+  2171                              <3> %else
+  2172                              <3>   %rep %0
+  2173                              <3> 	%rotate -1
+  2174                              <3> 	pop %1
+  2175                              <3>   %endrep
+  2176                              <3> %endif
+  2177                              <1> %endif
+  2178                                  	sign 'GDT:',SOSCODE_WAITKEY
+  2179                              <1> %ifdef __DEBUG__
+  2180                              <1> section .data
+  2181 000001A1 4744543A1700        <1> %%message: db %1,0
+  2182                              <1> 
+  2183                              <1> section .text
+  2184                              <1> 	SOS_print _Sapi,%%message
+  2185                              <2> 	save esi
+  2186                              <3> %ifctx with
+  2187                              <3>   %ifndef %$NO_REG_SAVING
+  2188                              <3>     %rep %0
+  2189                              <3> 	push %1
+  2190                              <3>         %rotate 1
+  2191                              <3>     %endrep
+  2192 0000019F 56                  <4> 	push %1
+  2193                              <4>         %rotate 1
+  2194                              <3>   %endif
+  2195                              <3> %else
+  2196                              <3>   %rep %0
+  2197                              <3> 	push %1
+  2198                              <3> 	%rotate 1
+  2199                              <3>   %endrep
+  2200                              <3> %endif
+  2201 000001A0 BE[A1010000]        <2> 	mov esi,%2
+  2202 000001A5 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2203                              <2> 	restore esi
+  2204                              <3> %ifctx with
+  2205                              <3>   %ifndef %$NO_REG_SAVING
+  2206                              <3>     %rep %0
+  2207                              <3>       %rotate -1
+  2208                              <3>       pop %1
+  2209                              <3>     %endrep
+  2210                              <4>       %rotate -1
+  2211 000001AB 5E                  <4>       pop %1
+  2212                              <3>   %endif
+  2213                              <3> %else
+  2214                              <3>   %rep %0
+  2215                              <3> 	%rotate -1
+  2216                              <3> 	pop %1
+  2217                              <3>   %endrep
+  2218                              <3> %endif
+  2219                              <1> %endif
+  2220 000001AC E84FFEFFFF              	call ConfigGDT		;configure GDT
+  2221                                  
+  2222                                  	sign 'Creating IDT...',SOSCODE_WAITKEY
+  2223                              <1> %ifdef __DEBUG__
+  2224                              <1> section .data
+  2225 000001A7 4372656174696E6720- <1> %%message: db %1,0
+  2226 000001B0 4944542E2E2E1700    <1>
+  2227                              <1> 
+  2228                              <1> section .text
+  2229                              <1> 	SOS_print _Sapi,%%message
+  2230                              <2> 	save esi
+  2231                              <3> %ifctx with
+  2232                              <3>   %ifndef %$NO_REG_SAVING
+  2233                              <3>     %rep %0
+  2234                              <3> 	push %1
+  2235                              <3>         %rotate 1
+  2236                              <3>     %endrep
+  2237 000001B1 56                  <4> 	push %1
+  2238                              <4>         %rotate 1
+  2239                              <3>   %endif
+  2240                              <3> %else
+  2241                              <3>   %rep %0
+  2242                              <3> 	push %1
+  2243                              <3> 	%rotate 1
+  2244                              <3>   %endrep
+  2245                              <3> %endif
+  2246 000001B2 BE[A7010000]        <2> 	mov esi,%2
+  2247 000001B7 FF15[18000000]      <2> 	call [%1+SOSapi.print]
+  2248                              <2> 	restore esi
+  2249                              <3> %ifctx with
+  2250                              <3>   %ifndef %$NO_REG_SAVING
+  2251                              <3>     %rep %0
+  2252                              <3>       %rotate -1
+  2253                              <3>       pop %1
+  2254                              <3>     %endrep
+  2255                              <4>       %rotate -1
+  2256 000001BD 5E                  <4>       pop %1
+  2257                              <3>   %endif
+  2258                              <3> %else
+  2259                              <3>   %rep %0
+  2260                              <3> 	%rotate -1
+  2261                              <3> 	pop %1
+  2262                              <3>   %endrep
+  2263                              <3> %endif
+  2264                              <1> %endif
+  2265 000001BE E8(00000000)            	call CreateIdt
+  2266                                  
+  2267 000001C3 C705[00000000]694D-     	mov dword [DbCd],'iMem'	;Debug Code:	Memory initialisation
+  2268 000001CB 656D               
+  2269 000001CD C3                      	ret
+  2270                                  
+  2271                                  
+  2272                                  global _setBreakPoints
+  2273                                  extern _modNamers
+  2274                                  _setBreakPoints:
+  2275                                  ;	mov eax,_modNamers
+  2276                                  ;	mov eax,0x7add98
+  2277                                  ;	add eax,[code32a]
+  2278                                  ;	mov dr0,eax
+  2279                                  ;	mov eax,0x7aa4ac
+  2280                                  ;	add eax,[code32a]
+  2281                                  ;	mov dr1,eax
+  2282                                  ;	mov eax,0x00dD0105 ;// surveiller l'‚criture d'un dword
+  2283                                  ;	mov eax,0x000d0101
+  2284                                  ;	mov dr7,eax
+  2285 000001CE C3                      	ret
