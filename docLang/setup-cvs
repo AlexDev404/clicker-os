@@ -1,0 +1,3 @@
+export CVSROOT=`pwd`
+export CVS_RSH=ssh
+export CVSEDITOR=jed
