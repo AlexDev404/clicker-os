@@ -17,6 +17,7 @@
 @plugin "symbols.pl","client.pl"
 
 #include <sys/io.h>
+#include <resource.h>
 #include <pci.h>
 
 #define DONE SUCCESS+1
@@ -83,16 +84,18 @@ kStatus export("writeDword") pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, d
   return intleave(SUCCESS);
 }
 
-kStatus export("makeResource") makePciResource(pciConfigCmd *cmd,unsigned reg,ioResource* resource,ioOwner* owner)
+kStatus export("makeResource") 
+     makePciResource(pciConfigCmd *cmd,unsigned reg, ioResource* resource,
+		     ioOwner* owner)
 {
   unsigned addr, size, type ;
-  pciReadCfgDword(&cmd, reg, &addr) ;
+  pciReadCfgDword(cmd, reg, &addr) ;
   if(&addr){
-    pciWriteCfgDword(&cmd, reg, 0xffffffff) ;
-    pciReadCfgDword(&cmd, reg, &size) ;
+    pciWriteCfgDword(cmd, reg, 0xffffffff) ;
+    pciReadCfgDword(cmd, reg, &size) ;
     size &= 0xfffffff0 ;
     size = 1 + ~size ;
-    pciWriteCfgDword(&cmd, reg, addr) ;
+    pciWriteCfgDword(cmd, reg, addr) ;
     type = (byte)addr ;
     if(type & 1){
       addr &= 0xfff0 ;

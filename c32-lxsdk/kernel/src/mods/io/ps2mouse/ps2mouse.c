@@ -92,6 +92,10 @@ kdsImplement *server_ptr;
 kdsService *inpService;
 
 irqHandler mouseHandler={pname:"Mouse"};
+void mouseWait(byte a_type);
+void mouseWrite(byte a_write);
+byte mouseRead();
+
 
 static kStatus _setSampleRate(int value)
 {
