@@ -17,6 +17,7 @@ typedef struct eMsg {
    */
 }
 
+#define EQUEUE_EMERGENCY_SIZE 2
 
 
 //! every eMsg will be stored in an eQueue until a thread read them.
@@ -28,16 +29,18 @@ typedef struct eMsg {
  */
 
 typedef struct eQueue {
-  eMsg emergency[2]; //!< a pre-allocated storage for kernel message
+  eMsg emergency[EQUEUE_EMERGENCY_SIZE]; //!< a pre-allocated storage for kernel message
   /*!< this is used in case of "NOMEM" only. 
    *   the kernel message will then be added to the emergency[] array
    *   and the thread will be waken up.
    */
   //! counts emergency messages that are present.
-  int emergency;
+  int ecount;
   eMsg *messages; //!< other "normal" message are here.
   /*! those message will be allocated through eventsCellProvider.
    */
+  eMsg *tail; //!< where to push messages in the queue.
+  kMutex lock;
 } eQueue;
 
 
@@ -74,7 +77,7 @@ typedef struct eHandler {
  *  enforced if the function returns E_EVT_EMERGENCY and a retry
  *  should be performed in case E_EVT_DROPPED.
  */
-kError eEnqueue(eQueue *q, eMsg *m);
+kError eEnqueue(eQueue *q, eId, dword, dword);
 
 
 
@@ -83,5 +86,11 @@ kError eEnqueue(eQueue *q, eMsg *m);
  *  unmodified and the call returns "FAIL".
  */
 kStatus eEmergency(eQueue *q, eMsg *target)
+
+#ifdef __LOG_EVENT_DROPS__
+#define eDropped() getSysGlocals->thread->drops++
+#else
+#define eDropped() sign("dropping event");
+#endif
 
 

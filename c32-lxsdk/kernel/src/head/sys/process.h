@@ -136,6 +136,7 @@ extern kQueue *procManagerJobList;
 enum procErrors {
   PERR_NOPID=KERR_PROC, //!< no more PID available :(
   PERR_BADPID, //!< this PID has no attached process
+  PERR_THREAD, //!< multithreading-related errors.
 };
 
 struct pcontext {

@@ -13,7 +13,7 @@ typedef enum eId{
   * event
   */
 
-  EIDW_CLASSMASK=0x70000000, //!< event class
+  EIDW_CLASSMASK=0x70000000, //!< event class. Class #0 is reserved for kernel.
   EIDW_IDMASK   =0x00ffffff, //!< identifier (16 Mevents)
   
 

@@ -70,7 +70,7 @@ static eQueue* _newQueue(eId id, dword data1, dword data2)
   eQueue* queue=NULL;
   enter(DBEVENT|DBALLOC,"eventQueue::eventQueue");
   if (queue=queues->new(queues)) {
-    queue->emergency=0;
+    queue->ecount=0;
     queue->messages=NULL;
     sign("created event@%x = {%x(%x,%x)}",queue,id,data1,data2);
   } else seterrno(KERR_EVENT_NOMEM);
@@ -79,7 +79,7 @@ static eQueue* _newQueue(eId id, dword data1, dword data2)
     
 static void _disposeQueue(eQueue *m)   
 {
-  enter(DBEVENT|DBALLOCn,"eventQueue::~eventQueue");
+  enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
   if (m)
     queues->free(queues,m);
   leave();
@@ -92,4 +92,39 @@ static kStatus _initQueueClass() {
     return SUCCESS;
   }
   return FAIL;
+}
+
+static kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
+{
+  eMsg *m=NULL;
+  kStatus ok=FAIL;
+  enter(DBEVENT|DBSTORE,"eventQueue::enqueue");
+  
+  
+  kSysLock(queue->lock);
+
+  if (m=_newMsg(id,d1,d2)) {
+    if (queue->tail) {
+      queue->tail->next=m;
+    }
+    queue->tail=m;
+    if (!queue->messages) queue->messages=m;
+    ok=SUCCESS;
+  } else {
+    if (ecount < EQUEUE_EMERGENCY_SIZE && 
+	((id & EID_TYPEMASK == EID_WELLKNOWN) && (id&EIDW_CLASSMASK==0))) {
+      emergency[ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
+      ecount++;
+      seterrno(KTE_EVENT_EMERGENCY);
+      ok=SUCCESS;
+    } else {
+      seterrno(KTE_EVENT_DROPPED);
+      eDropped();
+    }
+  }
+  
+  
+  kSysUnlock(queue->lock);
+  leave();
+
 }
