@@ -164,14 +164,11 @@ typedef struct ioAtaGeometry {
 typedef struct ioAtaController {
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
-  kMutex lock;  //!< guarantees access to the controller.
-  /*! also prevents interrupt from being fired up too early ...
-   */
-
-  //  kSemaphore *lock;
-  /*!< a kMutex wouldn't be wise in a code that expects so much
-   *   from interrupts
-   */
+#ifdef __ATACTRL_LOCKS_WITH_SEMAPHORE__
+  kSemaphore *lock; //!< guarantees access to the controller.
+#else
+  kMutex lock;
+#endif
   byte timeout; //!< used to get notified from time outs ...
   byte command; //!< stores the last command issued.
   byte status; //!< stores the lat status read out.

@@ -84,13 +84,14 @@ _nanosleep(unsigned count)
 ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info) 
 {
   ioAtaDeviceNfo* nfo=NULL;
+  char *p;
   enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
   nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
 	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
 	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE);
   
   if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
-  sign("initializing ataDeviceNfo structure @ %x",nfo);
+  sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
   anykey();
   *nfo=(ioAtaDeviceNfo){
     ID:0, mode:ATA_PHYSICAL_DEVICE,
@@ -104,12 +105,21 @@ ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info)
     geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
 			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
   };
-  sign("device info created (empty) @ %x",nfo);
+  sign("- device info created (empty) @ %x\n",nfo);
   memset(nfo,0,sizeof(ioAtaDeviceNfo));
   memcpy(nfo->info.physical.serial,info->serial,ATA_NFO_SERIAL_SIZE);
   memcpy(nfo->info.physical.model,info->model,ATA_NFO_MODEL_SIZE);
+  sign("- characters of the model name needs swapping\n");
+  for (p=nfo->info.physical.model;
+       p<nfo->info.physical.model+ATA_NFO_MODEL_SIZE-1; p+=2) {
+    char t=p[i];
+    p[i]=p[i+1]; p[i+1]=t;
+  }
   memcpy(nfo->info.physical.firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
   
+  sign("- copying geometry CHS=(%i, %i, %i)\n");
+  
+
   anykey();
   return xleave(ioAtaDeviceNfo*, nfo);
 }
@@ -247,8 +257,8 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
     sign("extracting data from disk ...");
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
-    log(KLOG_LOG,0,"found %s - %s - %s",info->model, info->firmware, 
-	info->serial);
+    log(KLOG_LOG,0,"found model[%s] - firmware[%s] - serial[%s]",
+	info->model, info->firmware, info->serial);
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
@@ -326,8 +336,8 @@ kStatus ataInitController(ioAtaController *ctrl)
 kStatus _controllerISR(int no, void *c)
 {
   ioAtaController *ctrl=c;
-  
-  enter(DBINT,"ata::isr");
+
+  enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
   eSend(ctrl->requestor->pnfo, ctrl->event, 

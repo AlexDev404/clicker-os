@@ -398,6 +398,8 @@ void irqSetDefaults ()
  */
 irqCheckEnabled(int no)
 {
+  int slave=no/8;
+  int channel=no%8;
   enter(DBINT|DBMISC,"irq::checkEnabled");
   if (no>=0 && no<=15) {
     int slave=no/8;
@@ -408,11 +410,11 @@ irqCheckEnabled(int no)
       log(KLOG_LOG,0,"unmasking irq %i (mask is now %2x)",no,
 	  maskedInterrupts[slave]);
       sign("irq mask is now %x\n",maskedInterrupts[1]*256+maskedInterrupts[0]);
+
       if (slave) {
 	irqCheckEnabled(2);
 	outb(maskedInterrupts[1],0xa1);
-      }
-      else outb(maskedInterrupts[0],0x21);
+      } else outb(maskedInterrupts[0],0x21);
     }
   }
   leave();
