@@ -31,16 +31,16 @@ kStatus modTest()
     if (c) {
       sign("invoquing hello...\n");
       anykey();
-      if (kdsInvoque(c,0,NULL)!=KDSE_OK) 
+      if (kdsInvoque(c,0,NULL)!=KDSE_OK) {
 	errlog(KLOG_ERROR,0,"modtest: cannot invoque test:hello");
-      else {
+      } else {
 	sign("invocation sucessful\n");
 	sign("sending bye...\n");
 	anykey();
 	if (kdsSend((kdsService*)_kds("services.hello").ptr,
-		  "default:bye",NULL)!=KDSE_OK)
+		    "default:bye",NULL)!=KDSE_OK) {
 	  errlog(KLOG_ERROR,0,"modtest: cannot send message hello");
-	else {
+	} else {
 	  sign("successfully sent\n");
 	  sign("unregistering...\n");
 	  kdsUnregisterClient(c);
