@@ -56,8 +56,8 @@ typedef struct kQueue* (queueCtor)();
 void kdsAsyncServerLoop();
 kStatus modAsyncServer(kdsModule *mod, kdefServer *srv);
 
-kdsNamer *kdsNamerCtor(kdsDomain*, kdsNamerFlags rights, int hintsize);
-void kdsNamerDtor(kdsNamer *n);
+kdsNamer *kdsNamerNew(kdsDomain*, kdsNamerFlags rights, int hintsize);
+void kdsNamerKill(kdsNamer *n);
 
 kStatus __kdsAddImplement(kdsInterface *itf,kdsImplement *imp);
 

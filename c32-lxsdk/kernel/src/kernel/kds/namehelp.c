@@ -334,7 +334,7 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   if (target->flags & KDS_COMMON_SERIALS)
     ctorflags&=(~KDS_HAS_REVERSE_INDEX);
 
-  built=kdsNamerCtor(target->dom,ctorflags,val.i>>8);
+  built=kdsNamerNew(target->dom,ctorflags,val.i>>8);
   if (!built) return intleave(FAIL);
 
   else if (target->flags & KDS_COMMON_SERIALS) {
@@ -351,7 +351,7 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
     sign("built subset %x\n");
   } else {
     sign("killing namer %x\n",built);
-    kdsNamerDtor(built);
+    kdsNamerKill(built);
     seterrno(KDSE_SYMDUP);
     built=NULL;
   }

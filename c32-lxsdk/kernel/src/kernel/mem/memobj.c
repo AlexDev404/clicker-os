@@ -47,7 +47,7 @@ kStatus moInit()
   enter(DBINIT,"mo::init");
   sign("creating memobj classes tree...");
   anykey();
-  if (!(space->moClasses=avlCtor(sizeof(moClass),sizeof(int),moClassCompare)))
+  if (!(space->moClasses=avlNew(sizeof(moClass),sizeof(int),moClassCompare)))
     errlog(KLOG_ERROR,0,"Cannot create memory classes tree!");
   sign("registering kernel classes...");
   ok=moRegisterClass(&bmClass) && moRegisterClass(&cmClass);
@@ -192,7 +192,7 @@ moCreateClassTree()
   pgSpace *s=pgCurrSpace();
   enter(DBMEM,"memobj::classtree");
   sign("creating a new memory classes tree ...\n");
-  t=avlCtor(sizeof(moClass),sizeof(int),moClassCompare);
+  t=avlNew(sizeof(moClass),sizeof(int),moClassCompare);
   if (!t)
     errlog(KLOG_ERROR,0,"newspace : Cannot create memory classes tree");
   s->moClasses=t;

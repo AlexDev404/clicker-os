@@ -1,6 +1,6 @@
 
-avlTree* (*avlCtor)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-void (*avlDtor)(avlTree *me);
+avlTree* (*avlNew)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+void (*avlKill)(avlTree *me);
 kStatus (*avlAdd)(avlTree *me,void *item,void *key);
 avlNode* (*avlDel)(avlTree *me,void *key);
 void* (*avlFind)(avlTree *me,void *key);
@@ -12,14 +12,14 @@ typedef avlcursor_object* (amap)(avlTree *me);
 kStatus _init()
 {
   if (setAvlClass) {
-	avlCtor=setAvlClass->ctor;
-	avlDtor=setAvlClass->dtor;
+	avlNew=setAvlClass->new;
+	avlKill=setAvlClass->kill;
 	avlAdd=setAvlClass->add;
 	avlDel=(adel*)setAvlClass->del;
 	avlFind=setAvlClass->find;
 	avlMap=(amap*)setAvlClass->map;
-	log(KLOG_LOG,0,"avl class copied : class=%x, ctor=%x, dtor=%x",
-		setAvlClass,setAvlClass->ctor,setAvlClass->dtor);
+	log(KLOG_LOG,0,"avl class copied : class=%x, new=%x, kill=%x",
+		setAvlClass,setAvlClass->new,setAvlClass->kill);
   }
   return (setAvlClass!=NULL);
 }

@@ -240,7 +240,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       anykey();
       if (lCar(modNamers)==(void*)-1) {
 	sign("wrapper destruction");
-	kdsNamerDtor(previous);
+	kdsNamerKill(previous);
 	if (!(modNamers=lCdr(modNamers)))
 	  log(KLOG_SEVERE,KERR_MODSTRUCT,
 	      "unbalanced group lines after wrapper deletion");
@@ -532,7 +532,7 @@ kStatus rmodFindOwner(void *sym, kdsModule *requester)
 
 kStatus rmodInit()
 {
-  allMods=avlCtor(sizeof(rmod_object),
+  allMods=avlNew(sizeof(rmod_object),
 		  sizeof(kdsModule*),
 		  rmodCompare);
   return allMods!=NULL;

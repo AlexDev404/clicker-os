@@ -39,7 +39,7 @@
  *  conversions. _rights_ defines namer properties and access rights for
  *  application programs
  *///------------------------------------------------------------------
-kdsNamer *kdsNamerCtor(kdsDomain* dom, kdsNamerFlags rights, int hintsize) 
+kdsNamer *kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize) 
 {
   kdsNamer *me;
 
@@ -48,11 +48,11 @@ kdsNamer *kdsNamerCtor(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
   me=dom->alloc(sizeof(kdsNamer));
   if (me) {
     sign("initializing the set used for naming\n");
-    me->store=vsetCtor(dom->vset,hintsize,dom->sizeup,
+    me->store=vsetNew(dom->vset,hintsize,dom->sizeup,
 		       sizeof(kdsBinding),sizeof(kdsKey),
 		       (set_compareFct*)kdsCompareKeys);
     if (rights & KDS_HAS_REVERSE_INDEX)
-      me->reverse=vsetCtor(dom->reverse,hintsize,dom->sizeup,
+      me->reverse=vsetNew(dom->reverse,hintsize,dom->sizeup,
 			   sizeof(kdsReverseBinding),sizeof(dword),
 			   (set_compareFct*)kdsCompareValues);
     else me->reverse=NULL;
@@ -459,7 +459,7 @@ kStatus kdsInit()
   vset_addClass(&(kdsMain.reverse),&_kdsReverseClass);
 
   sign("building main namer\n");
-  kdsMain.root=kdsNamerCtor(&kdsMain,KDS_USRNONE,0);
+  kdsMain.root=kdsNamerNew(&kdsMain,KDS_USRNONE,0);
   leave();
   return  (int)kdsMain.root;
 }
