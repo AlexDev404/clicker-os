@@ -129,7 +129,10 @@ kStatus sharersMonitor()
 #ifdef __MONITOR__
   log(KLOG_LOG,0,"%i sharers, %i readers, %i writers",
 	sharers,readers,writers);
+#else
+  log(KLOG_DEBUG,0,"sharers monitoring disabled");
 #endif
+  return intleave(SUCCESS);
 }
 
 /**** modinit ****

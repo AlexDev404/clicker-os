@@ -55,7 +55,6 @@ symbols group("koLib.share")
  *///------------------------------------------------------------
 void ksemWait(kSemaphore *s)
 {
-  int sleep=0;
   enter(DBSYNC,"kSemaphore::wait");
 
   kSysLock(&(s->lock));
@@ -154,7 +153,7 @@ kSemaphore* ksemNew(int count)
 #define __FAIL_LEAVE(x) xleave(kSemaphore*,x);
   kSemaphore *me;
   enter(DBSYNC,"kSemaphore::kSemaphore");
-  if(me=new()) {
+  if(( me=new() )) {
     me->count=count;
     me->waiters=NULL;
   } else errsign(KERR_NOMEM,"not enough memory to create a new semaphore");

@@ -24,7 +24,7 @@
 static kStatus krtRealloc(kRefTable *me,int newsize)
 {
   int **tbl=(int**)kalloc(KRT_MEMFLAGS,newsize*sizeof(int));
-  int i;
+
   enter(DBMEM|DBMISC,"kRefTable::realloc");
   if (!tbl) errlog(KLOG_ERROR,KERR_NOMEM,"cannot reallocate reftable");
   sign("copying: from %x to %x, %i words ...\n",me->data,tbl,
@@ -149,7 +149,7 @@ kStatus krtReplace(kRefTable *me, int *addr, int n)
 export("unregister")
 void krtUnregister(kRefTable *me,int *addr)
 {
-  int n,o;
+  int n;
   enter(DBMEM|DBMISC,"kRefTable::unregister");
   sign("checking address %x...",addr);
   if (krtCheck(me,addr)) {

@@ -14,6 +14,7 @@
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
 #include <sys/error.h>
+#include "noexport.h"
 
 //! class parameters for AVL cursors (iterators)
 avlNode *avlcMove(avlCursor *me,setMove to);
@@ -321,6 +322,7 @@ kStatus avlcTest()
   leave();
 #undef TESTSIZE
 #endif
+  return SUCCESS;
 };
 
 /**** modinit ****

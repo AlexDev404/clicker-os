@@ -11,17 +11,13 @@
  ** Last Debug : pype - 06.03.01 - cursors not correctly initialized   **
  ** pype - 09.05.01 - force "root->up=NULL" after deletion             **
  ************************************************************************/
-//#define __NO_DEBUG__
-
-
-
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <sys/kalloc.h>
 #include <mem/cellman.h>
 #include <koLib/cursor.h>
 #include <slang.h>
-
+#include "noexport.h"
 
 /*=======================================================================
  * Changes made in this version
@@ -31,7 +27,7 @@
  * node itself when calling ADD.
  *
  * Usually, nodes will be structures which first field is an AVL node...
- * l'appelant ménage l'espace nécessaire à la structure avlNode.
+ * l'appelant m,Ai(Bnage l'espace n,Ai(Bcessaire ,A`(B la structure avlNode.
  *
  * We assume the comparison function will always use the first data byte 
  * address as a key pointer.
@@ -67,7 +63,6 @@ end
 avlTree * avlCtor(int rln,int kln,int (*cmp)(void *,void *))
 {
   avlTree *newTree;
-  int i;
 
   enter(DBMISC|DBSTORE,"avl::avl");
   newTree=(avlTree *)kalloc(KMEM_KERNEL,sizeof(avlTree));
@@ -117,7 +112,7 @@ void avlDtor(avlTree *tree)
 void* _avlSeek(avlTree* tree,void* key,avlNode **up,int *lastdir)
 {
   avlNode *p=tree->root;  // current node (start).
-  int c;                         // comparison result
+  int c=AVL_TOLEFT;       // comparison result
 
   enter(DBMISC|DBSTORE,"avl Search");
   *up=NULL;
@@ -169,7 +164,7 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
   key=(void*)((avlNode*)item)->data;
   pn=_avlSeek(tree,key,&pw,&lastdir);
   sign("found @%x, up @%x",pn,pw); 
-  // pw = père du futur noeud.
+  // pw = p,Ah(Bre du futur noeud.
 
   if (pn) {
     sign("key already present :(");
@@ -184,7 +179,7 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
   if (pw)
   // re-balance
   {
-    avlNode ghostNode={tree->root,NULL,NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
+    avlNode ghostNode={{tree->root,NULL},NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
     pw->son[lastdir>0]=pn;  
     tree->root->up=&ghostNode;
     _avlBalance(pw,&ghostNode,1);
@@ -205,7 +200,7 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
  */// ---------------------------------------------------------------
 avlNode* avlDel(avlTree *tree,void *rec)
 { 
-  avlNode ghostNode={tree->root,NULL,NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
+  avlNode ghostNode={{tree->root,NULL},NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
 
   avlNode *pn,*pw; // pn: current node , pw: parent node
   avlNode *x,*y;   // used during deletion
@@ -296,7 +291,7 @@ void _avlBalance(avlNode *from,avlNode *to,char add)
   avlNode *f[2]={NULL,NULL};
  
   int i;
-  char d1,d2;   
+  byte d1,d2;   
 
   enter(DBMISC|DBSTORE,"avl::balance");
   sign("balancing");
@@ -384,7 +379,6 @@ void _avlBalance(avlNode *from,avlNode *to,char add)
 //! build a cursor for sequential walk
 avlCursor* avlMap(avlTree *me)
 {
-  avlCursor* m;
   enter(DBMEM,"avl::map");
   return xleave(avlCursor*,avlcCtor(me));
   

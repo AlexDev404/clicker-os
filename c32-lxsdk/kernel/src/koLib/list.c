@@ -22,7 +22,7 @@ kStatus koListInit()
 {
   moObject *it;
   enter(DBMISC,"koList::init()");
-  if(it=cellManNew(&cmClass,&kolistCmInit)){
+  if(( it=cellManNew(&cmClass,&kolistCmInit) )){
     sign("okay, got the memory object...\n");
     kolistCellProvider=(cmControl*)it->controller;
     return intleave(SUCCESS);

@@ -32,6 +32,9 @@
 #include <sys/error.h>
 #include <slang.h>
 
+#include "noexport.h"
+
+
 #define BTREE_NODE_SIZE 4
 #define BTREE_LEAF_SIZE 6
 
@@ -199,7 +202,7 @@ void btDtor(bTree *tree)
   enter(DBSTORE,"btree::~btree");
   
   sign("searching down");
-  while (n->flags & BT_LEAF == BT_NODE) {
+  while ((n->flags & BT_LEAF) == BT_NODE) {
     n->parent=prev;
     prev=n;
     n=(setBtNode*)(n->data+tree->keysize);
@@ -312,7 +315,7 @@ kStatus btUpdate(bTree *tree, void *item)
 {
   byte datas[(sizeof(int)*tree->levels)+sizeof(btCursor)];
   btCursor *c=(btCursor*)datas;
-  int *path=(int*)(datas+sizeof(btCursor));
+  //  int *path=(int*)(datas+sizeof(btCursor));
   kStatus found;
 
   enter(DBSTORE,"btree::update");
@@ -335,7 +338,7 @@ kStatus btFind(bTree *tree,void *key, void* target)
 {
   byte datas[(sizeof(int)*tree->levels)+sizeof(btCursor)];
   btCursor *c=(btCursor*)datas;
-  int *path=(int*)(datas+sizeof(btCursor));
+  //  int *path=(int*)(datas+sizeof(btCursor));
   kStatus found;
 
   enter(DBSTORE,"btree::find");
@@ -615,6 +618,9 @@ kStatus btAdd(bTree *tree, void *rec)
       doInsert();
       sender=nextsender;
       break;
+    default:
+      fatal("unexpected message");
+      break;
     } /* end of switch (msg) */
     sign("operation over\n");
     if (msg!=MSG_NOPE)
@@ -639,7 +645,7 @@ kStatus btDel(bTree *tree, void *key)
   int *path=(int*)(datas+sizeof(btCursor));
 
   int pos;
-  int tsize;              // amount of records to be swapped
+  //  int tsize;              // amount of records to be swapped
   enum setAddMessage msg,tosend; // message for upper level
   setBtNode *sender=NULL; // message sender
   setBtNode *next=NULL,*nextsender=NULL;
@@ -822,6 +828,9 @@ kStatus btDel(bTree *tree, void *key)
 	} else { msg=tosend; sender=nextsender;	}
 	break;
       } // end of switch target
+      break;
+    default:
+      fatal("unexpected message");
       break;
     } // end of switch msg
     if (msg!=MSG_NOPE) c->node=next;
