@@ -147,7 +147,11 @@ void nfoSetAction(char k,void (*action)(console *con,char k))
 int _swapper(int no, void *data)
 {
   struct nfoStatus *d=(struct nfoStatus*)data;
+#ifdef __PARANOIA__
+  int alt=1;
+#else
   int alt=dspTestKey(sc(ALT));
+#endif
   int fkeys;
 
   enter(DBINT|DBNFO,"nfo::swap");

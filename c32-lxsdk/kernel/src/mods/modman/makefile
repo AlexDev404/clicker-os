@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=modman.c ../threads.c ../shower.c ../memory.c messages.c
+modsources=modman.c ../threads.c ../shwr.c ../memory.c messages.c
 module=modman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
