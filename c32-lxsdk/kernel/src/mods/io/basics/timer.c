@@ -9,7 +9,7 @@
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","driver.pl"
 
 using "timing":wakeup as ti;
 using "timing":clock as ti;
@@ -22,6 +22,12 @@ using "timing":notify as tin;
 #include <sys/thread.h>
 #include <resource.h>
 #include "time.h"
+
+@driver iobasics={
+  bus: "bus";
+  request: "BOOTLOAD"(0);
+  support: "chipset",".timing";
+}
 
 ioOwner ioBasicsModule;
 irqHandler timeHandler={pname:"iobasics:timer.c"};

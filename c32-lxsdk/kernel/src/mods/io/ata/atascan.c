@@ -36,7 +36,7 @@ ioBusNfo *ataBus;
 
 @driver atascan={
   bus: "bus"; int x;
-  request: "BOOTLOAD"(0x10); int y;
+  request: "BOOTLOAD"(0x20); int y;
   support: "atascan"; int z;
 }
 
