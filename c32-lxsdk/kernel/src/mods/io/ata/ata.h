@@ -176,6 +176,7 @@ typedef struct ioAtaController {
    *   controller before anything else.
    */
   io_interrupt irq; //!< which interrupt is this controller related to ?
+  struct kThread* requestor; //!< which thread has required the command ?
   irqHandler *handler;
 } ioAtaController;
 

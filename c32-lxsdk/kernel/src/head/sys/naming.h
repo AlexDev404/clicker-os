@@ -61,6 +61,7 @@ typedef union {
 #define KSET(x) KDS_SET,(kdsValue){set:x}
 #define KMKSET(flags, sizehint) KDS_SET,(kdsValue){i:(sizehint<<8)|(flags&0xff)}
 #define KOBJ(x) KDS_OBJECT,(kdsValue){ptr:x}
+#define KSERIAL() KDS_SERIAL,(kdsValue){}
 #define kdsNil (kdsValue){i:0}
 
 //! define a key for a binding (the symbolic name)

@@ -26,6 +26,7 @@
 #include <slang.h>
 
 int logLevel;
+extern int skiplevel;
 
 #define DbTop getSysGlocals()->_DbTop
 /*
@@ -98,11 +99,12 @@ void dbStack(console *con)
 //=======================================================
 
 
-//! [HOME] : refresh display
+//! [HOME] : refresh display and let the debugger continuing the program.
 static void _refresh(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refresh");
   dbDebug(con);
+  skiplevel=-1;
   leave();
 }
 
@@ -129,6 +131,7 @@ static void _change(console *con, char k)
 {
   int i;
   enter(DBMISC|DBSUB|DBNFO,"db::change");
+  skiplevel=0;
   i=1<<selected;
   DbMsk^=i;
   dbSidePannel(con);
