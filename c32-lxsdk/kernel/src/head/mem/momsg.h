@@ -38,7 +38,7 @@ enum moMessageError {
 enum moMessageCommand {
   MOCMD_ZEROPAGE,   //!< (Zero) page initialisation request
   MOCMD_COPYPAGE,   //!< Virtual copy request
-  MOCMD_CLONE,      //!< Class cloning request 
+  MOCMD_CLONE,      //!< Class cloning request (when instanciating a reference)
   MOCMD_IMPORT,     //!< Class importing request (when duplicating space)
   MOCMD_CLEANUP,    //!< kill all objects of the memory class...
   /*!< the message will hold the address of the related pgEntry */
