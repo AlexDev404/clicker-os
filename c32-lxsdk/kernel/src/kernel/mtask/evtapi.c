@@ -15,7 +15,7 @@
 #include <api/process.api>
 #undef __NO_SYMBOLS__
 
-client "sys.scheduler":events as thread;
+extern client "sys.scheduler":events as thread;
 
 #include <sys/events.h>
 #include <sys/eclass.h>

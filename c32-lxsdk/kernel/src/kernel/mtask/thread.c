@@ -26,7 +26,7 @@
 #include <sys/process.h>
 #include <mem/paging.h>
 
-  client "sys.scheduler":events as thread;
+client "sys.scheduler":events as thread;
 
 #include <mem/moclass.h>
 #include <x86/descrtbl.h>
