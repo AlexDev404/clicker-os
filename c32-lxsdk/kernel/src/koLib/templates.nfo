@@ -19,11 +19,20 @@
 	This way, we can ensure that, excepted in the case where all blocks
 	are exhausted, allocating a cell will require a constant time and
 	is roughly performed by 
-	<code>
+	<code def="b : the target block" def="p : the pointer to the allocated cell" >
 	  b->nbcell--;
 	  p=b->cells;
 	  b->cells=p->next;
 	</code>
+
+	<fig>
+	  v[cmControl __ "new()" "free()"]:ctl |> 
+	  v[block1 __ "id=0" nbfree ]:b1 ->^next 
+	  v[block2 __ "id=1" nbfree]:b2 ->^next ...
+	  ?ctl? --^auth [kRefTable]:kr
+	  ?kr? /@"[0]" ?b1?
+	  ?kr? /@"[1]" ?b2?
+	</fig>
       </imp>
       <imp name="freeing">
 	In order to have a fast free method, the cell manager plays with
