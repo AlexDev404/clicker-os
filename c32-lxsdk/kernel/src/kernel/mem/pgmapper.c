@@ -13,12 +13,15 @@
  ** adding ranges or sublist of frames to them.                            **
  ** note that calls to pgListPush() may not keep the order of frames while **
  ** pgListPushTable() always do.                                           **
+ **                                                                        **
  ** In addition, a collection of pgSetMap(), pgGetMap() and pgFilter()     **
  ** allow the caller to modify the mapping tables without having to worry  **
  ** about their actual implementation. Please note that architecture-speci **
  ** -fic flags are not exposed to the caller. Instead, this component has  **
  ** internal arrays that will map 'attributes' like PG_READWRITE to a      **
  ** combination of flag settings for this very architecture.               **
+ **                                                                        **
+ ** pgSetMap will make sure a page table is available for mapping aswell   **
  **------------------------------------------------------------------------**
  ** Initial Release:  Pype, not yet released.                              **
  ****************************************************************************/

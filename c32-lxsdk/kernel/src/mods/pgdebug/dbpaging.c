@@ -23,6 +23,7 @@
  ** Pype - 06.08.01 - add the "page view" and "page cmp"  **
  ** Last debugs  :                                        **
  ** Pype - 09.08.01 - replaced some a2l(pdbr) by space->dir*
+ ** Pype - 12.01.04 - display adjusted to new paging.     **
  ***********************************************************/
 
 
