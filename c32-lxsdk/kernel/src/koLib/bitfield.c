@@ -19,12 +19,17 @@ export("koLib.bitsrange")
 /*! this is only appliable on arrays whose fieldwidth is 1
  *  array[sidx..eidx] will be set to value.
  */
-void setRangeBits(bits array[], int sidx, int eidx, bits value)
+void setRangeBits(bits array[], int s_idx, int e_idx, bits value)
 {
-  dword sstart=(sidx%dword_width);
-  dword eend=(eidx%dword_width);
-  sidx=sidx/dword_width;
-  eidx=eidx/dword_width;
+  dword sstart=(s_idx%dword_width);
+  dword eend=(e_idx%dword_width);
+  dword sidx=s_idx/dword_width;
+  dword eidx=e_idx/dword_width;
+
+  if (s_idx == e_idx) {
+    bitSet(array,s_idx,value);
+    return;
+  }
 
   enter(DBMISC|DBSTORE,"bits::setrange");
 

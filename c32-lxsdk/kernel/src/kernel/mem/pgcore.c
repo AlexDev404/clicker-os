@@ -86,8 +86,9 @@ int irqPageHandler (int no, void *data)
      *  page fault, we should release the access to the process's directory
      *  and terminate the process.
      */
-    log(KLOG_PANIC,0,"recursive page fault decoding %x",
-	fault.addr);
+    log(KLOG_PANIC,0,"recursive page fault decoding %x\n PD[%i]:PT[%i]:OF[%i]",
+	fault.addr,PG_DIRIDX(fault.addr),PG_TBLIDX(fault.addr),
+	fault.addr&0xfff);
     pgUnlockMap();
     fatal("nested page fault");
   }

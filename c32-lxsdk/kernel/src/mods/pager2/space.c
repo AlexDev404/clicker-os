@@ -449,9 +449,11 @@ kStatus newSpaceJob(struct kMsg *job)
 
   for (i=0;i<PG_TBL_ENTRIES;i++) {
     if (!bitGet(tables,i)) {
-      sign("[%i]",i);
-      anykey();
-      newSpace->directory[i].raw=0;
+      if (newSpace->directory[i].raw) {
+	sign("[%i]",i);
+	anykey();
+	newSpace->directory[i].raw=0;
+      }
     }
   }
 
