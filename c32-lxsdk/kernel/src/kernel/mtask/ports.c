@@ -100,7 +100,9 @@ group "ksyms.events" {
 
   kStatus public kpCheck(kport_id id) {
     return (kpPorts[id].state!=KPORT_INVALID &&
-	    procCheckGroup(getSysGlocals()->thread->pid,kpPorts[id].allowed));
+	    (!kpPorts[id].allowed || 
+	     procCheckGroup(getSysGlocals()->thread->pid,kpPorts[id].allowed))
+	    );
     
   }
 

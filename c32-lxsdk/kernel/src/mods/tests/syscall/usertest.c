@@ -30,6 +30,8 @@ typedef enum syscodes{
 extern char prog_end[] asm("_prog_end");
 extern char prog_data[] asm("_prog_data");
 
+kport_id parent_port;
+
 int fakeFail()
 {
    return -1;
@@ -96,7 +98,7 @@ kStatus st1init(struct kMsg *m)
 
 struct testResourceClass {
   kresClass _;
-  kresMethod* methods[2];
+  kresMethod* methods[4];
 } testResourceClass;
 
 
@@ -129,7 +131,7 @@ kStatus _conkill(kresDescriptor *d)
 /* what time is it, kernel ? */
 int _getuptime(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
+  //  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
   return uptime;
 }
 
@@ -140,12 +142,23 @@ int _getuptime(console *con, kresParams *p)
  */
 int _print(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"print to console %x",con);
+  //  log(KLOG_DEBUG,0,"print to console %x",con);
   kprint("%s\n",userAddress(0,KPARAM1(p),KPARAM2(p),0));
   return 0;
 }
 
+int _createPort(console *con, kresParams *p)
+{
+  parent_port=kpCreate(KPORT_BUSY);
+  log(KLOG_DEBUG,0,"created port %i",parent_port);
+  return parent_port;
+}
 
+int _retrievePort(console *con, kresParams *p)
+{
+  log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
+  return parent_port;
+}
 
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check
@@ -161,10 +174,12 @@ kStatus init()
 {
   enter(DBINIT,"userlevel::init");
   testResourceClass=(struct testResourceClass){
-    _:{ "userlevel-test",3,_concreate,NULL},
+    _:{ "userlevel-test",5,_concreate,NULL},
     methods:{
       (kresMethod*)_print,
       (kresMethod*)_getuptime,
+      (kresMethod*)_createPort,
+      (kresMethod*)_retrievePort,
     }
   };
   
