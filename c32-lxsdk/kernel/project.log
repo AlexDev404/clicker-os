@@ -1680,3 +1680,12 @@ Fine.   There was several little problems (missing/mispelled kds names,
 shhh	Now, the SDK works fine. full compilation under linux ... starts
 	in BOCHS (but BOCHS hangs after IRQ0 has been set up ?)
 	releasing :)
+
+18.01.03
+Shh..	My sweetheart is asleep ... better not wake her up :)
+	I've been adding events support this week. Also check the .nfo
+	files that will become a kind of distributed (among the code)
+	knowledge base about Clicker (focused on code understanding and
+	reuse)
+
+	This deserves a 0.8.5, now...
