@@ -13,6 +13,20 @@ declare {
 
 #define PGBLOC_ATTRMASK 0x0f
 #define PGBLOC_SYSTEM 0x10
+
+  // for the 'space' interface, we need the different cloning modes.
+typedef enum pgSpaceCopyMode {
+  PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
+  /*!< in CLEANSPACE mode, no thread is kept and a new private heap is built
+   */
+  PG_CLONESPACE, //!< create a duplicata of the current space
+  PG_CLONEENVSPACE, //!< create a clone of the current environment
+  /*!< the process-specific area will be cleaned. */
+  PG_WAIT_NEW_SPACE, //!< keep sleeping until the new space is ready.
+} pgSpaceCopyMode;
+
+typedef kStatus (pgSpaceInitFct)(struct kMsg*);
+
 } end
 
 service sys.paging {
@@ -53,6 +67,27 @@ service sys.paging {
     void share(vaddr_t from,to;);
     status take(vaddr_t addr);
     void release(vaddr_t from,to;);
+  }
+
+  /** access the address space manager
+   * note that it's the responsibility of the caller to make sure that
+   * the initialisation/destruction function will work fine in the new
+   * environment ...
+   * 
+   */
+  interface space {
+    status create(pgSpaceCopyMode mode; pgSpaceInitFct* init;);
+    status destroy(kProcess* process; procKillLastChanceFct* lastchance; kPid pid;);
+  }
+
+  /** this interface may be used to get temporary and system-wide mappings
+   *  of physical pages, for instance in order to prepare copies, access
+   *  
+  interface frameViewer {
+    vaddr_t map(mmPages_t size; pgfList *list;) addr;
+    void unmap(vaddr_t start; pgfList *unmap;);
+  }
+
   }
 
 }

@@ -23,25 +23,16 @@
  *******************************************************************/
 
 #define __PAGER2__
+#define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
 #include <api/kernel.api>
 #include <sys/global.h>
-//#include <api/paging.h>
 
-#include <sys/sos.h>
+#include <api/kpaging.api>
 #include <sys/process.h>
 #include <sys/thread.h>
-#include <x86/descrtbl.h>
-
-#include <mem/pager2.h>
-
 #include <api/process.h>
 #include <koLib/setavl.h>
 #include <slang.h>
-
-pgGetFrameType pgGetFrame;
-pgReleaseFrameType pgReleaseFrame;
-typedef void (postjobType)(int,void*,void*,void*);
-typedef int (regjobType)(char*,pmJob*);
 
 /*! \addtogroup modpager2
  * @{ 
@@ -49,79 +40,6 @@ typedef int (regjobType)(char*,pmJob*);
 
 //! tree holding every address space descriptor
 avlTree *addressSpaces;
-
-postjobType procPostJob;
-regjobType procRegisterJob;
-
-symbols
-group("ksyms")
-
-export("pgVirtualCopyTable")
-     //------------------------------------------------------------------
-     //! Virtually copy (using Copy-on-write protection) a table
-     /*! Builds a new page table (on a new physical page) and set present
-      *  pages as being in "copy-on-write" mode (meaning unwritable plus
-      *  a system-specific bit (called MIRROR))
-      *  \TODO: choose to use copy on write at system level too or not.
-      *  \sa pgCopyOnWriteHandler()
-      *///---------------------------------------------------------------
-kStatus virtualCopyTable(pgEntry *e, pgTableNfo* n)
-{
-  pgEntry *oldTable;
-  pgEntry *newTable;
-  dword newFrame;
-
-  enter(DBMISC|DBPAGING,"space::virtualCopyTable");
-  if (pgIsPresent(*e)) {
-    if (!(newFrame=pgGetFrame()))
-      errlog(KLOG_SEVERE,KERR_NOMEM,"cannot allocate new frame for vCopy");
-    sign("got frame %x for pagetable copy.\n",newFrame);
-    anykey();
-    oldTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+
-		 ((e-pgCurrSpace()->directory)*PG_SIZE));
-    {
-      int i;
-      struct pgFVMsg m={nb:1, pages:{first:newFrame}};
-      if (pfvMap(NULL,&m)!=KERR_OK)
-	errlog(KLOG_SEVERE,errno,"cannot map vCopy");
-      newTable=(pgEntry*)m.logical;
-      sign("old table mapped @%x, ",oldTable);
-      sign("new table mapped @%x\n",newTable);
-      anykey();
-      sign("copying old->new: done\n");
-      memcpy(newTable,oldTable,PG_SIZE);
-      anykey();
-      sign("write-protecting");
-      for (i=0;i<PG_TBL_ENTRIES;i++) {
-	if (pgIsPresent(oldTable[i]) && pgIsWritable(oldTable[i])) {
-	  sign("p");
-	  pgWriteProtect(oldTable[i]);
-	  pgWriteProtect(newTable[i]);
-	  pgCount(pgFrameNo(oldTable[i]),1);
-	} else sign(".");
-      }
-      pfvUnmap(NULL,&m);
-    }
-    e->ia.frame_addr=newFrame;
-    pgFlushTlbs();
-  }
-  return intleave(SUCCESS);
-}
-
-export("pgDiscardTable")
-     //! Destroys a page table.
-     /*! We do not free the physical page of the table (as pgFreeTable would
-      *  have done) because it's still used in the old process' address space.
-      *  To be used as primitive for CLONE response from memory classes
-      */
-discardTable(pgEntry *e, pgTableNfo* n)
-{
-  *e=pgMkEntry(PG_FREE,0,0);
-  *n=(pgTableNfo){NULL,0,0};
-  return SUCCESS;
-}
-end
-end
 
 //-------------------------------------------------------------------
 //! Builds a new address space
@@ -138,18 +56,22 @@ end
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-kdsError spaceCtor(void* s, register struct pgSNMsg* m)
+#!type(kdsError)
+#!error(fail)
+_spaceCtor(void* s, register struct pgSpace_create_msg* m)
 {
   pgEntry* newtbl=NULL;
-  struct pgFVMsg mapping={nb:1,logical:0,pages:{first:0}};
   pgSpace *me;
   kSemaphore *lock=NULL;
+
+  mmAddr_t dirframe=MM_NOTFOUND;
 
   enter(DBPAGING,"space::space");
   sign("creating a new page directory...");
   anykey();
-  mapping.pages.first=pgGetFrame();
-  if (!mapping.pages.first) goto fail;
+  
+  if ((dirframe=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
+    errlog(KLOG_ERROR,0,"cannot allocate frame for new page directory");
   sign(" received frame %x",mapping.pages.first);
   pfvMap(NULL,&mapping);
   if (!(newtbl=(pgEntry*)mapping.logical)) goto fail;
@@ -179,7 +101,7 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
 
   sign("delegating address space init to process manager...\n");
   anykey();
-  procPostJob(PROC_NEWPROCESS|PROC_EXTRA(m->copyMode),
+  hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->copyMode),
 	      me,getSysGlocals()->thread->pnfo,m->init);
   pfvUnmap(NULL,&mapping);
   avlAdd(addressSpaces,me,NULL);
@@ -220,7 +142,7 @@ kdsError spaceDtor(void *s, struct pgSKMsg *m)
     SOS_exit();
   }
   m->process->stat=KPROC_KILLED;
-  procPostJob(PROC_KILLPROCESS,tokill,lastchance,(void*)m->pid);
+  hydePostJob(HYDE_KILLPROCESS,tokill,lastchance,(void*)m->pid);
   return intleave(KDSE_OK);
   
 }
@@ -580,9 +502,9 @@ kStatus spaceInit()
   kStatus ok;
   enter(DBINIT,"space::init");
   sign("registering newProcess job for ProcessManager...\n");
-  if (!procRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL procRegisterJob!");
-  ok=procRegisterJob("newProcess",newProcessJob);
-  ok=ok && procRegisterJob("killProcess",killProcessJob);
+  if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
+  ok=hydeRegisterJob("newProcess",newProcessJob);
+  ok=ok && hydeRegisterJob("killProcess",killProcessJob);
 
   sign("creating a new AVL tree for address spaces (avlNew=%x)...\n",
 	avlNew);
