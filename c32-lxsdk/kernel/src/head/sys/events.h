@@ -33,30 +33,6 @@ typedef enum eId{
 #define eCUSTOM(tss,id) EID_CUSTOM|((tss<<13)&EIDC_TSSMASK)|(EIDC_IDMASK&id)
 #define eSYSTEM(clss,id) EID_WELLKNOWN|((clss<<24)&EIDW_CLASSMASK)|(id&EIDW_IDMASK)
 
-enum eFlags {
-  EF_NORMAL=0, //!< the event is to be processed by a user-level program
-  EF_KERNEL=1, //!< the event is to be processed by the kernel itself.
-};
-
-typedef void (eFunction)(eId id, dword d1, dword d2);
-
-
-//! Informations stored for a registered event.
-/*! These informations are grouped into a SET (avl) available from the
- *  process structure and located in the process' private memory. They're
- *  used for the decoding of the event by ePreprocess.
- */
-typedef struct eDefinition{
-  struct avlNode pointers;
-  eId from,to;  //!< event identifier
-  word tss; //!< target thread
-  byte flags; //!< additionnal flags
-  byte priority; //!< event priority
-  farptr handler; //!< handler address (code+segment)
-
-  word stack; //!< the stack that will handle the call.
-  // todo: possibily miss a selector for the stack segment.
-} eDefinition;
 
 //! one entry describing a not-yet-processed event
 /*! (as stored in the event queue).

@@ -18,11 +18,21 @@ typedef struct eMsg {
   dword data[2]; //!< a few bits for data inlining.
   /*! the purpose is to allow quick exchange of datas between programs.
    *  it could be (<x>,<y>,<clicked_object>), (<aspace>,<vaddr>) ... 
-   *  or whatever we wish. If a response is expected, it would be
-   *  wise to include the emitter's PID around here. There is no
-   *  enforced PID field because most events will come from well-known
-   *  process (servers)
+   *  or whatever we wish. 
    */
+  union {
+    kPid sender; //!< identifier of the sender process.
+    /*!< beware this field! It will not be available once the event is
+     *   dispatched by the thread. It is just used internally by the
+     *   microkernel to enforce some access-rights.
+     */
+    eDefinition* def; //!< handler for this message
+    /*!< once the event has been resolved, we could have to chain it
+     *   and wait for the thread priority to get low enough to handle
+     *   it. Therefore, we will keep track of the resolve result and
+     *   keep camping until a dispatch is feasible.
+     */
+  } info;
 } eMsg;
 
 #define EQUEUE_EMERGENCY_SIZE 2
@@ -75,10 +85,19 @@ typedef enum eType {
   EVT_KERNEL, //!< the event will be processed by a callback kernel function
   EVT_OWNSTACK, //!< the event is delivered on a specific stack
   EVT_USERSTACK, //!< steals some place on the default user stack
-  EVT_CHECKFLAG=8, //!< test the value of *flag before calling ...
+  EVT_CHECKFIRST=8, //!< test the value of *active before calling ...
+  EVT_NOCOPY=16, //!< discard copy of the message into the user space.
+  /*!< this will boost up some message, but it can also lead the system
+   *   to lack memory due to insane threads that don't check their messages.
+   */
+  EVT_PIDFILTER=32, //!< perform the PID filtering operation.
+  /*!< Some events aren't welcome from the whole world. This flag informs
+   *   the event processing engine that the "sender" field from the event
+   *   message is to be checked with the 
+   */
 } eType;
 
-
+//! informations needed to dispatch the event
 typedef struct eHandler {
   eType type; //!< how should the event be processed ?
     
@@ -87,12 +106,42 @@ typedef struct eHandler {
   dword spointer; //!< if needed, the starting stack pointer
   word stackSeg;  //!< if needed too, the stack to be used.
   word codeSeg;   //!< if needed, the code selector ...
-  
-  byte *flag;
-
 } eHandler;
 
 
+
+typedef void (eFunction)(eId id, dword d1, dword d2);
+
+
+//! Informations stored for a registered event.
+/*! These informations are grouped into a SET (avl) available from the
+ *  process structure and located in the process' private memory. They're
+ *  used for the decoding of the event by ePreprocess.
+ */
+typedef struct eDefinition{
+  struct avlNode pointers;
+  eId from,to;  //!< event identifier
+  word tss; //!< target thread
+  farptr handler; //!< handler address (code+segment)
+
+  kPid senders; //!< defines which processes are allowed to send that event.
+  /*!< note that it can be a group or a single process. If the pid appears
+   *   to be a Group ID, then the event is allowed if its sender is a member
+   *   of the /senders/ group.
+   */
+
+
+  byte *active; //!< where is the "active" flag
+  /*!< for events which can be masked/unmasked frequently, the process
+   *   can provide a pointer to a user-mode byte that will be used to
+   *   signal whether the event should be blocked or handled. 
+   *   User code just have to change that local variable to toggle the
+   *   event handling status.
+   */
+ 
+  word stack; //!< the stack that will handle the call.
+  // todo: possibily miss a selector for the stack segment.
+} eDefinition;
 
 //! enqueue a message to a queue.
 /*! special care should be taken for the return value if reliable 
@@ -148,8 +197,9 @@ eDefinition* eResolve(eStore *,eId);
 
 
 
-
+#ifdef __EVENTS_MEMCPY__
 /*! a resolved and pending event.
+ *  This is for a 
  */
 typedef struct eTask {
   struct eTask *next; //!< next pending event in the same priority class
@@ -157,7 +207,7 @@ typedef struct eTask {
   eId id;
   dword data[2];
 } eTask;
-  
+#endif
 
 
 typedef struct glocalEvents {

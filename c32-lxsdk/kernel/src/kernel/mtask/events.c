@@ -122,16 +122,18 @@ void ePreprocess()
   foreach(eQueue,q,th->events.queues) {
     eMsg m;
     if (eEmergency(q,&m)) {
-      // resolve m and dispatch it.
+      if (eResolve(events->store,&m))
+	eDispatch(&m);
     }
   }
 
   sign("decoding events");
   foreach(eQueue,q,th->events.queue) {
     eMsg *m;
+    eDefinition* def;
     while (m=eDequeue(q)) {
       sign("[%x]",m->id);
-      // resolve m and enqueue a task for it.
+      if (
     }
   }
 
