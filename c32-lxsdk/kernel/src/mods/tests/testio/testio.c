@@ -22,6 +22,8 @@ client "sys.showinfo":basic as nfo;
 client "display":box as print;
 using  "showers":iocheck as testio;
 
+using "dev.net":packet as net ;
+
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
@@ -51,13 +53,15 @@ group "services.dev" {
   kdsService* import("disk") hdd;
 }
 
-
+group "services.dev" {
+  kdsService* import("net") net;
+}
 
 /***************
 ** GENERAL MODULE DEFINITIONS
 ****************/
 
-#define TEST_CASES 3
+#define TEST_CASES 4
 
 server "showers" {
   with thread myThread="self-owned";
@@ -71,10 +75,30 @@ server "showers" {
 ** these are all the "true" tests.
 *************/
 
+    method net(void*srv, void*m) {
+      kport_id port=kpDefault();
+      struct net_transmit_msg msg={} ;
+      kdsNamer *eths=NULL;
+
+      eths=kdsLookup(NULL,"system.device.net.pci",NULL).set;
+      if (!eths) {
+	customerror="kds://system.device.net.pci.* not found";
+	return intleave(-1);
+      }
+
+      msg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
+      msg.data = "HELLO, WORLD!" ;
+      kpPrepare(port,0);
+      kdsSend(net,"packet:tansmit",&msg);
+      kpDiscardAll(port) ;
+      return KERR_UNKNOWN ;
+    }
+
     method timeout(void*s ,console* con) {
+
       kport_id port=kpDefault();
       struct _Msg msg;
-      
+
       seterrno(0);
       tiSetAfter(100,port);
       log(KLOG_LOG,0,"timing test planned on port %i",port);
@@ -124,7 +148,7 @@ server "showers" {
       sign("locked buffer: %i pages starting with %x +%x",
 	   pl->npages, pl->frames[0], pl->offset);
       anykey();
-      
+
       printBox(con,22,13,36,6,smallBox);
       kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
       
@@ -154,10 +178,10 @@ server "showers" {
 	if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
 	  struct _Msg msg;
 	  err=m.status;
-	  
+
 	  kpReceive(port,&msg);
 	  anykey();
-	  
+
 	  log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
 	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
 		  sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
@@ -218,7 +242,7 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "timeout","timeburst","readmbr",NULL
+  "timeout","timeburst","readmbr","net",NULL
 };
 
 char *testsInfos[]={
@@ -234,7 +258,9 @@ char *testsInfos[]={
   "with class-based prioritized events, etc.\0\n",
   /* read disk */
   "Attempt to read the MBR of ATA disks (ids located under disk.ide0.* and\0"
-  "disk.ide1.*) and display what could be a partition list for those disks.\0\n"
+  "disk.ide1.*) and display what could be a partition list for those disks.\0\n",
+  /* net */
+  "Attempt to transmit a packet on the \"dev.net\" service.\0\n"
 };
 
 
