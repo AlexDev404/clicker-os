@@ -1,0 +1,103 @@
+/* -- slang -- */
+/*********************************************************************
+ ** Messages queues for the kernel (kQueue)                         **
+ ** Those queues should be allocated in microkenrel and the datas   **
+ ** they refer (messages including) should lay there too.           **
+ **-----------------------------------------------------------------**
+ ** Initial release : pype - late for 3rd kind encounters (gee!)    **
+ ** Last Changes : pype - 16.06.01 -support for drop policies.      **
+ *********************************************************************/
+
+//#define __NO_DEBUG__
+
+#include <sys/global.h>
+#include <sys/thread.h>
+#include <koLib/share.h>
+#include <slang.h>
+
+#define new() (kQueue*)kalloc(KMEM_KERNEL,sizeof(kQueue))
+#define free(x) kfree(x)
+
+symbols
+group("koLib.share")
+group("kQueue")
+
+export("CTOR")
+kQueue* kmsgNew(int places)
+{
+  kQueue *me=new();
+  enter(DBSYNC,"kQueue::kQueue");
+  if (me && (me->left=ksemNew(places)) && (me->msg=ksemNew(0)) && 
+      (me->dat=(struct kMsg*)kalloc(KMEM_KERNEL,sizeof(struct kMsg)*places))) {
+    me->readnext=0;
+    me->writenext=0;
+    me->places=places;
+    me->mode=KMSG_LOCKWRITER;
+  } else {
+    if (me) {
+      if (me->left) ksemKill(me->left);
+      if (me->msg) ksemKill(me->msg);
+      kfree(me->dat);
+      free(me);
+    }
+    return xleave(kQueue*,NULL);
+  }
+  return xleave(kQueue*,me);
+}
+
+export("DTOR")
+void kmsgKill(kQueue *q)
+{
+  enter(DBSYNC,"kQueue::~kQueue");
+  ksemKill(q->left);
+  ksemKill(q->msg);
+  kfree(q->dat);
+  free(q);
+  leave();
+}
+
+export("get")
+//! extract a message out of a queue.
+void kmsgGet(kQueue *q,struct kMsg *target)
+{
+  enter(DBSYNC,"kQueue::get");
+  sign("waiting a message");
+  ksemWait(q->msg);
+  kSysLock(&(q->lock));
+  sign("now reading message %i\n",q->readnext);
+  *target=q->dat[q->readnext];
+  q->readnext=(q->readnext+1)%q->places;
+  kSysUnlock(&(q->lock));
+  sign("one place left in message queue\n");
+  ksemSignal(q->left);
+  leave();
+}
+
+export("put")
+void kmsgPut(kQueue *q,struct kMsg *message)
+{
+  enter(DBSYNC,"kQueue::put");
+  sign("waiting an empty slot");
+  if (q->mode==KMSG_LOCKWRITER) ksemWait(q->left);
+  else if (!ksemTry(q->left)) {
+    sign("access denied :(");
+    seterrno(KERR_NOBLOCK);
+    if (q->mode==KMSG_DROPNLOG) 
+      log(KLOG_WARNING,0,"Message for queue %x dropped: no more space in buffers",q);
+    leave();
+    return;
+  }
+
+  kSysLock(&(q->lock));
+  sign("now writing message %i\n",q->writenext);
+  q->dat[q->writenext]=*message;
+  q->writenext=(q->writenext+1)%q->places;
+  kSysUnlock(&(q->lock));
+  sign("one message dropped in queue\n");
+  ksemSignal(q->msg);
+  leave();
+}
+
+end
+end
+end

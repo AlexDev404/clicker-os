@@ -1,0 +1,73 @@
+/******************************************************************
+ ** Describes the messages understood by memory classes          **
+ **--------------------------------------------------------------**
+ ** Sending a message is done through calling the HANDLER function*
+ ** of the memory class. A handler should return FAIL if it did  **
+ ** not recognize the message.                                   **
+ **--------------------------------------------------------------**
+ ** Initial Release: Pype - 17.10.00                             **
+ ******************************************************************/
+
+#ifndef __MOMSG_H
+#define __MOMSG_H
+
+//! messages classes
+typedef enum moMessageCode {
+  MOMSG_VOID=0x00000000,    //!< "Are You Alive" message
+  MOMSG_COMMAND=0x40000000, //!< a command (launch action) to the class
+  MOMSG_QUERY=0x80000000,   //!< value/status request
+  MOMSG_ERROR=0xC0000000    //!< error report
+} moMessageCode;
+
+//! message structure
+typedef struct moMessage {
+  moMessageCode code;       //!< message code (class+subcode)
+  void* io;                 //!< informations exchange area pointer
+} moMessage;
+
+enum moMessageError {
+  MOERR_PRESENT,            //!< absent object report (segment not present...)
+  MOERR_PAGE,               //!< page fault report
+  MOERR_PROTECTED,          //!< protection violation report
+  MOERR_NOWRITE,            //!< writing to a read-only object
+  MOERRCOUNT
+};
+
+enum moMessageCommand {
+  MOCMD_ZEROPAGE,   //!< Zero page initialisation request
+  MOCMD_COPYPAGE,   //!< Virtual copy request
+  MOCMD_CLONE,      //!< Class cloning request (when duplicating space)
+  MOCMD_IMPORT,     //!< Class importing request
+  MOCMD_CLEANUP,    //!< kill all objects of the memory class...
+  /*!< the message will hold the address of the related pgEntry */
+  MOCMD_TERMINATE,  //!< release all memory, including the class descriptor
+  MOCMDCOUNT
+};
+
+enum moMessageQuery {
+  MOQRY_NBOBJECTS,          //!< how many objects in the class ?
+  MOQRY_PRIVILEGE,          //!< query object privilege level
+  MOQRY_NBALIAS,            //!< query amount of aliases for an object
+  MOQRYCOUNT
+};
+
+//! extract the message type
+#define MOMSG_TYPE(m) ((m.code) & MOMSG_ERROR)
+
+//! extracts the message's code
+#define MOMSG_CODE(m) ((m.code) & ~MOMSG_ERROR)
+
+#define MOERR(code,io) (moMessage){MOMSG_ERROR|MOERR_##code,(void*)io}
+#define MOCMD(code,io) (moMessage){MOMSG_COMMAND|MOCMD_##code,(void*)io}
+#define MOQRY(code,io) (moMessage){MOMSG_QUERY|MOQRY_##code,(void*)io}
+
+//!< arguments passed to a MOCMD_CLONE message.
+struct moCloneMessage {
+  union pgEntry *direntry; //!< the page directory entry to be updated
+  struct pgTableNfo *nfoentry; //!< additionnal informations to be updated
+  struct pgSpace *space; //!< the new space descriptor
+  int copymode;
+};
+
+
+#endif /* momsg.h */

@@ -1,0 +1,14 @@
+digraph _name {
+/*
+   .descr = "xyz component",
+   .files = { files.c, morefiles.c },
+*/
+xyz [label= "xyz \n--------\n	hello \l	bye \l	" fontname=Palatino shape=box];
+	xyz -> abc [label="<<uses>>" style=dashed];
+	xyz -> efg [label="<<uses>>" style=dashed];
+	xyz -> hij [label="<<uses>>" style=dashed];
+	xyz -> ploum [label="<<extends>>" color=blue];
+	xyz -> pouf [label="<<implements>>" style=dashed color=blue];
+abc [label= "abc \n--------\n	oh \l	no \l	more \l	lemmings \l	" fontname=Palatino shape=box];
+pouf [label= "pouf \n--------\n	one \l	more \l	time \l	" fontname="Palatino-Italic" shape=box];
+}

@@ -1,0 +1,19 @@
+cc=gcc
+ld=ld
+asm=nasm -d__NO_UNDERSCORE__
+filter=~/C32/bin/depfiltr
+filter2=~/C32/bin/dpfiltr2
+mkinit=/home/pype/C32/bin/mkinit
+verfltr=/home/pype/C32/bin/verfltr
+rm=$(RM)
+clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
+objformat=elf
+bin=/home/pype/C32/bin
+extracflags=#-DOBJECT_FORMAT_COFF
+cat=cat
+slang=/home/pype/work/serverLang/tryme
+#bin/slang
+slangfilter=/home/pype/C32/bin/slangflt
+slangflags=
+makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
+cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done

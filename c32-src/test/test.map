@@ -1,0 +1,50 @@
+
+Memory Configuration
+
+Name             Origin             Length            
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+                0x0000008c                .=SIZEOF_HEADERS
+
+.text           0x00000000      0x120
+ test.o(.text)
+ .text          0x00000000      0x104 test.o
+                0x000000d8                _bye
+                0x00000058                _open
+                0x000000c0                _hello
+                0x000000a8                _close
+                0x000000f0                main
+ print.o(.text)
+ .text          0x00000104       0x10 print.o
+                0x0000010c                __main
+                0x00000104                printf
+ *fill*         0x00000114        0xc
+                0x00000120                .=ALIGN(0x10)
+
+.data           0x00000120      0x144
+ test.o(.data)
+ .data          0x00000120       0x10 test.o
+                0x00000120                oldhello
+                0x00000124                oldbye
+                0x00000128                hello
+                0x0000012c                bye
+ print.o(data)
+                0x00000130                .=ALIGN(0x10)
+ exports.o(.data)
+ .data          0x00000130       0xe8 exports.o
+                0x00000130                moduleLinkInfos
+                0x00000140                test_hello_implements
+                0x000001d0                export_servers
+                0x0000017c                export_symbols
+                0x00000158                define_services
+ exports.o(.text)
+ .text          0x00000218       0x4c exports.o
+
+.bss            0x00000264        0x0
+ *(.bss)
+ *(COMMON)
+LOAD test.o
+LOAD print.o
+OUTPUT(test.kmd coff-go32)

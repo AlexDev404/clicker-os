@@ -1,0 +1,109 @@
+/*******************************************************************
+ ** Process structure                                             **
+ **---------------------------------------------------------------**
+ ** A process store every information related to the thread space **
+ ** and is also used for basic communication between user program **
+ ** and the running system.                                       **
+ **---------------------------------------------------------------**
+ *******************************************************************/
+
+#ifndef __PROCESS_H
+#define __PROCESS_H
+
+#include <sys/mutex.h>
+#include <koLib/share.h>
+
+typedef struct kProcess kProcess;
+
+//! Privilege level granted to a process.
+/*! The privilege level may be useful in parameters selection when 
+ *  building interfaces, memory objects, etc.
+ */
+typedef enum kProcFlags {
+  KPROC_KERNAL=0, //!< system process (first process, pid=1)
+  KPROC_SERVER,   //!< server-level process
+  KPROC_USER,     //!< ordinary user process
+  KPROC_BUGGY,    //!< specially supervised process
+  KPROC_LEVEL=3,
+  KPROC_DONTKEEPZOMBIES=4, //!< un thread tué est immédiatement détruit.
+} kProcFlags;
+
+//! process state
+typedef enum kProcState {
+  KPROC_BUILDING='b',  //!< being build (no threads yet)
+  KPROC_RUNNING='R',   //!< normal process, threads may be activated
+  KPROC_SUSPENDED='s', //!< frozen process, threads may not be activated
+  KPROC_KILLED='x',    //!< "dying" process (actually being destroyed)
+  /* no new threads can be created when the process is dying. Moreover,
+   * if a thread unshields itself and detects its the last one of a dying
+   * process, it should re-trigger the process death.
+   */
+  KPROC_ZOMBIE='z',    //!< dead process, waiting for final destruction
+} kProcState;
+
+//! this is the type of function that can be used to terminate a process.
+/*! it don't have to care about freeing memory (except kernel-memory).
+ */
+typedef kStatus (procKillLastChanceFct)(struct kProcess *proc);
+
+
+struct kProcess {
+  int pid;          //!< process identifier
+  char progname[16];//!< the program that started that process.
+  kMutex lock;      //!< exclusive access to the process structure.
+  kProcFlags flags;     //!< privilege level, etc.
+  kProcState stat;      //!< the process status.
+  struct pgSpace *space; //!< address space descriptor for this process
+  word defData,defCode; //!< default code & data segments
+  word ldt;             //!< selector for related local descriptor table
+  int nbthreads; //!< how much threads in this process?
+  struct avl_object *threads; //!< threads set of this process
+  /*!< WARNING, even if the threads objects are lying in the microkernel
+   *   area, the tree itself is allocated in KMEM_USER memory !
+   */
+  struct kProcess *parent; //!< the parent process which started it
+  struct kresSegment *resources; //!< the resources segment.
+  struct kThread *zombies;  //!< list of "defunc" threads.
+  struct pgCluster *userSpace; //!< memory-level pages allocator
+#ifdef __USE_EVENTS__
+  struct avl_object *events; //!< known events
+#endif
+  procKillLastChanceFct *lastchance;
+};
+
+void procNewThread(kProcess *proc,struct kThread *thread);
+kStatus procRemoveThread(kProcess *proc, word tss, byte self);
+struct kThread *procFindThread(kProcess *proc, word tss);
+
+//! well-known messages that can be sent to the Process Manager (through procPostJob)
+enum procManagerMessages{
+  PROC_NEWPROCESS=1,  //!< create a new address space
+  PROC_KILLPROCESS, //!< destroys an address space
+  PROC_KILLTHREAD,  //!< terminate a thread
+  PROC_MESSAGE=255, //!< masque de la demande.
+  PROC_SIGNALWHENDONE=256,
+
+  PROC_EXTRAFLAGS=0xffff0000,
+};
+
+#define PROC_EXTRA(x) (x<<16)
+
+#define PROC_MAXDYNJOBS 32
+typedef kStatus (pmJob)(struct kMsg *job);
+
+extern kQueue *procManagerJobList;
+
+#define MAXPID 64
+
+enum procErrors {
+  PERR_NOPID=KERR_PROC, //!< no more PID available :(
+  PERR_BADPID, //!< this PID has no attached process
+  
+};
+
+struct pcontext {
+  kProcess *pnfoptr;
+  kProcess pnfo;
+};
+
+#endif

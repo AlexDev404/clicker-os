@@ -1,0 +1,119 @@
+
+test.kmd:     file format coff-go32
+test.kmd
+architecture: i386, flags 0x00000133:
+HAS_RELOC, EXEC_P, HAS_SYMS, HAS_LOCALS, D_PAGED
+start address 0x00000130
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .text         00000120  00000000  00000000  000000a8  2**2
+                  CONTENTS, ALLOC, LOAD, RELOC, CODE
+  1 .data         00000144  00000120  00000120  000001c8  2**2
+                  CONTENTS, ALLOC, LOAD, RELOC, DATA
+  2 .bss          00000000  00000264  00000264  00000000  2**2
+                  ALLOC
+SYMBOL TABLE:
+[  0](sec -2)(fl 0x00)(ty   0)(scl 103) (nx 1) 0x0000000a test.c
+File 
+[  2](sec  1)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000000 gcc2_compiled.
+[  3](sec  1)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000000 ___gnu_compiled_c
+[  4](sec  1)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000000 .text
+AUX scnlen 0x104 nreloc 17 nlnno 0
+[  6](sec  2)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000120 .data
+AUX scnlen 0x10 nreloc 2 nlnno 0
+[  8](sec  3)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000264 .bss
+AUX scnlen 0x0 nreloc 0 nlnno 0
+[ 10](sec -2)(fl 0x00)(ty   0)(scl 103) (nx 1) 0x00000014 print.c
+File 
+[ 12](sec  1)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000104 gcc2_compiled.
+[ 13](sec  1)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000104 ___gnu_compiled_c
+[ 14](sec  1)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000104 .text
+AUX scnlen 0x10 nreloc 0 nlnno 0
+[ 16](sec  2)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000264 .data
+AUX scnlen 0x0 nreloc 0 nlnno 0
+[ 18](sec  3)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000264 .bss
+AUX scnlen 0x0 nreloc 0 nlnno 0
+[ 20](sec -2)(fl 0x00)(ty   0)(scl 103) (nx 1) 0x0000001e exports.c
+File 
+[ 22](sec  2)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000218 gcc2_compiled.
+[ 23](sec  2)(fl 0x00)(ty   0)(scl   6) (nx 0) 0x00000218 ___gnu_compiled_c
+[ 24](sec  2)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000218 .text
+AUX scnlen 0x4c nreloc 0 nlnno 0
+[ 26](sec  2)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000130 .data
+AUX scnlen 0xe8 nreloc 26 nlnno 0
+[ 28](sec  3)(fl 0x00)(ty   0)(scl   3) (nx 1) 0x00000264 .bss
+AUX scnlen 0x0 nreloc 0 nlnno 0
+[ 30](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000120 _oldhello
+[ 31](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000124 _oldbye
+[ 32](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x000000d8 __bye
+[ 33](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000058 __open
+[ 34](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000128 _hello
+[ 35](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x000000c0 __hello
+[ 36](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x0000010c ___main
+[ 37](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000130 _moduleLinkInfos
+[ 38](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x0000012c _bye
+[ 39](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000140 _test_hello_implements
+[ 40](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x000001d0 _export_servers
+[ 41](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x0000017c _export_symbols
+[ 42](sec  0)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000018 _cDebug
+[ 43](sec  2)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000158 _define_services
+[ 44](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x000000a8 __close
+[ 45](sec  0)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000004 _x
+[ 46](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x00000104 _printf
+[ 47](sec  1)(fl 0x00)(ty   0)(scl   2) (nx 0) 0x000000f0 _main
+
+
+RELOCATION RECORDS FOR [.text]:
+OFFSET   TYPE              VALUE 
+0000005c dir32             .text
+00000061 DISP32            _printf+0xfffffefc
+0000006a dir32             .data+0xfffffee0
+00000072 dir32             .data+0xfffffee0
+00000077 dir32             .data+0xfffffee0
+0000007d dir32             .data+0xfffffee0
+00000085 dir32             .data+0xfffffee0
+0000008a dir32             .data+0xfffffee0
+000000ac dir32             .text
+000000b1 DISP32            _printf+0xfffffefc
+000000c4 dir32             .data+0xfffffee0
+000000ca dir32             .text
+000000cf DISP32            _printf+0xfffffefc
+000000dc dir32             .data+0xfffffee0
+000000e2 dir32             .text
+000000e7 DISP32            _printf+0xfffffefc
+000000f4 DISP32            ___main+0xfffffef4
+
+
+RELOCATION RECORDS FOR [.data]:
+OFFSET   TYPE              VALUE 
+00000008 dir32             .text
+0000000c dir32             .text
+00000014 dir32             .data+0xfffffed0
+00000018 dir32             .data+0xfffffed0
+0000001c dir32             .data+0xfffffed0
+00000020 dir32             .text+0xfffffde8
+00000028 dir32             .text+0xfffffde8
+0000002c dir32             __hello+0xffffff40
+00000030 dir32             .text+0xfffffde8
+00000034 dir32             __bye+0xffffff28
+00000038 dir32             .text+0xfffffde8
+0000003c dir32             .text+0xfffffde8
+00000044 dir32             .text+0xfffffde8
+00000060 dir32             .text+0xfffffde8
+0000006c dir32             .text+0xfffffde8
+00000070 dir32             _oldhello+0xfffffee0
+00000078 dir32             .text+0xfffffde8
+0000007c dir32             _oldbye+0xfffffedc
+00000084 dir32             .text+0xfffffde8
+00000088 dir32             _hello+0xfffffed8
+00000090 dir32             .text+0xfffffde8
+00000094 dir32             _bye+0xfffffed4
+000000b0 dir32             .text+0xfffffde8
+000000b4 dir32             .text+0xfffffde8
+000000b8 dir32             _x+0xfffffffc
+000000bc dir32             __open+0xffffffa8
+000000c0 dir32             __close+0xffffff58
+000000d0 dir32             .data+0xfffffed0
+
+

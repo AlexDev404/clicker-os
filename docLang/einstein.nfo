@@ -1,0 +1,134 @@
+/* -*- c -*- */
+module(einstein,"cvs:c32-src/kernel/mem") {
+
+  component(lostzone) 
+    {/**/
+      .descr =		
+	 "performs zone allocation & free memory tracking within a given "
+	 "address range.";
+      .files = "lostzone.h, lostzone.c";
+    }/**/
+  end;
+
+  interface(mmManager)
+    {/**/
+      .descr =
+	 "Each mmManager implementor is responsible for a memory region and"
+	 "provides allocation & freeing of pages frames in its region";
+      .files = "memmap.h";
+    }/**/
+  end;
+
+
+  component(memmap) 
+    {/**/
+      .descr =
+	 "centralizes the management of page frames allocation. this is "
+	 "an abstract component in the sense that it does not handle "
+	 "alloc/free itself, but rather dispatch request to implementors "
+	 "based on some properties of the request (like the base address "
+	 "or some properties)";
+      .files = "memmap.h, memmap.c ";
+      .functions = "mmRegionRegister, mmRegionLookup,"
+	 "@kds:ksyms.*(mmPage, mmArea, mmAlloc, mmChunked)";
+    }/**/
+  external;
+  api kds://ksyms.*
+  uses mmManager;
+  end;
+
+  component(bitmem) 
+    {/**/
+      .descr = 
+	 "this memmap implementation is a port of the initial asm version of "
+	 "memmap algorithm. Each page frame has a status bit describing whether "
+	 "it is free or used.";
+      .files = "bitmem.c";
+    }/**/
+  implements mmManager;
+  end;
+
+  component(bufmem) 
+    {/**/
+      .descr = 
+	 "Quick & Dirty implementation of memmap suitable for buffer-class "
+	 "memory, based on bottom-up watermark allocation";
+      .files = "bufmem.c";
+    }/**/
+  implements mmManager;
+  end;
+
+  component(blocman) 
+    {/**/
+      .descr =
+	 "This is the main 'heap' allocator for the microkernel "
+	 "Extends the service given by lostzone to virtualizable "
+	 "(on demand) memory. Blocman will allocate page frames "
+	 "for the virtual memory returned by lostZone, but it also "
+	 "can provide extended services such as page-aligned allocation.";
+      .files = "blocman.h, blocman.c";
+    }/**/
+    implements moClass;
+    uses lostzone, memmap, pager:blocman;
+    end;
+
+    component(sysheap) 
+      {/**/
+	.descr =
+	   "A block manager for the memory range below 1Mb";
+	.files = "sysheap.c";
+      }/**/
+    extends blocman;
+    implements kMemManInfo;
+    end;
+  
+    component(esysheap) 
+      {/**/
+	.descr = 
+	   "Extension to the system heap. Block manager for memory between 1Mb "
+	   "and 4Mb";
+	.files = "sysheap.c";
+      }/**/
+    implements kMemManInfo;
+    extends blocman;
+    end;
+
+    interface(kMemManInfo)
+      {/**/
+	.descr=
+	   "this structure collects informations about an allocator that can " 
+	   "be used by <i>kalloc</i> to call its services and provide the "
+	   "actual allocation/free service to other components by dispatching "
+	   "requests to kMemManInfo implementors";
+	.files = "kalloc.h";
+      }/**/
+    end;
+
+    interface(moClass)
+      {/**/
+	.descr=
+	   "the memory object class interface, used for generic instanciation "
+	   "of memory management objects such as heaps, etc.";
+	.files= "memobj.h, momsg.h, memobj.c";
+      }/**/
+    api new, delete, handler;
+    end;
+
+    component(kalloc)
+      {/**/
+	.descr=
+	   "main allocation service exported to the rest of the system. "
+	   "It will analyze the request made by the client and select one of "
+	   "the implementations of <i>kMemManInfo</i> that has registered "
+	   "and the delegate the request handling to that manager.<p>"
+	   " The selection of the manager for a given request is based on "
+	   "memory <i>attributes</i> shipped in the request.";
+	.files= "kalloc.h, kalloc.c";
+	//	.functions="@kds:ksyms.*(kalloc,kealloc,kfree)";
+      }/**/
+    external;
+    uses kMemManInfo;
+    end;
+
+
+endm

@@ -1,0 +1,27 @@
+
+char *loadfailmsg[]={
+  "unknown error",
+  "bad module structure",
+  "invalid method in existing interface",
+  "base interface not defined",
+  "service policy not defined",
+  "service not defined",
+  "module mapping failure",
+  "already registered",
+  "cannot find an object template",
+  [16] "bad method count in interface",
+  "missing method",
+  "cannot build new interface",
+  "invalid path syntax",
+  "request for an inexistant object (NOENT)",
+  "invalid method name",
+  "method call denied",
+  "attempt to use a non-ready client",
+  "no server to handle method call",
+  "access denied",
+  "invalid path",
+  "symbol duplication",
+  "attempt to modify a constant symbol",
+  "no implementation available",
+};
+
