@@ -226,14 +226,8 @@ private int eCompare(void* k1, void* k2)
   return intleave(0);
 }
 
-
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(eDefinition*, x)
-eDefinition* _newDefinition(int from, int to)
+_checkEventGlocals(struct sysGlocals* sg)
 {
-  struct sysGlocals* sg=getSysGlocals();
-  eDefinition* def=NULL;
-  enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
   if (!sg->events) {
     sign("(!) no event structure present for the current thread!\n");
     if (!sg->thread->pnfo->events) {
@@ -242,8 +236,28 @@ eDefinition* _newDefinition(int from, int to)
     } 
     sign(" - copying to glocals info\n");
     sg->events=sg->thread->pnfo->events;
-    *(sg->events)=(glocalEvents){};
-  }				  
+    *(sg->events)=(glocalEvents){
+      curr_priority:EVENTS_PRIORITY_NOTHING_RUNNING
+    };
+  }
+}
+
+
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) xleave(eDefinition*, x)
+//! constructor for events definition.
+/*! creates a new event definition mapping (from..to)
+ *  This will make the process receive a "glocalEvents" structure
+ *  if it has none and create a definition allocator that we attach
+ *  to that glocalEvents if it has no allocator yet.
+ */
+eDefinition* _newDefinition(int from, int to)
+{
+  struct sysGlocals* sg=getSysGlocals();
+  eDefinition* def=NULL;
+  enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
+ 
+  _checkEventGlocals(sg);
 
   if (!sg->events->defs_allocator) {
     moObject *it=cmClass.new(&cmClass,&defsInit);
@@ -262,6 +276,10 @@ eDefinition* _newDefinition(int from, int to)
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
+
+/*! drops a given definitin (it should have been removed from any eStore
+ *  first ...)
+ */
 kStatus _disposeDefintion(eDefinition *def)
 {
   enter(DBEVENT|DBALLOC,"eventDefinition::~eventDefinition");
@@ -271,13 +289,21 @@ kStatus _disposeDefintion(eDefinition *def)
   return intleave(SUCCESS);
 }
 
-private eStore* _newStore(struct kProcess *owner) 
+
+/*! create a new eStore.
+ *  if no name is given, "kernel" will be the store's name.
+ *  a mask can be used to filter some events. The default mask accepts
+ *  every event.
+ */
+private eStore* _newStore(struct kProcess *owner, char* pname, eId mask) 
 {
   eStore* store=NULL;
   enter(DBEVENT|DBALLOC,"eventStore::eventStore");
   if (store=kalloc(KMEM_USER,sizeof(eStore))) {
     *store=(eStore) {
       owner:owner,
+      pname:pname?pname:"kernel",
+      mask:mask?mask:0xffffffff,
       store:avlCtor(sizeof(eDefinition),
 		    sizeof(eId)*2,
 		    eCompare),

@@ -240,6 +240,7 @@ typedef struct glocalEvents {
   int pending_count; //!< how many events in the pending queues
   int nested; //!< how many events being processed
   ePriority curr_priority; //!< the priority of the current processed event if any
+  /*! must be initialized to EVENTS_PRIORITY_NOTHING_RUNNING */
   eMsg* pending[EVENTS_PRIORITY_CLASSES*2];
   //!< stores pending messages for a given thread.
   /*! this has 2 pointer per priority class P : pending[P*2] is for
