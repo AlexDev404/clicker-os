@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./$(RECODE)async1.c
+modsources=$(RECODE)async1.c
 module=async1
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
