@@ -280,7 +280,7 @@ void eKickBlocked(glocalEvents *events)
 kStatus eDoEventsProcessing(kStatus preprocess)
 {
   glocalEvents* events=getSysGlocals()->events;
-  int i=0;
+  unsigned i=0;
   kStatus goon=SUCCESS;
 
   enter(DBEVENT|DBINT,"events::main");
@@ -357,7 +357,7 @@ void eDiscardAll(kThread *t)
   leave();
 }
 
-#undef __FAIL_LEAVE(x)
+#undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) xleave(eDefinition*,x)
 
 //! get the eDefinition that matches a given message.

@@ -94,7 +94,7 @@ kernelinit:
 	SOS_crash Sapi
 .versionok:
 
-	marker BLUE
+	marker D_BLUE
 	restore eax,edx
 
 ;; ------ Align some pointers to be useful ------------------------
@@ -164,13 +164,13 @@ Cextern dspTestKey
 Cextern sysSpace
 Cglobal enablePaging
 enablePaging:
-	marker LGREEN
+	marker D_LGREEN
 	mov eax,[sysSpace+space.pdbr]
 	mov cr3,eax
 	mov eax,cr0
 	or eax,0x80000000
 	mov cr0,eax
-	marker BLACK
+	marker D_BLACK
 	ret
 
 ; "far" call, including call of another TASK

@@ -1,5 +1,8 @@
 # kernel/
 include config.$(OSTYPE)
+include makesos.$(OSTYPE)
+
+
 dosflags=/v /d /c /3
 version=$(shell version.exe)
 vershort=$(shell version.exe _ --short)
@@ -10,6 +13,7 @@ sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
 
 kernelname=bin/test.o
 kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
+
 # core kernel object files
 CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
 	bin/interrpt.o bin/display.o\
@@ -67,6 +71,28 @@ bin/kernel.$(objextension): kern$(OSTYPE).ld $(kernelobjs)
 
 bin/test.o: src/test/test.asm
 	$(asm) $(kernelflags) $< -o bin/test.o
+
+bin/floader.obj:src/sosflppy/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/sosflppy/loader.ash src/sosflppy/sosdata.asm \
+		src/sosflppy/gdt.inc src/sosflppy/sos32.asm \
+		src/head/asm/sosapi.ash src/sosflppy/hosts/flat.asm 
+	$(asm) -r
+	$(asm) $(sosflopflags) $< -o bin/floader.obj $(sosdebugflags)
+
+bin/loader.obj: src/init/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/init/loader.ash src/init/sosdata.asm \
+		src/init/gdt.inc src/init/sos32.asm \
+		src/head/asm/sosapi.ash src/init/hosts/flat.asm \
+		src/init/hosts/vcpi.asm
+	$(asm) -r
+	$(asm) $(sosflags) $< -o bin/loader.obj $(sosdebugflags)
+
 
 # construction du kernel
 kfiles:

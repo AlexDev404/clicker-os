@@ -1,7 +1,9 @@
+# -*- makefile -*-
 include $(CLICKER)/tools/config.$(OSTYPE)
 BLOCKSIZE=512
 tools = pad exe2boot pad2 config
-sos = fsos.exe
+#sos = fsos.exe
+sos = $(CLICKER)/kernel/fos.exe
 cfg= 
 kernel-image=$(CLICKER)/kernel/kernel.kof
 disk-image=$(CLICKER)/kernel/ramdisk.sfs

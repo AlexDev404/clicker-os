@@ -20,7 +20,7 @@
 typedef struct kRefTable_object {
   unsigned nb;          //!< how much addresses are valid
   unsigned free;        //!< how much solts are still available
-  int **data;       //!< effective datas
+  unsigned **data;       //!< effective datas
   byte flags;       //!< allow/disallow some internal operations
 } kRefTable;
 
@@ -39,21 +39,21 @@ enum kRefTableFlags {
  *  for identification purpose.
  */
 static __inline__
-kStatus krtCheck(kRefTable *t,int *x)
+kStatus krtCheck(kRefTable *t,unsigned *x)
 {
   return ((*x < t->nb) && t->data[*x]==x);
 }
 
 //! looks up the table for a given id and return the associated address.
 static __inline__
-void* krtLookup(kRefTable *t, int id)
+void* krtLookup(kRefTable *t, unsigned id)
 {
   return (id < t->nb)?t->data[id]:NULL;
 }
 
 kStatus krtNew(kRefTable *me);
 void krtKill(kRefTable *me);
-int krtRegister(kRefTable *me,int *addr);
-kStatus krtUnregister(kRefTable *me,int *addr);
-kStatus krtReplace(kRefTable *me, int *addr, int n);
+unsigned krtRegister(kRefTable *me,unsigned *addr);
+kStatus krtUnregister(kRefTable *me,unsigned *addr);
+kStatus krtReplace(kRefTable *me, unsigned *addr, unsigned n);
 #endif /* krefs.h */

@@ -47,7 +47,7 @@ private void _msgBlockGive(cmObject *cm, cmBlocHead *bloc)
 }
 
 private 
-#undef __FAIL_LEAVE(x)  //#
+#undef __FAIL_LEAVE  //#
 #define __FAIL_LEAVE(x) xleave(cmBlocHead*,x) //#
 cmBlocHead* //#!type
 _msgBlockGet(cmObject *cm)
@@ -66,7 +66,7 @@ _msgBlockGet(cmObject *cm)
   return xleave(cmBlocHead*,bloc);
 }
 //#!!
-#undef __FAIL_LEAVE(x)  //#
+#undef __FAIL_LEAVE  //#
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 extern cmClass cmCoreClass;

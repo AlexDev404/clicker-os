@@ -39,5 +39,3 @@ objformat=coff
 objextension=cof
 
 EXE_SUFFIX=.exe
-
-include makefile.sos

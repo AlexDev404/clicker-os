@@ -2,7 +2,7 @@ include ../../makefile.$(OSTYPE)
 
 modsources=common.c dbpaging.c
 module=pgdebug
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -g
 targetdir=$(disk)
 moddir=..
 

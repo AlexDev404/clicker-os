@@ -5,7 +5,7 @@ SECTIONS {
   . = SIZEOF_HEADERS;
   .text 0: {
 	*(.text)
-	*(.rodata)
+	*(.rodata*)
 	. = ALIGN(0x10);
   }
   .data (ADDR(.text) + SIZEOF(.text)) : {

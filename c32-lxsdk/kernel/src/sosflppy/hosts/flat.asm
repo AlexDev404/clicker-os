@@ -14,7 +14,6 @@ SEGMENT code_16
 
 %include "lowlevel.ash"
 	
-	
 initflat:                               
 ;==================================================================
 ;== Initialisation: Prepare the jump to Protected mode.
@@ -99,7 +98,7 @@ xflat16:
 %ifdef __PARANOIA__
 	%push with
 	SAVEOFF
-	marker 0x8		; deep blue overscan -> back 2 real world
+	marker 00,00,20	; deep blue overscan -> back 2 real world
 	%pop			; dx,ax modified
 %endif
 	mov eax,cr0
@@ -121,7 +120,7 @@ realmode:
 %ifdef __PARANOIA__
 	%push with
 	SAVEOFF
-	marker LGREY
+	marker D_LGREY
 	%pop
 %endif
 
@@ -141,7 +140,7 @@ realmode:
 
 	%push with
 	SAVEOFF
-	marker WHITE		; no more border -> real mode reached.
+	marker D_WHITE		; no more border -> real mode reached.
 	%pop
 
 	mov ah,2		; sets the cursor position
@@ -152,7 +151,7 @@ realmode:
 	mov eax,[oldcr0]
 	mov cr0,eax
 
-	marker 0
+	marker D_BLACK
 
 	mov ah,9		; signal everything okay
 	mov dx,fmsg4 wrt SOSDATA
@@ -217,7 +216,7 @@ fstart32:
 %ifdef __PARANOIA__
 	%push with
 	SAVEOFF
-	marker WHITE		; will modify eax & edx !!
+	marker D_WHITE		; will modify eax & edx !!
 	%pop
 %endif
 ;*/------> 1. define some selectors <------------------------------
@@ -229,20 +228,29 @@ fstart32:
 	mov ax,S_zeroos ; ax=zeroos
 	mov gs,ax       ; gs=zero-based segment
 ;*/------> 2. initialize stack and interrupt IDT <-----------------
-	lidt [idtr]     ; idtr=0-> force shutdown on errors...
+ 	lidt [idtr]     ; idtr=0-> force shutdown on errors...
 	mov esp,endstack-kernel ; endstack (wrt DataOs)
+	and esp,0xfffffffc
+	mov dword [esp],':-)-'
+	%push with
+	SAVEOFF
+	marker D_GREEN
+	%pop
 ;*/------> 3. Enable paging if needed <----------------------------
 %ifdef __PAGING__
 %endif
 ;*/------> 4. Preparing current task <-----------------------------
 fstrt322:
+
 	pushfd
 	pop eax
 	or ah,030h      ; set IOPL to 3
 	and ah,~(0x40)	; NestTask=0
 	push eax
 	popfd
-;*/------> 5. Initialise IRQ vectorz <-----------------------------
+	marker D_BROWN
+
+	;*/------> 5. Initialise IRQ vectorz <-----------------------------
 	in al,21h		; read old mask for masterPIC
 	mov [OLDIM21],al	; %ifdef __MASK_IRQ_0_AND_1__
 ;%	or al,3			; IRQ0 n IRQ1 wont be masked
@@ -259,7 +267,7 @@ fstrt322:
 	mov ax,S_tssker
 	ltr ax			; actual task=ostss
 
-	marker YELLOW		; keep border yellow while in Pmode
+	marker D_YELLOW		; keep border yellow while in Pmode
 .reloc1:mov eax,_sosbase wrt SOSDATA
 .reloc0:mov edx,_SOSexit wrt SOSDATA
 	db 0EAh
@@ -276,7 +284,7 @@ exit2flat:
 ;==    BACK 2 REAL MODE:	restore IRQ and jump into 16 bits
 ;==================================================================
 %ifdef __PARANOIA__
-	marker MAGENTA
+	marker D_MAGENTA
 %endif
 	cli
 	mov bx,7008h		; resets IRQ vectorz to BIOS def.
@@ -294,7 +302,7 @@ exit2flat:
         mov esp,stack16e wrt SOSDATA    ; restores a clean stack
 	;; x2flt:
 %ifdef __PARANOIA__
-	marker LBLUE
+	marker D_LBLUE
 %endif
 	db 0EAh
 	dd xflat16		; nasm will generate offset of xfl16

@@ -146,7 +146,7 @@ processIrq:
 	push eax
 	call _processIrqList	; call list processing
 	add esp,4
-	marker BLACK
+	marker D_BLACK
 _processIrqEnd:
 	pop gs
 	pop es
@@ -166,7 +166,7 @@ processIrqa0:
 	mov gs,bx
 	and eax,byte 0x7f
 	push eax
-	marker LBLUE
+	marker D_LBLUE
 	call _processIrqList	; call list processing
 	add esp,4
 	jmp _processIrqEnd
@@ -190,13 +190,13 @@ processException:
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker YELLOW
+	marker D_YELLOW
 	and edx,0xf
 	mov al,[HexTable+edx]
 	mov ah,0x09
 	mov [gs:158+0xb8000],ax
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 	mpop gs,fs,ds,es
 	add esp,4		; ss skipped!
 
@@ -220,10 +220,10 @@ processException:
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker LMAGENTA
+	marker D_LMAGENTA
 ;	SOS_crash _Sapi
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 	mpop gs,fs,ds,es
 .usernvirtual:
 	mov eax,[ebp+erShot._esp]
@@ -242,9 +242,9 @@ processException:
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker LGREEN
+	marker D_LGREEN
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 
 	mpop dword[ebp+erVmShot._gs],dword[ebp+erVmShot._fs]
 	mpop dword[ebp+erVmShot._ds],dword[ebp+erVmShot._es]

@@ -4,6 +4,23 @@
 %define SOS_VERSION_MINOR 2
 %define SOS_VERSION_MAJOR 0
 
+BLACK	equ 0
+BLUE	equ 1
+GREEN	equ 2
+CEYLAN	equ 3
+RED	equ 4
+MAGENTA	equ 5
+BROWN	equ 6
+LGREY	equ 7
+GREY	equ 8
+LBLUE	equ 9
+LGREEN	equ 10
+LCEYLAN	equ 11
+LRED	equ 12
+LMAGENTA	equ 13
+YELLOW	equ 14
+WHITE	equ 15
+	
 ;; ================================================================
 ;; Interfaces: The Kernel get two pointers to such structures which
 ;; define the available services to SOS. The size and the organisa-

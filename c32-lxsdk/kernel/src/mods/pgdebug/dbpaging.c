@@ -42,7 +42,7 @@
 #include <mem/pgareas.h>
 #include <slang.h>
 
-
+void *dir=NULL;
 pgSpace *space;
 
 client("sys.showinfo","basic") nfoClient;
@@ -322,7 +322,7 @@ void table_draw(console *con)
   pgEntry map=space->directory[pde_selected];
   kprintc(con,"%C%x",CON_GOTO(67,4),pde_selected);
   if (pgIsPresent(map)) {
-  dbpgShowTable(con,(pgEntry*)a2l((0xFF800000+(pde_selected<<12))),
+  dbpgShowTable(con,(pgEntry*)(dir+(pde_selected<<12)),
 		pte_selected);
   nfoSetAction(sc(ENTER),__show_page);
   nfoSetAction(sc(END),__show_two_pages);
@@ -438,7 +438,7 @@ void show_page(console *con,char k)
   pgEntry *this_page;
   enter(DBPAGING|DBNFO,"show_page");
   page_start=(pde_selected<<22)+(pte_selected<<12);
-  this_page=(pgEntry*)a2l((0xFF800000+(page_start>>12)*4));
+  this_page=(pgEntry*)(dir+(page_start>>12)*4);
   sign("this_page entry @%x",this_page);
   sign("=%x",*this_page);
   if (pgIsPresent(*this_page)) {
@@ -459,7 +459,7 @@ void show_two_pages(console *con,char k)
   pgEntry *this_page;
   enter(DBPAGING|DBNFO,"show_page");
   second_page_start=(pde_selected<<22)+(pte_selected<<12);
-  this_page=(pgEntry*)a2l(0xFF800000+(second_page_start>>12)*4);
+  this_page=(pgEntry*)(dir+(second_page_start>>12)*4);
   sign("this_page entry @%x",this_page);
   sign("=%x",*this_page);
   if (pgIsPresent(*this_page)) {
@@ -525,8 +525,9 @@ kStatus remoteCallJob(struct kMsg *job)
 
 kStatus dbpgInit()
 {
-  //  int i;
+  //  volatile vaddr_t dir_va=0xFF800000; // workaround ?
   enter(DBMISC,"dbpaging::init");
+  dir=a2l(0xFF800000);
   anykey();
   kprint("Debug Paging Panel Initialized\n");
   sign("registering paging-viewMap\n");

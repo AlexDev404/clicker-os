@@ -21,9 +21,9 @@
 /*! WARNING: if NewSize is below the curent entries 
  *  amount, then some entries will get lost ...
  *///---------------------------------------------------
-static kStatus krtRealloc(kRefTable *me,int newsize)
+static kStatus krtRealloc(kRefTable *me,unsigned newsize)
 {
-  int **tbl=(int**)kalloc(KRT_MEMFLAGS,newsize*sizeof(int));
+  unsigned **tbl=(unsigned**)kalloc(KRT_MEMFLAGS,newsize*sizeof(unsigned));
 
   enter(DBMEM|DBMISC,"kRefTable::realloc");
   if (!tbl) errlog(KLOG_ERROR,KERR_NOMEM,"cannot reallocate reftable");
@@ -31,10 +31,10 @@ static kStatus krtRealloc(kRefTable *me,int newsize)
        (me->nb<newsize)?me->nb:newsize);
 #ifndef __PARANOIA__
   memcpy(&(tbl[0]),&(me->data[0]),
-	 ((me->nb<newsize)?me->nb*sizeof(int):newsize*sizeof(int)));
+	 ((me->nb<newsize)?me->nb*sizeof(unsigned):newsize*sizeof(unsigned)));
 #else
   {
-    int i;
+    unsigned i;
     for (i=0;i<((me->nb<newsize)?me->nb:newsize);i++) {
       tbl[i]=me->data[i];sign(".%i\n",i);
     }
@@ -68,7 +68,7 @@ kStatus krtNew(kRefTable *me)
   me->free=KRT_INITSIZE;
   me->flags=0;
   sign("allocating initial size\n");
-  if (!(me->data=kalloc(KRT_MEMFLAGS,KRT_INITSIZE*sizeof(int))))
+  if (!(me->data=kalloc(KRT_MEMFLAGS,KRT_INITSIZE*sizeof(unsigned))))
     errlog(KLOG_ERROR,KERR_NOMEM,"can't allocate memory for reftable!");
   leave();
   return SUCCESS;
@@ -92,9 +92,9 @@ void krtKill(kRefTable *me)
  *  we just size it up :)
  *///---------------------------------------------------
 export("register")
-int krtRegister(kRefTable *me,int *addr)
+unsigned krtRegister(kRefTable *me,unsigned *addr)
 {
-  int n;
+  unsigned n;
   enter(DBMEM|DBMISC,"kRefTable::register");
   if (me->flags&KRT_FROZEN) 
     errlog(KLOG_SEVERE,KERR_DENIED, "cannot operate on frozen krt@%x",me);
@@ -115,7 +115,7 @@ int krtRegister(kRefTable *me,int *addr)
  *  NB and N are lost for krtRegister.
  */
 export("replace")
-kStatus krtReplace(kRefTable *me, int *addr, int n)
+kStatus krtReplace(kRefTable *me, unsigned *addr, unsigned n)
 {
   enter(DBMEM|DBMISC,"kRefTable::replace");
   if (addr && *addr!=n) 
@@ -153,9 +153,9 @@ kStatus krtReplace(kRefTable *me, int *addr, int n)
  *  If this isn't desired, use krtReplace(tbl,NULL,id) instead.
  *///----------------------------------------------------------
 export("unregister")
-kStatus krtUnregister(kRefTable *me,int *addr)
+kStatus krtUnregister(kRefTable *me,unsigned *addr)
 {
-  int n;
+  unsigned n;
   enter(DBMEM|DBMISC,"kRefTable::unregister");
   sign("checking address %x...",addr);
   if (me->flags&KRT_FROZEN) 
