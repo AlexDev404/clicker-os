@@ -164,7 +164,9 @@ static void _giveBloc(cmObject *me,cmBlocHead *b)
  *  cells, so we allocate a new block.
  *///-------------------------------------------------------------------
 static 
-#!type(cmBlocHead*)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(cmBlocHead*,x) //#
+cmBlocHead* //#!type
 _getBloc(cmObject *me)
 {
   cmBlocHead *b;
@@ -194,7 +196,9 @@ _getBloc(cmObject *me)
 
   return xleave(cmBlocHead*,b);
 }
-#!!
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 //==================================================================
 // METHODS FOR MEMORY CLASS

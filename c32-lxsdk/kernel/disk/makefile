@@ -15,8 +15,8 @@ $(diskimg): $(files) $(image)
 # .DAT : modules lists (from src/mods/)
 # .PRG : user-mode programs
 clean:
-	@$(RM) *.kmd
-	@$(RM) *.drv
-	@$(RM) *.dat
-	@$(RM) *.prg
-	@$(CLEANUP)
+	@-$(RM) *.kmd
+	@-$(RM) *.drv
+	@-$(RM) *.dat
+	@-$(RM) *.prg
+	@-$(CLEANUP)

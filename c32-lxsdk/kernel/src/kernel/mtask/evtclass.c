@@ -26,7 +26,7 @@
  * don't forget to call the _initMsgClass function before using _newMsg.
  */
 
-
+#define EVT_MSG_BLOCKS 16 //still 64Kb of messages allowed :)
 #define DBEALLOC DBEVENT
 #define DBESTORE DBEVENT
 
@@ -38,23 +38,33 @@ private void _msgBlockGive(cmObject *cm, cmBlocHead *bloc)
   enter(DBMEM|DBALLOC,"eMessage::pool.give()");
 
   cmUnlinkBloc(cm,bloc);
-  bloc->next=cm->pool;
-  cm->pool=bloc->next;
+  bloc->next=cm->bloc.pool;
+  cm->bloc.pool=bloc->next;
 
   leave();
 }
 
-private cmBlocHead* _getBloc(cmObject *cm)
+private 
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(cmBlocHead*,x) //#
+cmBlocHead* //#!type
+_msgBlockGet(cmObject *cm)
 {
   cmBlocHead *bloc;
   enter(DBMEM|DBALLOC,"eMessage::pool.get()");
 
-  if (!cm->pool) errlog(KLOG_SEVERE,KERR_NOMEM,
+  if (!cm->bloc.pool) errlog(KLOG_SEVERE,KERR_NOMEM,
 			"no more blocks to provide event messages");
-  
+  bloc=cm->bloc.pool;
+  cm->bloc.pool=bloc->next;
+
+  cmPrepareBloc(cm,bloc);
 
   return xleave(cmBlocHead*,bloc);
 }
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 extern cmClass cmCoreClass;
 cmObject *messages=NULL;
@@ -63,7 +73,7 @@ cmInit messagesInit = {
   blocp: KMEM_KERNEL,
   cellsize: sizeof(eMsg),
   blocsize: 4096,
-  threshold: 16
+  threshold: 16,
   
   get: _msgBlockGet,
   give: _msgBlockGive,
@@ -119,11 +129,27 @@ cmInit defsInit = {
 private kStatus _initEventClass()
 {
   moObject *it=NULL;
+  int i;
+
   sign("creating cells allocator for messages");
   if ( (it=cmCoreClass._.create(&(cmCoreClass._),&messagesInit)) ) {
     messages = (cmObject*) it;
     if (!messages->_class) fatal("events::messages have NULL class !?");
   } else return FAIL;
+  sign("pre-allocating blocks for messages");
+  
+  for(i=0;i<EVT_MSG_BLOCKS;i++) {
+    cmBlocHead *b;
+    if (!(b=kealloc(KMEM_KERNEL|KMEM_ALIGNED,4096,4096)))
+      errlog(KLOG_SEVERE,0,"no more blocs to provide cells");
+    b->next=messages->bloc.pool;
+    messages->bloc.pool=b;
+    sign(".");
+  }
+  sign("done\n");
+
+  messages->auth.flags=KRT_NORESIZE;
+
   sign("creating cells allocator for queues");
   if ( (it=cmCoreClass._.create(&(cmCoreClass._),&queuesInit)) ) {
     queues = (cmObject*) it;

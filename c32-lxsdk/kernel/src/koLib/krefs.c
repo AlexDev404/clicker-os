@@ -66,6 +66,7 @@ kStatus krtNew(kRefTable *me)
   sign("initializing krt @%x\n",me);
   me->nb=0;
   me->free=KRT_INITSIZE;
+  me->flags=0;
   sign("allocating initial size\n");
   if (!(me->data=kalloc(KRT_MEMFLAGS,KRT_INITSIZE*sizeof(int))))
     errlog(KLOG_ERROR,KERR_NOMEM,"can't allocate memory for reftable!");
@@ -95,8 +96,10 @@ int krtRegister(kRefTable *me,int *addr)
 {
   int n;
   enter(DBMEM|DBMISC,"kRefTable::register");
+  if (me->flags&KRT_FROZEN) 
+    errlog(KLOG_SEVERE,KERR_DENIED, "cannot operate on frozen krt@%x",me);
   if(!me->free) {
-    if (!krtRealloc(me,me->nb*2))
+    if ((me->flags&KRT_NORESIZE) || !krtRealloc(me,me->nb*2))
       errlog(KLOG_SEVERE,0,"krt: unrecoverable memory error");
   }
   sign("getting slot");
@@ -155,6 +158,8 @@ void krtUnregister(kRefTable *me,int *addr)
   int n;
   enter(DBMEM|DBMISC,"kRefTable::unregister");
   sign("checking address %x...",addr);
+  if (me->flags&KRT_FROZEN) 
+    errlog(KLOG_SEVERE,KERR_DENIED, "cannot operate on frozen krt@%x",me);
   if (krtCheck(me,addr)) {
     sign("ok\n");
     n=*addr;
@@ -165,7 +170,8 @@ void krtUnregister(kRefTable *me,int *addr)
     me->free++;
     me->nb--;
     sign("%i slots used on %i",me->nb,me->nb+me->free);
-    if((me->nb > KRT_MINSIZE) && (me->nb < (me->free>>1))) {
+    if(!(me->flags&KRT_NORESIZE) && 
+       (me->nb > KRT_MINSIZE) && (me->nb < (me->free>>1))) {
       sign("resizing table\n");
       krtRealloc(me,me->free);
     }    

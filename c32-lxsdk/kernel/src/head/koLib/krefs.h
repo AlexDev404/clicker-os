@@ -21,7 +21,15 @@ typedef struct kRefTable_object {
   unsigned nb;          //!< how much addresses are valid
   unsigned free;        //!< how much solts are still available
   int **data;       //!< effective datas
+  byte flags;       //!< allow/disallow some internal operations
 } kRefTable;
+
+enum kRefTableFlags {
+  KRT_FROZEN=1,  //!< don't accept new elements
+  KRT_NORESIZE=2,//!< don't attempt to resize the data[] array
+};
+
+
 
 #define KRT_INITSIZE 16
 #define KRT_MINSIZE 4
