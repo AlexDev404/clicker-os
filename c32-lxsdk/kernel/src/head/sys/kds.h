@@ -188,6 +188,7 @@ struct kdsImplement {
 };
 
 #define KDS_DEFER_LINK ((void*) 0xffffffff)
+#define KDS_LOCAL_LINK ((void*)0x5e1f5e1f)
 
 //! client structure states
 typedef enum kdsClientStatus {

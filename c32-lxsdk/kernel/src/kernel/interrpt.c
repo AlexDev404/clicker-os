@@ -1,4 +1,3 @@
-/* -- slang -- */
 /**************************************************************
  ** Interruption management:                                 **
  **----------------------------------------------------------**
@@ -14,14 +13,13 @@
  ** Last Debug  : Pype - 05.03.01 -- IRQ_BLOCKLEVEL makes    **
  **     processExcList loops :(                              **
  *************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
 #define __PARANOIA__
 
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/display.h>
 #include <sys/sos.h>
-#include <slang.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
 #include <sys/io.h>
@@ -218,10 +216,9 @@ void processExcList(excCpuState *state)
 /*! has no effect if the given handler doesn't stand in the given
  *  list. doesn't free the memory associated to that handler.
  *///----------------------------------------------------------------
-symbols
-group("ksyms")
-     export("irqRemoveHandler")
-void irqRemoveHandler(int intno,irqHandler *toset)
+group "ksyms" {
+  
+void export("irqRemoveHandler") irqRemoveHandler(int intno,irqHandler *toset)
 {
   irqHandler **prev=NULL;
   irqHandler *curr;
@@ -252,8 +249,8 @@ void irqRemoveHandler(int intno,irqHandler *toset)
 //! Install a handler in the list.
 /*! Note that you'll have to get your memory zone for the handler first!
 */
-export("irqSetHandler")
-void irqSetHandler(int intno, irqHandler *toset,
+
+void export("irqSetHandler") irqSetHandler(int intno, irqHandler *toset,
 		   int (*code)(int,void*),void *data,
 		   irqFlags flags, int priority)
 {
@@ -313,8 +310,8 @@ void irqSetHandler(int intno, irqHandler *toset,
 }
 
 
-export("irqDumpState")
-void irqDumpState(excCpuState *st)
+
+void export("irqDumpState") irqDumpState(excCpuState *st)
 {
   dword cr0,cr2;
   kprintc(&logCon,"-\xc4\xc4\xc4- KERNEL PANIC -\xc4\xc4\xc4-\n");
@@ -345,8 +342,8 @@ void irqDumpState(excCpuState *st)
  * called for IRQ/EXC handlers.
  * Further version will check you do not break those rulez.
  */
-export("irqInstallHandler")
-void irqInstallHandler(int no, void (*hndlr)(), int dpl)
+
+void export("irqInstallHandler") irqInstallHandler(int no, void (*hndlr)(), int dpl)
 {
   dword offset=(dword)hndlr;
   IDT[no]=(struct ia32_gateDescriptor) {
@@ -359,8 +356,8 @@ void irqInstallHandler(int no, void (*hndlr)(), int dpl)
   if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 }
 
-export("irqInstallTask")
-void irqInstallTask(int no, word tss)
+
+void export("irqInstallTask") irqInstallTask(int no, word tss)
 {
   IDT[no]=(struct ia32_gateDescriptor){
 	selector:tss,
@@ -369,9 +366,7 @@ void irqInstallTask(int no, word tss)
   };
   if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 } 
-
-end
-end
+}
 
 
 //! default handler for any exception.

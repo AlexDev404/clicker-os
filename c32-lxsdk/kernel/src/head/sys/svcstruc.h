@@ -10,6 +10,8 @@
 #define __SRVSTRUC_H
 #include <sys/args.h>
 
+#error "using obsolete interface."
+
 #include <sys/display.h>
 #ifndef __API_SHOWER_H
 #ifdef __OBSOLETE__

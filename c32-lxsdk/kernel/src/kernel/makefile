@@ -6,10 +6,10 @@ aflags=-fcoff -i ../head/
 cflags=$(extracflags) -I ../head/ -I ../core/head/ -fno-builtin -O2 -g
 rulebody=rule.mak
 
-objects=$(bin)/interrpt.o $(bin)/debug.o \
-	$(bin)/init.o $(bin)/kalloc.o \
-	$(bin)/services.o $(bin)/modules.o $(bin)/clock.o \
-	$(bin)/hardebug.o $(bin)/sfsmap.o $(bin)/tracking.o
+objects=$(bin)/$(RECODE)interrpt.o $(bin)/$(RECODE)debug.o \
+	$(bin)/$(RECODE)init.o $(bin)/$(RECODE)kalloc.o \
+	$(bin)/$(RECODE)services.o $(bin)/$(RECODE)modules.o $(bin)/$(RECODE)clock.o \
+	$(bin)/$(RECODE)hardebug.o $(bin)/$(RECODE)sfsmap.o $(bin)/tracking.o
 
 #$(bin)/resource.o
 

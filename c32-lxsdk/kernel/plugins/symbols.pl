@@ -118,6 +118,7 @@ sub group_block_hook {
     $context->{naked}='yes';
     $context->{name}="group $group";
     
+    $ctx->setxhook('public','KDSX_SYMBOL', \&symbols_public_hook);
     $ctx->setxhook('import','KDSX_IMPORT', \&symbols_export_hook);
     $ctx->setxhook('export','KDSX_SYMBOL', \&symbols_export_hook);
     $ctx->setxhook('objexp','KDSX_SYMBOL|(KDS_OBJECT<<8)', \&symbols_export_hook);
@@ -127,6 +128,55 @@ sub group_block_hook {
     die "invalid construct with 'group'".$code->show;
   }
 }
+
+# 'public' works the same way as 'export', but it assumes the name 
+# of the C var/function will be the name for the current group.
+sub symbols_public_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+
+  if ($mode eq 'INSTR' && $code->match(0,qw(THIS WORD))) {
+    # this is actually an atomic variable export
+    my $name=$code->content(1);
+
+    push @decls, "extern void* $name;";
+    push @{$export_symbols{$context->{kdspath}}}, 
+      "{$tagname, \"$name\", &$name}";
+    $code->content(0,'');
+  }
+  elsif ($mode eq 'INSTR' && $code->match(0,qw(THIS FUNC))) {
+    # this is a function prototype export
+    my $name=$code->content(1);
+
+    push @decls, "void $name(void);";
+    push @{$export_symbols{$context->{kdspath}}}, 
+      "{$tagname, \"$name\", $name}";
+    $code->content(0,'');
+  }
+  elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS FUNC))) {
+    # this is a function body export
+    my $name=$code->content(1);
+    $code->content(0,'');
+
+    push @decls,"void $name(void);";
+    push @{$export_symbols{$context->{upper}->{kdspath}}}, 
+      "{$tagname, \"$name\", $name}";
+
+  } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS WORD OPER:=))) {
+    # and this is a structured variable export with a value
+
+    my $name=$code->content(1);
+    $code->content(0,'');
+
+    push @decls, "extern void* $name;";
+    push @{$export_symbols{$context->{kdspath}}}, 
+      "{$tagname, \"$name\", &$name}";
+  } else {
+      die "invalid construct with 'public' in context $context->{name}: ".$code->show();
+  }
+  return 1;
+}
+
 
 # 'export' ("kdsname") name [= ... ];
 # 'export' ("kdsname") func(...);
@@ -167,7 +217,7 @@ sub symbols_export_hook {
     push @{$export_symbols{$context->{upper}->{kdspath}}}, 
       "{$tagname, $name, $cname}";
 
-  } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST WORD OPER:=))) {
+  } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST WORD OPER))) {
     # and this is a structured variable export with a value
 
     my $name=$code->content(1);

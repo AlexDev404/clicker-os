@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  * GEneral allocator KALLOC                                     **
  * No index techniques to find addresses                        **
@@ -10,13 +9,13 @@
  *              Pype- 18.03.01 : LogFile Support                **
  *              Pype- 17.04.01 : sysLocks to protect datas      **
  *****************************************************************/
+@plugin "symbols.pl"
 //#define __NO_DEBUG__
 #include <sys/global.h>
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
 //#include "../core/head/einstein.h"
 #include <mem/paging.h>
-#include <slang.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
 
@@ -58,16 +57,15 @@ kMutex kmemLock;
  * @{
  */
 
-symbols
-group ("ksyms")
+group "ksyms" {
 //----------------------------------------------------------------
 //! Allocates a block of memory that meets some properties.
 /*! We build a bitvector that tells which manager can process this
  *  kind of request. they are then called one by one until one of
  *  them can allocate the requested memory
  *///-------------------------------------------------------------
-export("kalloc")
-void* kalloc(kmemProp p,int size)
+
+void* public kalloc(kmemProp p,int size)
 {
   dword t;//=~0;
   int i;//=KMEM_NBPROPS;
@@ -100,7 +98,7 @@ void* kalloc(kmemProp p,int size)
   return xleave(void*,ret);
 }
 
-export("kealloc")
+
 //----------------------------------------------------------------
 //! Extended KALLOC
 /*! This extension make it possible to use memory properties that
@@ -113,7 +111,7 @@ export("kealloc")
  *   _align_ must be a power of 2
  * - get a block at a fixed address (KMEM_PINNED)
  *///-------------------------------------------------------------
-void* kealloc(kmemProp p,int size,int extra)
+void* public kealloc(kmemProp p,int size,int extra)
 {
   dword t;
   int i;
@@ -149,11 +147,10 @@ void* kealloc(kmemProp p,int size,int extra)
 
 
 
-export("kfree")
 //------------------------------------------------------------
 //! frees a memory block
 //------------------------------------------------------------
-kStatus kfree(void *ptr)
+kStatus public kfree(void *ptr)
 {
   kmemManInfo *man;
   enter(DBMEM|DBALLOC,"kmem::free");
@@ -183,10 +180,10 @@ kStatus kfree(void *ptr)
 /*! \defgroup einstein microkernel.einstein
  * Memory management */
 
-export("kmRegister")
+
 //! registers a new memory manager
 /*! \ingroup einstein */
-kStatus kmRegister(char *name, kmemProp p, 
+kStatus public kmRegister(char *name, kmemProp p, 
 		   void* base, dword size, void *manager,
 		   kmem_allocFct *alloc, kmem_freeFct *free)
 {
@@ -225,10 +222,10 @@ kStatus kmRegister(char *name, kmemProp p,
 
 
 
-export("kmSetFull")
+
 //! change a manager's "FULL" state
 /*! \ingroup einstein */
-void kmSetFull(void *man,int full)
+void public kmSetFull(void *man,int full)
 {
   int i;
   enter(DBMEM,"kmem::setfull");
@@ -243,8 +240,7 @@ void kmSetFull(void *man,int full)
   } else sign("not found");
   leave();
 }
-end //group system.call
-end //symbols
+}
 
 
 //! Find a manager for a given address

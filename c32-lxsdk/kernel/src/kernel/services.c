@@ -12,23 +12,22 @@
  ** pype 01.05.01 : temp_memmap free pages as "USRFREE" instead SYS**
  ** pype 23.02.02 : new memmap.c interface.                        **
  ********************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl","client.pl"
 #define __NO_METHODS_IMPORT__
 #include <sys/global.h>
 
+using "sys.showinfo":basic as _nfo;
+using "display":box as _print;
+using "display":banner as _banner;
+using "sys.paging":blocman as pgb;
+using "sys.kds":modulex as _mod;
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo_##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
-#include <sys/svcstruc.h>
+
+client "sys.files":map as sys_files;
+client "sys.paging":zero as pgZero;
+
+//#include <sys/svcstruc.h>
 #include <sys/kds.h>
-
-#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
-#include <api/kpaging.api>
-
-
-
-#include <slang.h>
 #include <sys/error.h>
 #include <sys/sos.h>
 
@@ -39,32 +38,30 @@
 //------------------------------------------------------------------
 //! Service KDS
 //------------------------------------------------------------------
-symbols
-group("ksyms")
-     export("SOSapi") extern struct SOSapi Sapi;
-     export("SOSptr") extern struct SOSptr Sptr;
-group("core")
-     export("lzSystem") extern struct lzObject lzSystem;
-     end // group ksyms.core
-     end // group ksyms
-end
 
-server("microKernel","sys.kds")
-     implements("module-x")
-method ("load") _modload(void *s,register kdsModLoadMsg *m) {
-  return modLoad(m->name,NULL)?KDSE_OK:errno;
+group "ksyms" {
+  extern struct SOSapi export("SOSapi") Sapi;
+  extern struct SOSptr export("SOSptr") Sptr;
+  group "core" {
+    extern struct lzObject export("lzSystem") lzSystem;
+  }
 }
 
-method ("remove") _modremove(void *s, register kdsModLoadMsg *m) {
-  return modRemove(m->name)?KDSE_OK:errno;
-}
+server "sys.kds" {
+  implements modulex {
+    method load(void *s, message m) {
+      return modLoad(m->name,NULL)?KDSE_OK:errno;
+    }
+    method remove(void *s, message m) {
+      return modRemove(m->name)?KDSE_OK:errno;
+    }
 
-method ("load-x") _modload_x(void *s, register kdsModLoadXMsg *m) {
-  if ( (m->result=modLoad(m->name,m->target)) ) return KDSE_OK;
-  else return errno;
+    method loadx(void *s, message m) {
+      if ( (m->result=modLoad(m->name,m->target)) ) return KDSE_OK;
+      else return errno;
+    }
+  }
 }
-end
-end
 
      
 //------------------------------------------------------------------
@@ -74,40 +71,29 @@ extern struct nfoStatus nfoState;
 extern console debugCon;
 extern console banners[];
 
-symbols
-group("services-var")
-     group("display")
-     extern export("smallBox") dspBoxPattern smallBox;
-     extern export("bigBox") dspBoxPattern bigBox;
-     end // group dispplay
-
-     /*     group("sys")
-	    group("kds")
-	    //     extern export("root") kdsNamer *kdsMain;
-	    end
-	    end*/
-
-end // group services-var
-group("ksyms")
-     export("kds-all") kdsProcPtr *kds_all_functions[]={
-       (kdsProcPtr*)kdsSend,(kdsProcPtr*)kdsAddClient,
-       (kdsProcPtr*)kdsUnregisterClient,(kdsProcPtr*)kdsInvoque,
-       (kdsProcPtr*)kdsLock,(kdsProcPtr*)kdsUnlock,
-       (kdsProcPtr*)kdsRegister,(kdsProcPtr*) kdsUnregister,
-       (kdsProcPtr*)kdsLookup,(kdsProcPtr*)kdsRLookup,
-       (kdsProcPtr*)kdsUpdate,(kdsProcPtr*) kdsFindPath,
-       (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard
-     };
-end // group ksyms
-end // symbols
+group "services-var" {
+  group "display" {
+     extern dspBoxPattern public smallBox;
+     extern dspBoxPattern public bigBox;
+  }
+}
+group "ksyms" {
+  kdsProcPtr* export("kds-all") kds_all_functions[]={
+    (kdsProcPtr*)kdsSend,(kdsProcPtr*)kdsAddClient,
+    (kdsProcPtr*)kdsUnregisterClient,(kdsProcPtr*)kdsInvoque,
+    (kdsProcPtr*)kdsLock,(kdsProcPtr*)kdsUnlock,
+    (kdsProcPtr*)kdsRegister,(kdsProcPtr*) kdsUnregister,
+    (kdsProcPtr*)kdsLookup,(kdsProcPtr*)kdsRLookup,
+    (kdsProcPtr*)kdsUpdate,(kdsProcPtr*) kdsFindPath,
+    (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard
+  };
+}
 
 
-symbols
-group("system.policy")
-     export("default") extern kdsPolicy defaultPolicy;
-     export("update") extern kdsPolicy updatePolicy;
-end
-end
+group "system.policy" {
+  extern kdsPolicy export("default") defaultPolicy;
+  extern kdsPolicy export("update") updatePolicy;
+}
 
 
 #define meth(iprefix, sprefix, name) kdsError sprefix##_##name(void *server, register struct iprefix##_##name##_msg *msg)
@@ -165,6 +151,7 @@ kdsProcPtr* memmapInitMethods[]={
   (kdsProcPtr*) temp_memmap_give,
   (kdsProcPtr*) temp_memmap_take
 };
+
 kdsClient InitialBlocmanClient={
   stat:KDSC_OK,methods:memmapInitMethods
 };
@@ -186,91 +173,73 @@ kdsClient initialLogClient={
 };
 
 console* AllConsoles[4];
-server("microkernel","display")
- _open_ _dspOpen() {
-       AllConsoles[3]=&(nfoState.con);
-       AllConsoles[1]=&debugCon;
-       return SUCCESS;
-     }
+server "display" {
+  on open() {
+    AllConsoles[3]=&(nfoState.con);
+    AllConsoles[1]=&debugCon;
+    return SUCCESS;
+  }
 
-implements("box")
-     method("box")
-_printbox(void *s, register struct print_box_msg *m)
-{
-  printbox(m->con,m->x,m->y,m->w,m->h,&(m->pattern));
-  return KDSE_OK;
+  implements box {
+    method box(void *s, message m) {
+      printbox(m->con,m->x,m->y,m->w,m->h,&(m->pattern));
+      return KDSE_OK;
+    }
+
+    method area(void *s, message m) {
+      printarea(m->con,&(m->area));
+      return KDSE_OK;
+    }
+
+    method hline(void *s, message m) {
+      printhline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+      return KDSE_OK;
+    }
+
+    method vline(void *s, message m) {
+      printvline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+      return KDSE_OK;
+    }
+
+    method str(void *s, message m) {
+      kprintc(m->con,m->txt);
+      return KDSE_OK;
+    }
+  }
+
+  implements banner {
+    method set(void *s, message m) {
+      kprintc(banners+(int)m->con,m->txt);
+      return KDSE_OK;
+    }
+  }
 }
 
-method("area")
-     _printarea(void *s, register struct print_area_msg *m)
-{
-  printarea(m->con,&(m->area));
-  return KDSE_OK;
+server "sys.showinfo" {
+  implements basic {
+    method register(void* s, message m) {
+      m->nb=nfoRegister(m->name,m->print);
+      return KDSE_OK;
+    }
+
+    method setAction(void *s, message m) {
+      nfoSetAction(m->key,m->action);
+      return KDSE_OK;
+    }
+
+    method unregister(void *s, message m) {
+      nfoUnregister(m->name,m->nb);
+      return KDSE_OK;
+    }
+
+    method test(void *s, message m) {
+      m->nb=nfoTest(m->nb);
+      return KDSE_OK;
+    }
+  }
 }
 
-method("hline")
-     _printhline(void *s, register struct print_hline_msg *m)
-{
-  printhline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
-  return KDSE_OK;
-}
-
-method("vline")
-     _printvline(void *s, register struct print_vline_msg *m)
-{
-  printvline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
-  return KDSE_OK;
-}
-
-method("str")
-     _print(void *s,register struct display_basic_str_msg *m)
-{
-  kprintc(m->con,m->txt);
-  return KDSE_OK;
-}
-end
-
-implements("banner")
-     method("set")
-_set_banner(void *s,register struct display_banner_set_msg *m)
-{
-  kprintc(banners+(int)m->con,m->txt);
-  return KDSE_OK;
-}
-
-end // implements (box)
-end // server (display)
-
-server("microKernel","sys.showinfo")
-     implements("basic")
-method("register") _nfoReg(void* s, register struct nfo__register_msg *m) {
-  m->nb=nfoRegister(m->name,m->print);
-  return KDSE_OK;
-}
-
-method("setAction") _nfoAction(void *s, register struct nfo__setAction_msg *m) {
-  nfoSetAction(m->key,m->action);
-  return KDSE_OK;
-}
-
-method("unregister") _nfoUnregister(void *s, register struct nfo__unregister_msg *m) {
-  nfoUnregister(m->name,m->nb);
-  return KDSE_OK;
-}
-
-method("test") _nfoTest(void *s, register struct nfo__test_msg *m) {
-  m->nb=nfoTest(m->nb);
-  return KDSE_OK;
-}
-
-end //implements
-end //server sys.showinfo
-
-
-client("sys.files","map") sys_filesClient;
-client("sys.paging","zero") pgZeroClient;
-
-
+/*
 service("sys.process","default")
      interface("pidTable",{"newPid","storeProcess","enumerate","lookup"});
 end
@@ -313,3 +282,4 @@ end
 service("sys.process","default")
      interface("pidTable",{"newPid","storeProcess","enumerate","lookup"});
 end
+*/

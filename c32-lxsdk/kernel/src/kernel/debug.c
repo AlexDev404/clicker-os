@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************************/
 /*! \file                                                                    **
  ** \brief Debug System : Traces execution and catches fatal conditions.     **
@@ -23,7 +22,7 @@
  **                  PYPE -21-05-00 - "boolean" corrected                    **
  ** Pype - 09-06-02 - Paranoia mode checks all string & array pointers.      **
  *****************************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
 #define __DEBUG_C
 #define __DEBUG_STATUS__
 
@@ -38,7 +37,6 @@
 #include <sys/sos.h>
 #include <sys/interrpt.h>
 #include <sys/io.h>
-#include <slang.h>
 #include <glocals.h>
 #include <sys/thread.h>
 #include <x86/scancode.h>
@@ -53,22 +51,21 @@
 void threadCrashRecovery();
 
 //====== VARIABLES ===========================================================
-symbols group("ksyms.debug")
-export ("stack") int   DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
-export ("names") char *DbNam[DEBUGMAXDEPTH]; //!< stack for function names
-export("mask") int DbMsk=255; 	       /*!< error display mask */
-export ("level") int DbLvl=15;         /*!< maximal debug level required */
-export ("pid") int DbPid=0x38;   /*!< thread ID filter */
+group "ksyms.debug" {
+  int   export ("stack") DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
+  char* export ("names") DbNam[DEBUGMAXDEPTH]; //!< stack for function names
+  int   export("mask")   DbMsk=255; 	       /*!< error display mask */
+  int   export ("level") DbLvl=15;         /*!< maximal debug level required */
+  int   export ("pid")   DbPid=0x38;       /*!< thread ID filter */
+
 //! Halt level for fast-forward (SHIFT+SPACE).
 /*! at skiplevel -1, fast forward is disabled. Else no "anykey" call will be
  *  taken unless DbLvl doesn't get under the skiplevel. Once this occurs, the
  *  skiplevel is returned to -1
  */
 
-export("skip") int skiplevel=-1;
-
-end
-end
+  int   export("skip")   skiplevel=-1;
+}
 
 int DbNewLine=1;                       /* is a new line required? */
 char *NOTRACE="<NO TRACE AVAILABLE>";
@@ -153,15 +150,14 @@ void dump_array(int nb,void *pos,char type)
    }
 }
 
-symbols
-group("ksyms")     
+group "ksyms" {
 
-     export("enter")
+
      //====================================================================
      //! Tell we come into a new function: 
      /*! display the current level and the function name.
       *///=================================================================
-void enter(int mask, char *name)
+void public enter(int mask, char *name)
 {
   DbTop++;
   if (!DbPid || DbPid==kCurrentTask()) {
@@ -180,11 +176,11 @@ void enter(int mask, char *name)
 }
 
 
-export("leave")
+
 //===========================================================================
 //! Tells DEBUG we got out of a procedure.
 //===========================================================================
-void leave()
+void public leave()
 { 
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
@@ -206,11 +202,11 @@ void leave()
   }
 }
 
-export("intleave")
+
 //===========================================================================
 //!  Tells we got out of a function (with appropriate return code)
 //===========================================================================
-int intleave(int r)
+int public intleave(int r)
 {
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
@@ -234,12 +230,11 @@ int intleave(int r)
 
 
 
-export("sign")
      //====================================================================
      //!  Display a debug message. 
      /*!  message format is PRINTF-like
       *///=================================================================
-void sign(char *s,...)
+void public sign(char *s,...)
 { 
   va_list para;              /* access pointer to call parameters */
   char t;                   /* buffer char */
@@ -467,7 +462,6 @@ void sign(char *s,...)
 }
 
 
-export("anykey")
      //======================================================================
      //!  Wait a [SPACE] press
      /*! If the system detects a hardware interrupt (I bit cleared), we just
@@ -475,7 +469,7 @@ export("anykey")
       *  Note that, on some systems (IBM thinkPad), debugging interrupts
       *  might lock keyboard interrupts
       *///====================================================================
-void anykey(void)
+void public anykey(void)
 {
   if (!DbPid || DbPid==kCurrentTask()) {
 
@@ -503,11 +497,11 @@ void anykey(void)
   }
 }
 
-export("error")
+
 //===========================================================================
 //!  Abnormal program termination (system failure)
 //===========================================================================
-void error(char *cause)
+void public error(char *cause)
 {
   char *location;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
@@ -519,8 +513,8 @@ void error(char *cause)
   SOS_exit();
 }
 
-export("fatal")
-void fatal(char *cause)
+
+void public fatal(char *cause)
 {
   char *location;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
@@ -569,6 +563,4 @@ void fatal(char *cause)
   
 }
 
-
-end // group ksyms
-end //symbols
+}

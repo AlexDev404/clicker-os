@@ -29,7 +29,8 @@
  **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
  **  pype 11.8.3 : modules are typed '0' while loading ...          **
  *********************************************************************/
-//#define __NO_DEBUG__
+@plugin "client.pl"
+client "sys.files":map as sfs;
 
 #include <sys/global.h>
 #include <sys/display.h>
@@ -37,16 +38,9 @@
 #include <version.h>
 #include <sys/sos.h>
 #include <sys/modules.h>
-#ifndef __DIRECT_SOS__
-#include <api/sfs.h>
-#endif
 #include <sys/kdsobj.h>
 #include <sys/tracking.h>
 #include "kds/noexport.h"
-
-#define __NO_SLANG__
-#include <slang.h>
-
 
 //! structure of entries in the core KDS tree definition
 typedef struct _entry {
@@ -258,7 +252,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 
   enter(DBKDS|DBINIT,"mod::registerClients");
   while (clnt->service) {
-    if (((*clnt->target==LOCAL)?1:0)==locals) {
+    if (((*clnt->target==KDS_LOCAL_LINK)?1:0)==locals) {
       sign("service   = (%x) '%s'\n",clnt->service,clnt->service);
       sign("interface = (%x) '%s'\n",clnt->interface,clnt->interface);
       sign("registering %s:%s(@%x)...\n",clnt->service,clnt->interface,clnt);
@@ -284,7 +278,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       sign("ok\n");
       anykey();
       registered=lCons(*(clnt->target),registered);
-    } else if (clnt->target==LOCAL) 
+    } else if (clnt->target==KDS_LOCAL_LINK) 
       log(KLOG_DEBUG,0,"delaying LOCAL client %s:%s",clnt->service, 
 	  clnt->interface);
     sign("advancing to next definition");
