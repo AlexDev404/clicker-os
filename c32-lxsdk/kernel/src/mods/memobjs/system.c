@@ -10,7 +10,8 @@
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/memobj.h>
-#include <api/paging.h>
+//#include <api/paging.h>
+#include <api/kpaging.api>
 
 /*! \addtogroup modmemobjs 
  *  @{

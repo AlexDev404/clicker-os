@@ -47,7 +47,7 @@
 //#define __PARANOIA__
 #ifdef __PARANOIA__
 #include <mem/paging.h>
-#include <einstein.h>
+//#include <einstein.h>
 #endif
 
 void threadCrashRecovery();

@@ -9,7 +9,7 @@
 
 #include <sys/global.h>
 #include <x86/descrtbl.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <slang.h>
 #define CACHE_ENTRIES 4
 

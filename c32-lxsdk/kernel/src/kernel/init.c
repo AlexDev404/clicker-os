@@ -24,7 +24,7 @@
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
-#include <einstein.h>
+//#include <einstein.h>
 #include <x86/descrtbl.h>
 
 ia32TblReg gdtr;

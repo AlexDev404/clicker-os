@@ -147,7 +147,8 @@ typedef dword vaddr_t;
 //! a2l(INV_VADDR) == NULL
 #define INV_VADDR (-(vaddr_t)code32a)
 
-extern void *code32a;
+// code32a is declared in memops.h
+
 /* convert logical (relative to kernel segments) to absolute
    (relative to 0x0000000) pointer
 */

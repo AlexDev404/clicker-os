@@ -2048,3 +2048,11 @@ Yup.	Cleaning up things before the year is over. moving l2a and mm2abs-like
 	processed before the kernel compiling job is started.
 
 	Note: i should really do something for dead .d files ...
+
+Ye$	I finally made the kernel initialize again after l2a cleanup was
+	completed. A new tool (misc/depend.pl) takes better care of
+	dependencies and is able to handle gcc -M errors (missing #includes
+	and stuff like this), producing an empty .d file (rather than a buggy
+	file that MAKE couldn't stand ...)
+	
+	

@@ -18,9 +18,9 @@
 #include <mem/memobj.h>
 #include <mem/stack.h>
 #include <einstein.h>
-#include <api/paging.h>
+//#include <api/paging.h>
 #include <mem/paging.h>
-
+#include <api/kpaging.api>
 #include <mem/pager2.h>
 #include <x86/descrtbl.h>
 #include <slang.h>

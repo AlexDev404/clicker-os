@@ -26,6 +26,13 @@
 #define KERNEL_CODE_SEG 0x08
 #define KERNEL_DATA_SEG 0x10
 
+//! structure of a (Global/Interrupt) table register cache.
+typedef struct ia32TblReg {
+  word limit;
+  vaddr_t base __attribute__((packed));
+} ia32TblReg;
+
+
 //! usual data/code segment descriptor
 /*! used for data, code, tss and ldt
  */
@@ -198,7 +205,7 @@ kStatus segSet(word ldt,word sel, enum ia32_descrtype type,...);
  *  \param flags: more flags (avl, granularity, big bit ...)
  */
 static __inline__
-kStatus segSetSegment(word ldt,word sel, void* base, dword size,
+kStatus segSetSegment(word ldt,word sel, vaddr_t base, dword size,
 		      int type, int flags)
 {
   if ((type & IATYPE_DATA) == IATYPE_DATA)

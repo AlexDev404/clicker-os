@@ -3,7 +3,7 @@
 #include <sys/interrpt.h>
 #include <sys/io.h>
 #include <sys/display.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <sys/sos.h>
 
 extern int skiplevel;

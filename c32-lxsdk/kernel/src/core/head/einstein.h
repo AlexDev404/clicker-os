@@ -12,6 +12,8 @@
 #endif
 
 
+#error "using obsolete code"
+
 #ifdef __IA32__
 
 //! mask for keeping "Requested privilege level" field of a selector

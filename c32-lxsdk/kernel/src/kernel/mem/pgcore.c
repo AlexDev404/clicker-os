@@ -17,7 +17,7 @@
 #include <sys/kalloc.h>
 #include <sys/interrpt.h> // for the PageFault handler
 #include <mem/memmap.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <sys/sos.h>      // for the "paging" flag
 #include <mem/momsg.h>
 #include <slang.h>

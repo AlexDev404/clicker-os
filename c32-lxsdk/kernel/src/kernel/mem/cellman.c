@@ -20,7 +20,7 @@
 
 #include <sys/global.h>
 #include <mem/cellman.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <sys/display.h>
 #include <sys/error.h>
 #include <slang.h>

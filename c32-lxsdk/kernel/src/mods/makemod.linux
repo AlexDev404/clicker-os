@@ -17,7 +17,7 @@
 
 slangsources=$(shell $(slangfilter) $(modsources))
 deps=$(modsources:.c=.d)
-cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestanding
+cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestanding -Wall
 rulebody=$(moddir)/rule.mak
 bin=.
 
@@ -50,12 +50,17 @@ exports.c: $(slangsources) $(slang)
 	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m \
 	$(slang-extra)
 
+#%.d:	%.c
+
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
+#	@echo 'dependencies for $< . . .'
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter2) "bin" $@ $(rulebody) >$@
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
 
 -include $(deps)
 

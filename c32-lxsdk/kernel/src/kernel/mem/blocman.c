@@ -28,6 +28,8 @@
  **   pype - 29.04.01 - fault due to a bad sign in "free"                   **
  **   pype - 01.05.01 - A clean version of _alnew brought to you ;)         **
  **   pype - 01.04.02 - Double l2a() bug on upper post-virtualization       **
+ **   pype - 30.12.03 - Made sure no 'negative count' was transmitted to    **
+ **                     paging:blocman commands (as they don't like them)   **
  ****************************************************************************/
 
 #define __BLOCMAN_USES_KDS
@@ -39,7 +41,7 @@
 #include <sys/display.h>
 #include <slang.h>
 #include <mem/blocman.h>
-#include <einstein.h>
+//#include <einstein.h>
 //#include <api/paging.h>
 #define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
 #include <api/kpaging.api>

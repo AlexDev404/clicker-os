@@ -22,7 +22,7 @@
 #error "this file cannot be used with this architecture"
 #endif
 
-#include <einstein.h>
+//#include <einstein.h>
 #include <x86/descrtbl.h>
 #include <sys/args.h>
 #include <sys/mutex.h>
@@ -31,6 +31,15 @@
 
 //! logical pointer to the GDT.
 ia32_descriptor *gdt=NULL;
+
+extern ia32TblReg gdtr; //asm("gdtr");
+
+//! mask for keeping "Requested privilege level" field of a selector
+#define IA_RPLMASK 0x0003
+//! mask for extracting "table indicator" bit of a selector
+#define IA_TIMASK  0x0004
+//! mask for keeping "index" field of a selector
+#define IA_SELECTORMASK 0xFFF8
 
 
 //! if set, allocate all LDT in kernel memory.
