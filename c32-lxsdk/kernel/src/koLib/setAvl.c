@@ -123,7 +123,7 @@ void* _avlSeek(avlTree* tree,void* key,avlNode **up,int *lastdir)
     p->bal&=~AVL_DIR;
     p->bal|=(c>0)?AVL_TORIGHT:AVL_TOLEFT;
     // remember the followed direction
-    p=p->son[c>0];
+    p=p->son[(c>0)?1:0];
   }
   *lastdir=c;
   leave();

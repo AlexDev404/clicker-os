@@ -9,6 +9,14 @@
 #ifndef __SETS_H
 #define __SETS_H
 
+//! compare function for items in a kolib::set.
+/*! this function will return 0 if *key1 and *key2 are identical,
+ *  any negative value means *key1<*key2 and any positive value
+ *  means *key1>*key2.
+ *  \sa setIntCompare, setWordCompare, setByteCompare, setStrCompare
+ */
+typedef int (set_compareFct)(void *key1, void *key2);
+
 typedef struct set_object set_object;
 #ifdef __SHARED_SETS__
 #include <sys/mutex.h>
@@ -42,9 +50,7 @@ typedef struct setBinding{
 // "SET" class definition
 //======================================================================
 
-typedef int (comparer)(void*,void*);
-
-typedef struct set_object* (set_constructor)(set_object *, int , comparer*);
+typedef struct set_object* (set_constructor)(set_object *, int , set_compareFct*);
 typedef void (set_destructor)(set_object*);
 typedef kStatus (set_addMethod)(set_object *me,void *item,void *key);
 typedef kStatus (set_delMethod)(set_object *me,void *key);
@@ -91,6 +97,7 @@ typedef struct set_class{
 }
 
 
+
 //----------------------------------------------------------------------
 //! The set Object
 //----------------------------------------------------------------------
@@ -101,7 +108,7 @@ struct set_object{
 #endif
   word itemsize;        //!< number of bytes in an item
   word keysize;         //!< number of bytes of a key
-  int (*compare)(void *key1, void *key2);
+  set_compareFct *compare;
   struct setcursor_object *cursors; //!< cursors made for this set.
 };
 
@@ -112,26 +119,26 @@ struct set_object{
   kmutex mutex;         /* it's a kernel-shared object ;) */ \
   word itemsize;        /* number of bytes in an item */ \
   word keysize;         /* number of bytes of a key   */ \
-  int (*compare)(void *key1, void *key2); \
+  set_compareFct *compare; \
   __x##cursor_object *cursors
 #else
 #define set_inherit(__x) \
   __x##_class *_class;    \
   word itemsize;        /* number of bytes in an item */ \
   word keysize;         /* number of bytes of a key   */ \
-  int (*compare)(void *key1, void *key2); \
+  set_compareFct *compare; \
   __x##cursor_object *cursors
 #endif
 
 #ifdef __SHARED_SETS__
 #define setEmptySet(__class,__isize,__ksize,__cmp) \
 { __class, {0,0,0} , __isize, __ksize, \
-    (comparer*)__cmp, NULL\
+    (set_compareFct*)__cmp, NULL\
 }
 #else
 #define setEmptySet(__class,__isize,__ksize,__cmp) \
 { __class, __isize, __ksize, \
-    (comparer*)__cmp, NULL\
+    (set_compareFct*)__cmp, NULL\
 }
 #endif
 
@@ -139,7 +146,7 @@ struct set_object{
 
 #define xset_object set_object
 #define xsetcursor_object setcursor_object
-typedef struct xset_object* (xset_constructor)(int, int, comparer*, void*);
+typedef struct xset_object* (xset_constructor)(int, int, set_compareFct*, void*);
 typedef kStatus (xset_addMethod)(xset_object *me,void *item);
 typedef kStatus (xset_delMethod)(xset_object *me,void *key);
 typedef kStatus (xset_findMethod)(xset_object *me,void *key,void* target);
@@ -267,16 +274,29 @@ void vsetUninit(vset_object *me)
 }
 #endif
 
+//! compare small integer keys.
+/*! you must configure your object as { avlNode x; word key; ... }
+ *  keysize will be sizeof(word) or sizeof(short).
+ */
+set_compareFct setWordCompare;
 
-/* function declarations */
-/* comparators: returns 0 if the keys are same, positive value
-   if key1 is greater than key2 and negative if key1<key2
-*/
+//! compare integer keys.
+/*! you must configure your object as { avlNode x; int key; ... }
+ *  keysize will be sizeof(dword) or sizeof(int).
+ */
+set_compareFct setIntCompare;
 
-comparer setWordCompare;
-comparer setIntCompare;
-comparer setStrCompare;
-comparer setByteCompare;
+//! compare alphanumeric keys.
+/*! you must configure your object as { avlNode x; char* key; ... }
+ *  keysize will be sizeof(char*). No key may be NULL.
+ */
+set_compareFct setStrCompare;
+
+//! compare smaller integer keys.
+/*! you must configure your object as { avlNode x; byte key; ... }
+ *  keysize will be sizeof(byte) or sizeof(char).
+ */
+set_compareFct setByteCompare;
 
 
 #endif

@@ -50,11 +50,11 @@ kdsNamer *kdsNamerCtor(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
     sign("initializing the set used for naming\n");
     me->store=vsetCtor(dom->vset,hintsize,dom->sizeup,
 		       sizeof(kdsBinding),sizeof(kdsKey),
-		       (comparer*)kdsCompareKeys);
+		       (set_compareFct*)kdsCompareKeys);
     if (rights & KDS_HAS_REVERSE_INDEX)
       me->reverse=vsetCtor(dom->reverse,hintsize,dom->sizeup,
 			   sizeof(kdsReverseBinding),sizeof(dword),
-			   (comparer*)kdsCompareValues);
+			   (set_compareFct*)kdsCompareValues);
     else me->reverse=NULL;
     
     sign("initializing private members\n");

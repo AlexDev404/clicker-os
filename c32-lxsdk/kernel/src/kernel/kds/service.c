@@ -78,7 +78,7 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
     me->name=name;
     me->servers=NULL;
     vsetInit(&(me->interfaces),target->dom->vset,0,target->dom->sizeup,
-	     sizeof(kdsBinding),sizeof(kdsKey),(comparer*)kdsCompareKeys);
+	     sizeof(kdsBinding),sizeof(kdsKey),(set_compareFct*)kdsCompareKeys);
     me->policy=p;
     sign("registering\n");
     if (kdsRegister(target,name,KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:me}))

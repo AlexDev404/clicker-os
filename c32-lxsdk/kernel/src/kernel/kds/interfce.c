@@ -55,7 +55,7 @@ int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
 void* _kds_alloc(int);
 
 setBtInfos kdsMethodsNodeNfo={
-  16,sizeof(kdsMethod),0,(comparer*)kdsCompareKeys,_kds_alloc
+  16,sizeof(kdsMethod),0,(set_compareFct*)kdsCompareKeys,_kds_alloc
 };
 
 struct btXinit kdsMethodsBtInit={
@@ -97,7 +97,7 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
     implist:NULL
   };
   vsetInit(&(me->methods),kdsItfVsetClass,nbMethods,kdsNextSize,
-	   sizeof(kdsMethod),sizeof(kdsMethod),(comparer*)kdsCompareKeys);
+	   sizeof(kdsMethod),sizeof(kdsMethod),(set_compareFct*)kdsCompareKeys);
 
   sign("sharing...\n");
   krwInit(&(me->sharer));

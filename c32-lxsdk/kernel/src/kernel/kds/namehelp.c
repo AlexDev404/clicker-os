@@ -118,7 +118,7 @@ setBtInfos kdsDefaultNodeNfo={
   max:16,
   size:sizeof(kdsKey)+sizeof(void*),
   keypos:0,
-  cmp:(comparer*)kdsCompareKeys,
+  cmp:(set_compareFct*)kdsCompareKeys,
   newnode:_kds_alloc,
   minkey:&kdsMinkey,
 };
@@ -126,7 +126,7 @@ setBtInfos kdsDefaultLeafNfo={
   max:8,
   size:sizeof(kdsBinding),
   keypos:0,
-  cmp:(comparer*)kdsCompareKeys,
+  cmp:(set_compareFct*)kdsCompareKeys,
   newnode:_kds_alloc,
   minkey:&kdsMinkey,
 };
@@ -150,10 +150,10 @@ vset_class _kdsDefaultClass={
  */
 
 setBtInfos kdsReverseNodeNfo={
-  16,sizeof(dword)+sizeof(void*),0,(comparer*)kdsCompareValues,_kds_alloc
+  16,sizeof(dword)+sizeof(void*),0,(set_compareFct*)kdsCompareValues,_kds_alloc
 };
 setBtInfos kdsReverseLeafNfo={
-  8,sizeof(kdsReverseBinding),0,(comparer*)kdsCompareValues,_kds_alloc
+  8,sizeof(kdsReverseBinding),0,(set_compareFct*)kdsCompareValues,_kds_alloc
 };
 
 //! initialisation parameters for sets.

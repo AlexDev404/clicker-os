@@ -62,7 +62,7 @@ static kStatus _setup(struct kMsg* msg)
       sign("using cluster %x built for memory class %x",clstr,envClass);
       anykey();
       bis=(struct bmInit){
-	base: (void*)pgCluster_get(clstr,0x01000000),
+	base: (void*)pgCluster_get(clstr,0x00100000),
 	size: 0x01000000,
 	bm: NULL,
 	import:NULL

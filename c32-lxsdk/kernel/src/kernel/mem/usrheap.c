@@ -364,6 +364,7 @@ kStatus pvHeapInit()
   }
 
   moRegisterClass(&phpClass);
+  moRegisterClass(&envClass);
   sign("all done\n");
 
 
