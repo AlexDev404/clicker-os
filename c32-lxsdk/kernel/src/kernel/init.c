@@ -9,7 +9,7 @@
  ** Last Changes   : Pype - 10.10.00 - systemheap initializing    **
  **       Pype - xx.03.01 - use System Log instead of ERROR       **
  *******************************************************************/
-//#define __PARANOIA__
+#define __PARANOIA__
 #define __DEBUG__
 #define __SYNCHRONIZED_EXIT__
 #include <sys/global.h>
@@ -72,7 +72,7 @@ void* kinit_glocal_tag()
 extern char dsp_buffer[];
 int initLevel=0;
 
-void paranoia_init_check() {
+static void paranoia_init_check() {
   int size;
   char shortname[]="12345678";
   char dirname[]={'.',0,0,0,0,0,0,0,0};
@@ -148,12 +148,6 @@ void kinit()
 
 
   while (initLevel<INIT_AFTER) {
-#ifdef __PARANOIA__
-    if (getSysGlocals()->_DbTop!=1) {
-      kprint(KERROR "unbalanced enter/leave\n");
-      error("bad init: unbalanced enter/leave");
-    }
-#endif
     for (i=0;modinitTab[i].modname;i++) {
       if (modinitTab[i].priority==initLevel && modinitTab[i].init) {
 	kprint ("o %s ...",modinitTab[i].modname);
@@ -163,6 +157,12 @@ void kinit()
 	  anykey();
 	  error("modinit failure");
 	}
+#ifdef __PARANOIA__
+    if (getSysGlocals()->_DbTop!=1) {
+      kprint(KERROR "unbalanced enter/leave\n");
+      fatal("bad init: unbalanced enter/leave");
+    }
+#endif
 	if (modinitTab[i].check) {
 	  kprint(" testing ...");
 	  if (!modinitTab[i].check()) {
@@ -171,11 +171,17 @@ void kinit()
 	    error("modtest failure");
 	  }
 	}
+#ifdef __PARANOIA__
+    if (getSysGlocals()->_DbTop!=1) {
+      kprint(KERROR "unbalanced enter/leave\n");
+      fatal("bad init: unbalanced enter/leave");
+    }
+#endif
 	kprint("%Cdone%C.\n",CON_COLOR(LGREEN,BLACK),CON_COLOR(LGREY,BLACK));
       }
     }
     
-    paranoia_init_check();
+    //    paranoia_init_check();
 
     initLevel=_minLevel(initLevel);
     if ((initLevel&INIT_STAGEMASK)!=(stage<<4)){

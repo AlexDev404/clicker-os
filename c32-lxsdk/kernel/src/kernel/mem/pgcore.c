@@ -254,14 +254,17 @@ kStatus pgMoreInit()
   sign("created area controller @%x",sysSpace.areas);
 
   sign("giving [01000000..FF7FFFFF] as free vaddr_t...");
+  anykey();
   pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
 
-  sign("providing a pool of physical memory for page frames\n");
+  sign("done\nproviding a pool of physical memory for page frames\n");
+  anykey();
   mmRegionRegister(&kPagedRegion,&bitMemMan);
+  sign("adding area\n");
+  anykey();
   mmArea(kPagedRegion.base, kPagedRegion.limit-kPagedRegion.base, 
 	 MM_FREE,MM_PAGED);
-
-
+  sign("all done\n");
   return intleave(SUCCESS);
 
 }

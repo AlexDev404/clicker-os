@@ -109,9 +109,23 @@ void _doCloneFakeController(struct ppoEntry *p)
 // extern moObject shMO; extern moObject *uhMO;
 extern bmObject sysHeap, *esysHeap;
 
+moClass phpClass={
+  pname:"private heap",
+  mode:MOCLASS_SINGLETON,
+  super:&moRootClass,
+  implements: { 
+    each: {
+      cmd: MOCLASS_UNPACKED(MOCMD_CLONE,MOCMD_TERMINATE, MOCMD_ZEROPAGE),
+      qry: MOCLASS_NONE,
+      err: MOCLASS_UNPACKED(MOERR_NOWRITE),
+    }
+  },
+};
 
 // + pvheap.autozero should allocate *system* pages ...
-moObject pvHeap;
+moObject pvHeap={
+  _class:&phpClass,
+};
 
 static
 //---------------------------------------------------------------------
@@ -156,7 +170,7 @@ kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
 
   if (!(bm=bmCreate(blocmanclass,&params)))
     errlog(KLOG_SEVERE,0,"Cannot create blocman for PVHEAP");
-  sign("ok\n");
+  sign("%s@%x created\n",bm->_class->_.pname,bm);
   *blocman=bm;
   return intleave(SUCCESS);
 }
@@ -226,18 +240,6 @@ kStatus phpFlush(moClass *class,struct moImportMessage *cmsg)
   return intleave(SUCCESS);
 }
 
-moClass phpClass={
-  pname:"private heap",
-  mode:MOCLASS_SINGLETON,
-  super:&moRootClass,
-  implements: { 
-    each: {
-      cmd: MOCLASS_UNPACKED(MOCMD_CLONE,MOCMD_TERMINATE, MOCMD_ZEROPAGE),
-      qry: MOCLASS_NONE,
-      err: MOCLASS_UNPACKED(MOERR_NOWRITE),
-    }
-  },
-};
 
 
 #ifdef __OBSOLETE__
@@ -302,7 +304,7 @@ kStatus pvHeapInit()
 
   sign("registering in kalloc system...");
   anykey();
-  kmRegister("user heap",KMEM_USER|KMEM_ALIGNED,
+  kmRegister("private heap",KMEM_USER|KMEM_ALIGNED,
 	     a2l(0x400000),0x4000000,
 	     bm,
 	     (kmem_allocFct*)bm->_class->alnew,

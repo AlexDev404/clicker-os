@@ -2194,4 +2194,14 @@ Fine.	The 'frameviewer' interface has now been ported to the new moclass
 	& pager infrastructure, but i still have to change the policy for
 	the 'paging' service so that it supports deferred linking.
 
--- watch out : comment missed at last commit --
+16.03.04
+pfew.	The 'private heap' is finally converted and compiles. Only the 
+	'construction' have been ported so far and nothing tested, but
+	it's 0:05 am and i still have to finish the washing up.
+
+
+17.03.04
+doh!	Lost one whole hour tracking a enter/leave balance problem in
+	kownSignal >_<. Btw, it seems like pvHeapCtor passes arguments
+	so that bmCreate wipes its blocman object right after it created
+	it and no 'class' field is available :'(

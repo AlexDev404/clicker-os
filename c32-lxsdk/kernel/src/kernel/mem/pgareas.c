@@ -253,7 +253,6 @@ pgAreaSetCreate() {
  if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
  if (!me->bySize || !me->byAddr) errlog(KLOG_ERROR,0,"cannot create tree");
 
-
  parano_dump(me);
 
  
@@ -531,7 +530,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   nfo->ad.k.uid=nfo;
   
 
-  sign("inserting in the byAddr tree @%x",set->byAddr);
+  sign("inserting in the byAddr tree @%x, ",set->byAddr);
   anykey();
   if (!avlAdd(set->byAddr,&(nfo->ad),NULL)) 
     errlog(KLOG_ERROR,KERR_INUSE,
@@ -540,7 +539,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 	   owner);
 
   if (owner->_class->mode==MOCLASS_POOL) {
-    sign("inserting in the bySize tree @%x",set->bySize);
+    sign("inserting in the bySize tree @%x, ",set->bySize);
     if (!avlAdd(set->bySize,&(nfo->sz),NULL)) {
       avlDel(set->byAddr,nfo);
       errlog(KLOG_WARNING,KERR_INUSE,
@@ -551,10 +550,11 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   kownSignal(set->lock);
 
   parano_dump(set);
-
+  sign("all done\n");
   return xleave(pgAreaInfo*,nfo);
 
  error:
+  sign("failure in pgasetup");
   if (nfo) cmFree(set->alloc,nfo);
   kownSignal(set->lock);
   return NULL;

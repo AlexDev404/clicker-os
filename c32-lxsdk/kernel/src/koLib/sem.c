@@ -312,6 +312,7 @@ void kownSignal(kOwnedSem* s)
     }
   }
   kSysUnlock(&(s->lock));
+  leave();
 }
 end // group "koLib.share.kOwnedSem.*
 end // group "koLib.share.*"
