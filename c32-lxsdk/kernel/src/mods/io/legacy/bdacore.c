@@ -1,0 +1,45 @@
+/*
+   moving core functions out of ps2mouse driver
+   whyme_t 22:03:05
+*/
+@plugin "symbols.pl","client.pl"
+
+#include <sys/io.h>
+
+#define DONE SUCCESS+1
+
+symbols "bdacore";
+
+group "ksyms.io.ps2" {
+
+void export("mouseWait") mouseWait(byte a_type)
+{
+  dword _time_out=100000;
+  if(a_type==0){
+    while(_time_out--) //Data
+      if((inb(0x64) & 1)==1)
+        return;
+    return;
+  } else{
+    while(_time_out--) //Signal
+      if((inb(0x64) & 2)==0)
+        return;
+    return;
+  }
+}
+
+void export("mouseWrite") mouseWrite(byte a_write)
+{
+  mouseWait(1);
+  outb(0xD4,0x64);
+  mouseWait(1);
+  outb(a_write,0x60);
+}
+
+byte export("mouseRead") mouseRead()
+{
+  mouseWait(0);
+  return inb(0x60) ;
+}
+
+}
