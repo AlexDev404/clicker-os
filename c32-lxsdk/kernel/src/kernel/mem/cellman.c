@@ -57,11 +57,11 @@ cmClass cmCoreClass={
     handler:(moHandler*)cmHandler,
     create:(moCreate*)cmCreate,
     destroy:(moDestroy*)cmDestroy,
-    implements: {
-      {/*receives all commands*/NULL,-1},
-      {/*ignores all queries*/},
-      {/*ignores all errors*/},
-    }
+    implements: { each: {
+      cmd:MOCLASS_ALL,
+      qry:MOCLASS_NONE,
+      err:MOCLASS_NONE,
+    }}
   },
   reusable:(avlTree)
   setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare),

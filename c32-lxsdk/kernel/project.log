@@ -2193,3 +2193,5 @@ okay    that's done. And i also made a 'owned semaphore' class that will allow
 Fine.	The 'frameviewer' interface has now been ported to the new moclass
 	& pager infrastructure, but i still have to change the policy for
 	the 'paging' service so that it supports deferred linking.
+
+-- watch out : comment missed at last commit --

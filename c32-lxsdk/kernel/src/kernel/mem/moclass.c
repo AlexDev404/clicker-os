@@ -63,6 +63,23 @@ moClass * moFindSystemClass(char *name)
 }
 
 
+export("Pack")
+//! creates compact method mask for a class.
+/*! this allows the class designer to simply express the supported
+ *  methods as an array of MOXXX_* rather than having to order them,
+ *  shift and OR them and create the appropriate packed arrays. 
+ *  The packed arrays will be allocated in KMEM_KERNEL or KMEM_USER
+ *  depending on the class's storage mode.
+ */
+
+kStatus moPackVtable(moClass *me)
+{
+  
+
+
+
+}
+
 export("RegisterClass")
 //! register a memory class.
 /*! stores the class structure in the current process' classes tree.
@@ -137,9 +154,9 @@ kStatus moSend(moObject *obj, moMessage msg)
   enter(DBMEM|DBSYNC,"mo::send");
   for (clss=obj->_class; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
-    if (clss->implements[type].max==-1 ||
-	(code < clss->implements[type].max && 
-	 bitGet(clss->implements[type].bits, type))) {
+    if (clss->implements.all[type].max==-1 ||
+	(code < clss->implements.all[type].max && 
+	 bitGet(clss->implements.all[type].bits, type))) {
       ok=clss->handler(clss, obj, msg);
       sign(ok?"ok\n":"fail\n");
       break;
@@ -164,9 +181,9 @@ kStatus moClassSend(moClass *cls, moMessage msg)
  enter(DBMEM|DBSYNC,"moclass::send");
   for (clss=cls; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
-    if (clss->implements[type].max==-1 ||
-	(code < clss->implements[type].max && 
-	 bitGet(clss->implements[type].bits, type))) {
+    if (clss->implements.all[type].max==-1 ||
+	(code < clss->implements.all[type].max && 
+	 bitGet(clss->implements.all[type].bits, type))) {
       ok=clss->handler(clss, NULL, msg);
       sign(ok?"ok\n":"fail\n");
       break;

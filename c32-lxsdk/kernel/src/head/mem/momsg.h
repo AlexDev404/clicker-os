@@ -12,6 +12,9 @@
 #define __MOMSG_H
 
 //! messages classes
+/*! WARNING: if you change the order of those enums, 
+ *  you must also alter fields in moclass.implements.each
+ */
 typedef enum moMessageCode {
   MOMSG_VOID=0x00000000,    //!< "Are You Alive" message
   MOMSG_COMMAND=0x40000000, //!< a command (launch action) to the class
@@ -26,6 +29,7 @@ typedef struct moMessage {
 } moMessage;
 
 enum moMessageError {
+  MOERR_NONE,               //!< 0 is not a valid error id.
   MOERR_PRESENT,            //!< absent object report (segment not present...)
   MOERR_PAGE,               //!< page fault report (pg not present)
   MOERR_TABLE,              //!< table fault report (tbl not present)
@@ -36,10 +40,12 @@ enum moMessageError {
 };
 
 enum moMessageCommand {
+  MOCMD_NONE,       //! 0 is not a valid command id.
   MOCMD_ZEROPAGE,   //!< (Zero) page initialisation request
   MOCMD_COPYPAGE,   //!< Virtual copy request
   MOCMD_CLONE,      //!< Class cloning request (when instanciating a reference)
-  MOCMD_IMPORT,     //!< Class importing request (when duplicating space)
+  MOCMD_WELCOMESPACE, //!< Class importing request (when duplicating space)
+  MOCMD_PREPARESPACE, 
   MOCMD_CLEANUP,    //!< kill all objects of the memory class...
   /*!< the message will hold the address of the related pgEntry */
   MOCMD_TERMINATE,  //!< release all memory, including the class descriptor
@@ -48,6 +54,7 @@ enum moMessageCommand {
 };
 
 enum moMessageQuery {
+  MOQRY_NONE,               //! 0 is not a valid query id.
   MOQRY_NBOBJECTS,          //!< how many objects in the class ?
   MOQRY_PRIVILEGE,          //!< query object privilege level
   MOQRY_NBALIAS,            //!< query amount of aliases for an object

@@ -69,6 +69,11 @@ struct moImplemented {
   int max;
 };
 
+#define MOCLASS_UNPACKED_MAGIC 0x4b434150
+#define MOCLASS_ALL (struct moImplemented){NULL,-1}
+#define MOCLASS_NONE (struct moImplemented){NULL,0}
+#define MOCLASS_UNPACKED(x...) (struct moImplemented){bits:(dword*)((dword[]){x ##,0}), max:MOCLASS_UNPACKED_MAGIC}
+
 //--------------------------------------------------------------------
 //! a memory class, defining how events should be handled, etc.
 /*! there will be one instance of the 'memory class' structure
@@ -85,7 +90,15 @@ struct moImplemented {
 struct moClass {
   char *pname; //!< the class' name.
   short size;  //!< the length of the moClass descriptor (0 =>sizeof(moClass))
+  /*!< this is useful when the class needs to be cloned to offer per-process
+   *   class-scoped variables (e.g. some EREFERENCE or KREFERENCE classes)
+   */
   short ipsize;//!< the length of the initial parameters block.
+  /*!< this is useful when a native loader wants to get the parameter
+   *   block from a 'program' file and pass it to the constructor.
+   *   classes that allow no instance construction (e.g. singletons)
+   *   need no ipsize.
+   */
   enum moClassMode mode; //!< gives info on how to clone the class.
   struct moClass *super; //!< the superclass.
   /*!< the role of the super class is to facilitate the reuse of 
@@ -97,8 +110,19 @@ struct moClass {
   moCreate *create;
   moDestroy *destroy;
 
-  struct moImplemented implements[3]; // (MOMSG_xxx >> 30) -1
+  union {
+    struct moImplemented all[3]; // (MOMSG_xxx >> 30) -1
+    struct {
+      struct moImplemented cmd;
+      struct moImplemented qry;
+      struct moImplemented err;
+    } each;
+  } implements;
 };
+
+#define MOCLASS_ERRORS (MOMSG_ERROR >> 30) - 1 
+#define MOCLASS_QUERIES (MOMSG_QUERY >> 30) - 1
+#define MOCLASS_COMMANDS (MOMSG_COMMAND >> 30) -1
 
 //--------------------------------------------------------------------
 //! structure of a memory object. 
@@ -113,12 +137,6 @@ struct moClass {
  *///-----------------------------------------------------------------
 struct moObject {
   struct moClass *_class; //!< this is the class pointer
-  /*  union {
-      koList *lst;
-      pgArea **ary;
-      pgArea *one;
-  } regions;
-  */
 };
 
 moClass * moFindSystemClass(char *name);
@@ -126,8 +144,8 @@ kStatus moRegisterClass(moClass *me);
 kStatus moSend(moObject *obj, moMessage msg);
 kStatus moClassSend(moClass *cls, moMessage msg);
 moClass *moFindClass(char *name);
-
 moClass *moCloneClassDescriptor(moClass *mc);
+kStatus moPackVtable(moClass *mc);
 
 extern moObject moInvalidObject;
 extern moClass moRootClass, moDefaultClass, moSystemClass;

@@ -10,21 +10,16 @@
  **--- WARNING ---
  ** fakenew can perform no check as long as me->mo is null :(            **
  **************************************************************************/
-//#define __NO_DEBUG__
-#define __NO_METHODS_IMPORT__
-//#define __DONT_USE_CLUSTERS__
-//#define __DONT_USE_FRAMEVIEWER__
+
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/mutex.h>
 #include <mem/blocman.h>
 #include <mem/momsg.h>
 #include <mem/paging.h> 
-#include <sys/kds.h>
+//#include <sys/kds.h>
 #include <mem/ppos.h>
 #include <api/kpaging.api>
-//#include <einstein.h>
-//#include <mem/pager2.h>
 
 /***
  * IMPORT kalloc.
@@ -45,12 +40,15 @@ extern bmClass bmCoreClass;
 kStatus phpHandler(moClass* class, moObject *it, moMessage msg);
 kStatus phpFind(moClass *class, void *addr, moObject **res);
 
-
+// XXX : what's this object's role ?
 bmObject *ppoCtrl;
 
 
+//==================================================================
+// Bootstrap allocator (4Kb) for the private heap.
+//==================================================================
 
-
+//! no-op function for the boostrap allocatore.
 static void _nope(bmObject *me,void *pos){}
 
 //-------------------------------------------------------------------
@@ -68,15 +66,12 @@ static void* _fakenew(bmObject *me,int size){
   return allocated;
 }
 
-
-
-
-/**
+/** ?? 
  *  Only the "processManager" thread has the ability to call pvHeapCTOR,
  *  so we needn't a share policy for this fake allocator ;)
  */
 bmClass fakeClass={
-  _:{},
+  _:{pname:"bootstrap bottom-up allocator"},
   size:NULL,
   new:_fakenew,
   free:_nope,
@@ -91,19 +86,20 @@ bmObject fake={
   up:NULL,
 };
 
+//! make sure the fake allocator is preserved when cloning address space.
 void _doCloneFakeController(struct ppoEntry *p)
 {
   void *x;
 
   ppoCtrl=&fake;
   x=ppoAlloc(sizeof(bmObject));
-  if (x!=p->reference) log(KLOG_SEVERE,0,"cannot retrieve PPo position\n"
-			"got address %x instead of %x",x,p->reference);
+  if (x!=p->reference) 
+    log(KLOG_SEVERE,0,"cannot retrieve PPo position\n"
+	"got address %x instead of %x",x,p->reference);
   else {
 	memcpy(x,&fake,sizeof(bmObject));
 	ppoCtrl=p->reference;
   }
-
 }
 
 
@@ -112,50 +108,6 @@ void _doCloneFakeController(struct ppoEntry *p)
 
 // extern moObject shMO; extern moObject *uhMO;
 extern bmObject sysHeap, *esysHeap;
-
-#ifdef __OBSOLETE__
-//---------------------------------------------------------------
-//! Subroutine used to clone the blocman class.
-/*! Its behaviour depends on the memory mode given in mp: 
- *  - if mp==KMEM_KERNEL, we just do the clone and empties the
- *    objects tree of the new class.
- *  - if mp==KMEM_USER, we also register the new memoryclass in 
- *    the current classes tree.
- *///------------------------------------------------------------
-static moClass* _cloneMemoryClass(moClass *mc,int mp)
-{
-  moClass *new_mc;
-  char bmid[]="BLOC";
-  
-  sign("cloning memory class descriptor %x\n",mc);
-  anykey();
-  if (new_mc=(moClass*)kalloc(mp,sizeof(moClass))) {
-    *new_mc=*mc;
-    new_mc->ptrs=(struct avlNode){up:NULL};
-    if (mp==KMEM_USER) {
-      /*?*/    avlDel(pgCurrSpace()->moClasses,bmid); /*?*/
-      moRegisterClass(new_mc);
-    }
-    else 
-      new_mc->objects=(avlTree)
-	setEmptySet(&setAvlClass,sizeof(moObject),2*sizeof(dword),moCompare);
-  }
-  return new_mc;
-}
-#endif
-
-#ifdef __OBSOLETE__
-static moObject* _clone(moObject *me)
-{
-	moObject* copy;
-	sign("cloning memory object %x\n",me);
-	copy=kalloc(KMEM_USER,sizeof(moObject));
-	*copy=*me;
-	/* we should insert an aliaslist clone */
-	return copy;
-}
-#endif
-
 
 
 // + pvheap.autozero should allocate *system* pages ...
@@ -171,42 +123,13 @@ static
  * pvHeapCtor performs the page table preparation andthe blocman
  * construxion with help of the FAKE allocator.
  *///------------------------------------------------------------------
-kStatus pvHeapCtor(
-#ifdef __OBSOLETE__
-		   int idx <obsolete>,
-#endif
-		   bmObject** blocman,bmClass *blocmanclass)
+kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
 {
 
   bmInit params;
-#ifdef __OBSOLETE__
-  pgCheckMessage m;
-#endif
   bmObject *bm;
 
   enter(DBMEM,"pvHeap::pvHeap");
-#ifdef __OBSOLETE__
-  /* no longer any 'free zone' in the page table. */
-  sign("setting whole page to zero...\n");
-  {
-    pgTable pt;
-    sign("accessing table %i of space %x...",idx,pgCurrSpace());
-     pgMapTable(pgCurrSpace(),idx,&pt);
-     anykey();
-     sign("datas starting @ %x\nAlloc full zone (free=%i).",pt.datas,pt.free);
-     if (pgGetZone(&pt,PG_TBL_ENTRIES))
-	errlog(KLOG_SEVERE,0,"Zone initialisation failure for PVHEAP");
-     pgUnmapTable(&pt);
-  }
-  /* make sure the very first page is allocated. this is required for 'fake',
-   * as we had no 'pgZero' at this time ... */
-  sign("checking page ...");
-  anykey();
-  m.pos=mm_abs2mm((void*)(0x400000*idx));
-  pg_check(NULL,&m);
-  sign("ok\n");
-
-#else
   sign("preparing paging ...\n");
   {
     pgfList *frames=NULL;
@@ -220,17 +143,9 @@ kStatus pvHeapCtor(
     pgSetMap((vaddr_t)0x00400000,(vaddr_t)0x00400000+PG_SIZE,frames,PGMAP_SYSTEM);
     pgListDrop(frames);
   }
-#endif
 
   sign("preparing blocman construxion...");
   anykey();
-#ifdef __OBSOLETE__
-  memset(&fake,0,sizeof(bmObject));
-  fake.free=_nope;
-  fake.new=_fakenew;
-  fake.lost=a2l((void*)(0x400000*idx));
-  fake.mo=NULL;
-#endif
   params.base=a2l((vaddr_t)(0x00400000 + PG_SIZE));
   params.size=0x3ff000;
   params.bm=&fake;
@@ -255,7 +170,7 @@ static
  *  It will requires some clone-game with classes descriptors while it
  *  must exist BEFORE we have the KMEM_USER class back :)
  *///------------------------------------------------------------------
-kStatus phpFlush(moClass *class,struct moCloneMessage *cmsg)
+kStatus phpFlush(moClass *class,struct moImportMessage *cmsg)
 {
   moObject *newObj;
   dword frm;
@@ -311,6 +226,19 @@ kStatus phpFlush(moClass *class,struct moCloneMessage *cmsg)
   return intleave(SUCCESS);
 }
 
+moClass phpClass={
+  pname:"private heap",
+  mode:MOCLASS_SINGLETON,
+  super:&moRootClass,
+  implements: { 
+    each: {
+      cmd: MOCLASS_UNPACKED(MOCMD_CLONE,MOCMD_TERMINATE, MOCMD_ZEROPAGE),
+      qry: MOCLASS_NONE,
+      err: MOCLASS_UNPACKED(MOERR_NOWRITE),
+    }
+  },
+};
+
 
 #ifdef __OBSOLETE__
 //! defines the memory class "PRIVATE HEAP"
@@ -347,38 +275,12 @@ kStatus phpHandler(moClass* class, moObject *it, moMessage msg)
 {
   
   enter(DBMEM|DBMISC,"privateHeap::handler");
-  switch(msg.code) {
-  case MOMSG_COMMAND|MOCMD_IMPORT: {
-    struct moImportMessage *cmsg=(struct moImportMessage*)msg.io;
-    sign("cloning command received: entry %x, info %x, space %x\n",
-	 cmsg->direntry, cmsg->nfoentry, cmsg->space);
-    if (cmsg->copymode==PG_CLONESPACE /*|| 
-					(class==&envClass && cmsg->copymode==PG_CLONEENVSPACE)*/) {
-      /*      kdsCheck(pgCopyTable,"ksyms.pgCopyTable");
-	      pgCopyTable(cmsg->direntry,cmsg->nfoentry);
-      */
-      fatal("missing a 'copytable' provider");
-    } else {
-#ifdef __OBSOLETE__      
-      if ((cmsg->nfoentry - cmsg->space->infos)!=1)
-	log(KLOG_ERROR,0,"unusual direntry (%i)",cmsg->nfoentry-cmsg->space->infos);
-      else {
-	log(KLOG_LOG,0,"processing direntry %i: private heap",
-	    cmsg->nfoentry-cmsg->space->infos);
-      }
-#endif	
-
-      return intleave(phpFlush(class,cmsg));
-      
-    }
-  }
-  }
   return intleave(FAIL);
 }
 
 
 
-/**** suspended modinit_h ****/
+/**** modinit_h ****/
 kStatus pvHeapInit()
 {
   bmObject *bm;
@@ -452,7 +354,7 @@ kStatus pvHeapInit()
 }
 
 
-/**** suspended modinit_h ****/
+/**** modinit_h ****/
 kStatus pvHeapTest()
 {
   void *t,*t1,*t2;
@@ -475,6 +377,6 @@ kStatus pvHeapTest()
 }
 
 
-/**** suspended modinit ****
+/**** modinit ****
       {"user heap",INIT_STAGE3|INIT_USES+1,pvHeapInit,pvHeapTest},
 *****************/

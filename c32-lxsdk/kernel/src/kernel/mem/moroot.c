@@ -180,7 +180,7 @@ moObject sysObject={
   _class: &moSystemClass,
 };
 
-dword syscommands[bitarray(MOCMDCOUNT,1)];
+//dword syscommands[bitarray(MOCMDCOUNT,1)];
 kStatus moClassesInit() 
 {
   pgfList frames={
@@ -188,9 +188,8 @@ kStatus moClassesInit()
     to:0x00400,
     next:NULL,
   };
-  setSetBits(syscommands,MOCMD_COPYPAGE,1,1);
-  setSetBits(syscommands,MOCMD_CLEANUP,1,1);
-  setSetBits(syscommands,MOCMD_TERMINATE,1,1);
+
+  moPackVtable(&moSystemClass);
 
   pgaSetup(NULL,0,PG_SIZE*PG_TBL_ENTRIES,&sysObject);
 
@@ -211,11 +210,11 @@ struct moClass moRootClass = {
   handler: _rootHandler,
   create: _rootCreate,
   destroy: _rootDestroy,
-  implements: {
-    {NULL,-1}, //!< catch all commands
-    {NULL,-1}, //!< catch all queries
-    {NULL,-1}, //!< catch all errors
-  }
+  implements: { each: {
+    cmd: MOCLASS_ALL,
+    qry: MOCLASS_ALL,
+    err: MOCLASS_ALL,
+  }}
 };
 
 export("system")
@@ -228,8 +227,12 @@ struct moClass moSystemClass = {
   handler:systemHandler,
   create:NULL,
   destroy:NULL,
-  implements: {
-    [0] {&syscommands,MOCMDCOUNT},
+  implements: { 
+    each: {
+      cmd: MOCLASS_UNPACKED(MOCMD_COPYPAGE,MOCMD_CLEANUP,MOCMD_TERMINATE),
+      qry: MOCLASS_NONE,
+      err: MOCLASS_NONE,
+    }
   }
 };
 
@@ -248,9 +251,11 @@ struct moClass moDefaultClass = {
   create: _rootCreate,
   destroy: _rootDestroy,
   implements: {
-    {NULL,-1}, //!< catch all commands
-    {NULL,0},  //!< ignore queries
-    {NULL,0},  //!< ignore errors
+    each: {
+      cmd: MOCLASS_ALL,
+      qry: MOCLASS_NONE,
+      err: MOCLASS_NONE,
+    }
   }
 };
 
