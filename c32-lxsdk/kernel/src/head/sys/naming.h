@@ -32,11 +32,24 @@ typedef enum kdsBindingFlag {
   KDS_OBJECT=1,             //!< the value is an OBJECT reference
   KDS_SET=2,                //!< the value is a subset
   KDS_SERIAL=3,             //!< the value is some serial number ...
+
+  /** these values are not kept in the binding and are useful only 
+   *  when calling kdsRegister
+   */
   KDS_SERIAL_REQUEST=16,    //!< generate a serial number for an object.
   KDS_REUSE=32,             //!< don't fail if the object already exist
   /*!< when KDS_SERIAL|KDS_REUSE is given to kdsRegister(), the call
    *   will not fail in case of an existent key: it will return the 
    *   already-registered value.
+   */
+
+  /** these values are not stored in the binding and are only meaningful
+   *  when returning the result of a lookup
+   */
+  KDS_REMOTE=64,           //!< the value is in another storage
+  KDS_NOLOCAL=32,  //!< a remote value cannot be imported. (no local storage)
+  /*!< this should be distinguished from KDS_REMOTE|KDS_INVALID which says
+   *   the target namer is in another domain *and* there was no such key in that domain
    */
 } kdsBindingFlag;
 

@@ -170,28 +170,16 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
  *  or FAIL if the emergency list was empty.
  *  The extracted task is set as me->curr.
  *
- *  +-----+ urg  +---+     +---+        +---+
- *  |Disp.|----->| A |<--->| B |<--..-->| Z |--/
- *  +--|--+      +-|-+     +---+        +-^-+
- *     =           +----------------------+ me->urg->e_prev
- *
- *                      
- *  +-----+ urg  +---+        +---+
- *  |Disp.|----->| B |<--..-->| Z |--/
- *  +--|--+      +-|-+        +-^-+
- *     |           +------------+ me->urg->e_prev
- *   +-V-+
- * ?-| A |-?
- *   +---+
- *  me->curr
- *
+ *  Nothing will be done as long as the state of the current
+ *  thread is "KT_URGENT".
+ *  If a emergency thread is found, it will be 
  */
-kStatus dispatchEmergencies(kDispatcher *me)
+kStatus checkEmergencies(kDispatcher *me)
 {
   enter(DBDISPATCH,"dispatch::emergency");
 
-  if (me->urg) {
-    sign("found urgent tasks. playing with lists.\n");
+  if ((me->curr->stat&KT_STATEMASK)!=KT_URGENT && me->urg) {
+    log(KLOG_DEBUG,0,"urgent thread %4x.%4x",me->urg->pnfo->pid, me->urg->id);
     me->curr=me->urg;
     if ((me->urg=me->curr->next)) me->urg->prev=me->curr->prev;
     
@@ -201,89 +189,124 @@ kStatus dispatchEmergencies(kDispatcher *me)
       me->urg=NULL;
       fatal("urgent threads");
     }
+
     me->curr->prev=NULL;
     me->quantum=me->sched->urg_quantum;
-    me->stat=KT_URGENT;
+    me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_URGENT;
     return intleave(SUCCESS);
   } else sign("no urgent task detected.\n"); 
   return intleave(FAIL);
 }
 
+
+
 group "ksyms.thread" {
 
-     //-------------------------------------------------------------------
-     //! Ask switching to the next task
-     /*! backme tells wether it's necessary to put the thread back in the
-      *  scheduler waitqueue or if it's already in another (semaphore)
-      *  wait queue.
-      *
-      *  Note : we prevent threads from the "urgent" queue to return
-      *  if they're not ready by looping in the "dispatch next" function
-      *  until we found a thread that has some non-urgent task to perform.
-      * \ingroup threads
-      *///----------------------------------------------------------------
-void public dispatchNext(kDispatcher *me, int backme)
-{
-  kThread *old=me->curr;
-  enter(DBDISPATCH,"dispatch::next");
-  /** step 1 : pick the current thread and re-schedule it if needed.
-   * A re-schedule is usually needed only when the thread is preempted
-   * by the clock handler.
+  //-----------------------------------------------------------------------
+  //! check the presence of an emergency and dispatch it if any.
+  /*! 
+   *  This function may be called at various locations in the kernel, 
+   *  mostly after an IRQ occured, to give preference to a thread that
+   *  has just received an event over the current thread. 
    */
+  void public dispatchEmergencies(kDispatcher *me)
+  {
+    enter(DBDISPATCH,"dispatch::urgent");
+    me->old=me->curr;
+    me->old->quantum=0;
+    
+    if (checkEmergencies(me)) {
+      dumpDispatcher();
+      log(KLOG_DEBUG,0,"detected emergency %4x.%4x out of dispatch clock",
+	  me->curr->pnfo->pid, me->curr->id);
+      me->curr->dispatch=me;
 
-  if (old && old!=haltTask && backme) {
-    sign("pushing back thread %x ",old->TSS_ID);
-    me->curr->quantum=me->quantum;
-    me->sched->pushBack(old);
-  }
-
-  me->old=old;
-
-  /** step 2 : select which is the next thread to be executed. It can
-   * be either a thread from the "emergency" list (me->urg), a regular
-   * thread (from me->queue) or the halt thread for this dispatcher.
-   * At the end of this step, me->curr and me->quantum are updated.
-   */
-  if (!dispatchEmergencies(me)) {
-    if (me->queue) {
-      me->curr=me->queue;
-      sign("normal thread %x selected\n",me->curr->TSS_ID);
-      /*** watch out! 
-       * if "curr" has a non-null next field, we set list tail to 
-       * the actual list tail.
-       * if "curr" has no follower, there's no place to store the
-       * list's tail...
-       */
-      if (( me->queue=me->curr->next ))
-	me->queue->prev=me->curr->prev;
-      sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
-	   me->sched->quantum+me->curr->quantum);
-      me->quantum=me->sched->quantum+me->curr->quantum;
-    } else {
-      me->quantum=1;
-      me->curr=haltTask;
-      sign("oops. no successor !?\n");
-      if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state");
-      if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
+      if (me->old!=me->curr) {
+	/** push the current thread at the start of the queue. */
+	me->old->next=me->queue;
+	me->old->prev=me->queue?me->queue->prev:me->old;
+	me->queue->prev=me->old;
+	me->queue=me->old;
+	do_switch(me,me->old,me->curr);
+      }
     }
-    me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
+    leave();
   }
+ 
+  //-------------------------------------------------------------------
+  //! Ask switching to the next task
+  /*! backme tells wether it's necessary to put the thread back in the
+   *  scheduler waitqueue or if it's already in another (semaphore)
+   *  wait queue.
+   * \ingroup threads
+   *///----------------------------------------------------------------
+  void public dispatchNext(kDispatcher *me, int backme)
+    {
+      kThread *old=me->curr;
+      enter(DBDISPATCH,"dispatch::next");
+      /** step 1 : pick the current thread and re-schedule it if needed.
+       * A re-schedule is usually needed only when the thread is preempted
+       * by the clock handler.
+       */
+      
+      if (old && old!=haltTask && backme) {
+	sign("pushing back thread %x ",old->TSS_ID);
+	me->curr->quantum=me->quantum;
+	me->sched->pushBack(old);
+	/** it is the responsibility of the scheduler's "pushback" to reset
+	 *   the state of me->curr. At least we're now sure its state is *not* 
+	 */
+      }
+      
+      me->old=old;
+	 
+      /** step 2 : select which is the next thread to be executed. It can
+       * be either a thread from the "emergency" list (me->urg), a regular
+       * thread (from me->queue) or the halt thread for this dispatcher.
+       * At the end of this step, me->curr and me->quantum are updated.
+       */
+      if (!checkEmergencies(me)) {
+	if (me->queue) {
+	  me->curr=me->queue;
+	  sign("normal thread %x selected\n",me->curr->TSS_ID);
+	  /*** watch out! 
+	   * if "curr" has a non-null next field, we set list tail to 
+	   * the actual list tail.
+	   * if "curr" has no follower, there's no place to store the
+	   * list's tail...
+	   */
+	  if (( me->queue=me->curr->next ))
+	    me->queue->prev=me->curr->prev;
+	  sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
+	       me->sched->quantum+me->curr->quantum);
+	  me->quantum=me->sched->quantum+me->curr->quantum;
+	} else {
+	  me->quantum=1;
+	  me->curr=haltTask;
+	  sign("oops. no successor !?\n");
+	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i)",
+				old->schedvars[0]);
+	  if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
+	}
+	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
+      }
+      
+      /** step 3 : performs the actual switching.
+       *  Note that we will only do the switch if the previous and next
+       *  threads happen to be different from each others.
+       */
+      me->curr->dispatch=me;
+      
+      if (old!=me->curr) {
+	do_switch(me,old,me->curr);
+      }
+      
+      old=me->curr;
+      
+      leave();
+    }
   
-  /** step 3 : performs the actual switching.
-   *  Note that we will only do the switch if the previous and next
-   *  threads happen to be different from each others.
-   */
-  me->curr->dispatch=me;
-  
-  if (old!=me->curr) {
-    do_switch(me,old,me->curr);
-  }
-
-  old=me->curr;
-
-  leave();
-}
-
+} // end of group
 
 irqHandler dispatch_handler;
 //--------------------------------------------------------------

@@ -113,13 +113,17 @@ void processIrqList(int no)
       p=prev;
     }
     sign("priority %i @%x ",p->info.priority,p);
-
   }
-
   if (!unlocked) {
     sign("\nlate unlock of IRQs\n");
     irqUnlock(no);
   }
+  
+  if (getSysGlocals()->thread && 
+      getSysGlocals()->thread->dispatch)
+    dispatchEmergencies(getSysGlocals()->thread->dispatch);
+  
+
   interrupting--;
   leave();
 }

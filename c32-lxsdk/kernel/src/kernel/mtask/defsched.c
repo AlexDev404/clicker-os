@@ -34,6 +34,7 @@ void _defaultPushBack(kThread *it)
   /* we do not allow time accumulation even for nice threads */
   it->quantum=0;
 
+
   /** XLR8: select the TSS for that thread 
    **/
   if (!(it->stat & KT_TSSOWNER)) {
@@ -55,18 +56,28 @@ void _defaultPushBack(kThread *it)
 
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
-  if (sysDispatcher.queue) {
-    kThread *tail=sysDispatcher.queue->prev;
-    sign("queuing %x after %x",it->TSS_ID,tail->TSS_ID);
-    tail->next=it;
-    it->prev=tail;
-    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.queue);
-    sysDispatcher.queue->prev=it;
-  } else {
-    sign("starting a new queue for %x...",it);
-    it->prev=it;
-    sysDispatcher.queue=it;
-    sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.queue);
+  {
+    kThread **queue=NULL;
+    if (it->schedvars[0]>=2) {
+      log(KLOG_DEBUG,0,"pushback: thread %4x.%4x is nice enough to get urgent status",it->pnfo->pid,it->id);
+      queue=&sysDispatcher.urg;
+      it->schedvars[0]=0;
+    } else {
+      queue=&sysDispatcher.queue;
+    }
+    if (*queue) {
+      kThread *tail=(*queue)->prev;
+      sign("queuing %x after %x",it->TSS_ID,tail->TSS_ID);
+      tail->next=it;
+      it->prev=tail;
+      sign("(current=%x, queue=%x)\n",sysDispatcher.curr, *queue);
+      (*queue)->prev=it;
+    } else {
+      sign("starting a new queue for %x...",it);
+      it->prev=it;
+      *queue=it;
+      sign("(current=%x, queue=%x)\n",sysDispatcher.curr, *queue);
+    }
   }
   kSysUnlock(&schedulerLock);
   leave();
@@ -88,6 +99,8 @@ server "sys.scheduler" {
     method activate(void *sdata, message m) {
 
       kThread *it=m->t;
+      log(KLOG_DEBUG,0,"activating %4x.%4x (nice=%i)",
+	  it->pnfo->pid,it->id,it->schedvars[0]);
       if ((it->stat&KT_STATEMASK)==KT_READY)
 	log(KLOG_WARNING,0,"ignoring attempt to activate a READY thread %4x.%4x",
 	    it->pnfo->pid,it->id);
@@ -199,7 +212,12 @@ server "sys.scheduler" {
 	  kSysUnlock(&schedulerLock);
 	}
       } else {
+	t=getSysGlocals()->thread;
 	sign("suspending self");
+	log(KLOG_DEBUG,0,"%4x.%4x suspending self (nice=%i)",
+	    t->pnfo->pid, t->id, sysDispatcher.quantum);
+	/* keep track of thread's nicety */
+	t->schedvars[0]=sysDispatcher.quantum;
 	dispatchNext(&sysDispatcher,0);
       }
       return intleave(KDSE_OK);

@@ -19,7 +19,7 @@
 #include <sys/io.h>
 #include <pci.h>
 
-  symbols "pcicore";
+symbols "pcicore";
 
 #define DONE SUCCESS+1
 

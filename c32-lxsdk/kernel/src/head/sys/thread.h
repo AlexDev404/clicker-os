@@ -130,6 +130,8 @@ typedef struct kThread {
   int shield;			//!< protection level against threadKill()s
   struct kDispatcher *dispatch; //!< processor running the thread
 
+  int schedvars[4];             //!< for nice level, dynamic priorities & stuff.
+
   //--- message passing --------
   unsigned replyPort;
   struct kHolder mbox;
