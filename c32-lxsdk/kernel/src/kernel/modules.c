@@ -92,7 +92,8 @@ kdsNamer *kdsPolicies=NULL;
 kdsNamer *kdsModules=NULL;
 
 
-#!list(kdsNamer*)
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE kdsNamer*  //#!list
 //--------------------------------------------------------------------
 //! Builds the base KDS naming tree
 /*! This tree is mainly defined by the content of the toAdd[] array
@@ -128,7 +129,9 @@ void modCreateDefaultSets()
 /*! Checks the services exists and process each interface
  *  If the service is new, its name is automatically interned
  *///----------------------------------------------------------------
-#!type(kdefService*)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kdefService*,x) //#
+kdefService* //#!type
 modServiceLoad(kdefService *def)
 {
   
@@ -168,7 +171,10 @@ modServiceLoad(kdefService *def)
   }
   return xleave(kdefService*,(iname));
 }
-#!!
+//#!!
+#undef KOLIST_ITEM_TYPE  //#
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 //-----------------------------------------------------------------------
 //! installs a new server
@@ -204,7 +210,8 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 }
 
 
-#!list(kdsClient*)
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE kdsClient*  //#!list
 //-------------------------------------------------------------------------
 //! registers a group of clients
 /*! The registering is forgiven as soon as one client can't register
@@ -251,7 +258,8 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c)
   mod->clients=registered;
   return intleave(SUCCESS);
 }
-#!!
+//#!!
+#undef KOLIST_ITEM_TYPE  //#
 
 
 kdsModule microKernel;
@@ -259,7 +267,8 @@ kdsModule microKernel;
 //! Initializes modules support
 /*! Adds in KDS the symbols declared within the microkernel
  *///------------------------------------------------------------------
-#!list(kdsServer*)
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE kdsServer*  //#!list
 /**** modinit_h ****/
 kStatus modInit()
 {
@@ -327,7 +336,8 @@ kStatus modInit()
 
   return intleave(ok);
 }
-#!!
+//#!!
+#undef KOLIST_ITEM_TYPE  //#
 
 #include "kds/modload.c"
 
@@ -349,7 +359,12 @@ extern int initLevel;
  *
  *  \ingroup kds
  *///-----------------------------------------------------------
-#!list(kdsServer*),errvar(toret),error(moveout)
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE kdsServer*  //#!list
+#undef __ERRVAR  //#
+#define __ERRVAR toret=  //#!errvar
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto moveout;} //#!error
 kStatus modLoad(char *name, kdsModule **target)
 {
   int toret=FAIL;
@@ -475,9 +490,15 @@ kStatus modLoad(char *name, kdsModule **target)
   if (!target) ksemSignal(moduleSemaphore);
   return toret;
 }
-#!!
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+#undef __ERRVAR  //#
+#define __ERRVAR  //#
+#undef KOLIST_ITEM_TYPE  //#
 
-#!list(void*)
+#undef KOLIST_ITEM_TYPE  //#
+#define KOLIST_ITEM_TYPE void*  //#!list
 //-------------------------------------------------------------
 //! Removes a module from memory
 /*! WARNING: the name we use for remove is NOT the one used for
@@ -523,7 +544,8 @@ kStatus modRemove(char *modname)
 #endif  
   leave();
 }
-#!!
+//#!!
+#undef KOLIST_ITEM_TYPE  //#
 
 #include "tests/modules.c"
 

@@ -18,13 +18,15 @@ components=$(patsubst %.c,-i %.c,$(slangsources))
 
 
 all:
-	@echo "Ppreprocessing on { $(pppsources) }"
-	@$(ppp) $(pppsources)
 	@$(MAKE) -C core
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib
 
-init: head/version.h
+ppp:
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
+
+init: head/version.h ppp
 
 head/version.h: ../version.id $(verfltr)
 	@echo "making version.h ..."
