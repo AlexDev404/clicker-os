@@ -1,0 +1,48 @@
+What occurs to a memory class when cloning an address space ?
+
+	For every memory class that has been registered as the
+	owner of a page table, the mods/pager2/space.c:spaceCtor()
+	function will collect the ID and the flags for the class
+	and implement the cloning procedure requested by the class
+
+	MO_CLONE_CUSTOM will lead to a MOCMD(CLONE) message sent
+		to the newly imported memory class, and leave
+		the cloning process up to the memory class,
+
+	In every case, the cloning process will make calls to 
+	moFindClass() using the previously collected ID to get
+	the memory class pointer. The set of known memory 
+	classes of the address space (i.e. pgSpace->moClasses)
+	is initially empty, so the system will lookup the list
+	of 'system memory classes' (kds://system.moclass.*)
+	for a reference class to be imported.
+
+	The process of importing a reference class into a new
+	address space consist of
+	* create a duplicata of the class descriptor (the 
+	  moClass structure) in the process-specific memory
+	* register the new descriptor in the new space's set
+	  of known classes
+	  <note> when the class has the "HOSTED" flag, this
+	 	step is skipped, but it looks weird to me,
+		as it could mean the same class will be 
+		cloned again and again !? or do the host
+		insert the class manually ??
+		What classes are "HOSTED" ? and what does
+		it actually mean ?
+	  </note>
+	* send the message MOCMD(IMPORT) to the class.
+	  <note> how are classes reacting to this message ?
+	  </note>
+
+	For memory classes that have no registered tables, the
+	new address space will not automatically have the 
+	class cloned. However, the classes can be imported on
+	demand by calling moFindClass().
+
+	<todo> As we'll now have an 'environment' memory region
+	  in addition to the 'kernel' and 'user' region, it could
+	  be interresting to have kds://environment.moclass.*
+	  as well as we have kds://system.moclass.*.
+	</todo>
+
