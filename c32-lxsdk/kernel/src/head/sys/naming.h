@@ -223,4 +223,3 @@ void *kdsDoCheck(char *path);
 #endif
 
 #define kdsCheck(_ptr,place) if (!_ptr) _ptr=kdsDoCheck(place)
-
