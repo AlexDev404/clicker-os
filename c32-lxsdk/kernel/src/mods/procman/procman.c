@@ -288,6 +288,11 @@ void displayThreadsPannel(console *con)
 	}
 	if (mapping) xUnmap(thrds);
 	kprintc(con,"%C]",CON_GOTO(20+max,23));
+
+	/** remove the lister to avoid interference with operations
+	 *  occuring in other address space ...
+	 */
+	lister->_class->kill(lister);
   }
   leave();
 }

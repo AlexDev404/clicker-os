@@ -80,11 +80,11 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     kmsgPut(mrHydeJobList,&m,NULL);
     break;
   case (unsigned)HYDE_SYNC:
-    log(KLOG_DEBUG,0,"thread %x calls hyde in xpSYNC mode (notify=%x)",
+    log(KLOG_DEBUG,0,"thread %x calls hyde: SYNC@%x",
 	getSysGlocals()->thread->TSS_ID,hyde_internal_notifier);
     if (getSysGlocals()->thread==mrHydeThread) {
       logBackTrace(NULL);
-      errlog(KLOG_SEVERE,KERR_PARAM,"mrHyde cannot submit SYNC jobs to itself");
+      errlog(KLOG_SEVERE,KERR_PARAM,"mrHyde can't submit SYNC jobs to itself");
     }
     kownWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;

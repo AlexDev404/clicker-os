@@ -153,6 +153,7 @@ kStatus kresSegmentDtor()
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
 
   enter(DBSCALL,"kresource::release all");
+  if (!seg) errsign(KERR_NOENT,"nothing to do");
   for (i=0;i<seg->avl;i++)
     kresRelease(i);
   return intleave(SUCCESS);
