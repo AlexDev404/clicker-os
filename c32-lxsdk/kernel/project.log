@@ -2412,3 +2412,7 @@ L8...	So, the events troubles are fixed, the IO framework works back, but
 	tables (all zeroes) while it has been provided a 'normal' image 
 	with lovely partition table there ...
 
+10.08.04
+Okay	By checking the status register after the interrupt has been received
+	i can tell whether the drive is present or not (some weird embedded
+	controllers will issue an IRQ but won't provide any data ...)

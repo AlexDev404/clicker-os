@@ -184,8 +184,14 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   else if(e==CtrlComplete) {
     short *ptr=(short*) info;
     int i;
-    
-    log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
+
+    byte status=inb(ctrl->base+REG_STATUS);
+
+    log(KLOG_DEBUG,0,"ATA_IDENTIFY completed with status %1x",status);
+
+    if ((status&STATUS_BSY) || !(status&STATUS_RDY) || (status&STATUS_ERR))
+      errlog(KLOG_LOG,KERR_HARDWARE,"ATA has bad status (no controller ?)");
+
     sign("extracting data from disk ...");
     // XXX: can we rely this? what if another command was issued ?
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
@@ -218,6 +224,11 @@ kStatus ataInitController(ioAtaController *ctrl)
   sign("initializing controller at %x:\n",ctrl->base);
   
   sign("- checking for controller ...");
+  ataReset(ctrl);
+  log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
+  _nanosleep(400);
+  anykey();
+#ifdef __MOBIUS_ATA_CONTROLLER_DETECTION
   /** here, we use a small trick: if a controller is present, we should
    *  be able to read and write its registers. So we just pick up a register
    *  that does nothing unless a command is sent (for instance, one of the
@@ -225,11 +236,7 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  actual content, and we see if we can write and re-read the *negation*
    *  of this actual content (no controller  --> port is read as a constant)
    */
-  ataReset(ctrl);
-  log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
-  _nanosleep(400);
-  anykey();
-#ifdef __MOBIUS_ATA_CONTROLLER_DETECTION
+
   r=inb(ctrl->base + REG_CYL_LO);
   outb((~r),ctrl->base + REG_CYL_LO);
   _nanosleep(100);
@@ -239,7 +246,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
 	inb(ctrl->base + REG_CYL_LO));
   } else sign("ok.\n");
-#else
+#endif
 #ifdef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
   outb(ldh_init(0),ctrl->base+ REG_LDH);
   _nanosleep(400);
@@ -251,7 +258,10 @@ kStatus ataInitController(ioAtaController *ctrl)
     errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
     //return intleave(FAIL);
   } else sign("ok.\n");
-#else 
+#endif
+
+#ifndef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
+#ifndef __MOBIUS_ATA_CONTROLLER_DETECTION
   log(KLOG_WARNING,0,"ATA: assuming controller %s is present",ctrl->pname);
 #endif
 #endif
