@@ -24,6 +24,8 @@
 #include <koLib/setavl.h>
 #include <mem/momsg.h>
 
+#error "obsolete API 'memobj.h' please use 'moclass.h' instead"
+
 typedef enum moClassFlags{
   MO_NORMAL=0,   //!< ordinary object
   MO_HOSTED=1,	 //!< uses memory allocated in another memory object

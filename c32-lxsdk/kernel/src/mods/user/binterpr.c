@@ -8,23 +8,23 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-//#define __MODULE__
+
 #include <api/kernel.api>
-#include <api/process.api>
+
 
 #define avlAdd setAvlClass.add
 #define avlFind setAvlClass.find
 
 
 #include <sys/global.h>
+#include <api/process.api>
+#include <api/kpaging.api>
 #include <glocals.h>
 #include <sys/resource.h>
 #include <sys/kds.h>
 #include <sys/thread.h>
-//#include <usemod.h>
-#include <api/process.h>
 #include <file/program.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <mem/prog.h>
 #include <mem/stack.h>
 #include <x86/descrtbl.h>

@@ -8,13 +8,13 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-//#define __MODULE__
+
 #include <api/kernel.api>
 
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <mem/pager2.h>
+#include <api/kpaging.api>
 #include <syscall.h>
 #include <slang.h>
 

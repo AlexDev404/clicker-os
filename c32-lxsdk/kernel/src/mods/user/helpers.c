@@ -2,7 +2,8 @@
 #define __FAIL_LEAVE(x) xleave(kThread*, x);
 
 #ifdef __DEBUG__
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 _showClasses(moClass *cl)
 {
   if (cl) {

@@ -8,19 +8,17 @@
  ** Last debug: none							    **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
-//#define __MODULE__
+
 #include <api/kernel.api>
 
 #include <sys/global.h>
 #include <sys/kds.h>
-#include <api/paging.h>
-#include <mem/memobj.h>
+#include <api/kpaging.api>
+#include <mem/moclass.h>
 #include <mem/prog.h>
-#include <einstein.h>
-//#define __MOD_USE_SEGMENTS__
-//#include <usemod.h>
+//#include <einstein.h>
 #include <x86/descrtbl.h>
-#include <mem/pager2.h>
+
 
 
 
@@ -37,7 +35,7 @@ kStatus progMan(moClass* class,moObject *it, moMessage msg);
 /*! \addtogroup moduser
  * @{
  */
-moClass progClass=(moClass){
+/*moClass progClass=(moClass){
 	id:{name:"PROG"},
 	ver:mkVersion(0,1),
 	flags:MO_NORMAL|MO_HANDLE_ZERO,
@@ -47,6 +45,20 @@ moClass progClass=(moClass){
 	handler:(moHandler*)progMan,
 	ipsize:sizeof(progInit),
 	vtable:NULL
+};
+*/
+
+progClass progCoreClass=(moClass) {
+  _: {
+    pname:"prog",
+    size:sizeof(moClass),
+    ipsize:sizeof(progInit),
+    mode: MOCLASS_KREFERENCE,
+    super:&moDefaultClass,
+    handler:progHandler,
+    create: progCreate,
+    destroy: progDestroy,
+  }
 };
 
 
