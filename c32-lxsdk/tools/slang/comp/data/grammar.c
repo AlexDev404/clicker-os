@@ -1,5 +1,5 @@
 unsigned int litteralHint[]={
-0xf0000820,0x7,
+0xe0000820,0xf,
 };
 unsigned int nameHint[]={
 0x0,0x0,
