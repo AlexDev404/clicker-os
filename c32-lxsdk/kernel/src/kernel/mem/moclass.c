@@ -1,0 +1,221 @@
+/* -- slang -- */
+#define __MEMOBJ_C
+/********************************************************
+**      memory objects support                         **
+**           -- new and improved                       **
+**-----------------------------------------------------**
+** Initial Release : pype - 28.11.3 : time for fresh   **
+*********************************************************/
+
+#include <sys/global.h>
+#include <mem/moclass.h>
+#include <mem/paging.h>
+#include <mem/pgareas.h>
+#include <sys/error.h>
+#include <einstein.h>
+#include <slang.h>
+
+
+kdsNamer *moSystemClasses=NULL;
+kdsNamer *moSysLocalClasses=NULL;
+
+
+//! initialise the memory classes framework
+/*! looks like we don't have much things to do anymore. The KDS sets
+ *  kds://system.moclass.* and kds://local.moclass.* now carry most
+ *  of the stuff ... we'll just have to make sure they both exists.
+ *  We could also make sure the local process point to the local set,
+ *  but this should rather be done at "process init", shouldn't it.
+ */
+
+/**** modinit_h ****/
+kStatus moInit()
+{
+  return SUCCESS;
+}
+
+symbols group("ksyms.mo")
+
+     export("findSystemClass")
+//! get the root copy of a memory class from it's symbolic id.
+/*! unlike what happens with moFindClass, no cloning operation
+ *  is performed.
+ */
+moClass * moFindSystemClass(char *name)
+{
+  moClass* ref;
+
+  enter(DBMEM|DBMISC,"moclass::system lookup");
+
+  sign("looking up %s in system.moclass.*...",name);
+  anykey();
+  ref=kdsLookup(moSystemClasses,name,NULL).ptr;
+  sign("%x\n",ref);
+  return xleave(moClass*,ref);
+}
+
+
+export("RegisterClass")
+//! register a memory class.
+/*! stores the class structure in the current process' classes tree.
+ *  If the common class namer has been enabled and this class is
+ *  located in microkernel common area, we also register the class
+ *  structure in "system.moclass.*"
+ *
+ *  Note: we want to make sure that classes of a given kind are registered
+ *  in compatible places. 
+ */
+kStatus moRegisterClass(moClass *me)
+{
+  kStatus ok=FAIL;
+  kdsNamer *where=NULL;
+  moObject *owner=NULL;
+  enter(DBMEM|DBMISC,"moclass::register");
+
+  switch(me->mode) {
+  case MOCLASS_SINGLETON:
+  case MOCLASS_KREFERENCE:
+  case MOCLASS_POOL:
+    owner=pgaLookup(NULL,(vaddr_t)l2a(me))->owner;
+    if (owner->_class->mode!=MOCLASS_SINGLETON)
+      errlog(KLOG_ERROR,KERR_PARAM,
+	     "moclass %s owned by %s cannot be registered withmode %i",
+	     me->pname,owner->_class->pname,me->mode);
+    where=moSystemClasses;
+    break;
+  case MOCLASS_EREFERENCE:
+    owner=pgaLookup(NULL,(vaddr_t)l2a(me))->owner;
+    if (owner->_class->mode==MOCLASS_ECLONED||owner->_class->mode==MOCLASS_LOCAL)
+      errlog(KLOG_ERROR,KERR_PARAM,
+	     "moclass %s owned by %s cannot be registered withmode %i",
+	     me->pname,owner->_class->pname,me->mode);
+    where=kdsLookup(NULL,"exec",NULL).ptr;
+    break;
+  case MOCLASS_KCLONED:
+  case MOCLASS_ECLONED:
+  case MOCLASS_LOCAL:
+    where=kdsLookup(NULL,"local",NULL).ptr;
+    if (!where) where=moSysLocalClasses;
+    break;
+    
+  }
+
+  if (!where) errsign(KERR_NOENT,"no KDS system classes defined");
+  
+  ok=kdsRegister(where,
+		 kdsIntern(where->dom,me->pname),
+		 KOBJ(me));
+  return ok;
+}
+
+export("Send")
+//! locate the effective memory class that will handle a message.
+/*! iterate on the class hierarchy until we find a class that 
+ *  recognizes the message (according to the 'implements' array.
+ *
+ *  You can send a class-wide message using moClassSend.
+ */
+kStatus moSend(moObject *obj, moMessage msg) 
+{
+  moClass *clss;
+  int type=MOMSG_TYPE_I(msg)-1;
+  int code=MOSMG_CODE(msg);
+  kStatus ok=FAIL;
+  for (clss=obj->_class; clss ;clss=clss->super) {
+    if (clss->implements[type].max==-1 ||
+	(code < clss->implements[type].max && 
+	 bitGet(clss->implements[type].bits, type)))
+      ok=clss->handler(clss, obj, msg);
+  }
+  return ok;
+}
+
+export("ClassSend")
+//! locate the effective memory class that will handle a message.
+/*! iterate on the class hierarchy until we find a class that 
+ *  recognizes the message (according to the 'implements' array.
+ *
+ *  You can send a class-wide message using moClassSend.
+ */
+kStatus moClassSend(moClass *cls, moMessage msg) 
+{
+  moClass *clss;
+  int type=MOMSG_TYPE_I(msg)-1;
+  int code=MOSMG_CODE(msg);
+  kStatus ok=FAIL;
+  for (clss=cls; clss ;clss=clss->super) {
+    if (clss->implements[type].max==-1 ||
+	(code < clss->implements[type].max && 
+	 bitGet(clss->implements[type].bits, type)))
+      ok=clss->handler(clss, NULL, msg);
+  }
+  return ok;
+}
+
+export("CloneClass")
+//! the regular class descriptor cloning.
+/*! This method uses the size reported in the moClass when cloning.
+ *  It will check that this size is above sizeof(moClass) and return
+ *  KERR_PARAM if it's not the case.
+ *  Note that only *REFERENCE may be cloned this way.
+ *
+ *  The new instance will get MOCMD_CLONE message so that it can perform
+ *  custom updates of local variables.
+ */
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(moClass*,x) //#
+moClass* //#!type
+ moCloneClassDescriptor(moClass *mc)
+{
+  moClass *new_mc;
+  enter(DBMEM|DBMISC,"moclass::clone");
+  if (mc->mode!=MOCLASS_EREFERENCE &&
+      mc->mode!=MOCLASS_KREFERENCE) 
+    errlog(KLOG_ERROR,KERR_PARAM,"invalid request to clone %s: bad mode %i",
+	   mc->pname,mc->mode);
+
+  sign("cloning memory class descriptor %s@%x",mc->pname,mc);
+  if (new_mc=(moClass*)kalloc(KMEM_USER,mc->size)) {
+    *new_mc=*mc;
+    new_mc->mode=(mc->mode==MOCLASS_KREFERENCE)?MOCLASS_KCLONED:MOCLASS_ECLONED;
+    sign("sending the CLONE command to %s@%x",new_mc->pname,mc);
+    if (moClassSend(new_mc,MOCMD(CLONE,mc))) {
+      sign("okay. registering the clone");
+      moRegisterClass(new_mc);
+    } else {
+      sign("failed. freeing the clone\n");
+      kfree(new_mc);
+      new_mc=NULL;
+    }
+  }
+
+  return xleave(moClass*,new_mc);
+}
+
+export("FindClass")
+//! get a memory class from it's symbolic identifier
+/*! The ID is first searched within the local classes set of the
+ *  current address space. If this operation fails, the class is
+ *  then CLONED from the set of root classes (system.moclass.*)
+ *  and a CLONE of the root class is returned.
+ */
+moClass *moFindClass(char *name)
+{
+  moClass *it=NULL;
+  
+  enter(DBMEM|DBMISC,"moclass::lookup");
+
+  sign("looking for local.moclass.%s ... ",name);
+  it=kdsLookup(kdsLookup(NULL,"local.moclass",NULL).set,name,NULL).ptr;
+  sign("%x\n",it);
+  if (!it) it=kdsLookup(kdsLookup(NULL,"exec.moclass",NULL).set,name,NULL).ptr;
+  if (!it) it=kdsLookup(moSystemClasses,name,NULL).ptr;
+
+  if (!it) errsign(KERR_NOENT,"no class found for %s",name);
+  
+  if (it->mode==MOCLASS_KREFERENCE || it->mode==MOCLASS_EREFERENCE) {
+    sign("got a reference ... cloning it\n");
+    it=moCloneClassDescriptor(it);
+  }
+  return xleave(moClass*,it);
+}

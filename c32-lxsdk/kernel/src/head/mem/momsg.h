@@ -38,8 +38,8 @@ enum moMessageError {
 enum moMessageCommand {
   MOCMD_ZEROPAGE,   //!< (Zero) page initialisation request
   MOCMD_COPYPAGE,   //!< Virtual copy request
-  MOCMD_CLONE,      //!< Class cloning request (when duplicating space)
-  MOCMD_IMPORT,     //!< Class importing request
+  MOCMD_CLONE,      //!< Class cloning request 
+  MOCMD_IMPORT,     //!< Class importing request (when duplicating space)
   MOCMD_CLEANUP,    //!< kill all objects of the memory class...
   /*!< the message will hold the address of the related pgEntry */
   MOCMD_TERMINATE,  //!< release all memory, including the class descriptor
@@ -65,8 +65,8 @@ enum moMessageQuery {
 #define MOCMD(code,io) (moMessage){MOMSG_COMMAND|MOCMD_##code,(void*)io}
 #define MOQRY(code,io) (moMessage){MOMSG_QUERY|MOQRY_##code,(void*)io}
 
-//!< arguments passed to a MOCMD_CLONE message.
-struct moCloneMessage {
+//!< arguments passed to a MOCMD_IMPORT message.
+struct moImportMessage {
   union pgEntry *direntry; //!< the page directory entry to be updated
   struct pgTableNfo *nfoentry; //!< additionnal informations to be updated
   struct pgSpace *space; //!< the new space descriptor

@@ -107,25 +107,14 @@ struct moObject {
   */
 };
 
+moClass * moFindSystemClass(char *name);
+kStatus moRegisterClass(moClass *me);
+kStatus moSend(moObject *obj, moMessage msg);
+kStatus moClassSend(moClass *cls, moMessage msg);
+moClass *moFindClass(char *name);
 
-//! locate the effective memory class that will handle a message.
-/*! iterate on the class hierarchy until we find a class that 
- *  recognizes the message (according to the 'implements' array.
- */
-static inline kStatus moSend(moObject *obj, moMessage msg) 
-{
-  moClass *clss;
-  int type=MOMSG_TYPE_I(msg)-1;
-  int code=MOSMG_CODE(msg);
-  kStatus ok=FAIL;
-  for (clss=obj->_class; clss ;clss=clss->super) {
-    if (clss->implements[type].max==-1 ||
-	(code < clss->implements[type].max && 
-	 bitGet(clss->implements[type].bits, type)))
-      ok=clss->handler(clss, obj, msg);
-  }
-  return ok;
-}
+
+
 
 extern moClass moRootClass, moDefaultClass;
 

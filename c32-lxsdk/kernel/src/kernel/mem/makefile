@@ -8,10 +8,10 @@ rulebody=../rule.mak
 
 objects=$(bin)/blocman.o $(bin)/cellman.o $(bin)/selector.o \
 	$(bin)/pgareas.o $(bin)/pgcore.o \
-	$(bin)/memobj.o $(bin)/usrheap.o $(bin)/memmap.o \
+	$(bin)/moclass.o $(bin)/usrheap.o $(bin)/memmap.o \
 	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o \
 
-#	$(bin)/paging.o $(bin)/pgsvc.o
+#	$(bin)/paging.o $(bin)/pgsvc.o $(bin)/memobj.o
 
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
