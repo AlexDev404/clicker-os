@@ -6,7 +6,7 @@
 #include <sys/error.h>
 #include <sys/io.h>
 
-//#define __FAST_CLOCK__
+#define __FAST_CLOCK__
 #define __PARANOIA__
 
 irqHandler clockHandler={pname:"clock.c"};

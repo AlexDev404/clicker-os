@@ -1865,3 +1865,13 @@ l1ght	HEhe ... now i receive the interrupt from the drive and
 	we don't fall in a dead-end situation :)
 	This is the usual problem of not to be waken up before 
 	going for sleep ...
+
+27.4.3
+ATA     first test of ATA scanning on real hardware ... mobius
+        detection method works fine in "step by step" mode but
+        not in full-speed (just like commands hadn't time to be
+        carried out :-/ )
+        Another weird thing is that the structures returned by
+        identify_drive looks empty (??)
+
+        okay. i just made my "memset()" too late :)

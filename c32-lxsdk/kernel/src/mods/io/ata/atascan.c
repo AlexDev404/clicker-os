@@ -25,7 +25,7 @@
 
 #include "ata.h"
 
-#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
+//#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
 kdsNamer *kdsDisks;
 ioOwner ioAtaModule;
@@ -83,6 +83,18 @@ _nanosleep(unsigned count)
 
 }
 
+static _strswapb(char *dst, char *src, int size)
+{
+  int i;
+  for (i=0;i<size-1; i+=2) {
+    dst[0]=src[1];
+    dst[1]=src[0];
+    dst+=2;
+    src+=2;
+  }
+}
+
+
 //! creates the device information structure for the ata drive.
 /*! We allocate the structure and fills it from what we read at
  *  the drive during the IDENTIFY command.
@@ -101,6 +113,8 @@ ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info)
   if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
   sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
   anykey();
+  sign("- device info created (empty) @ %x\n",nfo);
+  memset(nfo,0,sizeof(ioAtaDeviceNfo));
   *nfo=(ioAtaDeviceNfo){
     ID:0, mode:ATA_PHYSICAL_DEVICE,
     serial:(char*)(nfo+1),
@@ -109,23 +123,25 @@ ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info)
     geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
 			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
   };
-  sign("- device info created (empty) @ %x\n",nfo);
-  memset(nfo,0,sizeof(ioAtaDeviceNfo));
-  memcpy(nfo->serial,info->serial,ATA_NFO_SERIAL_SIZE);
+  sign("- copying ASCII info\n");
+  anykey();
+
+  _strswapb(nfo->serial, info->serial, ATA_NFO_SERIAL_SIZE);
+  _strswapb(nfo->model, info->model, ATA_NFO_MODEL_SIZE);
+  _strswapb(nfo->firmware, info->firmware, ATA_NFO_MODEL_SIZE);
+ /* memcpy(nfo->serial,info->serial,ATA_NFO_SERIAL_SIZE);
   memcpy(nfo->model,info->model,ATA_NFO_MODEL_SIZE);
   sign("- characters of the model name needs swapping\n");
   for (p=nfo->model;
        p<nfo->model+ATA_NFO_MODEL_SIZE-1; p+=2) {
     char t=p[0]; p[0]=p[1]; p[1]=t;
   }
-  memcpy(nfo->firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
-  
+    memcpy(nfo->firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
+  */
   sign("- copying geometry CHS=(%i, %i, %i)\n",info->cylinders,info->heads, info->sectors);
   nfo->geo->pcylinders=info->cylinders;
   nfo->geo->psectors=info->sectors;
   nfo->geo->pheads=info->heads;
-
-  
 
   anykey();
   return xleave(ioAtaDeviceNfo*, nfo);
@@ -163,7 +179,7 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
 
   sign("programming the time-out: ");
   anykey();
-  notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
+  notifier=timing_notify_setAfter(500,&(ctrl->timeout));
   sign("5000 ticks to go for %x",notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
@@ -264,12 +280,11 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
     sign("extracting data from disk ...");
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
-    log(KLOG_LOG,0,"found model[%s] - firmware[%s] - serial[%s]",
-	info->model, info->firmware, info->serial);
+
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
-  } else 
+  } else
     log(KLOG_WARNING,0,"ATA_IDENTIFY interrupted by unexpected event %x (err=%i)",e,errno);
   return intleave(FAIL);
 }
@@ -279,7 +294,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
 
 //! check whether the controller identified by CTRL is present or not.
-/*! if the controller exists, then we register it as 
+/*! if the controller exists, then we register it as
  *  "kds://system.device.set.(ctrl->pname).controller" and we start
  *  scanning the drives on that controller.
  *
@@ -293,6 +308,8 @@ kStatus ataInitController(ioAtaController *ctrl)
 
   enter(DBIO|DBINIT,"ataCtrl::init");
   sign("initializing controller at %x:\n",ctrl->base);
+
+  ctrl->requestor=NULL;
   
   sign("- checking for controller ...");
   /** here, we use a small trick: if a controller is present, we should
@@ -303,18 +320,22 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  of this actual content (no controller  --> port is read as a constant)
    */
   ataReset(ctrl);
+  log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
+  _nanosleep(400);
   anykey();
-#if __ATA_CONTROLLER_DETECTION == __MOBIUS
+#ifdef __MOBIUS_ATA_CONTROLLER_DETECTION
   r=inb(ctrl->base + REG_CYL_LO);
+  _nanosleep(400);
   outb((~r),ctrl->base + REG_CYL_LO);
-  //  _nanosleep(100);
+  _nanosleep(400);
   sign("read out %i,",r);
   if (inb(ctrl->base + REG_CYL_LO) == r)  {
     sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
-    return intleave(FAIL);
+    errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
+	inb(ctrl->base + REG_CYL_LO));
   } else sign("ok.\n");
 #else
-#if __ATA_CONTROLLER_DETECTION == __ALTERNATE_STATUS
+#ifdef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
   outb(ldh_init(0),ctrl->base+ REG_LDH);
   _nanosleep(400);
   r=inb(ctrl->base + REG_DRVADDR);
@@ -322,7 +343,8 @@ kStatus ataInitController(ioAtaController *ctrl)
   if (r==0 || r==0xff ||
       (r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
     sign("(drvaddr=%i) not found, sorry.\n",r);
-    return intleave(FAIL);
+    errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
+    //return intleave(FAIL);
   } else sign("ok.\n");
 #endif
 #endif
@@ -339,7 +361,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     ioAtaDeviceNfo *nfo=NULL;
     struct ataIdentify info;
 
-    sign("- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
+    log(KLOG_LOG,0,"- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
     anykey();
     if (!ataIdentifyDrive(ctrl,i,&info)) 
       continue;
@@ -347,6 +369,8 @@ kStatus ataInitController(ioAtaController *ctrl)
     anykey();
     if (!(nfo=_createDeviceNfo(&info))) 
       errsign(0,"can't create info structure");
+    log(KLOG_LOG,0,"found model[%s] - firmware[%s] - serial[%s]",
+	nfo->model, nfo->firmware, nfo->serial);
     kdsRegister(kdset,drive_name[i],KPTR(nfo));
   }
   sign("- all done\n");
@@ -361,9 +385,10 @@ kStatus _controllerISR(int no, void *c)
 
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
-  log(KLOG_DEBUG,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
-  eSend(ctrl->requestor->pnfo, ctrl->event, 
-	ctrl->command, ctrl->status);
+  log(KLOG_LOG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
+  if (ctrl->requestor)
+    eSend(ctrl->requestor->pnfo, ctrl->event, 
+  	  ctrl->command, ctrl->status);
   return intleave(SUCCESS);
 }
 
