@@ -316,7 +316,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
 kStatus init()
 {
   X_REGS16 in={
-    x:{ax:0x0013},
+    x:{ax:0x0003},
   }, out;
   unsigned char *VRAM=a2l(0xa0000);
   unsigned char Bilou[]={
@@ -341,6 +341,7 @@ kStatus init()
 
   /* Allow user-mode access to BIOS stuff ...
    */
+  pgSetMap(0xA0000,0xC0000,NULL,PGMAP_READWRITE);
   pgSetMap(0xC0000,0x100000,NULL,PGMAP_EXECUTE);
   pgSetMap(0,0x1000,NULL,PGMAP_READWRITE);
 
@@ -360,7 +361,7 @@ kStatus init()
   }
 
   message("mode 13h loaded");
-  in.x.ax=0x03;
+  in.x.ax=0x13;
   vm86_callBIOS(0x6d, &in, &out, NULL);
   message("mode 03h restored");
 
