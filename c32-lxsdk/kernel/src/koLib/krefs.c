@@ -153,7 +153,7 @@ kStatus krtReplace(kRefTable *me, int *addr, int n)
  *  If this isn't desired, use krtReplace(tbl,NULL,id) instead.
  *///----------------------------------------------------------
 export("unregister")
-void krtUnregister(kRefTable *me,int *addr)
+kStatus krtUnregister(kRefTable *me,int *addr)
 {
   int n;
   enter(DBMEM|DBMISC,"kRefTable::unregister");

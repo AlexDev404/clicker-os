@@ -54,6 +54,6 @@ void* krtLookup(kRefTable *t, int id)
 kStatus krtNew(kRefTable *me);
 void krtKill(kRefTable *me);
 int krtRegister(kRefTable *me,int *addr);
-void krtUnregister(kRefTable *me,int *addr);
+kStatus krtUnregister(kRefTable *me,int *addr);
 kStatus krtReplace(kRefTable *me, int *addr, int n);
 #endif /* krefs.h */

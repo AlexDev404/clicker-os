@@ -388,11 +388,47 @@ int irqDefaultHandler (int no, void *data)
 	logBackTrace(((excCpuState*)no)->ebp);
 
 	fatal("unexpected interrupt");
-	return SUCCESS; // just to make the compiler quiet.
+	return intleave(SUCCESS); // just to make the compiler quiet.
 }
 
-irqHandler irqExcDefaults={pname:"default EXC handler",irqDefaultHandler,NULL,
-				{IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,1}};
+int JumpToZeroHandler(int no, void *data)
+{
+  excCpuState *cpu=(excCpuState*)no;
+  enter(DBMAIN,"irqJumpToZero");
+  if (!cpu->eip) log(KLOG_PANIC,0,"trying to jump@null from %x",*(dword*)(cpu+1));
+  irqDumpState(cpu);
+  logBackTrace(cpu->ebp);
+  fatal("call <null> encountered");
+  return intleave(FAIL);
+}
+
+irqHandler irqJmpZero={
+  pname: "jump to zero handler",
+};
+
+irqHandler irqExcDefaults={
+  pname:"default EXC handler",irqDefaultHandler,NULL,
+  {IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,IRQ_PDEFAULT}
+};
+
+
+
+/**** modinit_h ****/
+kStatus _irqProtectJumpZero()
+{
+  irqSetHandler(exc(CPU_INVALID_OPCODE),&irqJmpZero,
+		JumpToZeroHandler, NULL,
+		IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
+  return SUCCESS;
+}
+
+
+
+
+/**** modinit ****
+      {"no call <null>",INIT_STAGE1|INIT_CORE,_irqProtectJumpZero},
+*****************/
+
 
 void irqSetDefaults ()
 {

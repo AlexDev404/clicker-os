@@ -89,6 +89,7 @@ private eMsg* _newMsg(eId id, dword data1, dword data2)
 {
   eMsg* msg=NULL;
   enter(DBEALLOC,"eventMsg::eventMsg");
+  sign("allocating a new message using %x\n",messages);
   if ( (msg=cmNew(messages)) ) {
     msg->id=id;
     msg->data[0]=data1;
