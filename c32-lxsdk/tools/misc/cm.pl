@@ -11,7 +11,7 @@ use strict;
 my $QUIET=$ENV{PPP_QUIET};
 my $WAITK=$ENV{PPP_WAITKEY};
 
-#push @INC, "$ENV{CLICKER}/kernel/plugins";
+push @INC, "$ENV{CLICKER}/tools/misc";
 #print STDERR "path @INC";
 
 my %option_names=
@@ -124,12 +124,13 @@ foreach my $in (@input) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
     &process($prefix);
     push @running, {type=>'LITT', content=>$insert} if $insert;
-    print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
-    print STDERR "STK>";
-    foreach (@running) {
-      print STDERR $_->{type}.":".$_->{content}." " ;
-    }
- 
+    do {
+      print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
+      print STDERR "STK>";
+      foreach (@running) {
+	print STDERR $_->{type}.":".$_->{content}." " ;
+      } 
+    } if !$QUIET;
     $_=$suffix?$suffix:&get_input();
     my $wait=<STDIN> if $WAITK;
   }

@@ -66,3 +66,9 @@ static __inline__ void sSetup() {
 static __inline__ kStringBuffer* sCurrent() {
   return getSysGlocals()->kdsToString;
 }
+
+//! tells the place where additionnal data can be written
+#define sHere(sb) (sb->cbuffer+sb->used)
+
+//! tells how much space you still have in your SB.
+#define sLen(sb) (sb->max - sb->used)

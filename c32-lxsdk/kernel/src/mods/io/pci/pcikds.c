@@ -1,4 +1,11 @@
 /* -- slang -- */
+/*****************************************************************
+ ** Performs registration and support of PCI devices within KDS **
+ **-------------------------------------------------------------**
+ ** <please insert whatever interresting things you can think of>*
+ **-------------------------------------------------------------**
+ ** Initial release : whyme_t @ 14.09.04                        **
+ *****************************************************************/
 #include <api/kernel.api>
 
 #include <sys/global.h>
@@ -36,75 +43,72 @@ char *pciToString(kdsRecognizer* oracle, kdsObject obj)
 dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
   dword v=0;
-  static char *fields[]={"ID","pci_id","vendor","device","class","subclass","features",NULL}  ;
+  static char *fields[]={"ID","pci_id","vendor","device","class",
+			 "subclass","features",NULL}  ;
 
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID ;
-  char *pci_id = "xx-xx-xx" ;
+  //  char *pci_id = "xx-xx-xx" ;
 
   enter(DBKDS,"ioPciDeviceNfo::lookup");
-  switch(*path)
-  {
-    case '*':
-    {
+  switch(*path) {
+  case '*':
       v=(dword) acNew(fields);
       t=KDS_ATOMIC|KDSA_POINTER;
       break ;
-    }
-    case 'I':
-    {
+
+  case 'I':
       v=dev->ID;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
-    }
-    case 'p':
-    {
-      kprints(pci_id,2,"%2x",dev->pci_id.init.bus) ;
-      kprints(pci_id+3,2,"%2x",dev->pci_id.init.dev) ;
-      kprints(pci_id+6,2,"%2x",dev->pci_id.init.fn) ;
-      v=(dword)pci_id ;
-      t=KDS_ATOMIC|KDSA_ALPHA ;
-      break ;
-    }
-    case 'v':
-    {
+
+  case 'p': {
+    kStringBuffer *sb=sCurrent();
+
+    if (sb) {
+      char *buf=sHere(sb);
+      sb->used+=kprints(buf, sLen(sb), "%2x-%2x-%2x",
+			dev->pci_id.init.bus,
+			dev->pci_id.init.dev,
+			"%2x",dev->pci_id.init.fn);
+      v=(dword)buf;
+    } else v=(dword)"<stringbuffer required>";
+    t=KDS_ATOMIC|KDSA_ALPHA;
+    break ;
+  }
+  case 'v':
       v=dev->vendor ;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
-    }
-    case 'd':
-    {
+
+  case 'd':
       v=dev->device ;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
-    }
-    case 'c':
-    {
+
+  case 'c':
       v=dev->class ;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
-    }
-    case 's':
-    {
+
+  case 's':
       v=dev->subclass ;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
-    }
-    case 'f':
-    {
+
+  case 'f': {
       ioFeature *f=dev->parent->features;
       sign("parent structure located at %x and refers to %x (vs %x)\n",
-            dev->parent, dev->parent->data, dev) ;
+	   dev->parent, dev->parent->data, dev) ;
       sign("generating string of features:\n") ;
       v=(dword) ioPrintFeatures(f);
       t=KDS_ATOMIC|KDSA_ALPHA;
       break ;
-    }
-    default:
-    {
-      default: t=KDS_INVALID;
-      break ;
-    }
+  }
+
+  default: 
+    t=KDS_INVALID;
+    break ;
   }
 
   if(type) *type=t ;

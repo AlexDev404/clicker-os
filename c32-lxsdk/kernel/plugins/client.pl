@@ -36,7 +36,7 @@ sub client_declaration_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
   
-  if ($code->match(0,qw(THIS LIST OP:: WORD OP:= WORD))) {
+  if ($code->match(0,qw(THIS LIST OPER:: WORD OPER:= WORD))) {
     my $service=  $code->content(1);
     my $interface=$code->content(3);
     my $prefix=   $code->content(5);
@@ -57,6 +57,7 @@ sub client_declaration_hook {
       $interface=$dbm{"base-$service:$interface"};
     }
   } else {
+    print STDERR  $code->show."\n";
     die "invalid construct with 'client'\n";
   }
 }

@@ -46,12 +46,14 @@ sub new {
 
 sub show {
   my $self=shift;
-  my $name="path @{$self->{PATH}} leads to [ ";
+  my $name="path @{$self->{PATH}} leads to [";
 
   foreach (@{$self->{HERE}}) {
     $name.="$_->{type}:$_->{content} ";
   }
   $name.="]";
+
+  $name.="\n mismatch: $self->{mismatch}" if $self->{mismatch};
   return $name;
 }
 
@@ -81,6 +83,7 @@ sub match {
 #  print STDERR "pattern offset is $this, data offset is $self->{THIS}\n";
 
   #you're requesting a pattern that is longer than the current expression
+  $self->{mismatch}="pattern (@pat) too long";
   return 0 if ($self->{THIS} < $this) ||
     ($#pat - $this > $#{$self->{HERE}} - $self->{THIS});
 
@@ -90,21 +93,32 @@ sub match {
   foreach (0 ... $#pat) {
     my ($type,$val,$re)=split /:/,$pat[$_];
 
+    if (defined $re and !$re) {
+      $val=':'; $re=undef;
+    }
+
     do {
       $self->{TYPE}=$self->{HERE}->[$start+$_]->{type};
       $self->{"_$_"}=$self->{HERE}->[$start+$_];
       next;
     } if $_ == $this;
 
+    $self->{mismatch}="$self->{HERE}->[$start+$_]->{type} (".
+      ($start+$_).") doesn't match type $type";
     # the type of the $_th item doesn't match, sorry ...
     return 0 if $self->{HERE}->[$start+$_]->{type} ne $type;
 
     if (defined $re) {
 #      print STDERR "RE=$re\n";
+      $self->{mismatch}="$self->{HERE}->[$start+$_]->{type} : '"
+	.$self->{HERE}->[$start+$_]->{content}."' doesn't match RE $re";
+
       return 0 if !($self->{HERE}->[$start+$_]->{content}=~/$re/);
       $self->{HERE}->[$start+$_]->{content}=~s/$re/$1/;
       $self->{HERE}->[$start+$_]->{type}='----' if !$1;
     } elsif (defined $val) {
+       $self->{mismatch}="$self->{HERE}->[$start+$_]->{type} '"
+	.$self->{HERE}->[$start+$_]->{content}."' doesn't match content '$val'";
       return 0 if !($self->{HERE}->[$start+$_]->{content} ne $val);
     }
 
@@ -114,6 +128,7 @@ sub match {
   foreach (0 ... $#pat) {
     push @content,$self->{"_$_"};
   }
+  $self->{mismatch}="";
   return @content;
 }
 
