@@ -214,7 +214,7 @@ kError diskReadMbr(void* s, void*m)
 
   enter(DBIO,"read disks MBR");
 
-  printbox(con,22,13,58,19,smallBox);
+  printbox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
 
   disks=kdsLookup(NULL,"system.device.disk",NULL).set;
@@ -251,7 +251,7 @@ kError diskReadMbr(void* s, void*m)
 	      (sector[0x1FE]==0x55 && sector[0x1FF]==0xAA)?'A':'-');
       break;
     case IOERR_WRONGINDEX:
-      kprintc(con,"%C-- no mbr --",CON_GOTO(42,14+i));
+      kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
       break;
     case IOERR_BADSECTOR:
       kprintc(con,"%C-- bad mbr --",CON_GOTO(42,14+i));
@@ -263,7 +263,7 @@ kError diskReadMbr(void* s, void*m)
       kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
       break;
     default:
-      kprintc(con,"%C-- unknown-- ",CON_GOTO(42,14+i));
+      kprintc(con,"%C--no driver--",CON_GOTO(42,14+i));
       break;
     }
   }
