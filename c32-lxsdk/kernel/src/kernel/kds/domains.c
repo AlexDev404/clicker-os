@@ -72,6 +72,14 @@ struct moLocalObject {
 //! check if the given namer stands in a locally-accessible domain.
 kStatus kdsCheckDomain(kdsNamer *namer)
 {
+  if (!namer) {
+    log(KLOG_WARNING,0,"<checkdom> no namer given");
+    return SUCCESS;
+  }
+  if (!namer->dom) log(KLOG_WARNING,0,"<checkdom> namer %s has no domain",namer->name);
+  if (!getSysGlocals()->thread) errlog(KLOG_WARNING,0,"<checkdom> no local thread so far");
+  
+
   return !namer->dom->owner || 
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
 }

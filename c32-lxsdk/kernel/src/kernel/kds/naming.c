@@ -120,7 +120,7 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
   kdsNamer *p;
   kdsBinding b;
   char *nextpath;
-  enter(DBKDS|DBSTORE,"namer::path");
+  enter(DBKDS/*|DBSTORE*/,"namer::path");
 
   sign("checking path %s",path);
   for (p=from;*(nextpath=_nextToken(path))=='.'; path=nextpath+1) {
@@ -136,7 +136,7 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
       if (user && (p->flags & KDS_ACCESSMASK)<KDS_USRREAD)
 	errsign(KDSE_ACCESS,"user access denied");
       // stop scanning if a domain boundary is encountered.
-      if (!kdsCheckDomain(p)) break;
+      if (p && !kdsCheckDomain(p)) break;
 
 
     } else if (b.key.kdsFlags == KDS_OBJECT) {
