@@ -18,8 +18,8 @@
  *  Mainly used by cmControl structure (cell allocator)
  */
 typedef struct kRefTable_object {
-  int nb;          //!< how much addresses are valid
-  int free;        //!< how much solts are still available
+  unsigned nb;          //!< how much addresses are valid
+  unsigned free;        //!< how much solts are still available
   int **data;       //!< effective datas
 } kRefTable;
 

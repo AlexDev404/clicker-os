@@ -33,10 +33,6 @@ pgAreaInfo null_area={
   owner: &moInvalidObject,
 };
 
-
-#ifdef __MORE_PARANOIA__
-#define parano_dump(x) __parano_dump(x,__FUNCTION__)
-
 void SpaceSizeDump(struct pga_internal_sz *node)
 {
   if (!node) kprint("<nil>");
@@ -68,8 +64,12 @@ void inline __parano_dump(pgAreaSet *set, char *line)
   SpaceAddrDump((struct pga_internal_ad*)set->byAddr->root);
   kprint("\n");
   skiplevel=-1;
+  DbPid=kCurrentTask();
   anykey();
 }
+
+#ifdef __MORE_PARANOIA__
+#define parano_dump(x) __parano_dump(x,__FUNCTION__)
 #else
 #define parano_dump(x)
 #endif
@@ -415,12 +415,20 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
   
   nfo=pgaAdLookup(set,&key);
   
-  if (!nfo || nfo->owner!=owner)
-    errlog(KLOG_WARNING, KERR_PARAM,
-	   "%s@%x trying to free [%x..%x] while [%x..%x] belongs to %s@%x",
-	   owner->_class->pname, base,limit, pgaBase(nfo), pgaLimit(nfo), 
+  if (!nfo || nfo->owner!=owner) {
+    __parano_dump(set,__FUNCTION__);
+
+    if (!nfo) 
+      errlog(KLOG_WARNING,KERR_PARAM,
+	     "%s@%x trying to free [%x..%x] which doesn't belong to anything",
+	     owner->_class->pname, owner, base,limit);
+    
+    log(KLOG_WARNING, KERR_PARAM, "%s@%x trying to free [%x..%x],",
+	owner->_class->pname, owner, base,limit);
+    errlog(KLOG_WARNING, KERR_PARAM, "while [%x..%x]@%x belongs to %s@%x",
+	   pgaBase(nfo), pgaLimit(nfo), nfo,
 	   nfo->owner->_class->pname, nfo->owner);
-	   
+  }	   
   sign("removing from the byAddr tree @%x",set->byAddr);
   anykey();
 	   
