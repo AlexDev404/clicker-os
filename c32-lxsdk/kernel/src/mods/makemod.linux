@@ -1,0 +1,72 @@
+# -*- makefile -*-
+# include this file to be able to fast-compile kernel modules
+#expects :
+# $(modsources) = the source files to be compiled.
+# $(modothers) = some other binary files that must be joined while linking.
+# $(module) = the basename of the output file to be generated 
+#             mustn't conflict with any of $(modsources)
+# $(modtype) = the type of module to be generated (kernal, system, intermediate
+#		or endlevel)
+# $(modname) = the module name
+# $(modtarget) = the default target address for the module 
+# $(targetdir) = the path for final generated file.
+# $(moddir) = the path to src/mods
+#----------------------------------------------------------------------------
+# Last change : pype - 23.09.01 - use GCC before SLANG 
+#----------------------------------------------------------------------------
+
+slangsources=$(shell $(slangfilter) $(modsources))
+deps=$(modsources:.c=.d)
+cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
+rulebody=$(moddir)/rule.mak
+bin=.
+
+$(targetdir)/$(module).kmd: $(deps) $(module).mo $(modmaker)
+#	@ echo 'converting with $(modmaker)'
+#	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) -dblevel 0
+
+# -n	no page-alignment.
+# -r	relocatable output (needed for modmaker
+# -d	assign space to COMMON symbols despite RELOCATABLE output
+$(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) \
+	$(modothers) exports.o
+	@ echo 'mod-linking $(module)...'
+	@ ld $(patsubst %.c, %.o,$(modsources)) $(modothers) exports.o -e init
+#	@ $(coffrenamer) exports.o
+#	@ ld -T $(moddir)/module.ld -o $@ -n -r \
+#	$(patsubst %.c,%.o,$(modsources)) \
+#	 -Map $(module).map -d
+#	@ ld -T $(moddir)/module.ld -o $@ -n -r module.o -Map $(module).map -d
+
+#module.o: $(patsubst %.c,%.o,$(modsources))
+#	@ echo 'pre-linking'
+#	@ gcc -o module.o $(patsubst %.c,%.o,$(modsources)) --nostdlibs -fno-gnu-linker
+#	@ ld -o module.o $(patsubst %.c,%.o,$(modsources)) -n -r -nostartfiles
+
+exports.c: $(slangsources) $(slang)
+	@ echo 'slang analyzing'
+	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m \
+	$(slang-extra)
+#-dblevel 0
+
+%.d:	%.c
+	@echo 'dependencies for $< . . .'
+	@$(cc) -M $< $(cflags)\
+	 | $(filter2) "bin" $@ $(rulebody) >$@
+	@$(cc) -M $< $(cflags)\
+	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+
+-include $(deps)
+
+
+%.o: %.c 
+	@ echo 'compiling $< ... '
+#	@ echo 'cflags = $(cflags)'
+	@ gcc $< -c $(cflags)
+# $(moddir)/../head/ -I $(moddir)/../core/head/ $(cflags)
+
+modclean:
+	@ -$(rm) *.o
+	@ -$(rm) *.d
+	@ -$(rm) *.mo
+	@ -$(rm) exports.c
