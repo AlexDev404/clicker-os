@@ -72,7 +72,7 @@ typedef struct eProcVars {
   /*! every queue may be owned by a separate thread, if we wish so.
    */
   struct eQueue* queues[8];
-  
+} eProcVars;  
 
 
 //! structure of a pending event to be stored at the thread

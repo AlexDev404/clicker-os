@@ -192,7 +192,6 @@ enum kThreadError {
   KTE_EVENT_EMERGENCY, //!< the event has been tagged "emergency"
   KTE_EVENT_DROPPED, //!< the event has been dropped.
   KTE_EVENT_NOEVENT, //!< there's no event to terminate.
-  KTE_EVENT_BADCUSTOMID, //!< the id refers to a non-existent thread
 };
 
 

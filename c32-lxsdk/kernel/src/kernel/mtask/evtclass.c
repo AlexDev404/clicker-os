@@ -154,6 +154,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   kSysLock(queue->lock);
 
   if (m=_newMsg(id,d1,d2)) {
+    m->info.sender=getSysGlocals()->thread->pid;
     if (queue->tail) {
       queue->tail->next=m;
     } else queue->messages=m;
