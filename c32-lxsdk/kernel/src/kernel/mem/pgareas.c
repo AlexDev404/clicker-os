@@ -215,6 +215,26 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 }
 
 
+pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
+{
+  pgAreaAKey key={
+    base:at,
+    limit:at,
+  };
+  pgAreaInfo *area=NULL;
+  static pgAreaInfo null_area={
+    owner: &moInvalidObject,
+  };
+  enter(DBMEM,"pga::lookup");
+
+  area=(pgAreaInfo*)avlFind(set->byAddr,&key);
+  if (!area) area=&null_area;
+
+  return xleave(pgAreaInfo*,area);
+
+}
+
+
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error

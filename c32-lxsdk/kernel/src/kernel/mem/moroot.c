@@ -13,16 +13,18 @@
 
 #include <sys/global.h>
 #include <mem/moclass.h>
+#include <mem/paging.h>
+#include <mem/momsg.h>
 
-static moObject *_rootNew(moClass* clss, void *params)
+static moObject *_rootCreate(moClass* clss, void *params)
 {
   log(KLOG_ERROR,KERR_PARAM,"cannot instanciate the root moClass");
   return NULL;
 }
 
-static kStatus _rootKill(moClass* clss, moObject *it)
+static kStatus _rootDestroy(moClass* clss, moObject *it)
 {
-  log(KLOG_ERROR,KERR_PARAM,"cannot kill object with root class");
+  log(KLOG_ERROR,KERR_PARAM,"cannot destroy object with root class");
   return FAIL;
 }
 
@@ -71,8 +73,8 @@ struct moClass moRootClass = {
   mode: MOCLASS_SINGLETON,
   super:NULL,
   handler: _rootHandler,
-  new: _rootNew,
-  kill: _rootKill,
+  create: _rootCreate,
+  destroy: _rootDestroy,
   implements: {
     {NULL,-1}, //!< catch all commands
     {NULL,-1}, //!< catch all queries
@@ -80,18 +82,25 @@ struct moClass moRootClass = {
   }
 };
 
+struct moObject moInvalidObject = {
+  _class:&moRootClass,
+};
+
 static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
 {
-  ok=FAIL;
+  kStatus ok=FAIL;
+
   enter(DBMEM,"default::Handler");
   switch(MOMSG_CODE(msg)) {
-  case MOCMD_ZEROPAGE:
+  case MOCMD_ZEROPAGE: {
     // we get a fault on a non-present page that has the 'zero' tag.
     // get a zero-filled page frame, and update the paging entry.
     // msg.io is the faulty address.
-    ok=pgZeroPage(pte,(void *)addr);
+    pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
+    vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
+    // suspended:    ok=pgZeroPage(pte,(void *)addr);
     break;
-
+    }
   case MOCMD_COPYPAGE:
     // we get a fault on a write-only page that has the 'copy-on-write' tag.
     // default do not handle this. report a write-error instead.
@@ -100,7 +109,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     ok=_class->super->handler(_class->super,it,MOERR(NOWRITE,msg.io));
     break;
 
-  case MOCMD_CLONE:
+  case MOCMD_CLONE: {
     // we are duplicating an address space and we want to inform the 
     // memory class that the object get cloned. (see moCloneMessage)
     // the default behaviour for this is to create an immediate copy
@@ -108,7 +117,11 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     // see moShared if you rather want to have the area simply shared
     //  accross the available spaces or moCopyOnWrite if you want to
     //  defer the copy until the area is written.
-    ok=pgCopyPage(pte,(void*)addr);
+    pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
+    vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
+    // suspended:    ok=pgCopyPage(pte,(void*)addr);
+    break;
+  }
   }
   return intleave(ok);
 }
@@ -119,8 +132,8 @@ struct moClass moDefaultClass = {
   mode: MOCLASS_SINGLETON,
   super:&moRootClass,
   handler: _defaultHandler,
-  new: _rootNew,
-  kill: _rootKill,
+  create: _rootCreate,
+  destroy: _rootDestroy,
   implements: {
     {NULL,-1}, //!< catch all commands
     {NULL,0},  //!< ignore queries

@@ -56,7 +56,8 @@ head/api/kernel.sym: exports.c
 
 exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."
-	$(slang) $(components) -o exports.c $(slangflags) -dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
+	$(slang) $(components) -o exports.c $(slangflags) 
+#-dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
 #-dbmask 512 -dbnokey
 
 

@@ -27,6 +27,7 @@
 #include <sys/io.h>
 #ifdef __IA32__
 #include <x86/descrtbl.h>
+#include <x86/paging.h>
 #endif
 
 #ifdef __PARANOIA__

@@ -9,6 +9,7 @@
 
 #include <sys/global.h>
 #include <mem/moclass.h>
+#include <mem/momsg.h>
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 #include <sys/error.h>
@@ -119,7 +120,7 @@ kStatus moSend(moObject *obj, moMessage msg)
 {
   moClass *clss;
   int type=MOMSG_TYPE_I(msg)-1;
-  int code=MOSMG_CODE(msg);
+  int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
   for (clss=obj->_class; clss ;clss=clss->super) {
     if (clss->implements[type].max==-1 ||
@@ -141,7 +142,7 @@ kStatus moClassSend(moClass *cls, moMessage msg)
 {
   moClass *clss;
   int type=MOMSG_TYPE_I(msg)-1;
-  int code=MOSMG_CODE(msg);
+  int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
   for (clss=cls; clss ;clss=clss->super) {
     if (clss->implements[type].max==-1 ||

@@ -69,8 +69,8 @@ cmClass cmCoreClass={
 };
 #endif
 group("ksyms.mo.cell")
-export("new") void* _new(cmObject *me);
-export("free") void _free(cmObject *me,void *ptr);
+export("new") void* cmNew(cmObject *me);
+export("free") void cmFree(cmObject *me,void *ptr);
 end
 end
 
@@ -399,7 +399,7 @@ end
  *  It will be "pushed" back in the list if the following block
  *  has at least twice more free cells (hysteresis)
  *///------------------------------------------------------------
-void* _new(cmObject *me)
+void* cmNew(cmObject *me)
 {
   cmBlocHead *a,*b;
   cmCell *p;
@@ -454,7 +454,7 @@ void* _new(cmObject *me)
  *  If the block becomes completely free, it's given back to 
  *  the block manager.
  *///----------------------------------------------------------
-void _free(cmObject *me,void *ptr)
+void cmFree(cmObject *me,void *ptr)
 {
   cmBlocHead *a,*b;
   cmCell *c=(cmCell*)ptr;

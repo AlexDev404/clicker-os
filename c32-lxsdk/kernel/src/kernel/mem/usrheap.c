@@ -304,7 +304,7 @@ void _doCloneFakeController(struct ppoEntry *p)
 }
 
 
-/**** modinit_h ****/
+/**** suspended modinit_h ****/
 kStatus pvHeapInit()
 {
   moObject *bm;
@@ -373,7 +373,7 @@ kStatus pvHeapInit()
 }
 
 
-/**** modinit_h ****/
+/**** suspended modinit_h ****/
 kStatus pvHeapTest()
 {
   void *t,*t1,*t2;
@@ -393,6 +393,6 @@ kStatus pvHeapTest()
 }
 
 
-/**** modinit ****
+/**** suspended modinit ****
       {"user heap",INIT_STAGE3|INIT_USES+1,pvHeapInit,pvHeapTest},
 *****************/

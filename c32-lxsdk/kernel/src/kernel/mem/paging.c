@@ -175,7 +175,7 @@ mmRegion kPagedRegion={
  * WARNING! the paging activation needs a system heap, so we REQUIRE
  * it to happen at stage 2 of initialisation.
  *///---------------------------------------------------------------------
-/**** modinit_h ****/
+/**** obsolete modinit_h ****/
 kStatus pgInit()
 {
   enter(DBINIT,"paging::init");
@@ -554,6 +554,6 @@ int pgBigZone(pgTable *pt)
 }
 
 /*! @} */
-/**** modinit ****
+/**** obsolete modinit ****
       {"Paging",INIT_STAGE2|INIT_MISC,pgInit},
 ******************/

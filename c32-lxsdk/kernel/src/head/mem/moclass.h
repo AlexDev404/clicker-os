@@ -2,8 +2,8 @@
  ** initial release: pype@28.10.03 -         **
  **  re-thinking the memory infrastructure.  **
  **********************************************/
-#ifndef __MEM_MOCLASS_H
-#define __MEM_MOCLASS_H
+#ifndef __MOCLASS_H
+#define __MOCLASS_H
 #include <sys/global.h>
 #include <mem/momsg.h>
 #include <koLib/bitfield.h>
@@ -113,9 +113,11 @@ kStatus moSend(moObject *obj, moMessage msg);
 kStatus moClassSend(moClass *cls, moMessage msg);
 moClass *moFindClass(char *name);
 
+moClass *moCloneClassDescriptor(moClass *mc);
 
-
-
+extern moObject moInvalidObject;
 extern moClass moRootClass, moDefaultClass;
+
+#define moWhichClass(obj) obj->_class
 
 #endif

@@ -13,8 +13,9 @@ kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
 # core kernel object files
 CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
 	bin/interrpt.o bin/display.o bin/mutex.o \
-	bin/init.o bin/kalloc.o bin/krefs.o bin/paging.o bin/selector.o \
+	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
 	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o
+# bin/paging.o
 
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o
@@ -22,8 +23,9 @@ AutoObjs=bin/autoinit.o bin/exports.o
 DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o
 # bin/dbkds.o bin/dbpannel.o
 
-MemObjs=bin/lostzone.o bin/blocman.o bin/memobj.o bin/cellman.o \
-	bin/pgsvc.o bin/usrheap.o bin/bitmem.o bin/bufmem.o
+MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
+	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o
+# bin/memobj.o  bin/usrheap.o bin/pgsvc.o
 
 KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
 	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \

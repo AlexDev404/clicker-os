@@ -43,7 +43,7 @@ extern struct moClass cmClass;
 /*! the set of available memory classes for the current space is 
  *  built and bmClass and cmClass are registered in it.
  */
-/**** modinit_h ****/
+/**** obsolete modinit_h ****/
 kStatus moInit()
 {
   pgSpace *space=pgCurrSpace();
@@ -205,7 +205,7 @@ moCreateClassTree()
   log(KLOG_LOG,0,"new space %x got classes tree %x",s,s->moClasses);
 }
 
-/**** modinit_h ****/
+/**** obsolete modinit_h ****/
 kStatus moKdsSetInit()
 {
   avlCursor *cur=avlMap(pgCurrSpace()->moClasses);
@@ -222,7 +222,7 @@ kStatus moKdsSetInit()
   return(moCommonClasses!=NULL);
 }
 
-/**** modinit ****
+/**** obsolete modinit ****
       {"Memory Objects Classes",INIT_STAGE2|INIT_USES,moInit},
       {"Memory Classes Namer",INIT_STAGE3|INIT_MEM,moKdsSetInit},
 ******************/

@@ -1,4 +1,4 @@
-/* -- slang -- */
+/* -- this was using slang -- */
 /***************************************************************
  ** Services provided by PAGER 1                              **
  **-----------------------------------------------------------**
@@ -122,12 +122,12 @@ pg_take(void *s,register pgTakeMessage *m)
   {
     int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
     int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
-  for (pte=_mapEntryNo(m->pos);size;size--,pte++){
-    pgZeroPage(pte,mm_mm2abs(m->pos));
-    pte->ia.flags|=ia_flags;
-    pte->ia.avl|=ia_avl;
-    m->pos++;
-  }
+    for (pte=_mapEntryNo(m->pos);size;size--,pte++){
+      pgZeroPage(pte,mm_mm2abs(m->pos));
+      pte->ia.flags|=ia_flags;
+      pte->ia.avl|=ia_avl;
+      m->pos++;
+    }
   }
   leave();
 }
