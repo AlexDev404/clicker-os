@@ -24,7 +24,6 @@
  ***********************************************************************/
 
 #include <sys/global.h>
-//#include <einstein.h>
 #include <sys/process.h>
 #include <mem/paging.h>
 #define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
@@ -751,6 +750,14 @@ void threadCrashRecovery()
   }
 }
 
+kStatus killThreadJob(struct kMsg *job) {
+  pgSpace *spc=(pgSpace*)(job->data[0]);
+  kThread *thr=(kThread*)(job->data[1]);
+  sign("mrHyde: killing thread %x in space %x",thr,spc);
+  if (spc!=pgCurrSpace()) pgSwitchSpace(spc);
+  log(KLOG_LOG,0,"terminating thread %4x:%4x",thr->pid,thr->TSS_ID);
+  threadTerminate(thr);
+}
 
 //---------------------------------------------------------------------
 //! Initialisation of the threads system.

@@ -227,6 +227,9 @@ export("lastChance")
 //! do the default cleanup for a process.
 /*! we let it in ksyms.* so that custom lastchance() function can
  *  call it as a default case.
+ *  NOTE: we *know* this function is called *within* mrHyde job, 
+ *  so we won't use the HYDE_SYNC but rather HYDE_NESTED to carry
+ *  out jobs :-)
  */
 kStatus procLastChance(kProcess *tokill)
 {
@@ -262,7 +265,7 @@ kStatus procLastChance(kProcess *tokill)
 
      sign("[%x",t[i]->id);
      anykey();
-     threadKill(t[i]->id,HYDE_SYNC);
+     threadKill(t[i]->id,HYDE_NESTED);
      sign("]");
 
   }

@@ -39,7 +39,7 @@ void task_switch(int, int, void*);
 struct excCpuState;
 void irqDumpState(struct excCpuState *st);
 
-
+kStatus killThreadJob(struct kMsg *job);
 
 
 // for dispatch.c

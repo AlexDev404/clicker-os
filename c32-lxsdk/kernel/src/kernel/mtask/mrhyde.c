@@ -40,6 +40,38 @@ kSemaphore *hyde_internal_notifier;
 
 kThread *mrHydeThread;
 
+void hydeSaveContext(struct pcontext *pctx)
+{
+   pctx->pnfoptr=getSysGlocals()->thread->pnfo;
+   pctx->pnfo=*(getSysGlocals()->thread->pnfo);
+}
+
+void hydeRestoreContext(struct pcontext *pctx)
+{
+   getSysGlocals()->thread->pnfo=pctx->pnfoptr;
+   *(getSysGlocals()->thread->pnfo)=pctx->pnfo;
+   setCurrTable(pctx->pnfo.ldt);
+   getSysGlocals()->thread->ptrTss->ldt.raw=pctx->pnfo.ldt;
+
+}
+
+static void hydeInvoke(int code, struct kMsg *job)
+{
+  struct pcontext pctx;
+    
+  hydeSaveContext(&pctx);
+  
+  if (mrHydeDynamicRegistered[code&HYDE_MESSAGE]) {
+    sign("transmitting request to dynamic register handler %x\n",
+	 mrHydeDynamicRegistered[code&HYDE_MESSAGE]);
+    mrHydeDynamicRegistered[code&HYDE_MESSAGE](job);
+  } else {
+    log(KLOG_WARNING,0,"unknown command %x to hyde manager",code);
+  }
+  
+  hydeRestoreContext(&pctx);
+}
+
 
 symbols group("ksyms")
      export("hydeRegisterJob")
@@ -94,6 +126,10 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     kownSignal(hyde_internal_lock);
     log(KLOG_DEBUG,0,"thread %x release SYNC access to hyde",getSysGlocals()->thread);
     break;
+  case (unsigned)HYDE_NESTED: {
+    hydeInvoke(code,&m);
+    break;
+  }
   default:
     m.code|=HYDE_SIGNALWHENDONE;
     hc->pending_ops++;
@@ -132,20 +168,6 @@ void hydeUnregisterJob(char *name)
 end
 end
 
-void hydeSaveContext(struct pcontext *pctx)
-{
-   pctx->pnfoptr=getSysGlocals()->thread->pnfo;
-   pctx->pnfo=*(getSysGlocals()->thread->pnfo);
-}
-
-void hydeRestoreContext(struct pcontext *pctx)
-{
-   getSysGlocals()->thread->pnfo=pctx->pnfoptr;
-   *(getSysGlocals()->thread->pnfo)=pctx->pnfo;
-   setCurrTable(pctx->pnfo.ldt);
-   getSysGlocals()->thread->ptrTss->ldt.raw=pctx->pnfo.ldt;
-
-}
 
 
 //---------------------------------------------------------------------------
@@ -157,52 +179,24 @@ void mrHyde()
 {
   int code;
   struct kMsg job;
-  //  kMutex interrupts;
   kSemaphore *notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
     kmsgGet(mrHydeJobList,&job,&notify);
     code=job.code;
 
-    //    kSysLock(&interrupts);
     enter(DBPROC,"mrhyde::loop");
     log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
 	job.data[0],job.data[1],job.data[2],notify);
-    switch(code&HYDE_MESSAGE) {
-    case HYDE_KILLTHREAD:
-      sign("mrHyde: killing thread %x in space %x",
-	  job.data[1],job.data[0]);
-      pgSwitchSpace((pgSpace*)(job.data[0]));
 
-      log(KLOG_LOG,0,"terminating thread %x",((kThread*)(job.data[1]))->TSS_ID);
-      threadTerminate((kThread*)(job.data[1]));
-      break;
+    hydeInvoke(code, &job);
 
-    default: {
-      struct pcontext pctx;
-
-      hydeSaveContext(&pctx);
-
-      if (mrHydeDynamicRegistered[code&HYDE_MESSAGE]) {
-	sign("transmitting request to dynamic register handler %x\n",
-		mrHydeDynamicRegistered[code&HYDE_MESSAGE]);
-	mrHydeDynamicRegistered[code&HYDE_MESSAGE](&job);
-      } else {
-	log(KLOG_WARNING,0,"unknown command %x to hyde manager",code);
-      }
-
-      hydeRestoreContext(&pctx);
-
-      break;
-    }
-    }
     sign("job done. Considering notifying for %x (using %x)",code,notify);
     if (code&HYDE_SIGNALWHENDONE) {
       log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
       ksemSignal(notify);
     }
     leave();
-    //    kSysUnlock(&interrupts);
   }
 }
 
@@ -229,8 +223,12 @@ kStatus hydeInitJobs()
       !=HYDE_KILLSPACE
       || kdsRegister(mrHydeJobs,"killThread",KDS_SERIAL,kdsNil)
       !=HYDE_KILLTHREAD)
-    return intleave(FAIL);
-  else return intleave(SUCCESS);
+    errsign(0,"error assigning common jobs");
+  
+  hydeRegisterJob("killThread",killThreadJob);
+
+
+  return intleave(SUCCESS);
 }
 
 //! the external queue of notifiers.

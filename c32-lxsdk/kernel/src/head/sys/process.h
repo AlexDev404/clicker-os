@@ -132,9 +132,29 @@ enum hydeManagerMessages{
 
 #define HYDE_EXTRA(x) (x<<16)
 
+//! Synchronous call
+/*! the job will be enqueued and completed before PostJob returns
+ *  mrHyde cannot submit HYDE_SYNC jobs itself
+ */
 #define HYDE_SYNC NULL
+
+//! Asynchronous call
+/*! the job will be enqueued and carried out later. No way to know
+ *  if it's done or not
+ */
 #define HYDE_NOWAIT ((void*) 0xffffffff)
 
+//! Immediate call
+/*! We're in mrHyde and still want a 'synchronous' processing, knowing
+ *  what we're doing. Actually, we want a function call, not a queueing
+ */
+#define HYDE_NESTED ((void*) 0xfffffffe)
+
+//! custom call
+/*! jobs are enqueued and completed jobs signal the notifier. 
+ *  the caller will later call WaitJobs to know if the complete
+ *  transaction is done or not ...
+ */
 typedef struct hydeContext {
   kSemaphore *notifier;
   int pending_ops;
