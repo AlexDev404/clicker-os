@@ -2,6 +2,9 @@
  ** Sharing policy for the scheduler interface. According to    **
  ** the specific behaviour of this interface, we don't use the  **
  ** usual reader/writer share policy                            **
+ **-------------------------------------------------------------**
+ ** Initial release : pype @ long time ago
+ ** Last debug : pype @ 1.7.3 : misinitialized :-/              **
  *****************************************************************/
 
 #include <sys/global.h>
@@ -52,7 +55,7 @@ kStatus installSchedShare()
 
   enter(DBINIT,"install Scheduler Sharing");
   sign("retrieving service...");
-  svc=(kdsService*)_kds_(NULL,"services.sys.scheduler").ptr;
+  svc=(kdsService*)_kds("services.sys.scheduler").ptr;
 
   if (svc) {
     sign("%x\nlooking for default interface...",svc);

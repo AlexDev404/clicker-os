@@ -14,6 +14,7 @@
  ** Last Change: Pype - 24.11.00 - Added "kdsUpdate" & "kdsUnregister"**
  **              pype - 10.2.1 - registering a KDS_SET returns a namer**
  ** LAst debug : Pype - 20.10.01 - kds_alloc for btree nodes.         **
+ ** pype@1.7.3 : protection against null path                         **
  ***********************************************************************/
 
 
@@ -218,6 +219,8 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
  *  filled with the record type.
  *  If the binding cannot be found, the value returned is zero and 
  *  _type_ gets KDS_INVALID
+ *  
+ *  NULL path is always INVALID.
  *///------------------------------------------------------------------
 kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
 {
@@ -228,7 +231,7 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
   byte tp=KDS_INVALID;
   
   enter(DBKDS,"namer::lookup");
-  
+  if (!path) goto getout;
   if (!n) n=kdsMain.root;
   sign("looking for %s into %x\n",path, n);
   target=kdsFindPath(n,path,&key,0);

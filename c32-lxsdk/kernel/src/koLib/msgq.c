@@ -22,15 +22,16 @@
 #define new() (kQueue*)kalloc(KMEM_KERNEL,sizeof(kQueue))
 #define free(x) kfree(x)
 
-static kmsgCheckInvariant(kQueue *q, char *op)
+static void kmsgCheckInvariant(kQueue *q, char *op)
 {
 #ifdef __PARANOIA__
+  kSysLock(&q->lock);
   if (q->left->count + q->msg->count != q->places) {
-    log(KLOG_SEVERE,0,"[MSGQ] %s: rule left(,A'(B%i) + msg(%i) = places(%i) broken for %x",
+    log(KLOG_SEVERE,0,"[MSGQ] %s: rule left(%i) + msg(%i) = places(%i) broken for %x",
 	op, q->left->count, q->msg->count, q->places, q);
     logBackTrace();
   }
-  if (q->readnext < q->writenext)
+  if (q->readnext < q->writenext) {
     if (q->writenext - q->readnext != q->msg->count) {
       log(KLOG_SEVERE,0,"[MSGQ] %s: rule write(%i) - read(%i) = msg(%i) broken for %x",
 	  op, q->writenext, q->readnext, q->msg->count, q);
@@ -40,6 +41,8 @@ static kmsgCheckInvariant(kQueue *q, char *op)
 	  op, q->writenext, q->readnext, q->msg->count, q);
       logBackTrace();
     }
+  }
+  kSysUnlock(&q->lock);
 #endif
 }
 
@@ -98,10 +101,10 @@ void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
 {
   enter(DBSYNC,"kQueue::get");
   sign("waiting a message");
-  ksemWait(q->msg);
-  kSysLock(&(q->lock));
 
   kmsgCheckInvariant(q,"<get>");
+  ksemWait(q->msg);
+  kSysLock(&(q->lock));
 
   sign("now reading message %i\n",q->readnext);
   *target=q->dat[q->readnext];
@@ -111,11 +114,10 @@ void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
 #endif
   q->readnext=(q->readnext+1)%q->places;
   
-  kmsgCheckInvariant(q,"</get>");
-
   kSysUnlock(&(q->lock));
   sign("one place left in message queue\n");
   ksemSignal(q->left);
+  kmsgCheckInvariant(q,"</get>");
   leave();
 }
 
@@ -128,7 +130,11 @@ export("put")
 void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
 {
   enter(DBSYNC,"kQueue::put");
+
+  kmsgCheckInvariant(q, "<put>");
+
   sign("waiting an empty slot");
+
   if (q->mode==KMSG_LOCKWRITER) ksemWait(q->left);
   else if (!ksemTry(q->left)) {
     sign("access denied :(");
@@ -141,8 +147,6 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
 
   kSysLock(&(q->lock));
 
-  kmsgCheckInvariant(q, "<put>");
-
   sign("now writing message %i\n",q->writenext);
   q->dat[q->writenext]=*message;
 #ifdef __QUEUE_EXTENSION__
@@ -151,11 +155,12 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
 #endif
   q->writenext=(q->writenext+1)%q->places;
 
-  kmsgCheckInvariant(q, "</put>");
-  
   kSysUnlock(&(q->lock));
   sign("one message dropped in queue\n");
   ksemSignal(q->msg);
+  
+  kmsgCheckInvariant(q, "</put>");  
+
   leave();
 }
 

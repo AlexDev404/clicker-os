@@ -16,6 +16,8 @@
  **-----------------------------------------------------------------------**
  ** Initial release : pype - a long time ago.                             **
  ** LAst changes : no more dependent on PAGER2.                           **
+ ** pype@1.7.3 : replaced ASCII codes by \xA5 \xC1 \x1 :)                 **
+ ** last debug : pype@1.7.3 : load GDT before using it :)                 **
  ***************************************************************************/
 //#define __MODULE__
 #include <api/kernel.api>
@@ -192,7 +194,7 @@ void dbTssSide(console *con)
   dword* regs;
   int i;
   enter(DBNFO|DBMISC,"dbtable::tss");
-  kprintc(con,"%CÄ[TSS%4x]Ä",CON_GOTO(66,3),ldt);
+  kprintc(con,"%C\xc4[TSS%4x]\xc4",CON_GOTO(66,3),ldt);
   t=(ia32Tss*)a2l(segGetBase(tss));
   regs=&(t->regs.eax);
   for (i=0;i<8;i++) 
@@ -216,7 +218,7 @@ void dbTblSide(console *con)
   int i;
   enter(DBNFO|DBMISC,"dbtable::side");
   for (i=4;i<22;i++)
-    kprintc(con,"%C              ³",CON_GOTO(65,i));
+    kprintc(con,"%C              \xb3",CON_GOTO(65,i));
   if (tss) {
     dbTssSide(con);
     return;
@@ -230,11 +232,11 @@ void dbTblSide(console *con)
   asm volatile("sldt %0"::"m"(ldt_copy));
   kprintc(con,"%Cldtr = %4x",CON_GOTO(66,7),ldt_copy);
   if (table==gdt)
-    kprintc(con,"%CÄÄÄ[GDT]ÄÄÄ",CON_GOTO(66,3));
+    kprintc(con,"%C\xc4\xc4\xc4[GDT]\xc4\xc4\xc4",CON_GOTO(66,3));
   else if (table==idt)
-    kprintc(con,"%CÄÄÄ[IDT]ÄÄÄ",CON_GOTO(66,3),ldt);
+    kprintc(con,"%C\xc4\xc4\xc4[IDT]\xc4\xc4\xc4",CON_GOTO(66,3),ldt);
   else
-      kprintc(con,"%CÄ[LDT%4x]Ä",CON_GOTO(66,3),ldt);
+      kprintc(con,"%C\xc4[LDT%4x]\xc4",CON_GOTO(66,3),ldt);
 
   kprintc(con,"%Csize = %4x",CON_GOTO(66,10),table[0].free.size);
 
@@ -359,7 +361,7 @@ void _goto(console *con,char k)
 }
 
 
-//! Affiche le contenu de la table sélectionnée.
+//! Affiche le contenu de la table s,Ai(Blectionn,Ai(Be.
 void dbTbl(console *con)
 {
   enter(DBMISC|DBNFO,"dbTbl::display");
@@ -387,6 +389,10 @@ int tblPannel;
 dbtblInit() 
 {
   int i;
+  
+  gdt=(ia32_descriptor*)a2l(gdtr.base);
+  table=gdt;
+
   enter(DBMISC,"dbtable::init");
   log(KLOG_LOG,0,"Performing size-check...");
   if (sizeof(ia32_descriptor)!=8) {
@@ -411,6 +417,6 @@ dbtblInit()
   anykey();
   tblPannel=nfoRegister("descriptorTables",dbTbl);
   anykey();
-  return intleave(SUCCESS);
+  return intleave(gdt!=NULL);
 }
 

@@ -306,7 +306,7 @@ export("irqDumpState")
 void irqDumpState(excCpuState *st)
 {
   dword cr0,cr2;
-  kprintc(&logCon,"-ŽŽŽ- KERNEL PANIC -ŽŽŽ-\n");
+  kprintc(&logCon,"-\xc4\xc4\xc4- KERNEL PANIC -\xc4\xc4\xc4-\n");
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
 
@@ -324,7 +324,7 @@ void irqDumpState(excCpuState *st)
 	st->esi,st->edi,st->esp,st->ebp);
   kprintc(&logCon,"exception %2x   error code %x\n",
 	st->number,st->errcode);
-  kprintc(&logCon,",A7(B- -ŽŽŽŽŽŽ,A7ŽŽŽŽŽŽŽŽ(B-ŽŽ-,A7(B\n");
+  kprintc(&logCon,"\xfa- -\xc4\xc4\xc4\xc4\xc4\xc4\xfa\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4-\xc4\xc4-\xfa\n");
 }
 
 

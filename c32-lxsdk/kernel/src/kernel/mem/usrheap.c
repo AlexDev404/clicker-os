@@ -7,8 +7,8 @@
  ** Last Changes :                                                       **
  **   pype - 19.07.01 - Added a moClass to define clone response         **
  **   pype - 19.03.02 - Adapted to C version of lostzone                 **
- ** Last debug :                                                         **
- **   pype - 01.07.03 - fake.mo = &params;                               **
+ **--- WARNING ---
+ ** fakenew can perform no check as long as me->mo is null :(            **
  **************************************************************************/
 //#define __NO_DEBUG__
 #define __NO_METHODS_IMPORT__
@@ -46,7 +46,7 @@ static void _nope(bmControl *me,void *pos){}
 static void* _fakenew(bmControl *me,int size){
   void *allocated=me->lost;
   me->lost=(lzObject*)(allocated+size);
-  if (allocated > me->mo->base+0x1000) {
+  if (me->mo && allocated > me->mo->base+0x1000) {
 	log(KLOG_SEVERE,0,"PPO memory overloaded by request %i",size);
 	allocated=NULL;
   }
@@ -148,7 +148,7 @@ kStatus pvHeapCtor(int idx,moObject** blocman,moClass *blocmanclass)
   fake.free=_nope;
   fake.new=_fakenew;
   fake.lost=a2l((void*)(0x400000*idx));
-  fake.mo=&params;
+  fake.mo=NULL;
 
   params.base=a2l((void*)(0x400000*idx + 0x1000));
   params.size=0x3ff000;
