@@ -185,7 +185,7 @@ kStatus systkDestroy(stkClass *class,stkObject *me)
 
   pgListDrop(frames);
   sign("- releasing vaddr range...\n");
-  pgaSetup(NULL,me->base, me->base+me->size, NULL);
+  pgaRelease(NULL,me->base, me->base+me->size, (moObject*)me, NULL);
 
 
   //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));

@@ -247,7 +247,7 @@ pgAreaSetCreate() {
    bySize:avlNew(sizeof(nfo.sz),sizeof(pgAreaSKey),pgaLocateSizeUID),
    byAddr:avlNew(sizeof(nfo.ad),sizeof(pgAreaAKey),pgaCompareByAddr),
    
-   lock:ksemNew(1),
+   lock:kownNew(),
    alloc:cmReuseBySize(sizeof(pgAreaInfo)),
  };
  if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
@@ -260,10 +260,10 @@ pgAreaSetCreate() {
  return xleave(pgAreaSet*, me);
  
  error:
- // if (i) ksemSignal(space->lock);
+ // if (i) kownSignal(space->lock);
  if (me->byAddr) avlKill(me->byAddr);
  if (me->bySize) avlKill(me->bySize);
- if (me->lock) ksemKill(me->lock);
+ if (me->lock) kownKill(me->lock);
  if (me) kfree(me);
  return NULL;
 }
@@ -295,7 +295,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   search.owner=pool;
   search.sz.k=(pgAreaSKey){size:size, best:0, uid:&search};
 
-  ksemWait(set->lock);
+  kownWait(set->lock);
 
   sign("changing compare function to bestfit ;)");
   anykey();
@@ -341,17 +341,16 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
       sign("- changes commit\n");
     } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
   }
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
   sign("returning area [%x..%x]\n",created->ad.k.base, created->ad.k.limit);
 
   parano_dump(set);
 
   return xleave(pgAreaInfo*,created);
  error:
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
   return NULL;
 }
-
 
 
 
@@ -370,9 +369,9 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   if (!set) set=pgCurrSpace()->areas;
   if (set) {
     sign("operating on set %x...",set);
-    ksemWait(set->lock);
+    kownWait(set->lock);
     area=pgaAdLookup(set,&key);
-    ksemSignal(set->lock);
+    kownSignal(set->lock);
     sign("search for %x returned %x\n",at,area);
   } else sign("empty set");
   if (!area) area=&null_area;
@@ -410,7 +409,7 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
   if (!pool) pool=&moDefaultPool;
   if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
 
-  ksemWait(set->lock); 
+  kownWait(set->lock); 
   
   
   sign("releasing [%x..%x] by %s@%x to %x\n",base,limit,owner->_class->pname,
@@ -470,13 +469,13 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
     cmFree(set->alloc,nfo);
   }
 
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
 
   parano_dump(set);
 
   return intleave(SUCCESS);
  error:
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
   return FAIL;
 }
 
@@ -509,7 +508,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 
   if (!set) set=pgCurrSpace()->areas;
   if (!owner) owner=&moDefaultPool;
-  ksemWait(set->lock); // readProlog
+  kownWait(set->lock); // readProlog
 
   if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
 
@@ -549,7 +548,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 	     base,limit, owner->_class->pname,owner);
     }
   }
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
 
   parano_dump(set);
 
@@ -557,7 +556,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 
  error:
   if (nfo) cmFree(set->alloc,nfo);
-  ksemSignal(set->lock);
+  kownSignal(set->lock);
   return NULL;
 }
 end //group

@@ -19,7 +19,7 @@
  *  we're manipulating the pgAreas, page faults cannot be received.
  */
 typedef struct pgAreaSet {
-  kSemaphore *lock; //!< access to the area set.
+  kOwnedSem *lock; //!< access to the area set.
   avlTree *bySize; //!< a tree to sort regions by size
   avlTree *byAddr; //!< another tree to sort regions by base address
   cmObject *alloc; //!< cell manager to create new regions descriptors
@@ -131,6 +131,9 @@ pgAreaInfo *pgaAlloc(pgAreaSet* set, dword size, moObject *old, moObject *new);
  *  NULL with a fake entry that will be owned by a moRoot instance).
  */
 pgAreaInfo *pgaLookup(pgAreaSet* set, vaddr_t at);
+
+kStatus pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, 
+		   moObject *owner, moObject *pool);
 
 //! get a cursor on the 'per address' tree.
 setcursor_object *pgaMap(pgAreaSet* set);

@@ -27,7 +27,7 @@ kMutex schedulerLock;
  *///-------------------------------------------------------------
 void _defaultPushBack(kThread *it)
 {
-  enter(DBSCHED|DBINT/*|DBSYNC*/,"dispatcher::defaultPushBack");
+  enter(DBSCHED|DBINT/*|DBSYNC*/,"mk-scheduler::defaultPushBack");
   kSysLock(&schedulerLock);
 
   /* we do not allow time accumulation even for nice threads */
@@ -174,7 +174,7 @@ method("suspend")
       *///--------------------------------------------------------------
 _defaultSuspend(void* Sdata,kThread* t)
 {
-  enter(DBSCHED,"dispatcher::suspend");
+  enter(DBSCHED,"mk-scheduler::suspend");
   if(t) {
     sign("remote-suspend detected. state=%x\n",t->stat&KT_STATEMASK);
     if ((t->stat&KT_STATEMASK)==KT_READY) {
@@ -211,7 +211,7 @@ method("resched")
       *///--------------------------------------------------------------
 _defaultResched(void *Sdata, void* nope)
 {
-  enter(DBSCHED,"dispatcher::resched");
+  enter(DBSCHED,"mk-scheduler::resched");
   dispatchNext(&sysDispatcher,1);
   return intleave(KDSE_OK);
 }

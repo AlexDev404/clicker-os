@@ -56,7 +56,7 @@ struct pgSpace {
   /*! used for identification purposes, but also useful when trying to access
    *  a process's address space from another process.
    */
-  kSemaphore *lock;   //!< just to make sure allocation is consistent.
+  kOwnedSem *lock;   //!< just to make sure allocation is consistent.
    /*!< the pgSpace.lock must be acquired before modifying the directory or
     *   creating new virtual regions.
     */
@@ -103,12 +103,12 @@ vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max);
 
 static __inline__ void pgLockMap()
 {
-  ksemWait(pgCurrSpace()->lock);
+  kownWait(pgCurrSpace()->lock);
 }
 
 static __inline__ void pgUnlockMap()
 {
-  ksemSignal(pgCurrSpace()->lock);
+  kownSignal(pgCurrSpace()->lock);
 }
 
 #endif

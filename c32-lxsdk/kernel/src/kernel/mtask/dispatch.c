@@ -278,6 +278,7 @@ void dispatchNext(kDispatcher *me, int backme)
 	me->curr=haltTask;
 	sign("oops. no successor !?\n");
 	if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state");
+	if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
       }
       me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
     }

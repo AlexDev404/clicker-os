@@ -42,6 +42,24 @@ kStatus ksemResume(kSemaphore *s,kThread *t)
   leave();
   return ok;
 }
+//! Removes a thread from the semaphore waitqueue
+kStatus kownResume(kOwnedSem *s,kThread *t)
+{
+  kStatus ok=FAIL;
+  enter(DBSYNC,"kOwnedSem::remove");
+  kSysLock(&(s->lock));
+  if ((t->stat & KT_STATEMASK) == KT_SLEEP) {
+    kThread *p=t->prev,*n=t->next;
+    if (n) n->prev=p;
+    if (s->waiters==t) s->waiters=n;
+    else p->next=n;
+    log(KLOG_LOG,0,"killing: ownedsem resume successful");
+    ok=SUCCESS;
+  }
+  kSysUnlock(&(s->lock));
+  leave();
+  return ok;
+}
 
 
 symbols group("koLib.share")
@@ -63,7 +81,7 @@ void ksemWait(kSemaphore *s)
     s->count--;
     sign("sem %x: count is now %i\n",s,s->count);
     sign("thread %x got access ;)",kCurrentTask());
-    ksemSET_OWNER(s,getSysGlocals()->thread);
+    //   ksemSET_OWNER(s,getSysGlocals()->thread);
   } else {
     kThread *me=getSysGlocals()->thread;
 #ifdef __PARANOIA__
@@ -72,8 +90,9 @@ void ksemWait(kSemaphore *s)
      * token providers such as those you can find in rwshare or
      * semdemo ...
      */
-    if (ksemOWNER(s)==me)
+    /*    if (ksemOWNER(s)==me)
       log(KLOG_WARNING,0,"thread@%x waits on kSemaphore@%x it ownz", me,s);
+    */
 #endif
     sign("waiting for semaphore %x",s);
     if (s->waiters) {
@@ -143,30 +162,31 @@ void ksemSignal(kSemaphore *s)
 	s,waked->TSS_ID,waked->next);
     s->waiters=waked->next;
     if (s->waiters) s->waiters->prev=waked->prev;
-    ksemSET_OWNER(s,waked);
+    //  ksemSET_OWNER(s,waked);
     threadActivate(waked);
     sign("%4x activated!",waked->TSS_ID);
   } else {
     s->count++;
     sign("count is now %i",s->count);
-    ksemSET_OWNER(s,NULL);
+    //    ksemSET_OWNER(s,NULL);
   }
  
   kSysUnlock(&(s->lock));
   leave();
 }
-
-export("owner")
-kThread* ksemOwner(kSemaphore *s)
-{
+/*
+  export("owner")
+  kThread* ksemOwner(kSemaphore *s)
+  {
   kThread *kt=NULL;
   enter(DBSYNC,"kSemaphore::owner");
   kSysLock(&(s->lock));
   kt=ksemOWNER(s);
   kSysUnlock(&(s->lock));
-
+  
   return xleave(kThread*,kt);
-}
+  }
+*/
 
 
 export("NEW")
@@ -198,6 +218,100 @@ void ksemKill(kSemaphore *me)
 }
 
 end // group "koLib.share.kSemaphore.*"
+
+group("kOwnedSem")
+     export("NEW")
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kOwnedSem*,x) //#
+kOwnedSem* //#!type
+kownNew(void)
+{
+  kOwnedSem *me;
+  enter(DBSYNC|DBALLOC,"kOwned::kOwned");
+  if (( me=kalloc(KMEM_KERNEL,sizeof(kOwnedSem)) )){
+    me->owner=NULL;
+    me->waiters=NULL;
+    me->deep=0;
+  } else errlog(KLOG_SEVERE,KERR_NOMEM,"cannot create a new kOwned");
+  return xleave(kOwnedSem*,me);
+
+}
+
+export("KILL")
+
+void kownKill(kOwnedSem* me)
+{
+  enter(DBSYNC|DBALLOC,"kOwned::~kOwned");
+  if (me) kfree(me);
+  leave();
+}
+
+export("wait")
+     void kownWait(kOwnedSem* s)
+{
+  kThread *me=getSysGlocals()->thread;
+  enter(DBSYNC,"kOwned::wait");
+
+   kSysLock(&(s->lock));
+
+   if (s->owner==me)
+     s->deep++;
+   else {
+     if (s->owner) {
+       sign("waiting for semaphore %x",s);
+       if (s->waiters) {
+	 kThread *tail=s->waiters->prev;
+	 tail->next=me;
+	 me->prev=tail;
+	 s->waiters->prev=me;
+       } else {
+	 me->prev=me;
+	 s->waiters=me;
+       }
+       /* Because of the way kSysLock() is implemented on monoprocessor
+	* systems, there is no risk to suspend the task while it has a 
+	* lock if it doesn't use its lock after wake-up, but that it 
+	* still unlocks it. For multiprocessors, we should find something
+	* else.
+	*/
+       me->next=NULL;
+       me->stat=(me->stat&~KT_STATEMASK)|KT_SLEEP;
+       if (!me->waitItem) {
+	 me->waitItem=s;
+	 me->resume=(ktResumer*)kownResume;
+       }
+       threadSuspend();
+       me->waitItem=NULL;
+       sign("thread %x resumed ;)",kCurrentTask());
+     }
+     s->owner=me;
+     s->deep=0;
+   }
+   kSysUnlock(&(s->lock));
+   leave();
+}
+
+export("signal")
+void kownSignal(kOwnedSem* s)
+{
+
+  enter(DBSYNC,"kOwned::signal");
+  kSysLock(&(s->lock));
+   
+  if (s->deep) s->deep--;
+  else {
+    kThread *waked=s->waiters;    
+    sign("semaphore %x waking up thread %4x (next=%x)",
+	 s,waked->TSS_ID,waked->next);
+    s->waiters=waked->next;
+    if (s->waiters) s->waiters->prev=waked->prev;
+    else s->owner=NULL;
+    threadActivate(waked);
+    sign("%4x activated!",waked->TSS_ID);
+  }
+  kSysUnlock(&(s->lock));
+}
+end // group "koLib.share.kOwnedSem.*
 end // group "koLib.share.*"
 end // symbols 
 

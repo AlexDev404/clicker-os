@@ -186,7 +186,7 @@ kStatus stkDestroy(stkClass *class,stkObject *me)
   }
 
   sign("o releasing addresses...\n");
-  pgaSetup(NULL,me->area->ad.k.base,me->area->ad.k.limit,NULL);
+  pgaRelease(NULL,me->area->ad.k.base,me->area->ad.k.limit,(moObject*)me,NULL);
   leave();
   return SUCCESS;
 }

@@ -76,7 +76,7 @@ int irqPageHandler (int no, void *data)
   };
   
   if (!sp) fatal("invalid address space descriptor");
-  if (ksemIS_OWNER(sp->lock)) {
+  if (sp->lock->owner==getSysGlocals()->thread) {
     /** if a page fault occurs while we were trying to decode the previous
      *  page fault, we should release the access to the process's directory
      *  and terminate the process.
@@ -158,7 +158,7 @@ kStatus pgCoreInit()
   }
 
   sign("creating access control\n");
-  sysSpace.lock=ksemNew(1);
+  sysSpace.lock=kownNew();
 
   sign("allocating memory\n");
   sign("directory...\n");
