@@ -8,8 +8,9 @@
  ** or from a clock interrupt.                                   **
  **--------------------------------------------------------------**
  ** Initial release: Pype -- somewhere about april 2001          **
- ** Last change: 
+ ** Last change:                                                 **
  ** pype - 14.06.02 - XLR8 extension.                            **
+ ** pype - 11.03.03 - events support.                            **
  ******************************************************************/
 
 #include <sys/global.h>
@@ -229,12 +230,12 @@ void dispatchNext(kDispatcher *me, int backme)
   for(me->loop=0;;me->loop++) {
     
     me->old=old;
-  
+#ifdef __PARANOIA__  
     if (me->loop>1) 
       log(KLOG_LOG,0,"Warning: dispatcher looping (%i times)\n"
 	  " --> %4x.%4x - state=%x",me->loop,old->pnfo->pid,old->id,old->stat
 	  );
-
+#endif
     /** step 2 : select which is the next thread to be executed. It can
      * be either a thread from the "emergency" list (me->urg), a regular
      * thread (from me->queue) or the halt thread for this dispatcher.
