@@ -84,7 +84,7 @@ int ePreprocess(glocalEvents* events)
   kThread *th=getSysGlocals()->thread;
 
 
-  enter(DBEVENT,"events::preprocess");
+  enter(DBEVENT|DBINT,"events::preprocess");
 
   sign("decoding events with %x",store);
   kSysLock(&(th->e_lock));
@@ -276,6 +276,7 @@ kStatus eDispatch(eMsg* m)
   kThread *th=getSysGlocals()->thread;
   ePriority old_p;
 
+  char *evt_types_tag="0KSU----";
 
   enter(DBEVENT,"event::dispatch");
   
@@ -283,7 +284,8 @@ kStatus eDispatch(eMsg* m)
   events->nested++;
   old_p=events->curr_priority;
   events->curr_priority=def->priority;
-  sign("dispatching %x (def=%x)\n",m,m->info.def);
+  sign("dispatching %x (def=%x,type=%c)\n",m,m->info.def,
+       evt_types_tag[def->handler.type&EVT_TYPEMASK]);
   anykey();
   switch(def->handler.type&EVT_TYPEMASK) {
   case EVT_KERNEL:
@@ -306,8 +308,12 @@ kStatus eDispatch(eMsg* m)
   case EVT_USERSTACK:
     sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
     break;
+
+  default:
+    log(KLOG_WARNING,0,"event %x(%x,%x) has wrong type %i\n",
+	m->id,m->data[0],m->data[1],def->handler.code,
+	def->handler.type&EVT_TYPEMASK);
   }
-  
   events->curr_priority=old_p;
   events->nested--;
   th->stat&=(~KT_PROCESSINGEVENT);

@@ -153,6 +153,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
   /** LOCK **/  kSysLock(&(target->lock));
   if (avlAdd(target->store,def,NULL)) 
     ok=SUCCESS;
+#ifdef __SUPPORTS_EOPT_OVERRIDE__
   else if (prio&EOPT_OVERRIDE) {
     eDefinition *old=avlFind(target->store,def);
     sign("trying to override %x",old);
@@ -183,7 +184,9 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
       sign("success.\n");
       ok=SUCCESS;
     }
-  } else log(KLOG_ERROR,KTE_EVENT_BADRANGE,
+  } 
+#endif
+  else log(KLOG_ERROR,KTE_EVENT_BADRANGE,
 	     "evtapi: can't deal with range [%x..%x]",from,to);
   
   /** UNLOCK **/  kSysUnlock(&(target->lock));
