@@ -6,4 +6,7 @@ typedef unsigned delay_t;
 typedef unsigned time_t;
 
 typedef unsigned timeID;
+
+void nanosleep(unsigned count);
+
 #endif

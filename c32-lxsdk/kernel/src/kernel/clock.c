@@ -10,7 +10,7 @@
  ** initial release : pype, a long time ago                  **
  ** last change: pype@23.7.3 : clock speed defined at runtime**
  **************************************************************/
-
+@plugin "symbols.pl"
 #include <sys/global.h>
 //#include <einstein.h>
 #include <sys/display.h>
@@ -103,7 +103,23 @@ kStatus clockDetect()
   return (hi*256+lo)==0 || (hi*256+lo)>0x9000;
 }
 
-
+group "ksyms" {
+/*! waits for a given amount of nanonsecond
+ */
+  void public nanosleep(unsigned count) {
+    unsigned usec=((count/1000)*1193)/1000;
+    byte lo,hi,lo2,hi2;
+    
+    do {
+      lo2=lo=inb(0x40);
+      hi2=hi=inb(0x40);
+      for (;lo==lo2 && hi==hi2;) {
+	lo2=inb(0x40);
+	hi2=inb(0x40);
+      }
+    } while (usec--);
+  }
+}
 
 /**** modinit_h ****/
 kStatus clockInit()

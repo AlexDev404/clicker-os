@@ -208,7 +208,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   sign("- checking for controller ...");
   ataReset(ctrl);
   log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
-  _nanosleep(400);
+  nanosleep(400);
   anykey();
 #ifdef __MOBIUS_ATA_CONTROLLER_DETECTION
   /** here, we use a small trick: if a controller is present, we should
@@ -222,7 +222,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     byte r;
     r=inb(ctrl->base + REG_CYL_LO);
     outb((~r),ctrl->base + REG_CYL_LO);
-    _nanosleep(100);
+    nanosleep(100);
     sign("read out %i,",r);
     if (inb(ctrl->base + REG_CYL_LO) == r)  {
       sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
@@ -235,7 +235,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   {
     byte r;
     outb(ldh_init(0),ctrl->base+ REG_LDH);
-    _nanosleep(400);
+    nanosleep(400);
     r=inb(ctrl->base + REG_DRVADDR);
     sign("read out %i.\n",r);
     if (r==0 || r==0xff ||

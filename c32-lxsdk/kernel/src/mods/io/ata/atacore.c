@@ -185,7 +185,7 @@ void export("reset") ataReset(ioAtaController *ctrl)
   sign("/--");
   outb(CTL_RESET|CTL_INTDISABLE,ctrl->base+REG_CTL);
   /** here should come a small delay, 400ns according to Mobius */
-  _nanosleep(400);
+  nanosleep(400);
 
   outb(0,ctrl->base+REG_CTL);
   sign("\\__");
@@ -197,19 +197,3 @@ void export("reset") ataReset(ioAtaController *ctrl)
 volatile extern unsigned uptime;
 
 
-/*! waits for a given amount of nanonsecond
- */
-void _nanosleep(unsigned count) 
-{
-  unsigned usec=((count/1000)*1193)/1000;
-  byte lo,hi,lo2,hi2;
-
-  do {
-    lo2=lo=inb(0x40);
-    hi2=hi=inb(0x40);
-    for (;lo==lo2 && hi==hi2;) {
-      lo2=inb(0x40);
-      hi2=inb(0x40);
-    }
-  } while (usec--);
-}
