@@ -2,9 +2,6 @@
 
 #include <api/process.h>
 
-
-client("sys.process","pidTable") pidClient;
-
 symbols group("ksyms")
      group("events")
      export ("send")
@@ -12,24 +9,23 @@ symbols group("ksyms")
      //! sends the event "ID" to the process "pid", carrying D1 and D2.
      /*! In order to do that operation, we will look up for the 
       */
-kStatus eSend(kPid pid, eId id, dword d1, dword d2)
+kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
 {
-  kProcess *proc=NULL;
   kThread* th=NULL;
   eQueue * q=NULL;
   enter(DBEVENT,"events::send");
 
-  sign("lookup process %i",pid);
-  if (!(proc=pidLookup(pid))) {
+  if (!proc) {
     errlog(KLOG_DEBUG,PERR_BADPID,
-	   "cannot find process %i to deliver %x(%x,%x)", pid, id, d1, d2);
+	   "cannot find process %x to deliver %x(%x,%x)", proc, id, d1, d2);
   }
 
-  if (id & EID_TYPEMASK==EID_CUSTOM) {
+  if ((id & EID_TYPEMASK)==EID_CUSTOM) {
     sign("enqueueing custom event %x:",id);
     th=procFindThread(proc,(id & EIDC_TSSMASK)>>16);
     if (!th) errlog(KLOG_DEBUG,KTE_EVENT_DROPPED,
-		    "cannot deliver event %x(%x,%x): no thread",id,d1,d2);
+		    "cannot deliver event %x(%x,%x): no thread %4x",id,d1,d2,
+		    (id & EIDC_TSSMASK)>>16);
     q=th->events.custom;
   } else {
     int clss=(id&EIDW_CLASSMASK)>>28;
@@ -43,7 +39,8 @@ kStatus eSend(kPid pid, eId id, dword d1, dword d2)
   }
   sign(" [thread @%x]",th);
   sign(" [queue @%x]",q);
-
+  log(KLOG_DEBUG,0,"successfully enqueued %x to thread %4x.%4x",
+      id,th->pnfo->pid,th->id);
   eEnqueue(q,id,d1,d2);
   return intleave(SUCCESS);
 }
@@ -187,8 +184,14 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
 	     "evtapi: can't deal with range [%x..%x]",from,to);
   
   /** UNLOCK **/  kSysUnlock(&(target->lock));
- 
 
+  sign("making sure the target thread has a queue");
+  if ((from&EID_TYPEMASK)==EID_CUSTOM) {
+    if (!sg->thread->events.custom) {
+      sign("creating a default queue");
+      sg->thread->events.custom=_newQueue(sg->thread);
+    }
+  }
   return intleave(ok);
    
 }

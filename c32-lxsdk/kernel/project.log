@@ -1753,3 +1753,10 @@ Hmm	I've been implementing a "test" module for timing interface. it
 	timeout is accepted, but not scheduled (or something alike)
 	or maybe it's just that the event is sent but not received ..
 	i should investigate still a bit ..
+
+28.02.03
+Lol.	Found what was wrong : it seems that without the "process" module
+	loaded, no "pidLookup" can work, not even looking for the System
+	process based on its PID.
+	I should re-work the EVENTS API so that it works with kProcess
+	rather than with PID...

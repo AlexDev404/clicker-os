@@ -252,7 +252,7 @@ eDefinition* eResolve(eStore* s,eMsg *m)
       errlog(KLOG_DEBUG,0,"event %i received by inactive handler"
     	     "%s:[%i..%i]",m->id,s->pname,def->from, def->to);
     if ((def->handler.type & EVT_PIDFILTER) && 
-	!procCheckGroup(m->info.sender,def->senders))
+	!procCheckGroup(m->info.sender->pid,def->senders))
       errlog(KLOG_WARNING,0,"event %i coming from unwanted PID %i at handler"
 	     "%s:[%i..%i](senders=%i)",
 	     m->id,m->info.sender,s->pname,def->from, def->to,def->senders);

@@ -30,24 +30,8 @@ typedef enum eId{
   EID_PRIORITYMASK=0xf0000000, //!< event priority bits.
 } eId;
 
-#define eCUSTOM(tss,id) EID_CUSTOM|((tss<<13)&EIDC_TSSMASK)|(EIDC_IDMASK&id)
+#define eCUSTOM(tss,id) EID_CUSTOM|(((int)tss<<16))|(EIDC_IDMASK&id)
 #define eSYSTEM(clss,id) EID_WELLKNOWN|((clss<<24)&EIDW_CLASSMASK)|(id&EIDW_IDMASK)
-
-
-//! one entry describing a not-yet-processed event
-/*! (as stored in the event queue).
- *  \obsolete: use eMsg instead.
- */
-typedef struct eRequest {
-  struct eRequest *next; //!< next entry
-  eId id; //!< identifier of the requested event
-  dword data[2];
-  //!< just 64 bits of datas carried with the event id.
-  /*!< could be the x/y coordinates of a click + the identifier of the clicked
-   * object, the keyboard scan code, the timer identifier, ... whatever you
-   * want.
-   */
-} eRequest;
 
 //! events-related variables stored at thread level.
 typedef struct eThreadVars {
@@ -74,17 +58,4 @@ typedef struct eProcVars {
    */
   struct eQueue* queues[8];
 } eProcVars;  
-
-
-//! structure of a pending event to be stored at the thread
-/*! \obsolete: use eTask instead.
- */
-typedef struct ePending{
-  struct ePending *next;
-  //? struct ePending *nextClass; // for quick browsing through classes, if needed
-  int class; //!< identifies the event 'priority' on other events.
-  struct eDefinition *def; //!< identifies the target handler
-  // todo: add 2 dwords of arguments so that an event can carry
-  // the x/y coordinates of a click + the identifier of the clicked object.
-} ePending;
 #endif

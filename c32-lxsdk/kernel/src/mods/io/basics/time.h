@@ -1,4 +1,3 @@
-// missing time.h
 #ifndef __TIME_H
 #define __TIME_H
 
@@ -16,7 +15,7 @@ typedef struct timeRequest {
   delay_t deadline;
   enum timeMode mode;
   eId event;
-  kPid pid;
+  kProcess* proc;
   struct timeRequest *next;
 } timeRequest;
 

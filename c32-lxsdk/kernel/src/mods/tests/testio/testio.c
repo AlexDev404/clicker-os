@@ -106,7 +106,7 @@ kError timeTest(void*s, void*m)
 {
   eHandler handler={ EVT_KERNEL,timeUnlock };
   eId id=eCUSTOM(getSysGlocals()->thread->id,
-		 getSysGlocals()->thread->events.UID++);
+		 ++getSysGlocals()->thread->events.UID);
   s=ksemNew(0);
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
       && ti_setAfter(100,id)) {

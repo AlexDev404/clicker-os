@@ -75,14 +75,15 @@ void free(timeRequest* rq)
   ksemSignal(uid_sync);
   leave();
 }
-static timeID _setup(eId id, kPid pid, delay_t when, enum timeMode mode)
+static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
 {
   timeRequest* req, *prev;
   enter(DBIO|DBSTORE,"timer::setup");
   ksemWait(uid_sync);
   if (!(req=alloc())) {
     ksemSignal(uid_sync);
-    errlog(KLOG_PANIC,KERR_NOMEM,"dropped timer request: %x!%x (ERRNOMEM)",pid,id);
+    errlog(KLOG_PANIC,KERR_NOMEM,"dropped timer request: %x!%x (ERRNOMEM)",
+	   proc->pid,id);
   }
   sign("setting up request");
   *req=(timeRequest){
@@ -90,7 +91,7 @@ static timeID _setup(eId id, kPid pid, delay_t when, enum timeMode mode)
     mode: mode,
     event: id,
     id: uid++,
-    pid:pid,
+    proc:proc,
   };
   
   sign("looking for the target place:\n"); 
@@ -126,7 +127,7 @@ static int _handler(int no, void *data)
     queue->deadline--;
     while (queue && !queue->deadline) {
       sign("deadline occured for %x",queue->id);
-      eSend(queue->pid,queue->event,queue->id,0);
+      eSend(queue->proc,queue->event,queue->id,0);
       rq=queue; queue=queue->next;
       free(rq);
     }
@@ -150,16 +151,16 @@ server("iobasics","timing")
 implements("wakeup")
 method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m) 
 {
-  m->id=_setup(m->event,getSysGlocals()->thread->pnfo->pid,
+  m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
 	       m->delay,TIME_ONE_SHOT);
   return KDSE_OK;
 }
 
 method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
 {
-  m->id=_setup(m->event,getSysGlocals()->thread->pnfo->pid,
+  m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
 	       m->when - *uptime,TIME_ONE_SHOT);
-  return KDSE_NOIMP;
+  return KDSE_OK;
 }
 end
 end

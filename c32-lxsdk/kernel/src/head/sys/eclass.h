@@ -54,7 +54,7 @@ typedef struct eMsg {
    *  or whatever we wish. 
    */
   union {
-    kPid sender; //!< identifier of the sender process.
+    kProcess *sender; //!< identifier of the sender process.
     /*!< beware this field! It will not be available once the event is
      *   dispatched by the thread. It is just used internally by the
      *   microkernel to enforce some access-rights.
