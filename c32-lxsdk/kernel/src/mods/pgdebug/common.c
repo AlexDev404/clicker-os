@@ -1,4 +1,3 @@
-
 /************************************************************************
  ** Informations display module.                                       **
  **--------------------------------------------------------------------**
@@ -6,20 +5,15 @@
  ** without debug/kalloc functions in KDS system (due to some KDS bug),**
  ** we first check if all "imported" functions are okay ...            **
  ************************************************************************/
+@plugin "client.pl"
+client "sys.showinfo":basic as nfo;
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-
-#include <api/kernel.api>
-#include <sys/global.h>
-#include <api/display.api>
 #include <sys/kds.h>
 
 extern int pgPannel1,pgPannel2;
 kdsNamer *pannels;
 kStatus init()
 {
-  /*  if (!enter || !sign || !leave || !kprint)
-      return FAIL;*/
   enter(DBINIT,"Debugger::init");
   dbpgInit();
   return intleave(SUCCESS);

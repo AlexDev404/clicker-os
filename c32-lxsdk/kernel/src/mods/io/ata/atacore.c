@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************
  ** Input/Output subsystem ...                                   **
  ** Core functions to access ATA disks.                          **
@@ -16,19 +15,12 @@
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
+@plugin "symbols.pl","client.pl"
+symbols "atacore";
+client "timing":wakeup as ti;
+client "timing":clock as ti;
+client "sys.iobroker":manager as io;
 
-#include <api/kernel.api>
-#include <sys/global.h>
-
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __TIMING_CLOCK_PREFIX(x) ti##x
-#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-
-#include <api/ioman.sym>
-#include <api/iobasics.api>
-#include <api/iobroker.api>
-
-#include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
@@ -47,13 +39,14 @@ extern int fastClock;
 #define DEFAULT_CPUSPEED 10
 
 
-symbols
-import("system.hardware.cpuspeed") unsigned cpuspeed=DEFAULT_CPUSPEED;
+group "system" {
+  unsigned import("hardware.cpuspeed") cpuspeed=DEFAULT_CPUSPEED;
+}
 
-group("ksyms.io")
-group("ata")
+group "ksyms.io" {
+  group "ata" {
      
-export("waitFor")
+
 //! waits until a given condition appears on the STATUS register.
 /*! this is a busy-waiting loop (assuming the controller will respond
  *  fast enough). As it can wait up to 5000 clock tics, it should be
@@ -63,7 +56,7 @@ export("waitFor")
  *
  *  WARNING: it might turn to a dead end if interrupts are disabled.
  */
-kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value) 
+kStatus export("waitFor") ataWaitFor(ioAtaController *ctrl, byte mask, byte value) 
 {
   timeID notifier;
   byte status;
@@ -96,7 +89,7 @@ kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value)
   }
 }
 
-export("write")
+
      //! emits datas to the disk.
      /*! please note that this is *not* enough to write to a sector.
       *  this function is just designed to be called by issue() or
@@ -104,7 +97,7 @@ export("write")
       *  target block address has been set up.
       */
 
-kStatus ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword from)
+kStatus export("write") ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword from)
 {
     word *buf;
     unsigned int i;
@@ -122,10 +115,10 @@ kStatus ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword from)
     return intleave(SUCCESS);
 }
 
-export("read")
+
      //! reads datas from the disk.
 
-kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
+kStatus export("read") ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
 {
   word *buf;
   unsigned int i;
@@ -145,8 +138,8 @@ kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
 /*! performs operations required to send 'cmd' to the controller.
  *  also sets up address registers according to addr.
  */
-export("setup")
-     kStatus ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
+
+kStatus export("setup") ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
 		      byte count)
 {
   enter(DBIO,"ataCtrl::setup");
@@ -181,12 +174,12 @@ export("setup")
 
 }
 
-export("reset")
+
 //! send a "reset" command to the controller.
 /*! that command is just a pulse with "RESET|INT_DISABLE" on the control
  *  port for 400ns.
  */
-void ataReset(ioAtaController *ctrl)
+void export("reset") ataReset(ioAtaController *ctrl)
 {
   enter(DBIO,"ataCtrl::reset");
   sign("/--");
@@ -198,10 +191,8 @@ void ataReset(ioAtaController *ctrl)
   sign("\\__");
   leave();
 }
-
-end
-end
-end
+}
+}
 
 
 /*! waits for a given amount of microsecond, assuming the amount of cycles

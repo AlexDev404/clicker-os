@@ -74,6 +74,7 @@ our $context=
    "body"=>[],
    "cleanup"=>[],
    "hooks"=>{},
+   "naked"=>"top level",
   };
 
 # this is the collection of tokens we have so far.
@@ -146,7 +147,7 @@ foreach my $in (@input) {
     &process($prefix,("#line ",$fhin->input_line_number,"\"$nicein\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
-      print STDERR "\nCTX=".$context->{name}.",".$context->{naked};
+      print STDERR "\nCTX=(".$context->{name}.",".$context->{naked}.")";
       print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
       print STDERR "STK>";
       foreach (@running) {

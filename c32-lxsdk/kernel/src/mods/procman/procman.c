@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** Process Informations Pannel                             **
  ** Should be distributed out of the kernel.                **
@@ -17,37 +16,26 @@
  ** Last change:                                            **
  ** pype@17.5.4: no longer needed to xmap the threads tree  **
  *************************************************************/
+@plugin "client.pl","symbols.pl"
 
+client "sys.process":pidTable as pid;
+client "sys.scheduler":default as thread;
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.paging":frameViewer as pfv;
 
-#include <api/kernel.api>
-#include <sys/global.h>
-
-#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
-#include <api/process.api>
 #include <koLib/share.h>
-
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
-
 #include <sys/resource.h>
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
-
-#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-#include <api/kpaging.api>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
 #include <koLib/setavl.h>
-#include <slang.h>
 
 #include "noexport.h"
 
-symbols
-import("ksyms.dbPagingSetSpace") dbp_type *dbPagingSetSpace=NULL;
-
-end
+group "ksyms" {
+  dbp_type* import("dbPagingSetSpace") dbPagingSetSpace=NULL;
+}
 
 
 
@@ -366,9 +354,9 @@ void displaySpacePannel(console *con)
 
 
 
-server("process","showers")
-_thread_("kernal") myThread;
-_queue_("default") myQueue;
+server "showers" {
+  with thread myThread="kernal";
+  with queue  myQueue ="default";
 
 /* We define a KDS server to exchange infos between frontend (interrupt-driven)
  * and back-end (that might need heavy computations). This server will run in
@@ -376,58 +364,55 @@ _queue_("default") myQueue;
  * Doing this way, we're also sure that our processings will be handled in
  * a specific address space :-)
  */
-implements("process")
+  implements process {
      //! this simply refreshes the screen. Nothing more...
-method("refresh") _refresh(void *s,console *con)
-{
-  getPids();
-  displayProcessTable(con);
-  displayProcessInfos(con);
-
-  if (showed[viewed].proc && 
-      (showed[viewed].proc->stat==KPROC_RUNNING ||
-       showed[viewed].proc->stat==KPROC_BUILDING)){
-  switch(subpannel){
-  case THREADS_PANNEL:
-	displayThreadsPannel(con);
-	break;
-  case RESOURCES_PANNEL:
-	displayResourcesPannel(con);
-	break;
-  case SPACE_PANNEL:
-	displaySpacePannel(con);
-	break;
-  default:
-  }
-  }
-  return KDSE_OK;
-}
+    method refresh(void *s, console* con) {
+      getPids();
+      displayProcessTable(con);
+      displayProcessInfos(con);
+      
+      if (showed[viewed].proc && 
+	  (showed[viewed].proc->stat==KPROC_RUNNING ||
+	   showed[viewed].proc->stat==KPROC_BUILDING)){
+	switch(subpannel){
+	case THREADS_PANNEL:
+	  displayThreadsPannel(con);
+	  break;
+	case RESOURCES_PANNEL:
+	  displayResourcesPannel(con);
+	  break;
+	case SPACE_PANNEL:
+	  displaySpacePannel(con);
+	  break;
+	default:
+	}
+      }
+      return KDSE_OK;
+    }
 
 //! we need the 'killing' to occur this way to prevent locks on mrHyde.
-method("dokill") _dokill(void *s, console *con) 
-{
-  enter(DBNFO,"procman::dokill");
-  sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
-  if (dbPagingSetSpace) {
-    sign("changing viewed address space\n");
-    dbPagingSetSpace(showed[0].proc->space);
+    method dokill(void *s, console *con) {
+      enter(DBNFO,"procman::dokill");
+      sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
+      if (dbPagingSetSpace) {
+	sign("changing viewed address space\n");
+	dbPagingSetSpace(showed[0].proc->space);
+      }
+      if (viewed) {
+	sign("killing process #%i",viewed);
+	log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
+	procKill(showed[viewed].proc,NULL);
+      } else sign("cowardly refusing to kill process #%i",viewed);
+      sign("sending cursor to proc#0\n");
+      viewed=0;
+      _refresh(NULL,con);
+      kprintc(con, "%Cprocess kill request processed (%i)",
+	      CON_GOTO(2,23),viewed);
+      return intleave(KDSE_OK);
+      
+    }
   }
-  if (viewed) {
-    sign("killing process #%i",viewed);
-    log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
-    procKill(showed[viewed].proc,NULL);
-  } else sign("cowardly refusing to kill process #%i",viewed);
-  sign("sending cursor to proc#0\n");
-  viewed=0;
-  _refresh(NULL,con);
-  kprintc(con, "%Cprocess kill request processed (%i)",
-	  CON_GOTO(2,23),viewed);
-  return intleave(KDSE_OK);
-  
 }
-
-end
-end
 
 
 
@@ -498,15 +483,3 @@ void procmanDisplay(console *con)
 
 }
 
-client("sys.showinfo","basic") nfoClient;
-client("display","box") printClient;
-client("sys.process","pidTable") pidClient;
-client("sys.paging","frameViewer") pfvClient;
-
-service("showers","default")
-interface("process",{"refresh","dokill"});
-end
-
-service("sys.paging","default")
-     interface("frameViewer",{"map","unmap","replace"});
-end

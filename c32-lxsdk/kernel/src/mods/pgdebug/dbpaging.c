@@ -1,5 +1,3 @@
-/* -- slang -- */
-
 /***********************************************************
  ** Displays informations about address spaces            **
  **-------------------------------------------------------**
@@ -28,36 +26,24 @@
  ** Pype - 09.08.01 - replaced some a2l(pdbr) by space->dir*
  ** Pype - 12.01.04 - display adjusted to new paging.     **
  ***********************************************************/
+@plugin "client.pl","symbols.pl"
 
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.paging":frameViewer as pfv=KDS_DEFER_LINK;
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-
-#include <api/kernel.api>
-#include <sys/global.h>
-#include <api/display.api>
-
-#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-#include <api/kpaging.api>
 #include <mem/pgareas.h>
-#include <slang.h>
 
 void *dir=NULL;
 pgSpace *space;
 
-client("sys.showinfo","basic") nfoClient;
-client("display","box") printClient;
 
-symbols group("ksyms")
-     export("dbPagingExtra") nfoDisplayCallback *extraDisplay=NULL;
-     export("dbPagingSetSpace")
-
-     void dbPagingSetSpace(pgSpace *s) {
-       space = s;
-     }
-
-end
-end
+group "ksyms" {
+   nfoDisplayCallback* export("dbPagingExtra") extraDisplay=NULL;
+   void public dbPagingSetSpace(pgSpace *s) {
+     space = s;
+   }
+}
 
 char stored_key;
 #undef __USE_PROCMAN__
@@ -68,7 +54,7 @@ dword  pde_selected;
 dword  pte_selected;
 
 
-client("sys.paging","frameViewer") pfvClient=KDS_DEFER_LINK;
+
 
 #define __USE_XMAPPING__
 
@@ -546,9 +532,3 @@ kStatus dbpgInit()
   return intleave(SUCCESS);
 #endif
 }
-
-
-
-service("sys.paging","default")
-     interface("frameViewer",{"map","unmap","replace"});
-end

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** First "real" driver ever for Clicker, will be massively **
  ** inspired from The Mobius driver.                        **
@@ -11,25 +10,18 @@
  ** Last Change: Pype @ 29.06.03 : asynchronous calls need  **
  **    a pre-generated IO buffer.                           **
  *************************************************************/
-#define __DEBUG__
-#include <api/kernel.api>
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl"
 
+client "dev.disk":block as io;
+client "dev.disk":schedule as ioq;
 
-#define __DEV__DISK_BLOCK_PREFIX(x) io##x
-#define __DEV__DISK_SCHEDULE_PREFIX(x) ioq##x
-
-#include <api/ioman.sym>
 #include <api/atacore.sym>
-#include <api/disk.api>
 #include <sys/io.h>
 #include <sys/thread.h>
 #include <drivers.h>
 #include <buffer.h>
 #include <sys/naming.h>
 #include <ata.h>
-
-#include <slang.h>
 
 int buffer_unlock_event;
 
@@ -147,29 +139,28 @@ ioPolicyInfo *policy_ptr;
  */
 kdsImplement *server_ptr;
 
-server("ide-lba","dev.disk")
-implements("block")
+server "dev.disk" {
+  implements block {
      method("read") doRead(ataDevice* dev, register struct io_read_msg* m);
      method("write") doWrite(ataDevice* dev, register struct io_write_msg* m);
      method("sync") doSync(ataDevice* dev, register struct io_sync_msg* m);
-end
+  }
 
-/*! conforming to system.policy.device, our driver catch the policy and
- *  implementation pointers at wake-up
- */
-_wake_ _wakeup(kdsImplement *imp, ioPolicyInfo *pol)
-{
-  policy_ptr=pol;
-  server_ptr=imp;
+
+  /*! conforming to system.policy.device, our driver catch the policy and
+   *  implementation pointers at wake-up
+   */
+  on wakeup(kdsImplement *imp, ioPolicyInfo *pol) {
+    policy_ptr=pol;
+    server_ptr=imp;
+  }
 }
-end
 
-symbols
-group("system.device.disk")
-     import("ide0.controller") ioAtaController* primary=NULL;
-     import("ide1.controller") ioAtaController* secondary=NULL;
-end
-end
+
+group "system.device.disk" {
+  ioAtaController* import("ide0.controller") primary=NULL;
+  ioAtaController* import("ide1.controller") secondary=NULL;
+}
 
 
 
