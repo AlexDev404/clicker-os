@@ -13,19 +13,22 @@
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
 #include <api/iobasics.api>
 #include <api/iobroker.api>
+#include <api/ioman.sym>
+
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
+
 #include <drivers.h>
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
 
 #include "ata.h"
-#include <api/ioman.sym>
+
 
 ioFeature _removable={
   mode:IOF_REQUEST, 

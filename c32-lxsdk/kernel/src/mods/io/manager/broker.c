@@ -43,7 +43,6 @@ client("sys.files","map") sys_filesClient;
 client("sys.iobroker","manager") ioClient=LOCAL;
 
 
-//  <<<<<<< broker.c
 #define KOLIST_ITEM_TYPE ioFeature*
 
 //! make sure the provider fits the requestor

@@ -115,6 +115,6 @@ typedef struct ioDeviceNfo {
    */
 } ioDeviceNfo;
 
-
+char* ioPrintFeatures(ioFeature* list);
 
 #endif
