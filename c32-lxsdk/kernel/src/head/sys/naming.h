@@ -33,6 +33,11 @@ typedef enum kdsBindingFlag {
   KDS_SET=2,                //!< the value is a subset
   KDS_SERIAL=3,             //!< the value is some serial number ...
   KDS_SERIAL_REQUEST=16,    //!< generate a serial number for an object.
+  KDS_REUSE=32,             //!< don't fail if the object already exist
+  /*!< when KDS_SERIAL|KDS_REUSE is given to kdsRegister(), the call
+   *   will not fail in case of an existent key: it will return the 
+   *   already-registered value.
+   */
 } kdsBindingFlag;
 
 //! tells sub-types for ATOMIC values

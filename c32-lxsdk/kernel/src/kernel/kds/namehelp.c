@@ -265,7 +265,11 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
       errlog(KLOG_WARNING,0,"invalid existing value %x (type %x) for %s",
 		v,b,key);
     }
-    else errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");
+    else {
+      if(f!=KDS_SERIAL|KDS_REUSE)
+	{errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");}
+      else return intleave(v);
+    }
   }
   log(KLOG_LOG,0,"<%x>.%s received UID %i",target,key,v);
 

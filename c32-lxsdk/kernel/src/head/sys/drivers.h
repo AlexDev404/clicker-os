@@ -26,6 +26,10 @@ typedef struct ioFeature {
   /*!< every feature's name is registered as a KDS_SERIAL into
    *   system.io.features.* 
    */
+  int extra; //!< if an "extra" value is stored after the feature name
+  /*!< such 'extra' values are used (for instance) by the BOOTLOAD request
+   *   
+   */
 } ioFeature;
 
 
@@ -42,7 +46,7 @@ typedef struct ioDriverNfo {
   char *name;  //!< identifies the driver (for loading)
   kdsModule *loaded; //!< name under which the module has been loaded.
   ioBusNfo *bus;   //!< identifies the bus on which the driver applies.
-  ioFeature **features; //!< what do the driver offers/requests ?
+  ioFeature *features; //!< what do the driver offers/requests ?
   /*! the features are stored in an array. 
    *  XXX: how do we know the array's size ?
    *  does it ends with "IOF_END" ?

@@ -30,6 +30,7 @@
 #define initializor kStatus
 
 kdsNamer *ioBuses;
+kdsNamer *ioFeatures;
 
 client("sys.kds","module-x",{"load-x"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
@@ -62,21 +63,29 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   ioDriverNfo *drv=NULL;
   void *tank=NULL;
 
-  enter(DBIO|DBSTORE,"ioBroker::addDriver");
+  enter(DBIO,"ioBroker::addDriver");
   if (len>8) len=8;
   bus=kdsLookup(ioBuses,busname,NULL).ptr;
   if (!bus) {
+    sign("bus %s doesn't exist already. Creating ...\n");
     if (!(bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) errsign(KERR_NOMEM,"!bus");
     *bus=(ioBusNfo){kdsIntern(ioBuses->dom,busname)};
-    if (!kdsRegister(ioBuses,busname,KOBJ(bus))) errsign(0,"can't register");
+    if (!kdsRegister(ioBuses,busname,KOBJ(bus))) {
+      kdsDiscard(ioBuses->dom,bus->name);
+      errsign(0,"can't register");
+    }
+    kdsValidate(ioBuses->dom,bus->name);
   }
   log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
 
-  drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo));
+  if (!(drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo))))
+    errsign(KERR_NOMEM,"!drv");
 
   sign("initializing driver structure @%x",drv);
-
-  if (!(tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioKdrvFeature*))))
+  /**
+   * the 'tank' will hold the bus name plus every feature descriptor.
+   */
+  if (!(tank=kalloc(KMEM_USER,len+1+/*size+*/raw->nbfeatures*sizeof(ioKdrvFeature))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;
@@ -89,13 +98,36 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 
   memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
   drv->features=tank; 
-  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
-  memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
-  
-  sign("indexing %i features",raw->nbfeatures);
-  for (i=0;i<raw->nbfeatures;i++) {
-    drv->features[i]=(ioKdrvFeature*)tank;
-    tank+=drv->features[i]->size;
+  /*  tank+=raw->nbfeatures*sizeof(ioKdrvFeature*);
+      memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
+  */
+  {
+    ioKdrvFeature *feat=(void*)raw->data+raw->features_offset;
+    sign("translating %i features:\n",raw->nbfeatures);
+    anykey();
+    for (i=0;i<raw->nbfeatures;i++, feat=(((void*)feat)+feat->size)) {
+      char *n,*extra;
+      sign("checking feature name %ac ...",feat->size,feat->name);
+      for (extra=feat->name;*extra && extra-feat->name<feat->size;extra++);
+      if (*extra) {
+	sign("invalid name (doesn't have '\\0' in it)");
+	continue;
+      }
+      n=kdsIntern(ioBuses->dom,feat->name);
+      sign("interned as \"%s\",",n);
+      drv->features[i]=(ioFeature){
+	mode: feat->mode,
+	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KSERIAL()),
+      };
+      kdsValidate(ioBuses->dom,n);
+      sign(" registered as %i\n",drv->features[i].serial);
+      for (n=feat->name+feat->size-1;n>extra;n--)
+	drv->features[i].extra=(drv->features[i].extra<<8)+ *(unsigned char*)n;
+      sign("created feature %s (serial=%i), extra=%i\n",
+	   feat->name,drv->features[i].serial,drv->features[i].extra);
+      anykey();
+    }	
+
   }
   sign("adding into system.io.drivers.%s.*",busname);
   drv->next=bus->drivers;
@@ -235,15 +267,18 @@ byte _loadAtBoot(ioBusNfo *bus, byte level)
 {
   ioDriverNfo *drv,*prev; //!< iterators on the driver list
   byte next=255;           //!< next level ...
+  int bootloadserial=kdsLookup(ioFeatures,"BOOTLOAD",NULL).i;
   
   enter(DBIO|DBINIT,"ioBroker::loadAtBoot");
   sign("loading all drivers from %s with precedence %i",bus->name,level);
   
   for (drv=bus->drivers,prev=NULL; drv; prev=drv,drv=drv->next) {
-    if (!drv->loaded && drv->features[0]->mode==IOF_REQUEST &&
-	drv->features[0]->size==10 &&
-	!strncmp(drv->features[0]->name,"BOOTLOAD",8)) {
-      byte l=drv->features[0]->name[9];
+    if (!drv->loaded && drv->features[0].mode==IOF_REQUEST &&
+	/*	drv->features[0]->size==10 &&
+		!strncmp(drv->features[0]->name,"BOOTLOAD",8)*/
+	drv->features[0].serial==bootloadserial
+	) {
+      byte l=drv->features[0].extra & 0xff;//drv->features[0]->name[9];
       if (l<=level) {
 	if (!_loadDriver(drv)) {
 	  if (prev) prev->next=drv->next;
@@ -304,7 +339,9 @@ initializor ioBrokerInit()
   enter(DBIO|DBINIT,"ioBroker::init");
 
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
-  if(ioBuses) {
+  ioFeatures=(kdsNamer*)kdsRegister(NULL,"system.io.features",
+				    KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0));
+  if(ioBuses && ioFeatures) {
     int dirsize;
     int bootload=0;
     SFSdirentry *directory=NULL;
