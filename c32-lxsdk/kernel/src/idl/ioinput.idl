@@ -9,5 +9,13 @@ declare {
 service dev.input using device {
   interface pointing {
     ioError listen(ioDevID dev; kport_id port;) status ;
+    ioError setSampleRate(ioDevID dev; unsigned value;) status ;
+    ioError setResolution(ioDevID dev; unsigned value;) status ;
+    ioError setScalling(ioDevID dev; unsigned value;) status ;
+    ioError enableWheel(ioDevID dev;) status ;
+  }
+
+  interface typing {
+    ioError listen(ioDevID dev; kport_id port;) status ;
   }
 }
