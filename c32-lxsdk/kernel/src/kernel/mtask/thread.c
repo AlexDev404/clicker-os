@@ -807,7 +807,7 @@ kStatus threadInit()
   sysProcess.cpuState[0]=(arch_CpuState){ptr:t,sel:kCurrentTask()};
 
   sysProcess.ldt=currtable();
-  sysProcess.threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
+  sysProcess.threads=avlNew(sizeof(kThread),sizeof(word),setWordCompare);
   sign("inserting systhread %x in sysprocess %x",&sysThread,&sysProcess);
   procNewThread(&sysProcess,&sysThread);
 

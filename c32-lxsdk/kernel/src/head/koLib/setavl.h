@@ -37,7 +37,7 @@ typedef struct avl_class {
 
 //! an AVL set
 /* the AVL tree is defined as set_inherit() of set_object.
- * it should only be constructed with avlCtor() function.
+ * it should only be constructed with avlNew() function.
  */
 struct avl_object {
   set_inherit(avl);
@@ -70,23 +70,23 @@ typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
 
 #ifndef __KERNEL_API
 #ifndef __MODULE__
-avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-void avlDtor(avlTree *me);
+avlTree* avlNew(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+void avlKill(avlTree *me);
 kStatus avlAdd(avlTree *me,void *item,void *key);
 avlNode* avlDel(avlTree *me,void *key);
 void* avlFind(avlTree *me,void *key);
 avlcursor_object* avlMap (avlTree *me);
 #else
-extern avlTree* (*avlCtor)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-extern void (*avlDtor)(avlTree *me);
+extern avlTree* (*avlNew)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+extern void (*avlKill)(avlTree *me);
 extern kStatus (*avlAdd)(avlTree *me,void *item,void *nul);
 extern avlNode* (*avlDel)(avlTree *me,void *key);
 extern void* (*avlFind)(avlTree *me,void *key);
 extern avlcursor_object* (*avlMap)(avlTree *me);
 #endif
 #else
-#define avlCtor setAvlClass.ctor
-#define avlDtor setAvlClass.dtor
+#define avlNew setAvlClass.new
+#define avlKill setAvlClass.kill
 #define avlAdd setAvlClass.add
 #define avlDel setAvlClass.del
 #define avlFind setAvlClass.find

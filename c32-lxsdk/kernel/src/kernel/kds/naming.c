@@ -68,14 +68,14 @@ kdsNamer *kdsNamerCtor(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
   return xleave(kdsNamer *,me);
 }
 
-void kdsNamerDtor(kdsNamer *n)
+void kdsNamerKill(kdsNamer *n)
 {
   enter(DBKDS,"namer::~namer");
   
   sign("deleting %x using domain %s\n",n,(n&&n->dom)?n->dom->name:"<no namer>");
   
-  if (n->store) vsetDtor(n->store);
-  if (n->reverse) vsetDtor(n->reverse);
+  if (n->store) vsetKill(n->store);
+  if (n->reverse) vsetKill(n->reverse);
   n->dom->free(n);
 
   leave();
@@ -366,7 +366,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 	ret=b->key.full;
 	sign("found %s\n",ret);
       }
-      cur->_class->dtor(cur);
+      cur->_class->kill(cur);
     }
   }
   if (type) *type=KDS_ATOMIC|KDSA_ALPHA;

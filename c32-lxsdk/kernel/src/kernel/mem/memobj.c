@@ -211,7 +211,7 @@ kStatus moKdsSetInit()
 	log(KLOG_LOG,0,"processing pending add of %s",mc->id.name);
 	moRegisterClass(mc);
   }
-  cur->_class->dtor(cur);
+  cur->_class->kill(cur);
 
   return(moCommonClasses!=NULL);
 }

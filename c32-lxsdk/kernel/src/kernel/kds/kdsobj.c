@@ -171,7 +171,7 @@ kStatus kdsOWfind(struct kdsObjectWrapper* ow,
   } return intleave(FAIL);
 }
 
-kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
+kStatus kdsOWkill(struct kdsObjectWrapper* ow) {
   enter(DBKDS|DBSTORE,"kdsObjectWrapper::~kdsObjectWrapper");
 
   if (ow) kfree(ow);
@@ -181,13 +181,13 @@ kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
 
 xset_class xsetKdsObjectWrapperClass = {
   flag:SET_COPY,
-  ctor: (set_constructor*)kdsOWunimplemented,
-  dtor: (set_destructor*) kdsOWdtor,
+  new: (set_constructor*)kdsOWunimplemented,
+  kill: (set_destructor*) kdsOWkill,
   add:  (xset_addMethod*)  kdsOWunimplemented,
   del:  (xset_delMethod*)  kdsOWunimplemented,
   find: (xset_findMethod*) kdsOWfind,
   map:  (xset_mapMethod*)  kdsOWmap,
-  xctor: (xset_constructor*) kdsOWunimplemented,
+  xnew: (xset_constructor*) kdsOWunimplemented,
   update:  (xset_updateMethod*) kdsOWunimplemented,
 };
 

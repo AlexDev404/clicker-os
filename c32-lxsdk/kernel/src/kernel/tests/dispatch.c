@@ -56,7 +56,7 @@ void _dumpTree(avlTree *tree, void (*show)(console *con,void* data))
     }
     sign("done\n");
   }
-  c->_class->dtor(c);
+  c->_class->kill(c);
   leave();
 }
 #ifdef __INLINE_TESTS__

@@ -388,7 +388,7 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
       owner:owner,
       pname:pname?pname:"kernel",
       mask:mask?mask:0xffffffff,
-      store:avlCtor(sizeof(eDefinition),
+      store:avlNew(sizeof(eDefinition),
 		    sizeof(eId)*2,
 		    eCompare),
     };
@@ -423,7 +423,7 @@ private eStore* _disposeStore(eStore *st)
 
     sign("now it's time to delete the store\n");
     anykey();
-    avlDtor(st->store);
+    avlKill(st->store);
     kfree(st);
   }
   return xleave(eStore*,next);

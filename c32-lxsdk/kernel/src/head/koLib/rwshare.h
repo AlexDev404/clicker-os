@@ -12,6 +12,6 @@ typedef struct rwStatus kRWshare;
 #define kReleaseRead(x) if (x) (x)->_class->readEpilog(x)
 #define kAccessWrite(x) if (x) (x)->_class->writeProlog(x)
 #define kReleaseWrite(x) if (x) (x)->_class->writeEpilog(x)
-#define krwInit(x) rwsInit(x)
+#define krwInit(x) rwsCtor(x)
 #endif
 #endif

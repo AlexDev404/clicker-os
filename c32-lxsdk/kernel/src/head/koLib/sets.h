@@ -79,8 +79,8 @@ typedef struct setcursor_object* (set_mapMethod)(set_object *me);
  *///-------------------------------------------------------------------
 typedef struct set_class{
   int id;               /* class identifier */
-  set_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
-  void (*dtor)(struct set_object *me);
+  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
+  void (*kill)(struct set_object *me);
 
   setFlags flag;        /* general infos about the sub-classes */
   set_addMethod *add;
@@ -94,8 +94,8 @@ typedef struct set_class{
 //! sets the structure of the generic part of a sub-class
 #define set_subclass(__x) \
   int id;                 \
-  __x##_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); \
-  void (*dtor)(struct __x##_object *me); \
+  __x##_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); \
+  void (*kill)(struct __x##_object *me); \
   setFlags flag;   \
   kStatus (*add)(__x##_object *me,void *item,void *key); \
   kStatus (*del)(__x##_object *me,void *key); \
@@ -105,8 +105,8 @@ typedef struct set_class{
 
 
 //! initialize a setClass structure for a set
-#define set_init(__id,__ctor,__dtor,__flag,__add,__del,__find,__map) \
-{ __id,__ctor,__dtor,__flag,__add,__del,__find,__map\
+#define set_init(__id,__new,__dtor,__flag,__add,__del,__find,__map) \
+{ __id,__new,__dtor,__flag,__add,__del,__find,__map\
 }
 
 
@@ -168,13 +168,13 @@ typedef kStatus (xset_updateMethod)(xset_object *me,void *item);
 
 //===========================================================================
 //! xset defines an extension of set
-/*! This extension defines a second CTOR that can receive a misc. structure
+/*! This extension defines a second NEW that can receive a misc. structure
  *  giving parameters for initialisation (called XTOR)
  *///========================================================================
 typedef struct xset_class{
   int id;               /* class identifier */
-  set_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
-  void (*dtor)(struct set_object *me);
+  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
+  void (*kill)(struct set_object *me);
   
   setFlags flag;        /* general infos about the sub-classes */
   
@@ -183,7 +183,7 @@ typedef struct xset_class{
   xset_findMethod *find;
   xset_mapMethod *map;
 
-  xset_object* (*xctor)(int isize, int ksize, int (*cmp)(void *k1, void *k2),
+  xset_object* (*xnew)(int isize, int ksize, int (*cmp)(void *k1, void *k2),
 			void *init);
   xset_updateMethod *update;
 
@@ -193,18 +193,18 @@ typedef struct xset_class{
 
 #define xset_subclass(__x) \
   int id; \
-  __x##_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2));\
-  void (*dtor)(__x##_object *me);\
+  __x##_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));\
+  void (*kill)(__x##_object *me);\
   setFlags flag; \
   xset_addMethod *add;\
   xset_delMethod *del;\
   xset_findMethod *find;\
   struct __x##cursor_object *(*map)(struct __x##_object*);\
-  __x##_object* (*xctor)(int isize, int ksize, int (*cmp)(void *k1, void* k2), void *init);\
+  __x##_object* (*xnew)(int isize, int ksize, int (*cmp)(void *k1, void* k2), void *init);\
   xset_updateMethod *update
 
-#define xset_init(__id,__ctor,__dtor,__flag,__add,__del,__find,__map,__xtor,__update) \
-{ __id,__ctor,__dtor,__flag,\
+#define xset_init(__id,__new,__kill,__flag,__add,__del,__find,__map,__xtor,__update) \
+{ __id,__new,__kill,__flag,\
   (xset_addMethod*)__add,\
   (xset_delMethod*)__del,\
   (xset_findMethod*)__find,\
@@ -233,10 +233,10 @@ typedef struct vset_object {
 
 
 void vset_addClass(vset_class **vclass, vset_class *it);
-vset_object *vsetCtor(vset_class *vclass,dword minsize,
+vset_object *vsetNew(vset_class *vclass,dword minsize,
 		      int (*nextsize)(int currsize),
 		      int isize, int ksize, int (*cmp)(void *k1, void* k2));
-void vsetDtor(vset_object *me);
+void vsetKill(vset_object *me);
 void vsetConvert(vset_object *me);
 void vsetInit(vset_object *me, vset_class *vclass,dword minsize, 
 	      int (*nextsize)(int currsize),
@@ -283,7 +283,7 @@ struct xsetcursor_object *vsetMap(vset_object *vs)
 static __inline__
 void vsetUninit(vset_object *me)
 {
-  me->active->dtor(me->set);
+  me->active->kill(me->set);
 }
 #endif
 
