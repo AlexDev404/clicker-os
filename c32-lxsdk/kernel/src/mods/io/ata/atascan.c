@@ -34,7 +34,7 @@ kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
 ioBusNfo *ataBus;
 
-@driver atascan={
+@driver {
   bus: "bus"; int x;
   request: "BOOTLOAD"(0x20); int y;
   support: "atascan"; int z;

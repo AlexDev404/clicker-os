@@ -24,7 +24,7 @@ client "dev.disk":schedule as ioq;
 #include <sys/naming.h>
 #include <ata.h>
 
-@driver idelba={
+@driver {
   bus: "ata";
   request: "ataLBA";
   provide: "devDISK";

@@ -23,7 +23,7 @@ ioBusNfo *pciBus ;
 kdsNamer *ioFeatures;
 ioOwner ioPciModule;
 
-@driver pciscan = {
+@driver {
   bus: "bus";
   request: "BOOTLOAD"(0x10);
   support: "pciscan";

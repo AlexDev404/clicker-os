@@ -44,6 +44,9 @@ moObject* moLookup(char *classname)
 
     DbPid=kCurrentTask();
 
+    kprint("DEBUG: pid=%4x, top=%i, level=%i, mask=%i, skip=%i",
+	   DbPid, DbTop, DbLvl, DbMsk, skiplevel);
+
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
     anykey();
@@ -97,6 +100,10 @@ moObject* moLookup(char *classname)
   destroy() {
     kfree(__resource->_class);
     kdsUnregisterClient(client);
+  }
+
+  method wrapper(@user(void*) msg) {
+    return kdsInvoque(client, __params->mid, msg);
   }
 
 }

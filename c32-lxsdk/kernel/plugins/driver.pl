@@ -20,7 +20,7 @@ sub driver_block_hook {
 
   $mode eq 'BLOCK' or die "unexpected 'server' in mode '$mode'";
 
-  $code->match(0,qw(THIS WORD OPER:= SBLK)) or
+  $code->match(0,qw(THIS SBLK)) or
     die "invalid use of $tagname in ".$code->show;
 
   $ctx->sethook(\&driver_bus,'bus');
@@ -28,7 +28,7 @@ sub driver_block_hook {
   $context->{naked}='@driver';
   $context->{whendone}=\&write_kext;
   $context->{features}=[];
-  $code->content(0,'','','');
+  $code->content(0,'','');
 }
 
 sub driver_bus {

@@ -1,0 +1,150 @@
+@plugin "client.pl","driver.pl"
+
+#include "vm86.h"
+#include <drivers.h>
+
+using "dev.display":modes as video;
+
+@driver {
+ bus:"pci";
+ provide:"display-vesa2";
+}
+
+#define MK_FAR(_vbeFarPtr) a2l(_vbeFarPtr[0]+_vbeFarPtr[1]*16)
+#define VBE_FAR(x) unsigned short x[2]
+
+struct vbeInfoBlock {
+  char signature[4];             // == "VESA"
+  short version;                 // == 0x0300 for VBE 3.0
+  VBE_FAR(oemString);            // isa vbeFarPtr
+  unsigned char capabilities[4];
+  VBE_FAR(modeList);
+  short totalMemory;             // as # of 64KB blocks
+};
+
+struct vbeModeInfo {
+  word attributes;
+  byte winA,winB;
+  word granularity;
+  word winsize;
+  word segmentA, segmentB;
+  VBE_FAR(realFctPtr);
+  word pitch; // bytes per scanline
+  
+  word Xres, Yres;
+  byte Wchar, Ychar, planes, bpp, banks;
+  byte memory_model, bank_size, image_pages;
+  byte reserved0;
+  
+  byte red_mask, red_position;
+  byte green_mask, green_position;
+  byte blue_mask, blue_position;
+  byte rsv_mask, rsv_position;
+  byte directcolor_attributes;
+  
+  dword physbase;
+  dword reserved1;
+  short reserved2;
+};
+
+
+//! ask VBE for the controller info block. 
+/*! if successful, the pointer towards this block is 
+ *  returned.
+ */
+struct vbeInfoBlock* vbeGetCtrlInfo()
+{
+  X_REGS16 in,out;
+  X_SREGS16 segs;
+  vaddr_t buffer=DOS_alloc(512);// cf VBE core p 33
+  struct vbeInfoBlock *vib=a2l(buffer);
+
+  memcpy(vib->signature,"VBE2",4); // we want VBE3.0 information
+  in.x.ax=0x4F00;
+  in.x.di=buffer&0xf;
+  segs.es=buffer>>4;
+  vm86_callBIOS(0x10,&in, &out, &segs);
+  return out.x.ax==0x004f?vib:NULL;
+}
+
+
+struct vbeModeInfo* vbeGetModeInfo(short mode)
+{
+  X_REGS16 in,out;
+  X_SREGS16 segs;
+
+  vaddr_t buffer          =DOS_alloc(256);// cf VBE core p 38
+  struct vbeModeInfo  *vmi=a2l(buffer);
+  
+  segs.es=buffer>>4;
+  in.x.ax=0x4f01;
+  in.x.cx=0x4115;
+  in.x.di=buffer&0xf;
+
+  vm86_callBIOS(0x10,&in, &out, &segs);
+
+  log(KLOG_LOG,0,"VBEmodeInfo returned %4x\n"
+      "  %ix%i, %ibpp with %c%c%c%c\n"
+      "  lfb @ %x",
+      out.x.ax,vmi->Xres,vmi->Yres, vmi->bpp,
+      vmi->attributes&1?'h':'-', // hardware support
+      vmi->attributes&4?'t':'-', // tty support
+      vmi->attributes&16?'g':'-',// graphic mode
+      vmi->attributes&32?'l':'-',// linear framebuffer
+      vmi->physbase
+      );
+  return vmi;
+}
+
+
+
+server "dev.display" {
+  implements modes {
+    method setMode (void* s, message m) {
+      X_REGS16 in, out;
+      struct vbeModeInfo* vmi;
+      in.x.ax=0x4f02;
+      in.x.bx=0x4000|m->mode;
+      log(KLOG_DEBUG,0,"switching to mode %4x\n",m->mode);
+      vm86_callBIOS(0x10,&in,&out,NULL);
+      if (out.x.ax != 0x004f) return KERR_PARAM;
+      /* we need to map phys... before we can do some painting there */
+
+      vmi=vbeGetModeInfo(m->mode);
+      
+      return KDSE_OK;
+    }
+
+  }
+}
+
+kStatus vbeAddDevice(ioDeviceNfo *dev)
+{
+  return FAIL;
+}
+
+ioDriverControl driver={
+  vbeAddDevice,
+  NULL,
+  NULL,
+};
+
+
+
+kStatus init() 
+{
+  struct vbeInfoBlock *vbi;
+  vm86_prepare();
+  
+  
+  if (!(vbi=vbeGetCtrlInfo())) return FAIL;
+
+  log(KLOG_DEBUG,0,"VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
+      "  oemString=%s",vbi,
+      vbi->signature,vbi->totalMemory*64,
+      MK_FAR(vbi->oemString));
+  
+  
+  
+  return (kStatus) &driver;
+}

@@ -18,7 +18,7 @@ client "sys.iobroker":manager as io;
 #include <drivers.h>
 #include <sys/kdsobj.h>
 
-@driver legacy={
+@driver {
   bus:     "bus";
   request: "BOOTLOAD" (0x10);
   provide: "bdascan";
