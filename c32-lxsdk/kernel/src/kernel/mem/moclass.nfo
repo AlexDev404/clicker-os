@@ -23,6 +23,11 @@ The New Memory Classes interface
 		generic informations common to every memory class. The 
 		name of this field will be '_'.
 
+	<mo>CoreClass:
+		This structure instance holds the data for the 'reference'
+		of the memory class. It will be registered at system.moclass
+		(for KREFERENCE) or at exec.moclass.* (for EREFERENCE).
+
 	<mo>Object:
 		this structure will hold the information specific to one
 		object. Its first field should be a pointer to the 

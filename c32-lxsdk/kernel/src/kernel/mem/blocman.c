@@ -29,12 +29,13 @@
  ****************************************************************************/
 
 #define __BLOCMAN_USES_KDS
+#define __NO_SYS_PAGING_TABLE
+#define __NO_SYS_PAGING_ZONE
+
 //#define __NO_DEBUG__
 #include <sys/global.h>
 #include <sys/display.h>
 #include <slang.h>
-//#include <mem/memobj.h>
-#include <mem/moclass.h>
 #include <mem/blocman.h>
 #include <einstein.h>
 #include <api/paging.h>
@@ -44,10 +45,12 @@ client("sys.paging","blocman") blocmanPagingClient=&InitialBlocmanClient;
 
 
 
-static void* _new(bmControl *me,int size);
-static void _free(bmControl *me,void *pos);
-static void _size(bmControl *me,int *total,int *max);
-static void* _alnew(bmControl *me,int size,kmemProp prop,dword align);
+static void* _new(bmObject *me,int size);
+static void _free(bmObject *me,void *pos);
+static void _size(bmObject *me,int *total,int *max);
+static void* _alnew(bmObject *me,int size,kmemProp prop,dword align);
+
+moHandler bmMan;
 
 #include "blocpg.c"
 
@@ -59,24 +62,39 @@ static void* _alnew(bmControl *me,int size,kmemProp prop,dword align);
 
 //! Memory class descriptor, ready to be inserted in moClass tree
 /*! \ingroup einstein */
-moClass bmClass=moClassDescr("BLOC",mkVersion(0,1),
+bmClass bmCoreClass={
+  _:{
+    pname:"BLOC",
+    size:sizeof(bmClass),
+    mode:MOCLASS_SINGLETON,
+    super:&moRootClass,
+    handler:bmMan,
+    create:(moCreate*)bmCreate,
+    destroy:(moDestroy*)bmDestroy,
+  },
+  size:_size,
+  new:_new,
+  free:_free,
+  alnew:_alnew,
+};
+
+#ifdef __OBSOLETE__
+=moClassDescr("BLOC",mkVersion(0,1),
 			     MO_NORMAL,
-			     (moNew*)bmNew,
+			     (moCreate*)bmCreate,
 			     (moKill*)bmKill,
 			     bmFind,
 			     (moHandler*)bmMan,
 			     sizeof(bmInit),
 			     NULL);
+#endif
 
 struct bmImport _defaultImports={
   _pg_lock,_pg_unlock,_pg_give,_pg_take,_pg_check
 };
+
 struct bmImport _kernelImports={
-  _memmap_lock,
-  _memmap_lock,
-  _memmap_give,
-  _memmap_take,
-  _memmap_check
+  _memmap_lock,  _memmap_lock,  _memmap_give,  _memmap_take,  _memmap_check
 };
 
 #define lock me->import.lock
@@ -85,7 +103,7 @@ struct bmImport _kernelImports={
 #define pg_take me->import.take
 #define pg_give me->import.give
 
-extern bmControl *esysHeap;
+extern bmObject *esysHeap;
 
 /*! \addtogroup einstein 
  * @{
@@ -98,11 +116,11 @@ extern bmControl *esysHeap;
  *  parameters like position and size of controlled memory and the  
  *  BLOCMAN object used to allocate system zones of this manager
  *///===================================================================
-moObject *bmNew(moClass *class,bmInit *params)
+bmObject *bmCreate(bmClass *class,bmInit *params)
 {
-  bmControl *me;
-  moObject *myMo;
-  bmControl *up=params->bm;
+  bmObject *me=NULL;
+  //  moObject *myMo;
+  bmObject *up=params->bm;
   
   enter(DBMEM,"blocman::blocman");
   
@@ -110,9 +128,9 @@ moObject *bmNew(moClass *class,bmInit *params)
   if (!up) fatal("no memory provider");
 
   sign("o allocating memory for descriptor\n");
-  me=(bmControl*) up->new(up,sizeof(bmControl)+sizeof(moObject));
-  myMo=(moObject*)(me+1);
-  me->mo=myMo;
+  me=(bmObject*) up->_class->new(up,sizeof(bmObject)/*+sizeof(moObject)*/);
+  /*  myMo=(moObject*)(me+1);
+      me->mo=myMo;*/
   me->up=up;
   sign("o got %x\n",me);
   if (me) {
@@ -123,11 +141,11 @@ moObject *bmNew(moClass *class,bmInit *params)
     sign("o allocating memory for *LOST*... (%x bytes, %i boxes)\n",
 	params->size,box);
     anykey();
-    lost=(lzObject *)up->new(up,lostsize);
+    lost=(lzObject *)up->_class->new(up,lostsize);
     sign("o got %x\n",lost);
     if(!lost) {
       sign("X no memory for *LOST*: leaving\n");
-      up->free(up,me);
+      up->_class->free(up,me);
       leave();
       return NULL;
     }
@@ -139,24 +157,25 @@ moObject *bmNew(moClass *class,bmInit *params)
 
     sign("ok.\n");
     sign("o Initializing memoryObject...");
-    memset(myMo,0,sizeof(moObject));
-    myMo->base=l2a(params->base);
-    myMo->size=params->size;
-    myMo->controller=me;
-    myMo->alist=NULL;
+    //    memset(myMo,0,sizeof(moObject));
+    me->base=l2a(params->base);
+    me->size=params->size;
     sign("ok\n");
     anykey();
 
     sign("o adding current object to memoryclass' set");
     {
-     if (!moAddObject(class,myMo)) {
-	sign("X zone already managed!\n");
-	lzKill(lost);
-	up->free(up,lost);
-	up->free(up,me);
-	leave();
-	return NULL;
+#warning "we should add something with pgaSetup"
+      /*     
+	     if (!moAddObject(class,myMo)) {
+	     sign("X zone already managed!\n");
+	     lzKill(lost);
+	     up->_class->free(up,lost);
+	     up->_class->free(up,me);
+	     leave();
+	     return NULL;
       }
+      */
       sign("ok.\n");
     }
 
@@ -169,10 +188,11 @@ moObject *bmNew(moClass *class,bmInit *params)
       me->import=_defaultImports;
     }
 
-    me->size=_size;
-    me->new=_new;
-    me->free=_free;
-    me->alnew=(alnew_type*)_alnew;
+    /*    me->size=_size;
+	  me->new=_new;
+	  me->free=_free;
+	  me->alnew=(alnew_type*)_alnew;
+    */
     sign("ok\n");
 
     sign("o Mapping first page(s)...");
@@ -194,14 +214,14 @@ moObject *bmNew(moClass *class,bmInit *params)
     {
       lzZone *zone=(lzZone *)(params->base);
       sign("starting @%x, #%x\n",params->base,params->size);
-      zone->magic.id=BLOC_MAGIC;
+      zone->magic.id=BLOC_MAGIC_TAG;
       zone->size=params->size;
       _free(me,((void*)zone)+8);
     }
     sign("ok.\n");
-  } else myMo=NULL;
+  }// else myMo=NULL;
   leave();
-  return myMo;
+  return me; //myMo;
 }
 
 // ==============================================================
@@ -212,24 +232,27 @@ moObject *bmNew(moClass *class,bmInit *params)
  * 
  * This will fail if the manager was not registered into bmClass
  *///============================================================
-kStatus bmKill(moClass *class,moObject *myMo)
+kStatus bmKill(bmClass *class,bmObject *me)
 {
-  bmControl *me=(bmControl*)myMo->controller;
+  //  bmObject *me=(bmObject*)myMo->controller;
   enter(DBMEM,"blocman::~blocman");
   sign("killing blocman @ %x",me);
   sign("o removing from Blocman class instances set...");
   {
-    if (!moDelObject(class,myMo)) {
+#warning "we should do something with pgaSetup again"
+    /*
+      if (!moDelObject(class,myMo)) {
       sign("\nX cannot remove this object.\n");
       leave();
       return FAIL;
     }
+    */
     sign("ok.\n");
   }
   sign("o Unmapping all managed pages...");
   {
-    void *lo=alnup(myMo->base);
-    void *hi=alndn(myMo->base+myMo->size);
+    void *lo=alnup(me->base);
+    void *hi=alndn(me->base+me->size);
     lock();
     pg_give(lo,hi-lo>>12,0); // just set it free...
     unlock();
@@ -240,13 +263,14 @@ kStatus bmKill(moClass *class,moObject *myMo)
   sign("ok.\n");
   if (me->up){
     sign("o freeing control memory to upper-controler...");
-    me->up->free(me->up,me->lost);
-    me->up->free(me->up,me);
+    me->up->_class->free(me->up,me->lost);
+    me->up->_class->free(me->up,me);
   }
   leave();
   return SUCCESS;
 }
 
+#ifdef __OBSOLETE__
 //! find back a BLOCMAN from one address it manages.
 kStatus bmFind(moClass *class,void *addr, moObject **res)
 {
@@ -255,6 +279,7 @@ kStatus bmFind(moClass *class,void *addr, moObject **res)
   *res=(moObject*)moFindObject(class,&k);
   return (res!=NULL);
 }
+#endif
 
 //! messages handler, NYI
 kStatus bmMan(moClass *class,moObject *it, moMessage msg)
@@ -279,11 +304,11 @@ kStatus bmMan(moClass *class,moObject *it, moMessage msg)
    holding the size that will be given back to LOSTZONE when the
    block will be freed.
  */
-void* _new(bmControl *me,int size)
+void* _new(bmObject *me,int size)
 {
   lzZone *b=NULL;
   enter(DBMEM|DBALLOC,"blocman::new");
-  sign("bmControl@%x, lost@%x\n",me,me->lost);
+  sign("bmObject@%x, lost@%x\n",me,me->lost);
   sign("request for a %x wide bloc,",size);
   anykey();
   size=(size+8);
@@ -350,7 +375,7 @@ void* _new(bmControl *me,int size)
  *            an aligned address out of it. The "exceeding" memory
  *            is then immediately given back :)
  *///==============================================================
-void* _alnew(bmControl *me, int size, kmemProp prop, dword align)
+void* _alnew(bmObject *me, int size, kmemProp prop, dword align)
 {
   void *got; // pointer to the received block
   void *ret; // pointer to the returned block
@@ -395,7 +420,7 @@ void* _alnew(bmControl *me, int size, kmemProp prop, dword align)
 	  sign("have to use a 'HOST' bloc\n");
 	  bloc=(bmHead*)(ret-16);
 
-	  (bloc+1)->magic.id=HOST_MAGIC;
+	  (bloc+1)->magic.id=HOST_MAGIC_TAG;
 	  (bloc+1)->size=(int)bloc;
 	  sign("bloc header=[%ac]\n",8,bloc+1);
 
@@ -460,7 +485,7 @@ void* _alnew(bmControl *me, int size, kmemProp prop, dword align)
  *//*------------------------------------------------------------
     * ChangeLog: 7.5.1 - post-virtualization checks stronger.
  *///============================================================
-void _free(bmControl *me,void *pos)
+void _free(bmObject *me,void *pos)
 {
 
   lzZone *b=(lzZone*)(pos-8);
@@ -469,18 +494,18 @@ void _free(bmControl *me,void *pos)
   enter(DBMEM|DBALLOC,"blocman::free");
 
   sign("pre-checking: %x..%x in [%x..%x] ?...\n",
-	b,(pos-8)+b->size, a2l(me->mo->base),a2l(me->mo->base)+me->mo->size);
-  if ((void*)b < a2l(me->mo->base)
-   || (void*)b >= (a2l(me->mo->base)+me->mo->size))
+	b,(pos-8)+b->size, a2l(me->base),a2l(me->base)+me->size);
+  if ((void*)b < a2l(me->base)
+   || (void*)b >= (a2l(me->base)+me->size))
     sign("X error: zone not owned by this blocman: ignored\n");
   else {
     sign("retrieving the true bloc.\n");
-    while (b->magic.id==HOST_MAGIC) {b=(lzZone*)(b->size); sign("<");}
-    if (b->magic.id!=BLOC_MAGIC ||
-	(hi=(pos-8)+b->size) > (a2l(me->mo->base)+me->mo->size)) {
+    while (b->magic.id==HOST_MAGIC_TAG) {b=(lzZone*)(b->size); sign("<");}
+    if (b->magic.id!=BLOC_MAGIC_TAG ||
+	(hi=(pos-8)+b->size) > (a2l(me->base)+me->size)) {
       sign("X error: not a valid bloc. size may be corrupted: ignored\n");
       sign("id=%x hi=%x, limit=%x",
-		b->magic.id,hi,(a2l(me->mo->base)+me->mo->size));
+		b->magic.id,hi,(a2l(me->base)+me->size));
     } else {
       void* vl,*vh,*new;
       lock();
@@ -522,7 +547,7 @@ void _free(bmControl *me,void *pos)
    <<blocman::size>>: query how much memory is available
    (will i keep this ??) - Not yet implemented.
    ==============================================================*/
-void _size(bmControl *me,int *total,int *max)
+void _size(bmObject *me,int *total,int *max)
 {
   enter(DBMEM|DBALLOC,"blocman::size");
   leave();

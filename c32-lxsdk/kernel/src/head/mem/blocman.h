@@ -22,7 +22,8 @@
 #ifndef __BLOCMAN_H
 #define __BLOCMAN_H
 #include <mem/lostzone.h>
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <sys/kalloc.h>
 
 //! identifier strings
@@ -30,10 +31,17 @@
 #define BLOC_MAGIC id('B','L','O','C')
 #define HOST_MAGIC id('H','O','S','T')
 #else
+//! used to tag allocated blocs.
+#define BLOC_MAGIC_TAG id('B','L','O','C')
+
+//! used to tag blocs that host smaller blocs for alignment purposes.
+#define HOST_MAGIC_TAG id('H','O','S','T')
 #define BLOC_MAGIC "BLOC"
 #endif
 
-typedef struct bmController bmControl;
+typedef struct bmClass bmClass;
+typedef struct bmObject bmObject;
+
 //!< imported methods of a bloc controller (paging HAL)
 struct bmImport {
   void (*lock)();    //!< locks the paging controller
@@ -43,7 +51,37 @@ struct bmImport {
   void (*chck)(void *pos);  //!< check if a page is present or not
 }; 
 
+struct bmClass {
+  moClass _;
+  void(*size)(bmObject *me,int *total,int *max); 
+  void*(*new)(bmObject *me,int size);
+  void(*free)(bmObject *me,void *pos);
+  void*(*alnew)(bmObject *me,int size,...);
+};
 
+
+//! instance of a block memory controller.
+/*! note: i can no longer see a reason for storing allocation functions
+ *  in the object itself. However, they should be virtual because the 
+ *  initial "up" object is likely to be a 'fake' allocator that we'll
+ *  use.
+ */
+struct bmObject {
+  bmClass *_class;
+  lzObject *lost;  //!< LostZone controller used for blocs
+  void* base;
+  int size;
+  struct bmImport import; //!< imported methods
+  bmObject *up;  //!< super-object
+  /*!< the super-allocator is used to get system zones of the current 
+   * memory object (i.e. its *LOST* controller, etc.) it must be known
+   * in order to release such memory blocs when the current object is 
+   * destroyed.
+   */
+};
+
+
+#ifdef __OBSOLETE__
 //! Bloc memory object Controller
 struct bmController {
   moObject *mo;    //!< controlled memory object
@@ -60,7 +98,7 @@ struct bmController {
    * destroyed.
    */
 };
-
+#endif
 #define BMI_REGISTER KMEM_USED
 
 //! parameters used for BLOCMAN objects creation
@@ -70,9 +108,9 @@ typedef struct bmInit {
    *   to control ;)
    */
   int size;    //!< bytesize of controlled memory
-  bmControl *bm;//!< super-allocator
+  bmObject *bm;//!< super-allocator
   /*!< the Super-Allocator is a memory allocator that complies the 
-   *  Blocman Control interface which will be used to allocate the 
+   *  Blocman Object interface which will be used to allocate the 
    *  internal structure needed to create the BLOC memory object
    *
    *  if none is provided, Extended System Heap is used instead.
@@ -95,10 +133,9 @@ typedef struct bmHead {
 } bmHead;
 
 // generic methods
-moObject *bmNew(moClass *_class,bmInit *params);
-moKill bmKill;
-moFind bmFind;
-moHandler bmMan;
+bmObject *bmCreate(bmClass *_class,bmInit *params);
+moDestroy bmDestroy;
+moHandler bmHandler;
 
-typedef void* (alnew_type)(bmControl *me,int size,...);
+typedef void* (alnew_type)(bmObject *me,int size,...);
 #endif

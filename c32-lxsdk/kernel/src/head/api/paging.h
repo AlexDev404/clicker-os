@@ -95,7 +95,7 @@ void pgTake(void * pos,mmPages_t size, mmAttribute attr) {
 //-------------------------------------------------------------------------
 // Messages structures for "services.sys.paging:table"
 //-------------------------------------------------------------------------
-
+#ifndef __NO_SYS_PAGING_TABLE
 //! paging - new table (space,class) -> index
 typedef struct pgNTMsg {
   struct pgSpace *space;
@@ -119,8 +119,9 @@ typedef struct pgMTMsg {
 } pgMTMsg;
 
 //---------------------------------------------------------------------
+#endif
 
-
+#ifndef __NO_SYS_PAGING_ZONE
 //! paging - get zone (table, size) -> ret
 typedef struct pgGZMsg {
   struct pgTable *table;
@@ -140,7 +141,7 @@ typedef struct pgFZMsg {
   word idx;
   int size;
 } pgFZMsg;
-
+#endif
 
 
 
@@ -151,6 +152,7 @@ extern kdsClient *pgTableClient;
 extern kdsClient *pgClusterClient;
 #endif
 #ifndef __NO_METHODS_IMPORT__
+#ifndef __NO_SYS_PAGING_TABLE
 static __inline__ kStatus pgFreeTable(pgSpace *s,int entry)
 {
   pgFTMsg m={s,entry};
@@ -184,7 +186,8 @@ static __inline__ void pgInitTable(int index)
 {
   kdsInvoque(pgTableClient,PG_INITTABLE,(void*)index);
 }
-
+#endif
+#ifndef __NO_SYS_PAGING_ZONE
 static __inline__ dword pgGetZone(pgTable *tbl, int size)
 {
   pgGZMsg m={tbl,size};
@@ -205,5 +208,6 @@ static __inline__ int pgBigZone(pgTable *tbl)
   pgZoneClient->methods[PG_BIGZONE](pgZoneClient->methods[0], &m);
   return m.ret;
 }
+#endif
 #endif
 #endif

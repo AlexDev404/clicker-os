@@ -36,7 +36,7 @@ typedef moObject* (moCreate)(moClass* _class, void *params);
 //! destructor
 /*! destroys one object. resources should be returned to the system, etc.
  */
-typedef kStatus (moKill)(moClass *_class, moObject *it);     
+typedef kStatus (moDestroy)(moClass *_class, moObject *it);     
 
 //! error/command/queries messages handler
 /*! see momsg.h for details.
@@ -81,7 +81,7 @@ struct moClass {
 
   moHandler *handler;
   moCreate *create;
-  moKill *kill;
+  moDestroy *destroy;
 
   struct moImplemented implements[3]; // (MOMSG_xxx >> 30) -1
 };
@@ -127,5 +127,6 @@ static inline kStatus moSend(moObject *obj, moMessage msg)
   return ok;
 }
 
+extern moClass moRootClass, moDefaultClass;
 
 #endif
