@@ -1,0 +1,21 @@
+/* -*- C -*- */
+declare {
+#include <api/ioman.sym>
+  //#include <sys/events.h>
+#include <sys/ports.h>
+#include <drivers.h>
+#include <buffer.h>
+#include <disk.h>
+#include <ioerror.h>
+} end
+
+
+service dev.net using device {
+   interface nic {
+      ioError readStationAddress() status ;
+   }
+   interface packet {
+      ioError transmit(ioDevID dev; char* data;) status ;
+      ioError receive() status ;
+   }
+}
