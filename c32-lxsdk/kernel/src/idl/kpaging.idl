@@ -16,6 +16,7 @@ declare {
 
   // for the 'space' interface, we need the different cloning modes.
 typedef enum pgSpaceCopyMode {
+  PG_NULLSPACE,  //!< invalid cloning mode
   PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
   /*!< in CLEANSPACE mode, no thread is kept and a new private heap is built
    */
@@ -23,6 +24,7 @@ typedef enum pgSpaceCopyMode {
   PG_CLONEENVSPACE, //!< create a clone of the current environment
   /*!< the process-specific area will be cleaned. */
   PG_WAIT_NEW_SPACE, //!< keep sleeping until the new space is ready.
+  PG_SPACEMODE=PG_WAIT_NEW_SPACE-1,
 } pgSpaceCopyMode;
 
 typedef kStatus (pgSpaceInitFct)(struct kMsg*);
@@ -80,10 +82,10 @@ service sys.paging {
     status destroy(kProcess* process; procKillLastChanceFct* lastchance; kPid pid;);
   }
 
-  /** this interface may be used to get temporary and system-wide mappings
+  /** this itf may be used to get temporary and system-wide mappings
    *  of physical pages, for instance in order to prepare copies, access
    *  other address space's directories, etc.
-   *  The legacy 'frameviewer' interface is limitted to single page mappings.
+   *  The legacy 'frameviewer' itf is limitted to single page mappings.
    *  look for extensions if you're concerned about multi-pages linear mapping
    */
   interface frameViewer {
