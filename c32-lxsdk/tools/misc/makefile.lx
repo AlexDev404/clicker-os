@@ -1,5 +1,5 @@
 bin=bin
-cc=gcc
+cc=$(CC)
 cflags=-I head -g 
 #-Ig:/djgpp/include -Lg:/djgpp/lib
 up=~/C32/bin

@@ -1,4 +1,3 @@
-CC=gcc
 all: 
 	@ $(MAKE) -C misc all
 	@ $(MAKE) -C slang all

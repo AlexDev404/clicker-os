@@ -10,7 +10,8 @@
 # autoexec.bat and prepare your DJGPP environment.
 # gnu tools (gcc, ld ...) will be assumed to be in your PATH.
 
-cc=gcc
+#cc=gcc
+cc=$(CC)
 ld=ld
 
 # assembler used. I suggest nasm 0.98 - patched to support INCLUDEs

@@ -1,9 +1,7 @@
 include ../../../../config.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I ../head $(envcflags) -I ../head/shared -I ../data
 
 # make file for miscellaneous shared files.
-CC=gcc
 CFLAGS= -I ../../head/ -I ../../head/shared/ -I $(DJDIR)/include -I ../../data/
 DEBUG=
 LDFLAGS=
@@ -15,7 +13,7 @@ all: $(OBJECTS)
 
 $(BINDIR)/%.o: %.c ../../head/shared/*.h ../../head/global.h #*/
 	@ echo "    Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
 
 clean:
 	@echo '  * tools.misc.shared.clean'

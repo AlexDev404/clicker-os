@@ -1,6 +1,5 @@
 include ../../config.$(OSTYPE)
 include ../../makefile.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I head $(envcflags) -I head/shared -I data/
 DEBUG=-g
 RUNTIMEDEBUG=-dbmask 0
@@ -20,14 +19,14 @@ test:all ../$(outname)
 ../$(outname): $(BINDIR)/*.o $(BINDIR)/shared/*.o
 
 	@ echo linking
-	@ $(CC) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o ../$(outname) \
+	@ $(cc) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o ../$(outname) \
 		$(DEBUG) -L $(DJDIR)/lib/ -Xlinker -Map -Xlinker slang.map
 #	@ echo 'copying with $(cp)'
 #	@ $(cp) $(outname) ..
 
 $(BINDIR)/%.o: %.c $(HEADERS) 
 	@ echo "  Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $@ $<
 
 clean:
 	@ echo '* comp.clean'

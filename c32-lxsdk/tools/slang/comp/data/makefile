@@ -1,5 +1,4 @@
 include ../../../config.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I ../head $(envcflags) -I ../head/shared -I ../data -include rule.h -include sr.h -g
 # make file for datafiles.
 SEMFLAGS=-I ../head -I../head/shared -I . -include ../head/global.h -g
@@ -21,11 +20,11 @@ test: $(OBJECTS) # $(BINDIR)/special.o
 
 $(BINDIR)/special.o: special.c $(SPECIALHEADERS)
 	@ echo 'HELLO'
-	@ $(CC) $(SEMFLAGS) -c -o $@ $<
+	@ $(cc) $(SEMFLAGS) -c -o $@ $<
 
 $(BINDIR)/%.o: %.c $(HEADERS)
 	@ echo "    Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
 
 
 

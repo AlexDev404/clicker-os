@@ -1,8 +1,6 @@
 include ../../../config.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I ../head $(envcflags) -I ../head/shared -I ../data
 # make file for compiler misc.
-CC=gcc
 DEBUG=-g
 RUNTIMEDEBUG=-dbmask 0
 LDFLAGS=
@@ -17,11 +15,11 @@ all: $(OBJECTS)
 
 $(BINDIR)/%.o: %.c $(HEADERS) 
 	@ echo "    Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
 
 ../bin/locator.o: locator.c $(HEADERS)
 	@ echo "    Generating library"
-	@$(CC) `gtk-config --cflags` locator.c -c -o ../bin/locator.o
+	@$(cc) `gtk-config --cflags` locator.c -c -o ../bin/locator.o
 # `gtk-config --libs`
 clean:
 	@ echo '  * comp.misc.clean'

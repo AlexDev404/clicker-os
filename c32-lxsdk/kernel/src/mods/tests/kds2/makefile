@@ -13,7 +13,7 @@ modtype=kernal --x-auto
 
 %.o: %.cpp
 	@echo compiling C++ $<
-	@gcc -c $< $(CFLAGS) -I$(moddir)/../head/ -O3
+	@$(cc) -c $< $(CFLAGS) -I$(moddir)/../head/ -O3
 include ../../makemod.$(OSTYPE)
 
 all: $(targetdir)/$(module).kmd

@@ -1,7 +1,7 @@
 include ../makefile.$(OSTYPE)
 
 # make file for the whole GuIDL project
-# CC=gcc
+# CC=$(cc)
 # RM=del
 SUBDIRS=debug memobjs pager2 tests modman user procman process pgdebug io
 modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
@@ -27,7 +27,7 @@ $(disk)/modlist2.dat: makefile $(modlist)
 
 %.o: %.c ../head/*
 	@ echo 'src/mods : compiling $< ... '
-	@ gcc $< -c -I ../head/ -O2
+	@ $(cc) $< -c -I ../head/ -O2
 
 
 clean:

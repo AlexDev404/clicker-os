@@ -1,7 +1,6 @@
 include ../config.$(OSTYPE)
 include ../makefile.$(OSTYPE)
 # tools/slang/
-CC=gcc
 CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 
 # make file for the whole GuIDL project
@@ -44,7 +43,7 @@ exports.c: test.c slang$(EXE_SUFFIX)
 
 %.o: %.c $(srcpath)/src/head/*
 	@ echo 'compiling $< ... '
-	@ gcc $< -c -I $(srcpath)/src/head
+	@ $(cc) $< -c -I $(srcpath)/src/head
 
 
 clean:

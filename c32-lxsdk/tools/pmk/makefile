@@ -1,6 +1,5 @@
 include ../config.$(OSTYPE)
 include ../makefile.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 outname=progmk$(EXE_SUFFIX)
 
@@ -8,7 +7,7 @@ all: misc $(outname)
 	@ echo 'done'
 
 progmk.linux: progmk.o init.o coffopen.o bin/*.o 
-	$(CC) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
+	$(cc) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
 
 misc:
 	@ $(MAKE) -C misc all
@@ -17,7 +16,7 @@ bin/%.o:
 	@ $(MAKE) -C misc all
 
 $(outname): progmk.o init.o coffopen.o bin/*.o
-	$(CC) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
+	$(cc) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
 
 examples: example.prg ex2.prg ex3.prg
 

@@ -63,7 +63,7 @@ exports.c: $(slangsources) $(slang)
 %.o: %.c 
 	@ echo 'compiling $< ... '
 #	@ echo 'cflags = $(cflags)'
-	@ gcc $< -c $(cflags)
+	@ $(cc) $< -c $(cflags)
 # $(moddir)/../head/ -I $(moddir)/../core/head/ $(cflags)
 
 modclean:

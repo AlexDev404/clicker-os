@@ -1,6 +1,6 @@
 # kernel/src/
-cc=gcc
-ld=ld
+cc=$(CC)
+ld=$(LD)
 asm=nasm -d__NO_UNDERSCORE__
 
 srcpath=$(CLICKER)/kernel

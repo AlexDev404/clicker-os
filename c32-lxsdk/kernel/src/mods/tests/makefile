@@ -14,7 +14,7 @@ all:
 
 %.o: %.c ../head/*
 	@ echo 'src/mods : compiling $< ... '
-	@ gcc $< -c -I ../head/ -O2
+	@ $(cc) $< -c -I ../head/ -O2
 
 
 clean:
