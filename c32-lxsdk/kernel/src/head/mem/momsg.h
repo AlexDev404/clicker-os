@@ -50,6 +50,12 @@ enum moMessageCommand {
   MOCMD_TERMINATE,  //!< release an object to destroy the address space.
   /*!< the message data contains the 'area' of the object to be destroyed */
 
+  MOCMD_INITDONE,   //!< tell an object the 'initialization' state can be left
+  /*!< this message is useful for objects that must be created before some
+   *   data can be loaded in an address space but that need to change their
+   *   properties before user-level threads are started.
+   */
+
   MOCMD_SWAPIN,     //!< get back a page that lies on disk.
   MOCMDCOUNT
 };

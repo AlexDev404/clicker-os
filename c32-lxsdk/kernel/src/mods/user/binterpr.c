@@ -302,6 +302,8 @@ method("init") progBuild(void *s,sfsFileImage *img)
   int num=0;
   int progRes=-1;
   koList *threads=NULL;
+  koList *memobjs=NULL;
+
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
   kRecovery rp;
 
@@ -351,6 +353,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
 			   getSysGlocals()->thread->pnfo,&limit);
       }
       if (!mo) errlog(KLOG_ERROR,0,"memory object creation failed\n");
+      memobjs = lCons(mo,memobjs);
       break;
     }
     case PROG_LOAD:
@@ -369,19 +372,37 @@ method("init") progBuild(void *s,sfsFileImage *img)
     }
   }
   }
-  sign("%i threads found.\n",lLength(threads));
+  sign("%i memobjs and %i threads found.\n",lLength(memobjs),lLength(threads));
   anykey();
+#define KOLIST_ITEM_TYPE moObject*
+  sign("completing memobjs");
+  { 
+    koList *k;
+    for(k=memobjs;k;k=lCdr(k)) {
+      moSend(lCar(k),MOCMD(INITDONE,NULL));
+      sign(".");
+    }
+    lDiscard(memobjs);
+  }
+#undef KOLIST_ITEM_TYPE
+
+
 #define KOLIST_ITEM_TYPE kThread*
   sign("activating threads");
-  for(;threads;threads=lCdr(threads)) {
-    threadActivate(lCar(threads));
-    sign(".");
+  {
+    koList *k;
+    for(k=threads;k;k=lCdr(k)) {
+      threadActivate(lCar(k));
+      sign(".");
+    }
   }
   sign("done\n");
   log(KLOG_DEBUG,0,"program is ready for use (%i threads activated)",
 	lLength(threads));
   lDiscard(threads);
 #undef KOLIST_ITEM_TYPE
+
+
 
   pnfo->stat=KPROC_RUNNING;
   krCommit();

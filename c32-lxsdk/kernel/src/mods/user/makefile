@@ -3,7 +3,7 @@ include ../../makefile.$(OSTYPE)
 modsources=./user.c ./prog.c ./binterpr.c
 modothers=
 module=user
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin $(C32TARGET)
 targetdir=$(disk)
 moddir=..
 
@@ -28,11 +28,11 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__ \
 	  -fno-builtin
+%.s:%.c
+	@ $(cc) -S $< -I ../../head/ >$@ -I../../core/head/
 
 %.e:%.c
 	@ $(cc) -E $< -I ../../head/ >$@ -I../../core/head/
-%.s:%.c
-	@ $(cc) -S $< -I ../../head/ >$@ -I../../core/head/
 
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__

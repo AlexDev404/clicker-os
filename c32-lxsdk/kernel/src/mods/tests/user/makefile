@@ -3,7 +3,7 @@ include ../../../makefile.$(OSTYPE)
 modsources=./usertest.c #../../process.c ../../threads.c ../../memory.c
 modothers=embed.o
 module=usertest
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin $(C32TARGET)
 targetdir=$(disk)
 moddir=../..
 

@@ -52,6 +52,7 @@ int fakeRead(sfsFileImage *img, sfs_offset start, ulong size, void *to)
 	start,start+size, img, img->filesize);
    if (start+size > img->filesize) return intleave(-1);
    sign("memcpy ...");
+   anykey();
    memcpy(to,img->buffer+start,size);
    sign("copied: [%ac]\n",size,to);
    anykey();
