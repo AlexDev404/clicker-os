@@ -3,8 +3,7 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-SUBDIRS=memtest test semdemo rrwdemo wrwdemo newsched asyncdmo asyncdmc\
-testp2 user kds2 syscall
+SUBDIRS=manager
 
 
 # re-build every module

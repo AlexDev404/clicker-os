@@ -6,6 +6,9 @@
  **-----------------------------------------------------------------**
  ** Initial Release: pype 9.2.1                                     **
  ** Last Debug:    pype 18.3.1: open call in modInit missing        **
+ **   pype 20.2.3 : modNamers init&reset when calling exportSymbols **
+ **                 rather than only when init modules.c            **
+ **                                                                 **
  ** Last Changes : pype 21.2.1: pinned memory support               **
  **                pype 5.3.1 : loadAll                             **
  **                pype 8.3.1 : also test kdsInvoque&kdsSend        **
@@ -267,7 +270,7 @@ kStatus modInit()
   else return intleave(FAIL);
 
 
-  modNamers=lCons(kdsMain.root,NULL);
+  //  modNamers=lCons(kdsMain.root,NULL);
   kdsFlushInterner(&kdsMain);
   modCreateDefaultSets();
 
@@ -392,11 +395,6 @@ kStatus modLoad(char *name)
     strcpy(mod->filename,name);
 #endif
     
-    /*
-      mod->servers=NULL; mod->clients=NULL; mod->threads=NULL;
-      mod->queues=NULL; automatically set by compiler.
-    */
-
     sign("module %x = %s\n",mod,mod->name);
     sign("registering...\n");
     anykey();

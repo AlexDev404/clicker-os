@@ -213,6 +213,8 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 
   enter(DBINIT|DBKDS,"modExportSymbols");
 
+  modNamers=lCons(kdsMain.root,NULL);
+
   while (def->type!=KDSX_END) {
     if (stg==KMOD_STAGE_AUTO) anykey();
     else sign("processing (%x)\"%s\" ",def->name,def->name);
@@ -267,6 +269,9 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
     def++;
     sign("done\n");
   }
+
+  lDiscard(modNamers);
+
   return intleave(SUCCESS);
 }
 
