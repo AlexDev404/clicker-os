@@ -9,6 +9,9 @@
 # <extension> ::= extends <interface-name>
 # <argument>  ::= <type> <name>
 
+#$QUIET=$ENV{QUIET} or $ENV{C32_QUIET} or $ENV{C32_TOOLS_QUIET};
+$QUIET=0;
+
 $mode=0;
 
 $reKdsName="[a-z][a-zA-Z\.\-]*";
@@ -26,11 +29,11 @@ while (<>) {
     $_.=<>;
     chop;
   }
-  #  print STDERR "$mode: [$_]\n";
+  #  $QUIET or print STDERR "$mode: [$_]\n";
   $mode==0 && do {
     #(using ([a-zA-Z\.\-]+)?)
     if (/service ($reKdsName) {/) {
-      print STDERR "* analyzing service $1 -- policy is $2\n";
+      $QUIET or print STDERR "* analyzing service $1 -- policy is $2\n";
       $mode = 1;
       $service = $1;
       $policy = $2?$2:"default";
@@ -41,7 +44,7 @@ while (<>) {
 	}
 	if (/declare {/) {
 	  print "// plain copy from $STDIN, line %.\n";
-	  print STDERR "* copying plain C code...";
+	  $QUIET or print STDERR "* copying plain C code...";
 	  $mode = 3;
 	  next;
 	}
@@ -49,7 +52,7 @@ while (<>) {
       };
     $mode==3 && do {
       if (/\} end/) {
-	print STDERR "* end of C mode";
+	$QUIET or print STDERR "* end of C mode";
 	$mode = 0;
 	next;
       }
@@ -58,7 +61,7 @@ while (<>) {
 
     $mode==1 && do {
     if (/interface ($reKdsName) (extends ($reInterface))?/) {
-      print STDERR "  +-- analyzing interface $1, extends $2\n";
+      $QUIET or print STDERR "  +-- analyzing interface $1, extends $2\n";
       $mode=2;
       $interface=$1;
       $base = $2;
@@ -72,7 +75,7 @@ while (<>) {
       print "enum {\n\t __\U$svc\E_\U$interface\E_NOPE=$starts_with,\n";
     }
     if (/\}/) {
-      print STDERR "  =\n";
+      $QUIET or print STDERR "  =\n";
       &output_service_datas;
       $mode=0;
     }
@@ -92,13 +95,13 @@ while (<>) {
 
     }
     if (/\}/) {
-      print STDERR "  |      =\n";
+      $QUIET or print STDERR "  |      =\n";
       print "\t __\U$svc\E_\U$interface\E_LAST_METHOD\n";
       print "};\n\n";
 
 
       for ($i=0;$i<=$#methods;$i++) {
-	print STDERR "  |      +-- method $methods[$i] ( $metargs[$i] ) $metretn[$i]\n";
+	$QUIET or print STDERR "  |      +-- method $methods[$i] ( $metargs[$i] ) $metretn[$i]\n";
 	$method=$methods[$i];
 	$metargs = $metargs[$i];
 	$mettype = $mettype[$i];
@@ -107,6 +110,7 @@ while (<>) {
 	&analyze_method_args;
 	&output_method_message;
 	&output_method_call;
+	&output_vtbl_method_call;
       }
 
       &output_interface_datas;
@@ -121,24 +125,24 @@ sub analyze_method_args {
   @argType=qw//;
   @argName=qw//;
   foreach (@tokens) {
-    print STDERR "<$_> : ";
+    $QUIET or print STDERR "<$_> : ";
     if (/($reType) ($reId)/) {
-      print STDERR "[$1 $2] ";
+      $QUIET or print STDERR "[$1 $2] ";
       push @argType, $1;
       push @argName, $2;
       next;
     }
     if (/($reType) {(.*)\}/) {
       my $at=$1;
-      print STDERR "multi-name argument list $2";
+      $QUIET or print STDERR "multi-name argument list $2";
 
       foreach (split /,/,$2) {
 	s/\s//g;
-	print STDERR "[$at $_]";
+	$QUIET or print STDERR "[$at $_]";
 	push @argType, $at;
 	push @argName, $_;
       }
-      print STDERR "\n";
+      $QUIET or print STDERR "\n";
     }
   }
 
@@ -192,6 +196,40 @@ sub output_method_call {
   print "}\n\n\n";
   
 }
+
+sub output_vtbl_method_call {
+  my $i;
+  print "// vtbl-wrapper for $service.$interface:$method\n";
+  print "static __inline__ ".(($mettype eq 'status')?'kStatus':$mettype)." __\U$svc\E_$ITF\_PREFIX(_$method\_)(kdsClient *client".((@argType)?',':'');
+  for ($i=0; $i<= $#argType; $i++) {
+    print "$argType[$i] $argName[$i]";
+    ($i!=$#argType) && print ", ";
+  }
+  print ")\n{\n   struct __\U$svc\E_$ITF\_PREFIX(_$method\_msg) msg={\n";
+
+  for ($i=0; $i<=$#argType; $i++) {
+    print "      $argName[$i] : $argName[$i],\n";
+  }
+
+  print "   };\n";
+  if ($mettype eq 'void') {
+    print "   client->methods[__\U$svc\_$ITF\_$method\E](\n";
+    print "        client->selected,&msg);\n";
+  } else {
+    if ($mettype eq 'status') {
+      print "  return  client->methods[__\U$svc\_$ITF\_$method\E](\n";
+      print "        client->selected,&msg)==KDSE_OK;\n";
+    } else {
+      print "   if (client->methods[__\U$svc\_$ITF\_$method\E](\n";
+      print "        client->selected,&msg)==KDSE_OK)\n";
+      print "      return msg.$metretn;\n";
+      print "   else return ($mettype)0;\n";
+    }
+  }
+  print "}\n\n\n";
+  
+}
+
 
 sub start_interface {
   $ITF="\U$interface\E";
