@@ -183,11 +183,16 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
       eDropped();
     }
   }
-  if (ok) eActivate(queue);
+  if (ok) {
+    log(KLOG_DEBUG,0,"%x succesfully queued in %x",id,queue);
+    eActivate(queue);
+  }
   kSysUnlock(queue->lock);
   return intleave(ok);
 }
-
+//! simply set the given queue in the "active queues" list of its owner.
+/*! we don't event try to kick the thread or something ...
+ */
 kStatus eActivate(eQueue *queue)
 {
   enter(DBESTORE,"eventQueue::activate");

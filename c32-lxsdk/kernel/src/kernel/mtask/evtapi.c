@@ -42,6 +42,7 @@ kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
   log(KLOG_DEBUG,0,"successfully enqueued %x to thread %4x.%4x",
       id,th->pnfo->pid,th->id);
   eEnqueue(q,id,d1,d2);
+  threadActivate(th);
   return intleave(SUCCESS);
 }
 
