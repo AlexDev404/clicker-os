@@ -10,6 +10,7 @@
 #ifndef __INTERRPT_H
 #define __INTERRPT_H
 #include <sys/io.h>
+#include <x86/cpu.h>
 
 typedef enum irqFlags {
   IRQ_ACTIVE=1,
@@ -86,15 +87,6 @@ void irqInstallHandler(int no, void (*hndlr)(), int dpl);
 /*! process a handlerslist and call each that needs it. */
 void processIrqList(int no);
 
-//! describes the stack structure in case of an exception.
-/*! shouldn't this be in x86/cpu.h ??
- */
-typedef struct excCpuState{
-  dword es,ds,fs,gs,ss;
-  dword edi,esi,ebp,esp,ebx,edx,ecx,eax;
-  dword number,errcode;
-  dword eip,cs,flags;
-} excCpuState;
 
 void processExcList(excCpuState *state);
 

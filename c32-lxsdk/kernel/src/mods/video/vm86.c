@@ -82,24 +82,24 @@ void vm86_return(DWORD *tos)
     DWORD cs,eip;
     vaddr_t esp;
     DWORD a;
-/*    message("Gotta code=%d [0 called from GPF/1 int 0x48]\n",code);*/
+/*    sign("Gotta code=%d [0 called from GPF/1 int 0x48]\n",code);*/
 
     if (c == X_VM86_TSS) {
 	GLOBesp = tos;
 
-	message("VMReturn TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
-        message("Switching to %x\n", backward);
+	sign("VMReturn TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
+        sign("Switching to %x\n", backward);
 	a = (DWORD)(vm86_iretAddress);
     	cs = (a & 0xFF000) >> 4;
     	eip = (a & 0xFFF);
-	message("Real-Mode Address is CS=%x IP=%x Linear=%x\n",cs,eip,a);
+	sign("Real-Mode Address is CS=%x IP=%x Linear=%x\n",cs,eip,a);
 	esp = (void *)(tos);
-	message("Stack frame: %x %x %x\n", 
+	sign("Stack frame: %x %x %x\n", 
 		esp, vm86_TSS.t.esp0, vm86_TSS.t.regs.esp);
-	message("%x ",lmempeekd(esp));		/* bp */
-	message("%x ",lmempeekd(esp+4));	/* eip */
-	message("%x ",lmempeekd(esp+8));	/* 0x0d */
-	message("%x\n",lmempeekd(esp+12));	/* error code */
+	sign("%x ",lmempeekd(esp));		/* bp */
+	sign("%x ",lmempeekd(esp+4));	/* eip */
+	sign("%x ",lmempeekd(esp+8));	/* 0x0d */
+	sign("%x\n",lmempeekd(esp+12));	/* error code */
 /* The error code is given by the selector causing shifted and or-ed with
    3 bits: [LDT/GDT | IDT | Ext/Int]
    If IDT == 1 -> the fault was provoked bu an interrupt (Internal if the
@@ -107,14 +107,14 @@ void vm86_return(DWORD *tos)
    Else the LDT/GDT bit shows if the selector belongs to the LDT (if 1)
    or GDT (if 0)  
 */
-	message("%x ",lmempeekd(esp+16));	/* EIP of faulting instr */
-	message("%x ",lmempeekd(esp+20));	/* CS of faulting instr*/
-	message("%x ",lmempeekd(esp+24));	/* EFLAGS*/
-	message("%x\n",lmempeekd(esp+28));	/* old ESP*/
-	message("%x ",lmempeekd(esp+32));	/* old SS*/
-	message("%x ",lmempeekd(esp+36));	/* old ES*/
-	message("%x ",lmempeekd(esp+40));	/* old DS*/
-	message("%x\n",lmempeekd(esp+44));	/* old FS*/
+	sign("%x ",lmempeekd(esp+16));	/* EIP of faulting instr */
+	sign("%x ",lmempeekd(esp+20));	/* CS of faulting instr*/
+	sign("%x ",lmempeekd(esp+24));	/* EFLAGS*/
+	sign("%x\n",lmempeekd(esp+28));	/* old ESP*/
+	sign("%x ",lmempeekd(esp+32));	/* old SS*/
+	sign("%x ",lmempeekd(esp+36));	/* old ES*/
+	sign("%x ",lmempeekd(esp+40));	/* old DS*/
+	sign("%x\n",lmempeekd(esp+44));	/* old FS*/
 
         ll_context_load(backward);
     }
@@ -129,16 +129,16 @@ void vm86_dump_TSS(void)
 {
   BYTE acc=-1,gran=-1;
   DWORD base,lim=-1;
-    message("vm86_TSS.t dump\n");
-    message("Flag: %x\n",vm86_TSS.t.eflags);
-    message("SS: %4x SP:%x\n", vm86_TSS.t.ss,vm86_TSS.t.regs.esp);
-    message("Stack0: %4x:%x\n",vm86_TSS.t.ss0,vm86_TSS.t.esp0);
-    message("Stack1: %4x:%x\n",vm86_TSS.t.ss1,vm86_TSS.t.esp1);
-    message("Stack2: %4x:%x\n",vm86_TSS.t.ss2,vm86_TSS.t.esp2);
-    message("CS: %4x IP: %x",vm86_TSS.t.cs, vm86_TSS.t.eip);
-    message("DS: %4x\n",vm86_TSS.t.ds);
+    sign("vm86_TSS.t dump\n");
+    sign("Flag: %x\n",vm86_TSS.t.eflags);
+    sign("SS: %4x SP:%x\n", vm86_TSS.t.ss,vm86_TSS.t.regs.esp);
+    sign("Stack0: %4x:%x\n",vm86_TSS.t.ss0,vm86_TSS.t.esp0);
+    sign("Stack1: %4x:%x\n",vm86_TSS.t.ss1,vm86_TSS.t.esp1);
+    sign("Stack2: %4x:%x\n",vm86_TSS.t.ss2,vm86_TSS.t.esp2);
+    sign("CS: %4x IP: %x",vm86_TSS.t.cs, vm86_TSS.t.eip);
+    sign("DS: %4x\n",vm86_TSS.t.ds);
     base = GDT_read(X_VM86_TSS,&lim,&acc,&gran);
-    message("Base : %x Lim : %x Acc : %x Gran %x\n",
+    sign("Base : %x Lim : %x Acc : %x Gran %x\n",
 		    base,lim,(unsigned)(acc),(unsigned)(gran));
 }
 
@@ -156,14 +156,14 @@ kStatus vm86_init(void)
               sizeof(vm86_TSS),FREE_TSS386,GRAN_16);
     irqInstallHandler(0x38,vm86_exc,3);
     segUnlock(0,X_VM86_TSS);
-    message("GDT & IDT set up (TSS=0x%4x)\n",X_VM86_TSS);
+    sign("GDT & IDT set up (TSS=0x%4x)\n",X_VM86_TSS);
 
     /* Prepare a real-mode stack, obtaining it from the
      * DOS memory allocator!
      * 8K should be OK! Stack top is vm86_stack + SIZE!
      */
     vm86_stack = DOS_alloc(VM86_STACK_SIZE*2);
-    message("DOS stack allocated: @%x\n",vm86_stack);
+    sign("DOS stack allocated: @%x\n",vm86_stack);
     vm86_stack += VM86_STACK_SIZE/2;
 
 
@@ -174,7 +174,7 @@ kStatus vm86_init(void)
     vm86_iretAddress = DOS_alloc(sizeof(vm86_retAddr));
     memcpy(a2l(vm86_iretAddress),vm86_retAddr,sizeof(vm86_retAddr));
 
-    message("PM reentry linear address=%x\n",vm86_iretAddress);
+    sign("PM reentry linear address=%x\n",vm86_iretAddress);
 
     /* Zero the PM/Ring[1,2] ss:esp; they're unused! */
     vm86_TSS.t.esp1 = 0;
@@ -195,13 +195,13 @@ kStatus vm86_init(void)
      * to 1, according to Intel manuals
      */
 
-    message("filling in the VM86 iomap %x\n", vm86_TSS.io_map);
+    sign("filling in the VM86 iomap %x\n", vm86_TSS.io_map);
     vm86_TSS.t.iobase = (DWORD)(&(vm86_TSS.io_map)) -
 	    		(DWORD)(&(vm86_TSS));
     for (i = 0; i < 2047; i++) vm86_TSS.io_map[i] = 0;
     vm86_TSS.io_map[2047] = 0xFF000000;
 
-    message("all done ;)");
+    sign("all done ;)");
     return intleave(SUCCESS);
 }
 
@@ -220,12 +220,12 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     if (service < 0x10 || in == NULL) 
       errsign(KERR_PARAM, "invalid service INT %xh",service);
     
-    message("setup stack ... ");
+    sign("setup stack ... ");
     /* Setup the stack frame */
     vm86_tmpAddr = (DWORD)(vm86_stack);
     vm86_TSS.t.ss.raw = (vm86_tmpAddr & 0xFF000) >> 4;
     vm86_TSS.t.regs.ebp = vm86_TSS.t.regs.esp = (vm86_tmpAddr & 0x0FFF)
-	    	+ VM86_STACK_SIZE - 6;
+      + VM86_STACK_SIZE - 6;
     /* Build an iret stack frame which returns to vm86_iretAddress */
     vm86_tmpAddr = (DWORD)(vm86_iretAddress);
     vm86_cs = (vm86_tmpAddr & 0xFF000) >> 4;
@@ -236,7 +236,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     lmempokew(vm86_stackPtr-4,vm86_cs);
     lmempokew(vm86_stackPtr-2,vm86_flags);
 
-    message("Stack: %x SS: %x SP: %x\n",
+    sign("Stack: %x SS: %x SP: %x\n",
 	    vm86_tmpAddr + VM86_STACK_SIZE,(DWORD)vm86_TSS.t.ss.raw,vm86_TSS.t.regs.esp);
 
     /* Wanted VM86 mode + IOPL = 3! */
@@ -247,7 +247,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     vm86_TSS.t.esp0 = (DWORD)&(vm86_stack0[VM86_STACK_SIZE-1]); 
     
     
-    message("filling up registers with %x", in);
+    sign("filling up registers with %x", in);
     /* Copy the parms from the X_*REGS structures in the vm86 TSS */
     vm86_TSS.t.regs.eax = (DWORD)in->x.ax;
     vm86_TSS.t.regs.ebx = (DWORD)in->x.bx;
@@ -272,31 +272,32 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     vm86_TSS.t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
     vm86_TSS.t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
     
-    message("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    sign("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
 
     /* Let's use the ll standard call... */
     backward = kCurrentTask();
     ll_context_load(X_VM86_TSS);
     
     message("I am back...\n");
-    message("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
+    asm volatile("nop":::"%eax","%ecx","%edx","%ebx","%esi","%edi");
+    sign("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);
-      message("PM reentry linear address=%x\n", vm86_iretAddress);
-      message("Executing code: %x ",(unsigned char)(*xp)); xp++;
-      message("%x\n",(unsigned char)(*xp));}
+      sign("PM reentry linear address=%x\n", vm86_iretAddress);
+      sign("Executing code: %x ",(unsigned char)(*xp)); xp++;
+      sign("%x\n",(unsigned char)(*xp));}
 
     /* Send back in the X_*REGS structure the value obtained with
      * the real-mode interrupt call
      */
     if (out != NULL) {
 
-      message("%x,", (WORD)*(GLOBesp));
-      message("D %x,", (WORD)*(GLOBesp+1)); /*EDI*/
-      message("S %x,", (WORD)*(GLOBesp+2)); /*ESI*/
-      message("Bp%x\n", (WORD)*(GLOBesp+3)); /*EBP*/
-      message("Sp%x,", (WORD)*(GLOBesp+4)); /*ESP*/
-      message("b %x,", (WORD)*(GLOBesp+5)); /*EBX*/
-      message("d %x\n", (WORD)*(GLOBesp+6)); /*EDX*/
+      sign("%x,", (WORD)*(GLOBesp));
+      sign("D %x,", (WORD)*(GLOBesp+1)); /*EDI*/
+      sign("S %x,", (WORD)*(GLOBesp+2)); /*ESI*/
+      sign("Bp%x\n", (WORD)*(GLOBesp+3)); /*EBP*/
+      sign("Sp%x,", (WORD)*(GLOBesp+4)); /*ESP*/
+      sign("b %x,", (WORD)*(GLOBesp+5)); /*EBX*/
+      sign("d %x\n", (WORD)*(GLOBesp+6)); /*EDX*/
 
       out->x.ax = (WORD)*(GLOBesp + 8);
       out->x.bx = (WORD)*(GLOBesp + 5);
@@ -314,31 +315,95 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     return 1;
 }
 
+irqHandler gpfMonitor={pname:"vm86 monitor"};
+
+unsigned char v_fetch(excV86State *cpu) {
+  vaddr_t ip=cpu->cs*16 + cpu->eip;
+  cpu->eip++;
+  return *(unsigned char*)a2l(ip);
+}
+
+void v_push(excV86State *cpu, word val) {
+  vaddr_t sp=cpu->vss*16 + cpu->vsp;
+  *(word*)a2l(sp-2)=val;
+  cpu->vsp-=2;
+}
+
+int gpfMonitorHandler (int no, void* data) 
+{
+  excV86State *cpu=(excV86State*) no;
+  unsigned char opcode;
+  
+  if (cpu->flags&IA32_V86) {
+    log(KLOG_DEBUG,0,"exception from VM86 detected: vstack=%4x:%4x",
+	cpu->vss,cpu->vsp);
+    switch (opcode=v_fetch(cpu)) {
+    case 0xcd: {
+      unsigned char intno=v_fetch(cpu);
+      DWORD *IRQTable_entry;
+    
+      log(KLOG_DEBUG,0,"INT%2x requested ... fixing", intno);
+      v_push(cpu,cpu->flags);
+      v_push(cpu,cpu->cs);
+      v_push(cpu,cpu->eip);
+      log(KLOG_DEBUG,0,"INT%2x return to %4x:%4x, vstack=%4x:%4x",
+	  intno, cpu->cs, cpu->eip, cpu->vss, cpu->vsp);
+      /* Execute the BIOS call, fetching the CS:IP of the real interrupt
+       * handler from 0:0 (DOS irq table!)
+       */
+      IRQTable_entry = a2l(0L);
+      cpu->cs = ((IRQTable_entry[intno]) & 0xFFFF0000) >> 16;
+      cpu->eip= ((IRQTable_entry[intno]) & 0x0000FFFF);
+      log(KLOG_DEBUG,0,"forwarding code to %4x:%4x",cpu->cs,cpu->eip);
+      return SUCCESS;
+    }
+    default:
+      log(KLOG_SEVERE,0,"vm86 monitor doesn't know about opcode %2x",opcode);
+      break;
+    }
+  }
+  return FAIL;
+}
+
+
 kStatus init()
 {
   X_REGS16 in={
-    x:{ax:0x0003},
+    x:{ax:0x0013},
   }, out;
-  unsigned char *VRAM=a2l(0xa0000);
+  volatile unsigned char *VRAM=a2l(0xa0000);
   unsigned char Bilou[]={
     0,0,1,1,1,1,0,0,
     0,9,9,1,1,1,1,0,
     1,9,15,15,1,15,15,1,
     1,1,15,0,1,15,0,1,
     1,1,1,1,1,1,1,1,
-    0,1,1,1,1,1,1,1,
-    0,0,1,1,1,1,1,1,
+    0,1,1,1,1,1,1,0,
+    0,0,1,1,1,1,0,0,
     0,0,0,0,0,0,0,0
     0,2,2,2,0,2,2,2
   };
+  X_SREGS16 segs;
+
   int i,j;
   
   skiplevel=-1;
   DbPid=kCurrentTask();
-
+  {
+    dword l,h;
+    cpuid(CPUID_GETFEATURES,&l,&h);
+    if (h&CPUID_FLAG_VME) {
+      message("Virtual Mode Extension available (%x) :)\n",h);
+    }
+  }
+  message("initializing VM86 (VRAM@%x)\n",VRAM);
   vm86_init();
 
-  message("modifying BIOS attributes\n");
+  irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&gpfMonitor,
+		gpfMonitorHandler,NULL,
+		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
+
+  message("modifying BIOS attributes(VRAM@%x)\n",VRAM);
 
   /* Allow user-mode access to BIOS stuff ...
    */
@@ -346,25 +411,102 @@ kStatus init()
   pgSetMap(0xC0000,0x100000,NULL,PGMAP_EXECUTE);
   pgSetMap(0,0x1000,NULL,PGMAP_READWRITE);
 
-  message("BIOS access rights changed\n");
-
+  message("BIOS access rights changed(VRAM@%x)\n",VRAM);
 
   vm86_callBIOS(0x10, &in, NULL, NULL);
 
-  memset(VRAM,0,65536);
+  //  message("VRAM is at %x\n",VRAM/*,&VRAM*/);
 
-  for (i=0;i<64;i+=8) {
+  memset(VRAM,9,65536);
+
+  //  message("painting a bilou ;)");
+
+  for (i=0;i<72;i+=8) {
     for (j=0;j<8;j++) {
       *VRAM=Bilou[i+j];
       VRAM++;
     }
     VRAM+=312;
   }
-
+  skiplevel=-1;
   message("mode 13h loaded");
-  in.x.ax=0x13;
+  in.x.ax=0x03;
   vm86_callBIOS(0x10, &in, NULL, NULL);
   message("mode 03h restored");
+
+  {
+#define MK_FAR(_vbeFarPtr) a2l(_vbeFarPtr[0]+_vbeFarPtr[1]*16)
+#define VBE_FAR(x) unsigned short x[2]
+    struct vbeInfoBlock {
+      char signature[4];             // == "VESA"
+      short version;                 // == 0x0300 for VBE 3.0
+      VBE_FAR(oemString);            // isa vbeFarPtr
+      unsigned char capabilities[4];
+      VBE_FAR(modeList);
+      short totalMemory;             // as # of 64KB blocks
+    };
+
+
+
+    vaddr_t buffer=DOS_alloc(512);// cf VBE core p 33
+    struct vbeInfoBlock *vib=a2l(buffer);
+    memcpy(vib->signature,"VBE2",4); // we want VBE3.0 information
+    in.x.ax=0x4F00;
+    in.x.di=buffer&0xf;
+    segs.es=buffer>>4;
+    vm86_callBIOS(0x10,&in, &out, &segs);
+    message("VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
+	    "  oemString=%s",in.x.ax,
+	    vib->signature,vib->totalMemory*64,
+	    MK_FAR(vib->oemString));
+  }
+
+  {
+    struct vbeModeInfo {
+      word attributes;
+      byte winA,winB;
+      word granularity;
+      word winsize;
+      word segmentA, segmentB;
+      VBE_FAR(realFctPtr);
+      word pitch; // bytes per scanline
+
+      word Xres, Yres;
+      byte Wchar, Ychar, planes, bpp, banks;
+      byte memory_model, bank_size, image_pages;
+      byte reserved0;
+      
+      byte red_mask, red_position;
+      byte green_mask, green_position;
+      byte blue_mask, blue_position;
+      byte rsv_mask, rsv_position;
+      byte directcolor_attributes;
+      
+      VBE_FAR(physbase);
+      VBE_FAR(reserved1);
+      short reserved2;
+      
+    };
+
+    vaddr_t buffer          =DOS_alloc(256);// cf VBE core p 38
+    struct vbeModeInfo  *vmi=a2l(buffer);
+
+    segs.es=buffer>>4;
+    in.x.ax=0x4f01;
+    in.x.cx=0x4115;
+    in.x.di=buffer&0xf;
+    message("querying info for mode 115\n");
+    vm86_callBIOS(0x10,&in, &out, &segs);
+    message("VBEmodeInfo returned %4x\n"
+	    "  %ix%i, %ibpp with %c%c%c%c\n",
+	    out.x.ax,vmi->Xres,vmi->Yres, vmi->bpp,
+	    vmi->attributes&1?'h':'-', // hardware support
+	    vmi->attributes&4?'t':'-', // tty support
+	    vmi->attributes&16?'g':'-',// graphic mode
+	    vmi->attributes&32?'l':'-' // linear framebuffer
+	    );
+  }
+    
 
   return SUCCESS;
 }
