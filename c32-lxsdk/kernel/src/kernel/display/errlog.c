@@ -16,6 +16,8 @@
  *******************************************************************/
 @plugin "client.pl","symbols.pl"
 
+#define __PARANOIA__
+
 #include <sys/global.h>
 
 extern struct kdsClient initialLogClient;

@@ -18,6 +18,8 @@ symbols "ioman";
 #include "policy.h"
 #include "noexport.h"
 
+#include <sys/interrpt.h>
+
 #ifdef DEVPOL_ARRAYS
 
 extern kdsClient* brkClient;
@@ -173,11 +175,16 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   enter(DBIOSTORE,"policy.device::select");
 
   sign("device %i:", clnt->preferences);
+  anykey();
   if (!clnt->preferences) {
     log(KLOG_DEBUG,0,"no preference set. defer linking");
     return xleave(kdsImplement*, KDS_DEFER_LINK);
   }
-  
+
+  if (!pol) itf->implist=pol=newPolInfo();
+
+
+  sign("client preference set to %i, policy=%x\n",clnt->preferences,pol);
   if (pol) {
     struct ioPolicyEntry* p;
     p=krtLookup(&(pol->tbl),(ioDevID)clnt->preferences);
@@ -188,15 +195,20 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
     }
   }
 
-  kReleaseRead(&itf->sharer);
+  // no need to release/take back a 'read' access here: we're not calling
+  // a method, just picking an interface ... maybe we should have a lock,
+  // btw ...
+
   log(KLOG_WARNING,KDSE_NOSERVER,
-	 "select: no driver to handle request to device %i",(ioDevID)clnt->preferences
-	 );
+      "select: no driver to handle request to device %i",(ioDevID)clnt->preferences
+      );
   
   {
-    kStatus ok=brkLoad(itf->svc->name,clnt->preferences)!=NULL;
+    kStatus ok;
+    sign("ask for loading of %s:%i",itf->svc->name,clnt->preferences);
+    anykey();
+    ok=brkLoad(itf->svc->name,clnt->preferences)!=NULL;
   
-    kAccessRead(&itf->sharer);
     if (ok) {
       log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
       anykey();

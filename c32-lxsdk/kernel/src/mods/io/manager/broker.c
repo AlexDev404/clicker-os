@@ -543,21 +543,34 @@ char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
   //  int n;
   char *buf;
   kStringBuffer *sb=sCurrent();
-
+  int nbdrivers=0;
   ioBusNfo* bus=obj;
 
   if (!sb) return "<string buffer required>";  
   enter(DBKDS|DBSUB,"ioBus::toString()");
+
+  {
+    ioDriverNfo *drv=bus->drivers;
+    while (drv) {
+      nbdrivers++;
+      drv=drv->next;
+    }
+  }
   
   buf=sb->cbuffer+sb->used;
-  sb->used+=kprints(buf,sb->max-sb->used,"iobus %s drivers list @%x",
-		    bus->name,bus->drivers);
+  sb->used+=kprints(buf,sb->max-sb->used,"iobus %s, %i drivers listed @%x",
+		    bus->name,nbdrivers,bus->drivers);
   return xleave(char*, buf);
 }
 
 #define iobusExecute NULL
 #define iobusSetId NULL
-#define iobusLookup NULL
+
+dword iobusLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
+{
+  *type=KDS_INVALID;
+}
+
 
 //! system.io.bus.bus
 /*! this object will collect every ioDriverInfo about the bus drivers.

@@ -65,7 +65,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 			"subVendor","subSystem",
 			"expRomAddr",
 			"irqLine","irqPin",
-			"minGnt","maxLat",
+			"minGnt","maxLat","features",
 			NULL}  ;
 
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;

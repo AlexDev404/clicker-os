@@ -63,8 +63,10 @@ static kStatus _rootHandler(moClass* clss, moObject *it, moMessage msg)
 	"moRoot: cannot respond to query %x on %x",msg.code, it);
     break;
   case MOMSG_ERROR...MOMSG_ERROR+MOERRCOUNT:
-    log(KLOG_DEBUG,0,"moRoot: catching error %x for %x [%x]",msg.code, it,
-	*((struct moFaultReportMessage*)msg.io)->pte);
+    if (msg.code == MOMSG_ERROR|MOERR_TABLE)
+      log(KLOG_DEBUG,0,"moRoot: catching an error about a table");
+    else log(KLOG_DEBUG,0,"moRoot: catching error %x for %x [%x]",msg.code, it,
+	     *((struct moFaultReportMessage*)msg.io)->pte);
     break;
   default:
     log(KLOG_SEVERE,KERR_PARAM,"moRoot: unknown code %x for %x",msg.code,it);

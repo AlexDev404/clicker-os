@@ -6,13 +6,18 @@
  *****************************************************************/
 @plugin "resource.pl","list.pl"
 
-#include <sys/global.h>
 #include <sys/kds.h>
 #include <mem/import.moh>
 #include <koLib/setavl.h>
 #include <mem/pgareas.h>
-#include <sys/display.h>
 
+  //#define __PARANOIA__
+
+
+#ifdef __PARANOIA__
+#include <sys/display.h>
+#include <sys/interrpt.h>
+#endif
 
   /*! scans through the local pgAreas list for a memory object 
    *  of class classname.
@@ -44,10 +49,14 @@ moObject* moLookup(char *classname)
     char *itfname=svcpath;
 
     DbPid=kCurrentTask();
+#ifdef __PARANOIA__
+    skiplevel=-1;
 
-    kprint("DEBUG: pid=%4x, top=%i, level=%i, mask=%i, skip=%i",
-	   DbPid, getSysGlocals()->_DbTop, DbLvl, DbMsk, skiplevel);
-
+    kprint("DEBUG: pid=%4x, top=%i, level=%i, mask=%x, skip=%i, irq:%c",
+	   DbPid, getSysGlocals()->_DbTop, DbLvl, DbMsk, skiplevel,
+	   irqEnabled()?'y':'n');
+    anykey();
+#endif
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
     anykey();
@@ -69,7 +78,7 @@ moObject* moLookup(char *classname)
 	 client->itf?(dword)client->itf->svc->policy:-1, 
 	 (client->itf&&client->itf->svc->policy)
 	 ?(dword)client->itf->svc->policy->select:-1);
-    skiplevel=-1;
+
     anykey();
     kdsClientRefresh(client);
     sign("client %x ready ^_^\n",client);

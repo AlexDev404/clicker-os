@@ -82,9 +82,12 @@ void vm86_return(DWORD *tos)
     CONTEXT c = get_TR();
 
     DWORD cs,eip;
-    vaddr_t esp;
+    DWORD* esp;
     DWORD a;
 /*    sign("Gotta code=%d [0 called from GPF/1 int 0x48]\n",code);*/
+
+    DbPid=kCurrentTask();
+    enter(DBIO,"VM86::return");
 
     if (c == X_VM86_TSS) {
 	GLOBesp = tos;
@@ -95,13 +98,13 @@ void vm86_return(DWORD *tos)
     	cs = (a & 0xFF000) >> 4;
     	eip = (a & 0xFFF);
 	sign("Real-Mode Address is CS=%x IP=%x Linear=%x\n",cs,eip,a);
-	esp = (void *)(tos);
+	esp = tos;
 	sign("Stack frame: %x %x %x\n", 
 		esp, vm86_TSS.t.esp0, vm86_TSS.t.regs.esp);
-	sign("%x ",lmempeekd(esp));		/* bp */
-	sign("%x ",lmempeekd(esp+4));	/* eip */
-	sign("%x ",lmempeekd(esp+8));	/* 0x0d */
-	sign("%x\n",lmempeekd(esp+12));	/* error code */
+	sign("%x ",*(esp));		/* bp */
+	sign("%x ",*(esp+4));	/* eip */
+	sign("%x ",*(esp+8));	/* 0x0d */
+	sign("%x\n",*(esp+12));	/* error code */
 /* The error code is given by the selector causing shifted and or-ed with
    3 bits: [LDT/GDT | IDT | Ext/Int]
    If IDT == 1 -> the fault was provoked bu an interrupt (Internal if the
@@ -109,15 +112,15 @@ void vm86_return(DWORD *tos)
    Else the LDT/GDT bit shows if the selector belongs to the LDT (if 1)
    or GDT (if 0)  
 */
-	sign("%x ",lmempeekd(esp+16));	/* EIP of faulting instr */
-	sign("%x ",lmempeekd(esp+20));	/* CS of faulting instr*/
-	sign("%x ",lmempeekd(esp+24));	/* EFLAGS*/
-	sign("%x\n",lmempeekd(esp+28));	/* old ESP*/
-	sign("%x ",lmempeekd(esp+32));	/* old SS*/
-	sign("%x ",lmempeekd(esp+36));	/* old ES*/
-	sign("%x ",lmempeekd(esp+40));	/* old DS*/
-	sign("%x\n",lmempeekd(esp+44));	/* old FS*/
-
+	sign("%x ",*(esp+16));	/* EIP of faulting instr */
+	sign("%x ",*(esp+20));	/* CS of faulting instr*/
+	sign("%x ",*(esp+24));	/* EFLAGS*/
+	sign("%x\n",*(esp+28));	/* old ESP*/
+	sign("%x ",*(esp+32));	/* old SS*/
+	sign("%x ",*(esp+36));	/* old ES*/
+	sign("%x ",*(esp+40));	/* old DS*/
+	sign("%x\n",*(esp+44));	/* old FS*/
+	leave();
         ll_context_load(backward);
     }
     //    halt();
@@ -279,8 +282,10 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     /* Let's use the ll standard call... */
     backward = kCurrentTask();
     ll_context_load(X_VM86_TSS);
-    
+
+    DbPid=kCurrentTask();
     sign("I am back...\n");
+    anykey();
     asm volatile("nop":::"%eax","%ecx","%edx","%ebx","%esi","%edi");
     sign("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);

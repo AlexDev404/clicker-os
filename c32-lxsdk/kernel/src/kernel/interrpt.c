@@ -358,6 +358,9 @@ void public irqInstallHandler(int no, void (*hndlr)(), int dpl)
   if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 }
 
+/*! irqInstallHandler is poorly suited for system call handler 
+ *  and the like. Prefer "irqInstallTrap for them.
+ */
 void public irqInstallTrap(int no, void (*hndlr)(), int dpl)
 {
   dword offset=(dword)hndlr;
@@ -368,6 +371,7 @@ void public irqInstallTrap(int no, void (*hndlr)(), int dpl)
     offset_lo: offset%65536,
     offset_hi: offset/65536,
   };
+  log(KLOG_LOG,0,"new trap gate for int%x",no);
 }
 
 void public irqInstallTask(int no, word tss)

@@ -64,6 +64,7 @@ struct vbeInfoBlock* vbeGetCtrlInfo()
   in.x.ax=0x4F00;
   in.x.di=buffer&0xf;
   segs.es=buffer>>4;
+  sign("invoking BIOS service 0x10 for VBE controller infos ->%x\n",buffer);
   vm86_callBIOS(0x10,&in, &out, &segs);
   return out.x.ax==0x004f?vib:NULL;
 }
@@ -147,9 +148,14 @@ ioDriverControl driver={
 kStatus init() 
 {
   struct vbeInfoBlock *vbi;
+
+  skiplevel=-1;
+  enter(DBINIT,"vbe.drv::init");
   vm86_prepare();
   
-  
+  sign("ready to use VBE BIOS interface\n");
+  anykey();
+
   if (!(vbi=vbeGetCtrlInfo())) return FAIL;
 
   log(KLOG_DEBUG,0,"VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
@@ -159,5 +165,5 @@ kStatus init()
   
   
   
-  return (kStatus) &driver;
+  return intleave((kStatus) &driver);
 }

@@ -9,7 +9,7 @@ moddir=../..
 
 modname=vbe-driver
 modtarget=0x200000
-modtype=kernal --x-auto --x-mihdr MDEP pager2
+modtype=kernal --x-auto
 drvnfo=.drvnfo.bin
 
 #moddebug=-dblevel 15
