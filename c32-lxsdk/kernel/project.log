@@ -2061,3 +2061,12 @@ Rush	The final run before the y34r is 0v3r ... the paging has been enabled
 	so) the 'memobj' module is now back too, but system & directory
 	objects are moved to moroot.c
 	
+Err ??	Slang looks like moving Clients definition to the next file:
+	If i have client(...,...) pgZeroClient in moroot.c, i can see
+	#ifdef __MOROOT_H
+	// default definitions for symbols from moroot.c
+	#endif
+	#ifdef __MOCLASS_H
+	kdsClient *pgZeroClient;
+	// symbol definitions from moclass.c
+	#endif

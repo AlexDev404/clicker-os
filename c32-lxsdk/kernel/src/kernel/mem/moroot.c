@@ -18,8 +18,13 @@
 #include <mem/paging.h>
 #include <mem/momsg.h>
 #include <koLib/bitfield.h>
+#define __SYS__PAGING_ZERO_PREFIX(x) pgZero##x
+#include <api/kpaging.api>
+
 #include <slang.h>
 #include "noexport.h"
+
+client("sys.paging","zero") pgZeroClient;
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {
@@ -82,6 +87,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
     vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
     // suspended:    ok=pgZeroPage(pte,(void *)addr);
+    ok=pgZero_get(addr);
     break;
     }
   case MOCMD_COPYPAGE:
@@ -130,6 +136,34 @@ kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
   }
   return FAIL;
 }
+
+kStatus directoryHandler(moClass *class, moObject *it, moMessage msg)
+{
+  pgSpace *s=pgCurrSpace();
+  switch(MOMSG_TYPE(msg)) {
+  case MOMSG_COMMAND:
+    switch(MOMSG_CODE(msg)) {
+    case MOCMD_ZEROPAGE: { /* @zero -> init table */
+      // allocate & wipe a page table
+      // modify the appropriate PDE
+
+      return SUCCESS; 
+      break;
+    }
+    case MOCMD_CLONE: /* @clone -> noop */
+      return SUCCESS;
+      break;
+    case MOCMD_CLEANUP:
+    case MOCMD_TERMINATE:
+      log(KLOG_LOG,0,"cowardly refusing to delete system area");
+      return SUCCESS;
+      break;
+    }
+  }
+  return FAIL;
+
+}
+
 
 moObject sysObject={
   _class: &moSystemClass,
@@ -211,3 +245,6 @@ struct moClass moDefaultClass = {
 
 end
 end
+
+
+
