@@ -8,7 +8,7 @@
 use IO::Handle;
 use strict;
 
-my $QUIET=$ENV{PPP_QUIET};
+my $QUIET=! $ENV{PPP_VERBOSE};
 my $WAITK=$ENV{PPP_WAITKEY};
 
 push @INC, "$ENV{CLICKER}/tools/misc";

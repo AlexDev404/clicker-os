@@ -5,6 +5,9 @@
  ** <please insert whatever interresting things you can think of>*
  **-------------------------------------------------------------**
  ** Initial release : whyme_t @ 14.09.04                        **
+ ** Last Changes:                                               **
+ ** pype@14.09.04 -- 'improving' class names resolution code    **
+ **                - adding numbers at the end of devnames.     **
  *****************************************************************/
 #include <api/kernel.api>
 
@@ -18,7 +21,7 @@
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/kdsobj.h>
-
+#include <koLib/strbuff.h>
 #include <pci.h>
 
 ioFeature vendor={mode:IOF_PROVIDE,description:"Vendor ID"};
@@ -37,7 +40,18 @@ kStatus pciSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 char *pciToString(kdsRecognizer* oracle, kdsObject obj)
 {
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
-  return "<ioPciDeviceNfo>";
+  kStringBuffer *sb=sCurrent();
+  
+  if (!sb) return "<ioPciDeviceNfo>";
+  else {
+    char  *buf=sHere(sb);
+    sb->used+=kprints(buf,sLen(sb),"ioPCIdevice %i @(%2x-%2x-%2x)",
+		      dev->ID,
+		      dev->pci_id.init.bus,
+		      dev->pci_id.init.dev,
+		      dev->pci_id.init.fn);
+    return buf;
+  }
 }
 
 dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
@@ -70,7 +84,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
       sb->used+=kprints(buf, sLen(sb), "%2x-%2x-%2x",
 			dev->pci_id.init.bus,
 			dev->pci_id.init.dev,
-			"%2x",dev->pci_id.init.fn);
+			dev->pci_id.init.fn);
       v=(dword)buf;
     } else v=(dword)"<stringbuffer required>";
     t=KDS_ATOMIC|KDSA_ALPHA;
@@ -117,280 +131,57 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 
 #define pciExecute NULL
 
-void resolveStrings(unsigned class, unsigned subclass, char** c, char** d)
+#define _(x...) ((char*[]){ ##x })
+void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
 {
-  switch(class)
-  {
-    case 0x00:
-    {
-      *c = "unclassified" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "nonVga" ; break ;}
-	case 0x01:{*d = "vga" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
+  static struct {
+    char *classname;
+    int nsub;
+    char **subnames;
+  } pci_classes[]={
+    [0]={ "misc", 2, // pci_unclassified
+	  _("any/","leg-vga/")}, 
+    [1]={ "disk", 5, // pci_massStorage
+	  _("scsi/","ide/","floppy/","ipi/","raid/")}, 
+    [2]={"net", 5,   // pci_network
+	 _("eth/","tokenring/","fddi/","atm/","isdn/")}, 
+    [3]={ "display",3, _("vga/","xga/","3d/")},
+    [4]={ "media", 3, _("video/","audio/","phone/")},
+    [5]={ "mem", 2, _("ram/","flash/")},
+    [6]={ "misc", 11, //pci bridges
+	  _("tohost/","toISA/","toEISA/","toMCA/",
+	    "toPCI/","pcmcia/","toNubus/","toCardbus/",
+	    "toRaceWay/","st-pci2pci/","infiniband2pci/")},
+    [7]={ "comm", 4,
+	  _("serial/","parallel/","multiserial/","modem/") },
+    [8]={ "misc", 5,  _("PIC/","DMA/","PIT/","RTC/","hotplug/")},
+    [9]={ "input", 4, _("keyb/","pen/","mouse/","scanner/","game/") },
+    [0x0a]={ "misc", 1, _("docking/")},
+    [0x0b]={ "processor", 0 }, // non-uniform addressing. not handled.
+    [0x0c]{ "misc", 6, // pci serial bus
+	    _("bus-firewire/","bus-access/","bus-ssa/","bus-usb/",
+	      "bus-fibre/","bus-smbus/","bus-infiniband/") },
+    [0x0d]={ "comm", 2, _("irda/","ir/") },  // pci wireless
+    [0x0e]={ "misc", 1, _("i2o/") },
+    [0x0f]={ "comm", 2, // pci satellite communications
+	     _("sat-tv/","sat-audio/","sat-voice/","sat-data/")},
+    [0x10]={ "misc", 0 }, // pci encryption class not supported.
+    [0x11]={ "misc", 2, _("dsp_dpio/","dsp_perf/") },
+  };
 
-    case 0x01:
-    {
-      *c = "massStorage" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "scsi" ; break ;}
-	case 0x01:{*d = "ide" ; break ;}
-	case 0x02:{*d = "floppy" ; break ;}
-	case 0x03:{*d = "ipibus" ; break ;}
-	case 0x04:{*d = "raidbus" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x02:
-    {
-      *c = "network" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "ethernet" ; break ;}
-	case 0x01:{*d = "tokenring" ; break ;}
-	case 0x02:{*d = "fddi" ; break ;}
-	case 0x03:{*d = "atm" ; break ;}
-	case 0x04:{*d = "isdn" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x03:
-    {
-      *c = "display" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "vga" ; break ;}
-        case 0x01:{*d = "xga" ; break ;}
-	case 0x02:{*d = "3d" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-        default:  {*d = "???" ;}
-      }
-      break ;
-    }
-
-    case 0x04:
-    {
-      *c = "multimedia" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "video" ; break ;}
-	case 0x01:{*d = "audio" ; break ;}
-	case 0x02:{*d = "telephony" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x05:
-    {
-      *c = "memory" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "ram" ; break ;}
-	case 0x01:{*d = "flash" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x06:
-    {
-      *c = "bridge" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "host" ; break ;}
-        case 0x01:{*d = "isa" ;  break ;}
-	case 0x02:{*d = "eisa" ; break ;}
-	case 0x03:{*d = "microchannel"; break;}
-	case 0x04:{*d = "pci" ; break ;}
-	case 0x05:{*d = "pcmcia"; break ;}
-	case 0x06:{*d = "nubus"; break ;}
-	case 0x07:{*d = "cardbus"; break;}
-	case 0x08:{*d = "raceway"; break;}
-	case 0x09:{*d = "st-pci2pci"; break;}
-	case 0x0A:{*d = "infiniband2pci"; break;}
-	case 0x80:{*d = "unkown"; break;}
-        default:  {*d = "???" ;}
-      }
-      break ;
-    }
-
-    case 0x07:
-    {
-      *c = "communication" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "serial" ; break ;}
-	case 0x01:{*d = "parallel" ; break ;}
-	case 0x02:{*d = "multiportserial"; break ;}
-	case 0x03:{*d = "modem"; break ;}
-	case 0x80:{*d = "unkown"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x08:
-    {
-      *c = "genericperipheral" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "pic" ; break ;}
-	case 0x01:{*d = "dma" ; break ;}
-	case 0x02:{*d = "timer"; break ;}
-	case 0x03:{*d = "rtc" ; break ;}
-	case 0x04:{*d = "pci-hot-plug"; break ;}
-	case 0x80:{*d = "unkown"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x09:
-    {
-      *c = "inputdevice" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "keyboard" ; break ;}
-	case 0x01:{*d = "digitizer-pen" ; break ;}
-	case 0x02:{*d = "mouse" ; break ;}
-	case 0x03:{*d = "scanner"; break ;}
-	case 0x04:{*d = "gameport"; break;}
-	case 0x80:{*d = "unkown"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0A:
-    {
-      *c = "docking-station" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "general" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0B:
-    {
-      *c = "processor" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "386" ; break ;}
-	case 0x01:{*d = "486" ; break ;}
-	case 0x02:{*d = "pentium" ; break ;}
-	case 0x10:{*d = "alpha" ; break ;}
-	case 0x20:{*d = "power-pc" ; break ;}
-	case 0x30:{*d = "mips" ; break ;}
-	case 0x40:{*d = "co-processor"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0C:
-    {
-      *c = "serial-bus" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "firewire" ; break ;}
-	case 0x01:{*d = "access" ; break ;}
-	case 0x02:{*d = "ssa" ; break ;}
-	case 0x03:{*d = "usb" ; break ;}
-	case 0x04:{*d = "fibre" ; break ;}
-	case 0x05:{*d = "smbus" ; break ;}
-	case 0x06:{*d = "infiniband"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0D:
-    {
-      *c = "wireless" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "irda" ; break ;}
-	case 0x01:{*d = "ir" ; break ;}
-	case 0x80:{*d = "unkown" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0E:
-    {
-      *c = "intelligent" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "i20" ; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x0F:
-    {
-      *c = "satellite-communications" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "tv" ; break ;}
-	case 0x01:{*d = "audio" ; break ;}
-	case 0x03:{*d = "voice" ; break ;}
-	case 0x04:{*d = "data"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x10:
-    {
-      *c = "encryption" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "network-and-computing" ; break ;}
-	case 0x10:{*d = "entertainment" ; break ;}
-	case 0x80:{*d = "unkown"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    case 0x11:
-    {
-      *c = "signal-processing" ;
-      switch(subclass)
-      {
-        case 0x00:{*d = "dpio" ; break ;}
-	case 0x01:{*d = "performance-counter" ; break ;}
-	case 0x10:{*d = "communication-synchronizer"; break ;}
-	default:  {*d = "???" ; break ;}
-      }
-      break ;
-    }
-
-    default:
-    {
-      *c = "???" ;
-      *d = "???" ;
-    }
+  if (_class <= 0x11) {
+    *c=pci_classes[_class].classname;
+    if (subclass < pci_classes[_class].nsub) {
+      *d=pci_classes[_class].subnames[subclass];
+    } else *d="unknown/";
+   
+  } else {
+    *c="unknown";
+    *d="unknown/";
   }
+
+  
+
 }
 
 
@@ -405,8 +196,8 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
 {
   char *vendorid = "pcivendor-xxxx";
   char *deviceid = "pcidevice-xxxx";
-  char *classname = "         " ;
-  char *devname   = "         " ;
+  char *classname = NULL;
+  char *devname   = NULL;
   unsigned class ;
   koList *features=NULL;
   kdsNamer *where ;
@@ -420,6 +211,25 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   features=lCons(&device,features);
 
   resolveStrings(pci_nfo->class, pci_nfo->subclass, &classname, &devname) ;
+
+  if (devname) {
+    char *lastchr=devname+strlen(devname)-1;
+
+    if (*lastchr<'9') {(*lastchr)++;}
+    else log(KLOG_ERROR,0,"too many devices (%i) in pci.%s.%s",
+	     (int) *lastchr, classname, devname);
+    /*
+      else {
+      if (*lastchr=='9') {*lastchr='A';}
+      else {
+      if (*lastchr<'Z') {(*lastchr)++;}
+      }
+      }
+    */
+  }
+
+  log(KLOG_DEBUG,0,"registering pci device %s from %s",
+      classname, devname);
   pci_nfo->parent = ioAddDevice("pci",devname,pci_nfo,features);
 
   where = ioTellWhere(classname,"pci") ;
