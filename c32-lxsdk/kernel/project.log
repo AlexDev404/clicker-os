@@ -2368,3 +2368,12 @@ Aargh!	Since the addition of dependencies processing, the microkernel was
 *aouch*	There's something going wrong with the systack deletion. It looks
 	like the area tree is screwed up and return a 'FF7FFFF..00026762'
 	area on pgaAdLookup(set, [01000000..01004000]) ?? ...
+
+09.06.04
+hm	Sounds like the weird value was due to a mistake while printing the
+	log report, that the error was due to the fact the region was running
+	through [01000000..01003fff] rather than [01000000..01004000], etc.
+	
+	Now i'd like the pool to reply 'success' on 'terminate' command, but
+	it is an objexp, so i guess i need to establish a recognizer feature
+	that would unpack auto-inserted memory classes :)

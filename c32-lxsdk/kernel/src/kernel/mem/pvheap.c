@@ -190,6 +190,8 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
   enter(DBMEM|DBMISC,"privateHeap::handler");
 
   switch (msg.code) {
+  case MOMSG_COMMAND|MOCMD_TERMINATE:
+    return intleave(SUCCESS);
   case MOMSG_COMMAND|MOCMD_RESTORE:
     return intleave((int)&pvHeap);
   case MOMSG_COMMAND|MOCMD_PREPARESPACE: {

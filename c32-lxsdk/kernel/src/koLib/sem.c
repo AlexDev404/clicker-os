@@ -277,6 +277,7 @@ export("wait")
 #endif
      s->deep=0;
    }
+   threadShield();
    kSysUnlock(&(s->lock));
    leave();
 }
@@ -300,6 +301,7 @@ void kownSignal(kOwnedSem* s)
       sign("%4x activated!",waked->TSS_ID);
     } else s->owner=NULL;
   }
+  threadUnshield();
   kSysUnlock(&(s->lock));
   leave();
 }
