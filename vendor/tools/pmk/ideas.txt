@@ -1,0 +1,239 @@
+
+This program should convert a .COFF executable into a clicker .PRG
+
+Clicker executable format is mainly made of a descriptive section tellin'
+how the parts are to be mixed together.
+
+    
+         0 1 2 3 4 5 6 7 8 9 a b c d e f		Program Header
+	+--------------------------------+
+	|P R O G|  size | alloc | entry  |	SFS header, magic=PROG
+	+-------+-------+-------+--------+
+	|ver|xxx| base  |
+	+---+---+-------+
+
+	The "entry" pointer of the SFS header tells us where the 
+	"init list" is starting in the file.
+	The "base" field defines the base address required by the program.
+	A common value is 16M.
+	A NULL value in base should be interpreted by the binterpreter as
+	a "do as you wish" request (the kernel will choose the target
+	address in the process address space by itself).
+
+	
+	It's made of 16 bits entries defining what is to be done to load the
+	program in memory. The entries format is :
+
+	+--------+--------+--------+--------+
+	| Type   | type-specific datas      |
+	+--------+--------------------------+
+
+	In version 1.0 of the PROG file, you have only the following entries:
+
+	+--------+--------------------------+	  End of the init list.
+	| 0 = END|//////////////////////////|	  No parameters
+	+--------+--------------------------+
+
+	+--------+--------+--------+--------+	Request for memory object 
+	| 1=MEMO | classid| params | target |	Given a memory class ID, and
+	+--------+--------+--------+--------+   address of initialisation 
+						parameters
+
+	The 'target' field - if not null - tells the binary interpreter where
+	it should leave the slot number for the created resource.
+
+	+--------+--------+--------+--------+	Request for datas loading
+	| 2=LOAD | start  | size   | target |	telling where the datas are
+	+--------+--------+--------+--------+	to be read in the file and
+						where they should be written
+						in memory.
+
+	+--------+--------+--------+--------+	Request for a thread creation
+	| 3=THRD | tname  | entry  |nl|/////|	
+	+--------+--------+--------+--+-----+
+	You give the entry-point of your thread and it's template-name (used
+	to retreive a thread creator within "system.templates.thread")
+
+	
+
+	The usual structure of a PRG file is:
+
+	+-----------------------------------+
+	| SFS Header + Prog Header (24 bytes|-+
+	+-----------------------------------+ |
+	| Init list : n * 16 bytes          | |
+	|				    | |
+	/   holding at least one MEMO, one  / |
+	/   LOAD and one THRD.		    / /
+	|				    | /
+	+-----------------------------------+ |
+	| Additionnal datas (memobjs init   | |
+	| params, template names, etc.)     | |
+	+-----------------------------------+ |
+	| text code			    | |
+	/   Here do come your binary        / |
+	/	executable		    / /
+	|	+ read-only datas (strings) | /
+	+-----------------------------------+ |
+	| static datas			    | |
+	|   there will be modifiable	    | |
+	+-----------------------------------+ |
+	  +-----------------------------------+
+
+	For small and simple programs, we only need 4 entries in the Init
+	List:
+	MEMO PROG, ... , -1	prepare a program space at kernel-chosen 
+				address.
+	LOAD hsize, <psize>,0	load the program bits into allocated memory
+
+	THREAD "program", <entry>, 8
+
+	END
+
+	Three variables should be calculated by the program maker:
+	- the size of the header part (fixed + init list + misc)
+	- the size of the program (based on section sizes)
+	- the value of the entry point (based on external info or 
+	  symbol table).
+
+	Note that we often want pages-based protection, so it may be
+	necessary to split the loading in two different commands:
+	- LOAD hsize, textsize,0
+	- LOAD textsize+hsize, datasize, roundup(textsize)
+		
+	A third one can be added if you want a separated place for 
+	constant strings.
+
+
+	To make the loading and use of user-level program easier, you
+	can use the PROG memory class (if available, this is usually
+	in a module). This class will allocate a range of pages that
+	will be used for storing your running program and split them 
+	among different parts of the program (stacks, heaps, etc.)
+
+	The init parameters for "prog" will define how the memory is
+	to be allocated, which page will have read or write or execute
+	attribute, etc.
+
+	It keeps a quite "conventionnal" model:
+
+	   +-r-x-----+	 Code : non-writable pages, mapped by the executable
+	   | .text   |	      code segment.
+	   |	     |
+	   +-r-------+
+	   | ?strs?  |   We should devote a different class for strings, that
+	   |	     |   are not writables, but should not be executable either
+	   +-rw------+
+	   | .data   |   Static datas: writeable pages.
+	   |	     |
+	   +---------+
+	   |	     |
+	   |	     |
+	   |	     |
+	      ...
+	   |	     |
+	   |	     |
+	   | STACK   |
+	   +---------+
+
+	   All the memory references will be based on the code/data
+	   segments pair that will guarantee that code is starting 
+	   at relative address 0 (so we don't need any kind of relocation)
+
+	   This is a primitive but safe model: no buffer/stack overflow is
+	   to be feared: only what you defined as code can be executed:
+	   nothing else !!
+
+	   Note that this could lead to a lower efficiency while we cannot
+	   use the latest system call turbos with such architecture ...
+	   It's also more complicated to use shared libraries, but this is
+	   for later . . .
+
+            0 1 2 3 4 5 6 7 8 9 a b c d e f 
+	   +-------+-------+-------+-------+
+	   | Csize | Wsize | Asize | Psize |
+	   +-------+-------+-------+-------+
+	   | Base  |ldt|d|f|
+	   +-------+---+-+-+
+
+	   All sizes are expressed in amount of 4K pages.
+
+	   Csize = memory reserved for the .text section (will be read-only
+		   and mapped by the CODE segment
+		   It will be calculated from the size of the .text section
+		   
+		   
+	   Wsize = size of the program's WorkSpace (code, datas, heap
+		   and stack). This is the amount of memory that can be
+		   managed directly by the program. It will define how 
+		   much page tables are to be reserved for the PROG memory
+		   class.
+		   It's a parameter of the program model.
+
+	   Asize = size of the program's Accessible space (work space 
+		   plus mapped files, shared libraries, etc. It defines 
+		   the size of the DATA segment.
+		   It's another parameter of the program model
+
+	   Psize = program initial size (code + data + bss). It defines the
+		   amount of pages that are to be allocated for storing the
+		   program in memory.
+		   It's calculated from sections infos.
+
+	   LDT :   Local Descriptor Table to be used. Because the program
+		   cannot guess what table it will use, this field should 
+		   be left 0 so that the kernel pick up the right descriptor
+		   table for the current process.
+
+	   DPL :   Request Priviledge level for the program. Should be 3.
+
+	   Flags : not yet used.
+
+
+
+
+
+	 The PROGMAKER will turn a .COFF file into a PRG file.
+	 Therefore, it must read all informations out of the COFF header 
+	 and decide what must be done with that knowledge.
+
+	 The informations are coming from the coffopen module, which is 
+	 similar to the one used by the Module Maker:
+
+	 +--summary -----+  sectionBase[] +----------+
+	 | location      |----------------|	     |
+	 | entry	 |		  +----------+
+	 | nbSections	 |
+	 | +--text----------+		+--<section>-----+
+	 | |	<section>   |		| size		 |
+	 | +----------------+		| base		 |
+	 | +--data----------+		| +------data -----+
+	 | |		    |		| |		   |
+	 | +----------------+		| +----------------+
+	 | +--bss-----------+		| relocs <list>  |
+	 | |		    |		| nbreloc        |
+	 | +----------------+		+----------------+
+	 | +--symbols-------+
+	 | |                |
+	 | +----------------+
+	 |               |
+	 +---------------+
+
+
+
+The very first version will only handle singlethreaded programs and accept
+following options:
+
+--work N	defines the workspace size
+--access N	defines the addressable space size
+--entry sym	defines the entry point (a symbol)
+
+In future versions, we should be able to give more threads by the mean of
+--thread <template> <entrypoint>
+--threadp <entrypoint>
+
+Future versions should also allow definition of more memobj entries by the
+mean of a configuration file.
+
+- Sections sizes are used to determine the content of the PROG memory object
+  initialisation structure (csize, wsize and psize).

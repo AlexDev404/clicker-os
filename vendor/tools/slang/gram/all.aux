@@ -1,0 +1,46 @@
+# -*- sh -*-
+#--------------------------------------------------------------------
+# Lexical analyzer definition for SLANG
+# initial release : pype & kris (GuIDL)
+# last change : pype - 5.2.1 - Comments & Preprocess @ parser level
+# grammar-specific
+'_open_' 	(OPEN) DEFAULT "_open_"
+'_close_'	(CLOSE) DEFAULT "_close_"
+'_respawn_'	(RESPAWN) DEFAULT "_respawn_"
+'_sleep_'	(SLEEP) DEFAULT "_sleep_"
+'_wake_'	(WAKE) DEFAULT "_wake_"
+'_private_'	(PRIVATE) DEFAULT "_private_"
+'_thread_'      (THREAD) DEFAULT "_thread_"
+'_queue_'       (QUEUE) DEFAULT "_queue_"
+
+# from AffectAndTypes.aux
+'('   (OPNPARENTH) DEFAULT "("
+')'   (CLSPARENTH) DEFAULT ")"
+'*'   (STAR) DEFAULT "*"
+
+# from Events.aux
+'!TYPEDEF' (TYPEDEF) eatup_instruction() "typedef"
+'!NEWID' 	(NEWID) TSTMCRO [_a-zA-Z][_a-zA-Z0-9]*
+'!ARRAY'	(ARRAY) DEFAULT ("["[^\]]*"]")*
+#'!NUM'		(NUM) DEFAULT [0-9]+
+#'!HEX'		(HEX) DEFAULT "0x"[0-9a-fA-F]+
+#'=' 		(INITIALISER)  DEFAULT "="
+',' 		(COMA)  DEFAULT ","
+
+# from ObjectsAndEvents.aux
+#'#'   (CROSSBAR) DEFAULT "#"
+#'()'  (NIL)  DEFAULT "()"
+
+
+# from errors
+#'{}'	(EMPTY_BLOCK) DEFAULT "{}"
+'#SBAR' (END_OF_INPUT) SKIP ""
+';'	(SEMICOLON)  DEFAULT ";"
+'!STRING'   	(STRING_CST) DEFAULT \"(([^\\\"]*(\\.)*))*\"
+'!BLOC'       (BLOC_CST) DEFAULT  "{"[^}]*"}"
+'!PREPROCESS' (ANY1) eatup_line() "#"
+'!COMMENTONE' (COMMENT) eatup_line() "//"
+'!COMMENTMANY' (COMMENT2) eatup_comment() "/*"
+#([^\*]*(\*)+[^\*\/])*[^\*\/]*"*/"
+'!EXPRESSION'  (EXPR) DEFAULT "="[^;]*";"
+#'!NO-PARENTH' (ANY3) DEFAULT "$"
