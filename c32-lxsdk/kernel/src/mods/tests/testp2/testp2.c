@@ -25,7 +25,9 @@
 #include <sys/global.h>
 #include <sys/display.h>
 #include <sys/showinfo.h>
-#include <sys/thread.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 #include <api/display.api>
 #include <api/kpaging.api>
 
@@ -60,7 +62,7 @@ end
 
 client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","default") threadClient;
 client("sys.paging","space") pgsClient;
 client("sys.paging","frameViewer") pfvClient;
 
@@ -89,7 +91,7 @@ kStatus init()
   enter(DBINIT,"pager2::test");
   readyToKill=ksemNew(0);
   sign("* semaphore %x created\n",readyToKill);anykey();
-  if (!(pannel=nfo_register("pager2test",display)))
+  if (!(pannel=nfoRegister("pager2test",display)))
     return intleave(FAIL);
   sign("* panel %i registered\n",pannel); anykey();
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
@@ -101,7 +103,7 @@ kStatus init()
 void reset()
 {
   enter(DBINIT,"pager2::~test");
-  nfo_unregister("pager2test",pannel);
+  nfoUnregister("pager2test",pannel);
   leave();
 }
 
@@ -152,7 +154,7 @@ kError pfvTest(void*s, void*m)
 {
   enter(DBMISC,"pageFrameViewer::test");
   sign("single page:\n");
-  if (!pfv_map(0)) return intleave(PFV_FAIL);
+  if (!pfvMap(0)) return intleave(PFV_FAIL);
   return intleave(KDSE_OK);
 }
 
@@ -196,13 +198,16 @@ kStatus st3init(struct kMsg *m)
   log(KLOG_LOG,0,"O_O new address space ready. building process.");
   proc=procCreate(pgCurrSpace,"testp2:procCreate",
 		  KPROC_KERNAL|KPROC_DONTKEEPZOMBIES);
-  pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
-  if (proc) {
-    thr=threadCreate(proc, st3thread,KT_NONE,NULL);
-    if (thr) log(KLOG_LOG,0,"^_^ demonstration thread started.");
-    else log(KLOG_LOG,0,">_< demonstration thread failed.");
-  } else log(KLOG_LOG,0,">_< process creation failed.");
-    
+  pgaSetup(NULL,0x01000000,0xFEFFFFFF,NULL);
+  if (!proc) errlog(KLOG_LOG,0,">_< process creation failed.");
+  
+  thr=threadCreate(proc, st3thread,KT_NONE,NULL);
+  if (!thr) errlog(KLOG_LOG,0,">_< demonstration thread failed.");
+  sign("activating thread ...");
+  if (threadActivate(thr)!=KDSE_OK)
+     log(KLOG_LOG,0,"^_^ demonstration thread started.");
+  else errlog(KLOG_LOG,0,"/_\\ cannot start created thread (%i).",errno);
+  return intleave(SUCCESS);
 }
 
 client("sys.process","pidTable") pidClient;
@@ -212,7 +217,7 @@ kStatus spaceTest(void*s,void*m)
   enter(DBMISC,"space::testCleanCTOR");
 
   log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-  pgs_create(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
+  pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
 
   return intleave(KERR_OK);
 }
@@ -222,7 +227,7 @@ kStatus spaceTest3(void*s,void*m)
   enter(DBMISC,"space::testCleanCTOR");
 
   log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-  pgs_create(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
+  pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
 
   return intleave(KERR_OK);
 }
@@ -258,8 +263,8 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  print_box(con,0,2,80,22,bigBox);
-  print_hline(con,0,11,80,199,182,196);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),
 	    CON_COLOR((selected==i)?WHITE:LGREY,BLACK),
@@ -267,7 +272,7 @@ void justDisplay(console *con)
   for (text=testsInfos[selected],i=0;text && *text!='\n';
 	text+=strlen(text)+1,i++)
   kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
-  print_hline(con,0,21,80,199,182,196);
+  printHline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 
 }
@@ -326,9 +331,9 @@ void display(console *con)
 {
 
   justDisplay(con);
-  nfo_setAction(sc(MVUP),move);
-  nfo_setAction(sc(MVDN),move);
-  nfo_setAction(sc(ENTER),launch);
+  nfoSetAction(sc(MVUP),move);
+  nfoSetAction(sc(MVDN),move);
+  nfoSetAction(sc(ENTER),launch);
 }
 
 service("showers","default")

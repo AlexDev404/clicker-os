@@ -18,6 +18,10 @@
 #include <api/kernel.api>
 #include <api/koshare.api>
 #include <sys/global.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
@@ -109,4 +113,4 @@ kStatus reset()
   return SUCCESS;
 }
 
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","default") threadClient;

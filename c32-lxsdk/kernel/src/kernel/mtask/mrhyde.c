@@ -16,7 +16,10 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/process.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <koLib/share.h>
 #include <mem/paging.h>
 #include <mem/stack.h>

@@ -212,7 +212,7 @@ enum kThreadError {
 
 
 #ifndef __MODULE_HELPER__
-extern struct kdsClient* SchedulerClient;
+//extern struct kdsClient* SchedulerClient;
 #ifndef __MODULE__
 void farCall(dword offset, word segment);
 void threadTerminate(kThread *me);
@@ -223,14 +223,17 @@ void threadUnshield();
 kStatus threadKill(threadID_t id,hydeContext *hc);
 #endif
 #endif
-enum scheduler_methods{
+/*
+  enum scheduler_methods{
   S_ACTIVATE=1,S_SUSPEND,S_RESCHED,S_EVENT,
-};
-#define threadActivate(kTh) kdsInvoque(SchedulerClient,S_ACTIVATE,kTh)
-#define threadEvent(kTh) kdsInvoque(SchedulerClient,S_EVENT,kTh)
-#define threadSuspend() kdsInvoque(SchedulerClient,S_SUSPEND,NULL)
-#define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
-#define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
+  };
+  #define threadActivate(kTh) kdsInvoque(SchedulerClient,S_ACTIVATE,kTh)
+  #define threadEvent(kTh) kdsInvoque(SchedulerClient,S_EVENT,kTh)
+
+  #define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
+  #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
+*/
+#define threadSuspend() threadSuspendAny(NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
 kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra);

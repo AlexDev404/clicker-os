@@ -161,8 +161,8 @@ implements("space")
 end
 
 implements("frameViewer")
-     method("map") pfvMap();
-     method("unmap") pfvUnmap();
+     method("map") pfv_Map();
+     method("unmap") pfv_Unmap();
 end
 
 end

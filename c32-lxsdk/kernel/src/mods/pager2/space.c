@@ -22,7 +22,6 @@
  **   pype - 1.10.3- allocate a semaphore for locking directory   **
  *******************************************************************/
 
-//#define __PAGER2__
 #define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
 #define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pgViewer##x
 #include <api/kernel.api>
@@ -31,7 +30,6 @@
 #include <api/kpaging.api>
 #include <sys/process.h>
 #include <sys/thread.h>
-//#include <api/process.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
 #include <mem/pgareas.h>
@@ -180,7 +178,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   if (!(me=kalloc(KMEM_KERNEL,sizeof(pgSpace))))
     errlog(KLOG_ERROR,0,"cannot allocate memory for pgSpace descriptor");
 
-  if (!(newtbl=a2l(pgViewer_map(dirframe))))
+  if (!(newtbl=a2l(pgViewerMap(dirframe))))
     errlog(KLOG_ERROR,0,"cannot map %x in virtual memory");
   sign(" mapped@%x\n",newtbl);
 
@@ -208,7 +206,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->mode&PG_SPACEMODE),
 	      me,getSysGlocals()->thread->pnfo,m->init,
 	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
-  pgViewer_unmap(l2a(newtbl),dirframe);
+  pgViewerUnmap(l2a(newtbl),dirframe);
 
   
 

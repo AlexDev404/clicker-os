@@ -196,9 +196,9 @@ void dbDebug(console *con)
 
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
-  print_box(con,0,2,80,22,bigBox);
-  print_hline(con,0,20,80,199,182,196);
-  print_vline(con,66,2,18,209,193,179);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,20,80,199,182,196);
+  printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
   kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
   logLevel=m.lvl;
@@ -211,14 +211,14 @@ void dbDebug(console *con)
   dbSidePannel(con);
   dbStack(con);
   sign("registering actions\n");
-    nfo_setAction(MVUP_SCANCODE,_moveUp);
-    nfo_setAction(MVDN_SCANCODE,_moveDn);
-    nfo_setAction(ENTER_SCANCODE,_change);
-    nfo_setAction(HOME_SCANCODE,_refresh);
-    nfo_setAction(PLUS_SCANCODE,_levelUp);
-    nfo_setAction(MINUS_SCANCODE,_levelDn);
-    nfo_setAction(MVLF_SCANCODE,_lesslog);
-    nfo_setAction(MVRG_SCANCODE,_morelog);
+    nfoSetAction(MVUP_SCANCODE,_moveUp);
+    nfoSetAction(MVDN_SCANCODE,_moveDn);
+    nfoSetAction(ENTER_SCANCODE,_change);
+    nfoSetAction(HOME_SCANCODE,_refresh);
+    nfoSetAction(PLUS_SCANCODE,_levelUp);
+    nfoSetAction(MINUS_SCANCODE,_levelDn);
+    nfoSetAction(MVLF_SCANCODE,_lesslog);
+    nfoSetAction(MVRG_SCANCODE,_morelog);
   leave();
 }  
 
@@ -230,7 +230,7 @@ int dbPannel;
 kStatus dbDebugInit()
 {
   enter(DBINIT|DBSUB,"DebugPannel::Init");
-  if (!(dbPannel=nfo_register("debug",dbDebug)))
+  if (!(dbPannel=nfoRegister("debug",dbDebug)))
     return intleave(FAIL);
   else {
     kprint("Debug Control panel now ready\n");

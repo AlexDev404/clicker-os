@@ -250,7 +250,8 @@ kStatus kdsClientRefresh(kdsClient *me)
 }
 
 #include <koLib/share.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 
 //! message processing loop for asynchronous servers.
 /*! structure of a message for KDS-queue:

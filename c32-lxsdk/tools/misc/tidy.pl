@@ -30,53 +30,69 @@ print "#include <sys/kds.h>";
 while (<>) {
   chop;
 
+  #eatup comments ...
   while (m:/\*: and ! m:\*/:) {
     $_.=<>;
     chop;
   }
-  s:/\*([^/]|/[^\*])*\*/::g; 
-  #eatup comments on the same line
-
+ s:/\*([^/]|/[^\*])*\*/::g; 
  s://(.*)$::g;
-
+  
 
   # makes sure we'll have the whole definition of a function on the same line.
   while (/\(/ && ! /\)/) {
     $_.=<>;
     chop;
   }
-  #  $QUIET or print STDERR "$mode: [$_]\n";
+
   $mode==0 && do {
-    #(using ([a-zA-Z\.\-]+)?)
+    # we're currently at 'top level'
+    # allowed tokens are 'service <name> { ... }' and 'declare { ... } end'
+
+
     if (/service ($reKdsName) {/) {
+      # we have the start of a service definition. Enter service mode,
+      # get back the policy if any (not yet supported)
       $QUIET or print STDERR "* analyzing service $1 -- policy is $2\n";
       $mode = 1;
       $service = $1;
       $policy = $2?$2:"default";
       &start_service;
     }
-	if (/\}/) {
-	  die "! unbalanced { .. }";
-	}
-	if (/declare {/) {
-	  print "// plain copy from $STDIN, line %.\n";
-	  $QUIET or print STDERR "* copying plain C code...";
-	  $mode = 3;
-	  next;
-	}
-	
-      };
-    $mode==3 && do {
-      if (/\} end/) {
-	$QUIET or print STDERR "* end of C mode";
-	$mode = 0;
-	next;
-      }
-      print "$_\n";
-    };
 
-    $mode==1 && do {
+    if (/\}/) {
+      die "! unbalanced { .. }";
+    }
+
+    if (/declare {/) {
+      print "// plain copy from $STDIN, line %.\n";
+      $QUIET or print STDERR "* copying plain C code...";
+      $mode = 3;
+      next;
+    }
+	
+  };
+
+
+  $mode==3 && do {
+    # plain declaration mode. verbatim copy of everything until 
+    # '} end' is encountered (which should be alone on its line :)
+    if (/\} end/) {
+      $QUIET or print STDERR "* end of C mode";
+      $mode = 0;
+      next;
+    }
+    print "$_\n";
+  };
+
+  $mode==1 && do {
+    # within-service mode.
+    # allows interface <name> [ extends <other-name> ]
     if (/interface ($reKdsName) (extends ($reInterface))?/) {
+      # a new interface definition has been found. We set up 
+      # $interface, $base and call &start_interface() for 
+      # interface prefix code generation.
+
       $QUIET or print STDERR "  +-- analyzing interface $1, extends $2\n";
       $mode=2;
       $interface=$1;
@@ -97,7 +113,10 @@ while (<>) {
     }
   };
   $mode==2 && do {
-#    /([a-zA-Z\_]+) ([a-zA-Z]+)
+    # within-interface mode.
+    # anything we find here should be a method definition.
+    # methods are expected to fit a single line...
+
     if (/($reType)\s+($reId)\s*\(([^\)]*)\)\s*([a-zA-Z]*)/) {
 
       push @methods, $2;
@@ -182,10 +201,15 @@ sub output_method_message {
   }
 }
 
+# generates the inline function that wraps around kdsInvoque ...
+#
 sub output_method_call {
   my $i;
   print "// stub for $service.$interface:$method\n";
-  print "static __inline__ ".(($mettype eq 'status')?'kStatus':$mettype)." __\U$svc\E_$ITF\_PREFIX(_$method)(";
+#  print "static __inline__ ".(($mettype eq 'status')?'kStatus':$mettype)." __\U$svc\E_$ITF\_PREFIX(_$method)(";
+  print "static __inline__ ".(($mettype eq 'status')?'kStatus':$mettype).
+    " __\U$svc\E_$ITF\_PREFIX(\u$method)(";
+  
   for ($i=0; $i<= $#argType; $i++) {
     print "$argType[$i] $argName[$i]";
     ($i!=$#argType) && print ", ";
@@ -248,6 +272,10 @@ sub output_vtbl_method_call {
   
 }
 
+
+# a callback function that generates prefix code for the interface.
+# declares __SVC_ITF_PREFIX(x) if not yet defined and declares
+# prefix##Client as an extern kdsClient.
 
 sub start_interface {
   $ITF="\U$interface\E";

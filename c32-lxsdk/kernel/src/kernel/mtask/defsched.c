@@ -11,7 +11,7 @@
  *************************************************************/
 
 #include <sys/global.h>
-#include <sys/thread.h>
+#include <api/kthread.api>
 #include <sys/sched.h>
 #include <sys/mutex.h>
 #include <slang.h>

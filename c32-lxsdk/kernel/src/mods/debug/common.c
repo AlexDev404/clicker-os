@@ -29,9 +29,9 @@ kStatus init()
 
 kStatus reset()
 {
-  nfo_unregister("kds",kdsPannel);
-  nfo_unregister("segments",tblPannel);
-  nfo_unregister("debug",dbPannel);
+  nfoUnregister("kds",kdsPannel);
+  nfoUnregister("segments",tblPannel);
+  nfoUnregister("debug",dbPannel);
   log(KLOG_LOG,0,"all pannels unregistered");
   return intleave(SUCCESS);
 }

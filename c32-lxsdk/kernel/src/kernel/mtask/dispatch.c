@@ -439,7 +439,7 @@ kStatus dispatchInit()
 
 #include "../tests/dispatch.c"
 
-client("sys.scheduler","events") SchedulerClient;
+client("sys.scheduler","events") threadClient;
 
 /**** modinit ****
 	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},

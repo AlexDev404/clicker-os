@@ -322,7 +322,7 @@ kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes at
       anykey();
       if (!spc->directory[i].raw) {
 	/* the table is not present. We create one and give it the good attributes. */
-	mmAddr_t table=pgZero_get((vaddr_t)0xff800000+i*PG_SIZE);
+	mmAddr_t table=pgZeroGet((vaddr_t)0xff800000+i*PG_SIZE);
 	sign("n[%x]",table);
 	spc->directory[i]=pgMake(_setTable[attr],0,table);
 	pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));

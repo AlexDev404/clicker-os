@@ -356,7 +356,7 @@ pg_check(void *s, register struct pgb_check_msg *m)
   if (pgIsPresent(*pte)) return intleave(KDSE_OK);
   sign("zero-check (raw=%x)...",pte->raw);
   if (pgIsZero(*pte)) {
-    pgz_get(m->pos);
+    pgzGet(m->pos);
   }
   leave();
 }
@@ -413,7 +413,7 @@ pg_take(void *s,register struct pgb_take_msg *m)
     int ia_flags=m->attr&(PG_WRITABLE|PG_USER);
     int ia_avl=(m->attr&(PG_AVL0|PG_AVL1|PG_AVL2))/PG_AVL0;
     for (pte=pgMapEntry(m->pos);size;size--,pte++){
-      pgz_get(m->pos);
+      pgzGet(m->pos);
       pte->ia.flags|=ia_flags;
       pte->ia.avl|=ia_avl;
       m->pos+=PG_SIZE;

@@ -14,7 +14,8 @@
 #include <glocals.h>
 #include <koLib/share.h>
 #include <sys/kds.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 #include <slang.h>
 
 

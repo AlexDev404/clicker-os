@@ -193,7 +193,7 @@ void dbknBottomPannel(console *con)
   if (maxIndex) {
     kprintc(con,"%CFull name:%s",CON_GOTO(2,20),currBinding.key.full);
     klen=strlen(currBinding.key.full);
-    print_hline(con,12+klen,20,
+    printHline(con,12+klen,20,
 	       66-klen,196,196,196);
     kprintc(con,"%C",CON_GOTO(2,21));
     for (i=2;i<78;i++) kprintc(con," ");
@@ -385,9 +385,9 @@ void dbKdsNaming(console *con)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::kdsNamer");
   anykey();
-  print_box(con,0,2,80,22,bigBox);
-  print_hline(con,0,20,80,199,182,196);
-  print_vline(con,66,2,18,209,193,179);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,20,80,199,182,196);
+  printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CKDS Naming%CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
   dbknRefreshAll();
   dbknRefreshCurrent();
@@ -396,10 +396,10 @@ void dbKdsNaming(console *con)
   dbknSidePannel(con);
   dbknNamesList(con);
   sign("registering actions\n");
-    nfo_setAction(PGUP_SCANCODE,_moveUp);
-    nfo_setAction(PGDN_SCANCODE,_moveDn);
-    nfo_setAction(ENTER_SCANCODE,_enter);
-    nfo_setAction(HOME_SCANCODE,_refresh);
+    nfoSetAction(PGUP_SCANCODE,_moveUp);
+    nfoSetAction(PGDN_SCANCODE,_moveDn);
+    nfoSetAction(ENTER_SCANCODE,_enter);
+    nfoSetAction(HOME_SCANCODE,_refresh);
 
   leave();
 }  
@@ -428,7 +428,7 @@ kStatus dbknInit()
   suffix[0]='*'; suffix[1]=0;
   sign("path set to \"%s\"",path);
   sign("registering info pannel...\n");
-  if (!(kdsPannel=nfo_register("kds",dbKdsNaming)))
+  if (!(kdsPannel=nfoRegister("kds",dbKdsNaming)))
     return intleave(FAIL);
   else {
     kprint("kds info panel now ready\n");

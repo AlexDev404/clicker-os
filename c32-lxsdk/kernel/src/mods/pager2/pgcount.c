@@ -135,14 +135,14 @@ kdsError _pgCowTake(void *s,register struct cow_take_msg *m)
     if ((newpage=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
       errsign(0,"cannot allocate a new page for cloning");
     
-    if ((newmap=pfv_map(newpage))==INV_VADDR)
+    if ((newmap=pfvMap(newpage))==INV_VADDR)
       errsign(0,"cannot map new page for cloning");
 
     sign("ready to copy pages [%x->%x]...",m->addr,newmap); anykey();
     memcpy(a2l(newmap),a2l(m->addr),PG_SIZE);
     sign("done\n"); anykey();
     
-    pfv_unmap(newmap,newpage);
+    pfvUnmap(newmap,newpage);
     
     sign("now replacing old frame %x with %x", page, newpage);
     {
@@ -159,7 +159,7 @@ kdsError _pgCowTake(void *s,register struct cow_take_msg *m)
 
 kdsError _pgCowRelease(void *s, register struct cow_release_msg *m)
 {
-
+  return KERR_NOTYET;
 }
 
 

@@ -22,7 +22,10 @@
 #define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
 #include <api/process.api>
 #include <koLib/share.h>
-#include <sys/thread.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <sys/resource.h>
 
 #define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
@@ -104,7 +107,7 @@ kStatus init()
 {
   enter(DBINIT,"process Shower::init");
   //  _init();
-  if (!(pannel=nfo_register("process",procmanDisplay)))
+  if (!(pannel=nfoRegister("process",procmanDisplay)))
     return intleave(FAIL);
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
     errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
@@ -115,7 +118,7 @@ kStatus init()
 void reset()
 {
   enter(DBINIT,"process Shower::reset");
-  nfo_unregister("process",pannel);
+  nfoUnregister("process",pannel);
   leave();
 }
 
@@ -128,7 +131,7 @@ void getPids()
   lastViewable=0;
   enter(DBPROC|DBNFO,"procman::getpids");
   for (i=0; i<20; i++) {
-    p=pid_enumerate(pid);
+    p=pidEnumerate(pid);
     if (p) {
       showed[i]=(struct pidnfo) { pid, p };
       pid=p->pid;
@@ -438,20 +441,20 @@ void procmanDisplay(console *con)
 {
    enter(DBNFO,"procman::display");
    kprintc(con,"%C",CON_CLEAR);
-   print_box(con,0,2,80,21,bigBox);
+   printBox(con,0,2,80,21,bigBox);
 
    sendRefresh(con,0);
-   print_vline(con,40,2,20,209,207,179);
-   print_hline(con,40,12,40,195,182,196);
+   printVline(con,40,2,20,209,207,179);
+   printHline(con,40,12,40,195,182,196);
 
 
-   nfo_setAction(sc(HOME),sendRefresh);
-   nfo_setAction(sc(MVUP),prevpid);
-   nfo_setAction(sc(MVDN),nextpid);
-   nfo_setAction(sc(MVLF),slidelf);
-   nfo_setAction(sc(MVRG),sliderg);
-   nfo_setAction(sc(DELETE),killpid);
-   nfo_setAction(sc(ENTER),viewAS);
+   nfoSetAction(sc(HOME),sendRefresh);
+   nfoSetAction(sc(MVUP),prevpid);
+   nfoSetAction(sc(MVDN),nextpid);
+   nfoSetAction(sc(MVLF),slidelf);
+   nfoSetAction(sc(MVRG),sliderg);
+   nfoSetAction(sc(DELETE),killpid);
+   nfoSetAction(sc(ENTER),viewAS);
 
    leave();
 

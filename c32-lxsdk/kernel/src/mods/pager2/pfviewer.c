@@ -51,7 +51,7 @@ moSingletonClass pfvClass={
   _:{
     pname:"frameViewer",
     mode: MOCLASS_SINGLETON,
-    super: &moSystemClass,
+    super: (moClass*)&moSystemClass,
     handler: pfvHandler,
   },
   obj:&frameViewerPagesPool,
@@ -63,7 +63,7 @@ moSingletonClass pfvClass={
  */
 
 moObject frameViewerPagesPool={
-  _class:&pfvClass,
+  _class:(moClass*)&pfvClass,
 };
 
 /*! entry number in pfvTable of the free list start.
@@ -150,7 +150,7 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
 //! get an alias on a physical page frame.
 /*! this implementation is limitted to single frame mapping.
  */
-kError pfvMap(void *s, register struct pfv_map_msg *m)
+kError pfv_Map(void *s, register struct pfv_map_msg *m)
 {
   unsigned free;
   pgfList lst={from:m->tomap, to:m->tomap+1, next:NULL};
@@ -184,7 +184,7 @@ kError pfvMap(void *s, register struct pfv_map_msg *m)
   return intleave(KDSE_OK);
 }
 
-kError pfvUnmap(void *s, register struct pfv_unmap_msg *m)
+kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
 {
   mmAddr_t real=MM_NOTFOUND;
   unsigned tofree;
@@ -263,7 +263,7 @@ kStatus pageFrameViewerTest()
   pgGetMap(va,va+PG_SIZE,&frame);
   if (frame==MM_NOTFOUND) errlog(KLOG_ERROR,0,"cannot get mapping for logical %x",va);
   msg.tomap=frame;
-  if (pfvMap(NULL,&msg)!=KDSE_OK)
+  if (pfv_Map(NULL,&msg)!=KDSE_OK)
     errlog(KLOG_ERROR,0,"cannot map the page");
 
   if (( alias=a2l(msg.mapped) )) {
@@ -276,7 +276,7 @@ kStatus pageFrameViewerTest()
 	       *alias,*reference);
       sign(".");
     }
-    pfvUnmap(NULL,&m2);
+    pfv_Unmap(NULL,&m2);
   } else errlog(KLOG_ERROR,0,"impossible to create the alias\n");
   return intleave(SUCCESS);
 }

@@ -19,7 +19,8 @@
 #include <sys/error.h>
 #include <glocals.h>
 #include <sys/kds.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 
 extern kInitSlot modinitTab[];
 extern char* DbNam[];

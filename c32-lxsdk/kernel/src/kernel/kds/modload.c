@@ -8,8 +8,9 @@
  ** pype -11.8.3 : MDEP kext handler added, including no-loop safeguard.
  ** pype -28.1.4 : mrhyde notification for thread kills.
  *****************************************************************************/
-
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
 #define __KDS2__
 
 //--------------------------------------------------------------

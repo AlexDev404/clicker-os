@@ -13,7 +13,9 @@
 #define __NO_SYMBOLS__
 #include <api/process.api>
 #undef __NO_SYMBOLS__
-
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
 
 //-----------------------------------------------------------------------------
 //! event handler used by eWait()
@@ -82,7 +84,7 @@ kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
   sign(" [queue @%x]",q);
 
   eEnqueue(q,id,d1,d2);
-  log(KLOG_DEBUG,0,"calling threadEvent, client=%x, ",SchedulerClient);
+  log(KLOG_DEBUG,0,"calling threadEvent, client=%x, ",threadClient);
   threadEvent(th);
   log(KLOG_DEBUG,0,"successfully enqueued %x to thread %4x.%4x",
       id,th->pnfo->pid,th->id);

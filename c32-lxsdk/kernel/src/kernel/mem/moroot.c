@@ -89,7 +89,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
     vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
     // suspended:    ok=pgZeroPage(pte,(void *)addr);
-    ok=pgZero_get(addr);
+    ok=pgZeroGet(addr);
     break;
     }
   case MOCMD_COPYPAGE:

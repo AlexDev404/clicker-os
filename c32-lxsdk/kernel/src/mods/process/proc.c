@@ -50,7 +50,7 @@ implements("pidTable")
       *  you can't get more PIDs.
       *  That's silly but that's the way it is ...
       */
-method("newPid") _genPid(void *s, struct pid_newPid_msg *m)
+method("newPid") _genPid(void *s, struct pid_new_msg *m)
 {
   if (lastpid<MAXPID)
     m->pid=lastpid++;
@@ -64,7 +64,7 @@ method("newPid") _genPid(void *s, struct pid_newPid_msg *m)
 //! insert a process structure in the process table
 /*! we expect the PID to be given too. 
  */
-method("storeProcess") _storeProc(void *s, struct pid_storeProcess_msg *m)
+method("storeProcess") _storeProc(void *s, struct pid_store_msg *m)
 {
   procTable[m->pid]=m->proc;
   return KDSE_OK;
@@ -145,7 +145,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   sign("kProcess@%x\n",newProc);
 
   sign("requesting a new PID\n");
-  if (!(pid=pid_newPid())) {
+  if (!(pid=pidNew())) {
      sign("ooops. no more pids :(");
      kfree(newProc);
      return xleave(kProcess*,NULL);
@@ -178,7 +178,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   memcpy(newProc->progname,name,namelen>16?16:namelen);
 
   sign("storing PID");
-  pid_storeProcess(newProc->pid,newProc);
+  pidStore(newProc->pid,newProc);
 
   return xleave(kProcess*,newProc);
 }

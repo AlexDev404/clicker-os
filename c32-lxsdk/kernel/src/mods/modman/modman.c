@@ -25,7 +25,8 @@
 #include <api/display.api>
 
 #include <koLib/share.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 #include <sys/kds.h>
 #include <api/sfs.h>
 #include <koLib/cursor.h>
@@ -71,8 +72,8 @@ int strcmp(char *s1, char* s2)
  */
 void modmanStatus(char *message,char *extra)
 {
-  if (nfo_test(pannel) && PannelConsole) {
-    print_hline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
+  if (nfoTest(pannel) && PannelConsole) {
+    printHline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
     kprintc(PannelConsole,(extra)?"%C%s%s":"%C%s",
 	    CON_GOTO(2,22),message,extra);
   }
@@ -143,7 +144,7 @@ void modmanEventLoop()
         else modmanStatus("Module remove failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
         if (strcmp(name,"ModuleManager")==0) {
-          print_hline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
+          printHline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
           kprintc(PannelConsole,"%CModule Manager removed.",CON_GOTO(2,22));
         }
 
@@ -253,7 +254,7 @@ kStatus init()
   int level=0;
   enter(DBINIT,"modulemanager::init");
   //  DbPid=getSysGlocals()->thread->id;
-  if (!(pannel=nfo_register("module Manager",modmanDisplay))) goto failed;
+  if (!(pannel=nfoRegister("module Manager",modmanDisplay))) goto failed;
   level++;
   sign("got pannel %i\n",pannel);
   sign("starting a new thread for event loop...");
@@ -301,7 +302,7 @@ kStatus reset()
   if (filenames) kfree(filenames);
   if (modnames) kfree(modnames);
   if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id,HYDE_SYNC);
-  if (pannel) nfo_unregister("module Manager",pannel);
+  if (pannel) nfoUnregister("module Manager",pannel);
   log(KLOG_LOG,0,"module manager successfully removed\n");
   if (getSysGlocals()->thread==backEnd) threadKill(0,HYDE_NOWAIT);
   return SUCCESS;
@@ -357,9 +358,9 @@ void modmanDisplay(console* con)
 
   enter(DBNFO,"modman::display");
   PannelConsole=con;
-  print_box(con,0,2,80,22,bigBox);
-  print_hline(con,0,21,80,199,182,196);
-  print_vline(con,40,2,19,209,193,179);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,21,80,199,182,196);
+  printVline(con,40,2,19,209,193,179);
   kprintc(con,"%C Available %C Installed ",CON_GOTO(3,2),CON_GOTO(43,2));
   for (i=0;i<20;i++)
     if (i<nbAvailableMods) 
@@ -373,11 +374,11 @@ void modmanDisplay(console* con)
 	      CON_COLOR((filevsmod && fileSelected==i)?WHITE:LGREY,BLACK),
 	      modnames[i]);
   
-  nfo_setAction(sc(MVUP),modmanMove);  
-  nfo_setAction(sc(MVDN),modmanMove);  
-  nfo_setAction(sc(MVLF),modmanMove);
-  nfo_setAction(sc(MVRG),modmanMove);
-  nfo_setAction(sc(ENTER),modmanSend);
+  nfoSetAction(sc(MVUP),modmanMove);  
+  nfoSetAction(sc(MVDN),modmanMove);  
+  nfoSetAction(sc(MVLF),modmanMove);
+  nfoSetAction(sc(MVRG),modmanMove);
+  nfoSetAction(sc(ENTER),modmanSend);
 
   log(KLOG_LOG,0,"ModMan : %i available modules, %i installed",nbAvailableMods,
 	nbInstalledMods);
@@ -391,4 +392,4 @@ void modmanDisplay(console* con)
 client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
 client("sys.error","log") logClient;
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","default") threadClient;

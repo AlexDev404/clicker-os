@@ -145,7 +145,7 @@ int _execCall(kResource *res, kresParams *p)
   kmsgPut(execQueue,&msg,NULL);
   sign("ready to create new process...\n");
   anykey();
-  ok=space_create(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,execHelper);
+  ok=spaceCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,execHelper);
   return intleave(ok);
 }
 

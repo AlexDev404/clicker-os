@@ -27,7 +27,9 @@
 //#include <einstein.h>
 #include <sys/process.h>
 #include <mem/paging.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
 #include <mem/moclass.h>
 #include <x86/descrtbl.h>
 #include <mem/stack.h>

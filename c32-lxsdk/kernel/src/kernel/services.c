@@ -17,7 +17,7 @@
 #include <sys/global.h>
 
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo_##x
 #define __DISPLAY_BOX_PREFIX(x) print##x
 #include <api/display.api>
 #include <sys/svcstruc.h>
@@ -243,22 +243,22 @@ end // server (display)
 
 server("microKernel","sys.showinfo")
      implements("basic")
-method("register") _nfoReg(void* s, register struct nfo_register_msg *m) {
+method("register") _nfoReg(void* s, register struct nfo__register_msg *m) {
   m->nb=nfoRegister(m->name,m->print);
   return KDSE_OK;
 }
 
-method("setAction") _nfoAction(void *s, register struct nfo_setAction_msg *m) {
+method("setAction") _nfoAction(void *s, register struct nfo__setAction_msg *m) {
   nfoSetAction(m->key,m->action);
   return KDSE_OK;
 }
 
-method("unregister") _nfoUnregister(void *s, register struct nfo_unregister_msg *m) {
+method("unregister") _nfoUnregister(void *s, register struct nfo__unregister_msg *m) {
   nfoUnregister(m->name,m->nb);
   return KDSE_OK;
 }
 
-method("test") _nfoTest(void *s, register struct nfo_test_msg *m) {
+method("test") _nfoTest(void *s, register struct nfo__test_msg *m) {
   m->nb=nfoTest(m->nb);
   return KDSE_OK;
 }
@@ -301,7 +301,7 @@ service("sys.error","default")
 end
 
 service("sys.scheduler","default")
-     interface("default",{"activate","suspend","resched"});
+     interface("default",{"activate","suspendAny","resched"});
      interface("events",{"event"}) extends("default");
 end
 

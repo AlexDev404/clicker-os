@@ -49,14 +49,15 @@ struct nfoStatus{
 
 typedef void (nfoDisplayCallback)(struct console*);
 typedef void (nfoActionCallback)(struct console*,char);
-
-#ifndef __MODULE__
-#ifndef __API_SHOWER_H
-kStatus nfoRegister(char *name, nfoDisplayCallback *print);
-kStatus nfoUnregister(char *name,int no);
-void nfoSetAction(char k,nfoActionCallback *action);
-kStatus nfoTest(int no);
-
-#endif
-#endif
+/*
+  #ifndef __MODULE__
+  #ifndef __API_SHOWER_H
+  kStatus nfoRegister(char *name, nfoDisplayCallback *print);
+  kStatus nfoUnregister(char *name,int no);
+  void nfoSetAction(char k,nfoActionCallback *action);
+  kStatus nfoTest(int no);
+  
+  #endif
+  #endif
+*/
 #endif

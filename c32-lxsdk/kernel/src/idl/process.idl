@@ -28,8 +28,8 @@ service sys.process {
    *  by their PIDs.
    */
   interface pidTable {
-    kPid newPid() pid;
-    status storeProcess(kPid pid; kProcess* proc);
+    kPid new() pid;
+    status store(kPid pid; kProcess* proc);
     kProcess* enumerate(kPid pid) proc;
     kProcess* lookup(kPid pid) proc;
   }

@@ -14,6 +14,7 @@
 #ifndef __KTYPES_H
 #define __KTYPES_H
 
+#ifndef __NO_BASIC_TYPES__
 #define size_t int
 
 /* ===================================================================
@@ -24,7 +25,7 @@ typedef unsigned short int word;
 typedef unsigned char byte;
 typedef unsigned long ulong;
 typedef unsigned short ushort;
-
+#endif
 
 //! status (result) of an operation
 /*! this type is used to define whether the call has been sucessful

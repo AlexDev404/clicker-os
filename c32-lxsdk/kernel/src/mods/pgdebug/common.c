@@ -29,7 +29,7 @@ kStatus init()
 
 kStatus reset()
 {
-  nfo_unregister("paging-viewMap",pgPannel1);
+  nfoUnregister("paging-viewMap",pgPannel1);
   log(KLOG_LOG,0,"all pannels unregistered");
   return SUCCESS;
 }

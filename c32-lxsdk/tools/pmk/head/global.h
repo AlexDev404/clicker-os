@@ -30,13 +30,13 @@ struct appParams {
 };
 
 extern struct appParams App;
-typedef unsigned short int ushort;
-typedef unsigned long ulong;
-typedef unsigned char byte;
+//typedef unsigned short int ushort;
+//typedef unsigned long ulong;
+//typedef unsigned char byte;
 
 // needed to include kernel definitions.
-typedef unsigned int dword;
-typedef unsigned short int word;
+//typedef unsigned int dword;
+//typedef unsigned short int word;
 //typedef unsigned char byte;
 //typedef unsigned long ulong;
 //typedef unsigned short ushort;
