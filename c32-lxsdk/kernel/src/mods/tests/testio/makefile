@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 modsources=testio.c
 module=testio
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -I ../../io/include
 targetdir=$(disk)
 moddir=../..
 

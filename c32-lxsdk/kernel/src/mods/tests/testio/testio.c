@@ -1,6 +1,6 @@
 /* -- slang -- */
 /***
- * PAger 2 test module.
+ * I/O subsystem test module.
  * This is quite a high-level one, using services internally to
  * interface backend and front end. A nice programming tutorial, indeed.
  * We assume the "services.shower" service will have one interface for
@@ -9,7 +9,7 @@
  *-------------------------------------------------------------------------
  * Initial Release : pype - somewhere around aug. '01
  * Last changes:
- *  25.06.02 - pype - we now need a call to procSetClass().
+ * 25.6.3 : giving "readMBR" a try ...
  */
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
@@ -34,11 +34,10 @@ char* ioerrmsg[]={
   "remaining device",
   "cannot map buff.",
   "cannot lock buff",
+  "no device class!",
+  
 };
 
-
-
-typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
 
 /***************
 ** GENERAL MODULE DEFINITIONS
@@ -245,18 +244,15 @@ kError diskReadMbr(void* s, void*m)
     kSysUnlock(interrupts);
 
     switch(err) {
-    case IOERR_OK:
+    case KERR_IO_OK:
       kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
 	      sector[0x1C2], sector[0x1D2], sector[0x1E2], sector[0x1F2],
 	      (sector[0x1FE]==0x55 && sector[0x1FF]==0xAA)?'A':'-');
       break;
-    case IOERR_WRONGINDEX:
+    case KERR_PARAM:
       kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
       break;
-    case IOERR_BADSECTOR:
-      kprintc(con,"%C-- bad mbr --",CON_GOTO(42,14+i));
-      break;
-    case IOERR_HARDWAREFAIL:
+    case KERR_HARDWARE:
       kprintc(con,"%Cb4|) $ekt0R  ",CON_GOTO(42,14+i));
       break;
     case KERR_IOERROR ... KERR_IOLASTERROR:
@@ -346,12 +342,6 @@ void launch(console *con, char k)
 	break;
   case KERR_NOMEM ... KERR_SYMDUP:
 	kprintc(con,"%C error %i : %s",CON_GOTO(2,22),err,errormsg[err-1]);
-	break;
-  case PFV_FAIL:
-	kprintc(con,"%C page frame viewer test failed",CON_GOTO(2,22));
-	break;
-  case COW_FAIL_NOTABLE:
-	kprintc(con,"%C no page table found",CON_GOTO(2,22));
 	break;
   default:
 	kprintc(con,"%C failed:%s",CON_GOTO(2,22),customerror);
