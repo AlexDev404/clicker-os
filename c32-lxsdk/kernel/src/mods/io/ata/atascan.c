@@ -168,6 +168,21 @@ void ataReset(ioAtaController *ctrl)
   leave();
 }
 
+//! callback when the IDENTIFY command completes.
+/*! as we don't want the DISK to issue other commands prior the current
+ *  one has been completed (read datas from the caller process), we make
+ *  it believe it's still busy. 
+ *  TODO: cancel the current request cleanly once the command completed.
+ */
+static kStatus _identified(ioAtaController* ctrl, ioAtaRequest *rq, byte stat)
+{
+  ioAtaNoticeRequest *r=(ioAtaNoticeReques*) rq;
+  if (r->header.requestor) 
+    eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
+  return FAIL;
+}
+
+
 //! Performs drive identification and fills in the ataIdentify structure.
 /*! Note that the ataIdentify structure is transient: it will only be used
  *  to fill in the ataDeviceNfo structure. It's still mandatory as it has
@@ -187,8 +202,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   enum eId e,restore=tthis->events.UID;
   enum eId TimeOut=eCUSTOM(tthis->id,restore+1);
   enum eId CtrlComplete=eCUSTOM(tthis->id,restore+2);
+  ioAtaNoticeRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaNoticeRequest));
 
   enter(DBIO,"ataCtrl::identify");
+  if (!rq) return intleave(FAIL);
 
   ctrl->handler->info.flags|=IRQ_ACTIVE;
 
@@ -202,20 +219,30 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("sending the command byte.\n");
   anykey();
-  kSysLock(&ctrl->lock);
-  ctrl->command=ATA_IDENTIFY;
+
+  *rq=(ioAtaNoticeRequest) {
+    header:{
+      next:NULL, issue:NULL, handle:_identified, 
+      requestor:tthis, block:ATABLK_NONE,
+    },
+    command:ATA_IDENTIFY,
+    event:CtrlComplete,
+  };
   ctrl->status=STATUS_BSY;
-  ctrl->requestor=tthis;
-  ctrl->event=CtrlComplete;
+  
+  kSysLock(&ctrl->lock);
+  // XXX: a bit hackish because we know the service isn't running yet.
+  ctrl->request=rq;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
   notifier=ti_setAfter(5000,TimeOut);
-  
+
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
+  ctrl->request=NULL;
   kSysUnlock(&ctrl->lock);
   ti_cancel(notifier);
 
@@ -228,6 +255,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
     sign("extracting data from disk ...");
+    // XXX: can we rely this? what if another command was issued ?
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
     sign("done\n");
     anykey();
@@ -345,8 +373,7 @@ kStatus _controllerISR(int no, void *c)
     if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
   }
   /*
-    if (ctrl->requestor) 
-    eSend(ctrl->requestor->pnfo, ctrl->event, ctrl->command, ctrl->status);
+  
   */
   return intleave(SUCCESS);
 }
