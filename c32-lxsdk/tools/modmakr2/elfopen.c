@@ -316,6 +316,22 @@ summary *elf_analyse(FILE *f)
       else error("unknown section carrying program bits!");
       break;
     }
+    case SHT_REL:
+    case SHT_RELA: {
+      char *sname=secnames+elfsections[sect->sh_info].sh_name;
+      sign("found relocations for section [%s]\n",sname);
+      if (!strcmp(name,".data")) {
+	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->data);
+      }
+      else if (!strcmp(name,".text")) {
+	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->text);
+      }
+      else if (!strcmp(name,".link")) {
+	elf_loadrelocs(f,sect,elfsections+sect->sh_link,sum->link);
+      }
+      else error("unknown section carrying program bits!");
+      break;
+    }
     case SHT_NOBITS: 
       if (!strcmp(name,".bss")) {
 	sign("-- BSS SECTION FOUND\n");
@@ -445,7 +461,7 @@ static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
 void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
   RELOC temp;
-  enter(DBSUB,"coff::relocate");
+  enter(DBSUB,"elf::relocate");
 #ifdef PORTED
   sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
   fseek(f,s->header->s_relptr,SEEK_SET);
