@@ -1,5 +1,6 @@
 -- Linux Environment
 [x] all tools compile
+    ! updating modmaker for ELF support. modmaker don't compile for now :(
 [x] kernel compiles
 [-] all modules compile
     	we're still missing a modmaker for ELF
