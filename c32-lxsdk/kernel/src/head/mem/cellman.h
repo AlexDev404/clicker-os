@@ -13,7 +13,6 @@
 #ifndef __CELLMAN_H
 #define __CELLMAN_H
 
-//#include <mem/memobj.h>
 #include <mem/moclass.h>
 #include <koLib/setavl.h>
 #include <sys/kalloc.h>
@@ -21,7 +20,7 @@
 
 
 extern struct cmClass cmCoreClass;
-typedef struct cmBlocHead cmBlocHead;
+typedef struct cmBlockHead cmBlockHead;
 typedef struct cmObject cmObject;
 
 //==================================================================
@@ -31,20 +30,20 @@ typedef struct cmObject cmObject;
 
 //----------------------------------------------------------------
 //! Initialisation parameters for a 'CELL' object
-/*! The bloc management policy is defined through 'get' and 'give'
+/*! The block management policy is defined through 'get' and 'give'
  *  functions. if one of those pointers is NULL, the default 
  *  function will be used instead.
  *///-------------------------------------------------------------
 typedef struct cmInit {
   kmemProp ctrlp;  //!< required memory properties for controller
-  kmemProp blocp;  //!< required memory properties for blocks
+  kmemProp blockp;  //!< required memory properties for blockks
   int cellsize;    //!< bytesize of a cell
-  int blocsize;    //!< bytesize of a block
+  int blocksize;    //!< bytesize of a block
   int threshold;   //!< amount of cells below which block list is no more sorted
 
-  cmBlocHead *(*get)(cmObject *me); //!< block request
-  void (*give)(cmObject *me,cmBlocHead *bloc); //!< block free (transient)
-  void (*kill)(cmObject *me,cmBlocHead *bloc); //!< block free (definitive)
+  cmBlockHead *(*get)(cmObject *me); //!< block request
+  void (*give)(cmObject *me,cmBlockHead *block); //!< block free (transient)
+  void (*kill)(cmObject *me,cmBlockHead *block); //!< block free (definitive)
 } cmInit;
 
 //! NEW
@@ -72,22 +71,22 @@ typedef struct cmReference {
  *  kalloc()/kfree() to manage blocks and use no pool of free blocks (which 
  *  could improve operations performances)
  *///----------------------------------------------------------------------
-struct cmBlocPolicy {
-  cmBlocHead *(*get)(cmObject *me);            //!< ask for a block
-  void (*give)(cmObject *me,cmBlocHead *bloc); //!< release a block
-  void (*kill)(cmObject *me,cmBlocHead *bloc); //!< release a block and prevent it to be inserted in the free blocks pool.
+struct cmBlockPolicy {
+  cmBlockHead *(*get)(cmObject *me);            //!< ask for a block
+  void (*give)(cmObject *me,cmBlockHead *bloc); //!< release a block
+  void (*kill)(cmObject *me,cmBlockHead *block); //!< release a block and prevent it to be inserted in the free blocks pool.
 
   int size;           //!< size of a block (in bytes)
   int cells;         //!< amount of cells available in a block
-  cmBlocHead *list; //!< cells-holders blocks list
-  cmBlocHead *pool;  //!< blocks pool list.
+  cmBlockHead *list; //!< cells-holders blocks list
+  cmBlockHead *pool;  //!< blocks pool list.
 };
 
 
 //! a single cell provider...
 struct cmObject {
   struct cmClass *_class;
-  struct cmBlocPolicy bloc; //!< block management policy
+  struct cmBlockPolicy block; //!< block management policy
 
   int cellsize;      //!< cell size
   kmemProp prop;     //!< required memory property of blocks
@@ -122,12 +121,12 @@ typedef struct cmCell {
  *  chunks of memory called blocks. this structure defines what information
  *  has to be retained about those blocks.
  */
-struct cmBlocHead {
+struct cmBlockHead {
   dword id;        //!< block identifier
   /*!< this will help us to confirm a computed block address do belong
    *   to this cell provider.
    */
-  cmBlocHead *prev, *next; //!< chaining to other blocks.
+  cmBlockHead *prev, *next; //!< chaining to other blocks.
   /*!< everytime one block has been completely used, we allocate a 
    *   new one and chain them in a double-linked list.
    */
@@ -150,8 +149,8 @@ kStatus cmHandler(cmClass *_class, cmObject *it, moMessage msg);
 //==================================================================
 // utility function to WriteYourOwnBlockPolicy
 //==================================================================
-void cmPrepareBloc(cmObject *me,cmBlocHead *b);
-void cmUnlinkBloc(cmObject *me,cmBlocHead *b);
+void cmPrepareBlock(cmObject *me,cmBlockHead *b);
+void cmUnlinkBlock(cmObject *me,cmBlockHead *b);
 
 
 #ifndef __MODULE_HELPER__

@@ -28,42 +28,48 @@
  */
 
 #define EVT_MSG_BLOCKS 16 //still 64Kb of messages allowed :)
-#define DBEALLOC DBEVENT
+#define DBEALLOC DBEVENT|DBMEM
 #define DBESTORE DBEVENT
 
 /*! blocks that should be 'released' by the messages pool
  *  are simply moved to a free pool ;)
  */
-private void _msgBlockGive(cmObject *cm, cmBlocHead *bloc)
+private void _msgBlockGive(cmObject *cm, cmBlockHead *block)
 {
-  enter(DBMEM|DBALLOC,"eMessage::pool.give()");
+  enter(DBEALLOC,"eMessage::pool.give()");
 
-  cmUnlinkBloc(cm,bloc);
-  krtUnregister(&(cm->auth),&(bloc->id));
-  bloc->next=cm->bloc.pool;
-  cm->bloc.pool=bloc->next;
+  cmUnlinkBlock(cm,block);
+  krtUnregister(&(cm->auth),&(block->id));
+  block->next=cm->block.pool;
+  cm->block.pool=block;
 
   leave();
 }
 
 private 
 #undef __FAIL_LEAVE  //#
-#define __FAIL_LEAVE(x) xleave(cmBlocHead*,x) //#
-cmBlocHead* //#!type
+#define __FAIL_LEAVE(x) xleave(cmBlockHead*,x) //#
+cmBlockHead* //#!type
 _msgBlockGet(cmObject *cm)
 {
-  cmBlocHead *bloc;
-  enter(DBMEM|DBALLOC,"eMessage::pool.get()");
+  cmBlockHead *block;
+  enter(DBEALLOC,"eMessage::pool.get()");
+  
+  if (!cm->block.pool) errlog(KLOG_SEVERE,KERR_NOMEM,
+			     "no more blocks to provide event messages");
+  block=cm->block.pool;
+  cm->block.pool=block->next;
+  
+  cmPrepareBlock(cm,block);
+  block->id=krtRegister(&(cm->auth),&(block->id));
+  if (cm->block.list) cm->block.list->prev=block;
+  cm->block.list=block;
+  
+  sign("block %x authentified as #%i",block,block->id);
 
-  if (!cm->bloc.pool) errlog(KLOG_SEVERE,KERR_NOMEM,
-			"no more blocks to provide event messages");
-  bloc=cm->bloc.pool;
-  cm->bloc.pool=bloc->next;
+  log(KLOG_DEBUG,0,"now adding block %x as #%i for e-msg",block, block->id);
 
-  cmPrepareBloc(cm,bloc);
-  krtRegister(&(cm->auth),&(bloc->id));
-
-  return xleave(cmBlocHead*,bloc);
+  return xleave(cmBlockHead*,block);
 }
 //#!!
 #undef __FAIL_LEAVE  //#
@@ -73,9 +79,9 @@ extern cmClass cmCoreClass;
 cmObject *messages=NULL;
 cmInit messagesInit = {
   ctrlp: KMEM_KERNEL,
-  blocp: KMEM_KERNEL,
+  blockp: KMEM_KERNEL,
   cellsize: sizeof(eMsg),
-  blocsize: 4096,
+  blocksize: 4096,
   threshold: 16,
   
   get: _msgBlockGet,
@@ -133,6 +139,8 @@ cmInit defsInit = {
 private kStatus _initEventClass()
 {
   moObject *it=NULL;
+  void *blocks;
+  cmBlockHead *b;
   int i;
 
   sign("creating cells allocator for messages");
@@ -142,25 +150,26 @@ private kStatus _initEventClass()
   } else return FAIL;
   sign("pre-allocating blocks for messages");
   
-  for(i=0;i<EVT_MSG_BLOCKS;i++) {
-    cmBlocHead *b;
-    if (!(b=kealloc(KMEM_KERNEL|KMEM_ALIGNED,4096,4096)))
-      errlog(KLOG_SEVERE,0,"no more blocs to provide cells");
-    b->next=messages->bloc.pool;
-    messages->bloc.pool=b;
+  if (!(blocks=kealloc(KMEM_KERNEL|KMEM_ALIGNED,4096*EVT_MSG_BLOCKS,4096)))
+      errlog(KLOG_SEVERE,0,"no more blocks to provide cells");
+    
+  for(i=0;i<EVT_MSG_BLOCKS;i++,blocks+=4096) {
+    b=blocks;
+    b->next=messages->block.pool;
+    messages->block.pool=b;
     sign(".");
   }
   sign("done\n");
 #ifdef __PARANOIA__
   if (messages->auth.nb+messages->auth.free<EVT_MSG_BLOCKS) 
     fatal("not enough slots in eMessages.auth !");
-  sign("eMessages : <@%x, >@%x, X@%x\n",messages->bloc.get,
-       messages->bloc.give, messages->bloc.kill);
-  if (!messages->bloc.get || !messages->bloc.give || !messages->bloc.kill)
+  sign("eMessages : <@%x, >@%x, X@%x\n",messages->block.get,
+       messages->block.give, messages->block.kill);
+  if (!messages->block.get || !messages->block.give || !messages->block.kill)
     fatal("misinitialized eMessages\n");
   anykey();
-  sign("setting HW breakpoint when writing at %x\n",messages->bloc.get);
-  setBreakPoints(&(messages->bloc.get),NULL);
+  sign("setting HW breakpoint when writing at %x\n",messages->block.get);
+  setBreakPoints(&(messages->block.get),NULL);
 #endif
 
   messages->auth.flags=KRT_NORESIZE;
@@ -245,9 +254,9 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
     errlog(KLOG_LOG,0,"eQueue :: trying to enqueue %x on a NULL queue",id);
 
 #ifdef __PARANOIA__
-  sign("eMessages : <@%x, >@%x, X@%x\n",messages->bloc.get,
-       messages->bloc.give, messages->bloc.kill);
-  if (!messages->bloc.get || !messages->bloc.give || !messages->bloc.kill)
+  sign("eMessages : <@%x, >@%x, X@%x\n",messages->block.get,
+       messages->block.give, messages->block.kill);
+  if (!messages->block.get || !messages->block.give || !messages->block.kill)
     fatal("misinitialized eMessages\n");
 #endif
 

@@ -7,7 +7,7 @@
  **===============================================================**
  ** Goal: provides a fast method to manage a collection of fixed  **
  **       size "cells" of memory.                                 **
- ** The cells manager relies on a bloc allocations system. It     **
+ ** The cells manager relies on a block allocations system. It     **
  ** tries to minimize the amount of times he has to check a block **
  ** for a free cell by ordering the blocks list.                  **
  **---------------------------------------------------------------**
@@ -15,18 +15,18 @@
  ** Last Change: Pype - 17.10.00 : support blocman fake alignement**
  **                                handler & find doesn't stop k. **
  ** Pype - 26.11.03 - using moclass rather than memobj            **
+ ** Pype - 09.08.04 - don't give back the last block.             **
  *******************************************************************/
 //#define __NO_DEBUG__
 
 #include <sys/global.h>
 #include <mem/cellman.h>
-//#include <einstein.h>
 #include <sys/display.h>
 #include <sys/error.h>
 #include <slang.h>
 
 #define __PROFILE__
-
+#define __PARANOIA__
 #ifdef __PROFILE__
 int reorder=0;
 int pushback=0;
@@ -78,9 +78,9 @@ end
 //==================================================================
 
 #ifdef __PARANOIA__
-kStatus listCheck(cmBlocHead *list)
+kStatus listCheck(cmBlockHead *list)
 {
-  cmBlocHead *p;
+  cmBlockHead *p;
   
   for (p=list;p;p=p->next) {
     if (p->next && p->next->prev!=p) {
@@ -99,13 +99,13 @@ kStatus listCheck(cmBlocHead *list)
 //-------------------------------------------------------------
 //! removes a block from the block list
 //-------------------------------------------------------------
-void cmUnlinkBloc(cmObject *me,cmBlocHead *b)
+void cmUnlinkBlock(cmObject *me,cmBlockHead *b)
 {
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::unlink");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::unlink");
   sign("unlinking %x<-%x->%x...\n",b->prev,b,b->next);
   if (b->next) b->next->prev=b->prev;
   if (b->prev) b->prev->next=b->next;
-  else me->bloc.list=b->next;
+  else me->block.list=b->next;
   leave();
 }
 
@@ -115,20 +115,20 @@ void cmUnlinkBloc(cmObject *me,cmBlocHead *b)
  *  the Block. the "next" field of the block will point to the
  *  first block in the controller blocks list.
  *///---------------------------------------------------------
-void cmPrepareBloc(cmObject *me,cmBlocHead *b)
+void cmPrepareBlock(cmObject *me,cmBlockHead *b)
 {
   cmCell *c,*prev;
 
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::prepare");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::prepare");
 
   sign("me=%x, b=%x\n",me,b);
   b->prev=NULL;
-  b->next=me->bloc.list;
-  b->nbcell=me->bloc.cells;
+  b->next=me->block.list;
+  b->nbcell=me->block.cells;
   prev=NULL;
 
   sign("o building cells list");
-  c=(cmCell*)(b->data+(me->bloc.cells-1)*me->cellsize);
+  c=(cmCell*)(b->data+(me->block.cells-1)*me->cellsize);
   for(;(dword)c>=(dword)b->data;c=(cmCell*)((void*)c-me->cellsize)) {
     c->next=prev;
     prev=c;
@@ -144,11 +144,11 @@ void cmPrepareBloc(cmObject *me,cmBlocHead *b)
 /*! Freeing the block guarantees it will be unregistered from the 
  *  references table and returning block memory to the system.
  *///----------------------------------------------------------------
-static void _giveBloc(cmObject *me,cmBlocHead *b)
+static void _giveBlock(cmObject *me,cmBlockHead *b)
 {
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::give");
-  sign("o removing from the blocs list\n");
-  cmUnlinkBloc(me,b);
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::give");
+  sign("o removing from the blocks list\n");
+  cmUnlinkBlock(me,b);
   sign("o unregistering\n");
   krtUnregister(&(me->auth),&(b->id));
   sign("o releasing memory\n");
@@ -165,36 +165,36 @@ static void _giveBloc(cmObject *me,cmBlocHead *b)
  *///-------------------------------------------------------------------
 static 
 #undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(cmBlocHead*,x) //#
-cmBlocHead* //#!type
-_getBloc(cmObject *me)
+#define __FAIL_LEAVE(x) xleave(cmBlockHead*,x) //#
+cmBlockHead* //#!type
+_getBlock(cmObject *me)
 {
-  cmBlocHead *b;
+  cmBlockHead *b;
 
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::get");
-  sign("allocating a new bloc.");
-  if (!(b=kealloc(me->prop|KMEM_ALIGNED,me->bloc.size,me->bloc.size)))
-    errlog(KLOG_SEVERE,0,"no more blocs to provide cells");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::get");
+  sign("allocating a new block.");
+  if (!(b=kealloc(me->prop|KMEM_ALIGNED,me->block.size,me->block.size)))
+    errlog(KLOG_SEVERE,0,"no more blocks to provide cells");
   
 #ifdef __PARANOIA__
-  if ((dword)l2a(b) & (me->bloc.size-1)) {
+  if ((dword)l2a(b) & (me->block.size-1)) {
     log(KLOG_WARNING,0,"CELLMAN@%x : \n"
-	"Got a non-aligned bloc %x (aln=%x). Props were %x",
-	me,l2a(b),me->bloc.size-1,me->prop);
-    error("unexpected bad aligned bloc\n");
+	"Got a non-aligned block %x (aln=%x). Props were %x",
+	me,l2a(b),me->block.size-1,me->prop);
+    error("unexpected bad aligned block\n");
   }
 #endif
   b->magic.id=0;
   
-  sign("o preparing the bloc %x",b);
-  cmPrepareBloc(me,b);
-  if (me->bloc.list) me->bloc.list->prev=b;
-  me->bloc.list=b;
+  sign("o preparing the block %x",b);
+  cmPrepareBlock(me,b);
+  if (me->block.list) me->block.list->prev=b;
+  me->block.list=b;
 
-  sign("o registering into blocs validator\n");
+  sign("o registering into blocks validator\n");
   b->id=krtRegister(&(me->auth),&(b->id));
 
-  return xleave(cmBlocHead*,b);
+  return xleave(cmBlockHead*,b);
 }
 //#!!
 #undef __FAIL_LEAVE(x)  //#
@@ -227,8 +227,8 @@ cmCreate(cmClass *class,cmInit *p)
   sign("checking parameters...");
   if (!p) errsign(KERR_PARAM,"no parameters");
 
-  bs=p->blocsize;
-  sign("requested blocsize is %x,",bs);
+  bs=p->blocksize;
+  sign("requested blocksize is %x,",bs);
   for (i=1;i;i=i<<1)
     if (bs&i) j=i;
   bs&=j; // only the highest bit will survive.
@@ -239,8 +239,8 @@ cmCreate(cmClass *class,cmInit *p)
   if (cs&(sizeof(int)-1) || !cs) cs=(cs&(sizeof(int)-1))+sizeof(int);
   sign(" effective will be %x\n",cs);
   
-  if (cs>(bs-sizeof(cmBlocHead))) 
-    errsign(KERR_PARAM,"cells too big for that bloc size");
+  if (cs>(bs-sizeof(cmBlockHead))) 
+    errsign(KERR_PARAM,"cells too big for that block size");
 
   sign("o allocating new controler\n");
   anykey();
@@ -253,21 +253,21 @@ cmCreate(cmClass *class,cmInit *p)
     sign("o initializing controler\n");
     anykey();
     me->cellsize=cs;
-    me->prop=p->blocp;
+    me->prop=p->blockp;
     me->threshold=p->threshold;
-    sign("o setting blocs policy\n");
+    sign("o setting blocks policy\n");
     anykey();
     {
-      struct cmBlocPolicy init={
-	get:(p->get)?p->get:_getBloc,
-	give:(p->give)?p->give:_giveBloc,
-	kill:(p->kill)?p->kill:_giveBloc,
+      struct cmBlockPolicy init={
+	get:(p->get)?p->get:_getBlock,
+	give:(p->give)?p->give:_giveBlock,
+	kill:(p->kill)?p->kill:_giveBlock,
 	size:bs,
-	cells:(bs-sizeof(cmBlocHead))/cs,
+	cells:(bs-sizeof(cmBlockHead))/cs,
 	list:NULL,
 	pool:NULL
       };
-      me->bloc=init;
+      me->block=init;
     }
   } else {
     sign("not enough memory for system zones");
@@ -288,19 +288,19 @@ export("Destroy")
  *///---------------------------------------------------------------
 kStatus cmDestroy(cmClass *class,cmObject *me)
 {
-  cmBlocHead *a,*b;
+  cmBlockHead *a,*b;
   enter(DBMEM,"cellman::~cellman");
-  sign("o releasing blocs");
-  for (b=me->bloc.list;b;b=a) {
+  sign("o releasing blocks");
+  for (b=me->block.list;b;b=a) {
     a=b->next;
-    me->bloc.kill(me,b);
+    me->block.kill(me,b);
     sign(".");
   }
   sign(" done.\n");
   sign("o releasing pool");
-  for (b=me->bloc.pool;b;b=a) {
+  for (b=me->block.pool;b;b=a) {
     a=b->next;
-    me->bloc.kill(me,b);
+    me->block.kill(me,b);
     sign(".");
   }
   sign(" done.\n");
@@ -329,9 +329,9 @@ cmObject *cmReuse(cmClass *clss, int size)
   if (!me) {
     cmInit init={
       ctrlp: KMEM_USER,
-      blocp: KMEM_USER,
+      blockp: KMEM_USER,
       cellsize: size,
-      blocsize: 4096,
+      blocksize: 4096,
       threshold: 8,
     };
     cmReference *ref=NULL;
@@ -368,18 +368,18 @@ end
  *  block absolute address
  *  This address is then checked by the KREFS authentifier ...
  *///-----------------------------------------------------------------
-/*static*/ cmBlocHead *_retrieve(cmObject *me,void *ptr)
+/*static*/ cmBlockHead *_retrieve(cmObject *me,void *ptr)
 {
-  cmBlocHead *b=a2l(((l2a(ptr))&(~(me->bloc.size-1))));
+  cmBlockHead *b=a2l(((l2a(ptr))&(~(me->block.size-1))));
   enter(DBMEM|DBALLOC|DBMISC,"cellman::retrieve");
-  sign("cell %x seems to come from bloc %x...\n",ptr,b);
+  sign("cell %x seems to come from block %x...\n",ptr,b);
   if (krtCheck(&(me->auth),&(b->id))) {
     sign("confirmed\n");
-    return xleave(cmBlocHead*,b);
+    return xleave(cmBlockHead*,b);
   }
   else {
-    sign("something wrong!\n");
-    return xleave(cmBlocHead*,NULL);
+    sign("something wrong [%x]->%i!\n",b,b->id);
+    return xleave(cmBlockHead*,NULL);
   }
 }
 
@@ -392,13 +392,13 @@ end
  *///------------------------------------------------------------
 void* cmNew(cmObject *me)
 {
-  cmBlocHead *a,*b;
+  cmBlockHead *a,*b;
   cmCell *p;
   enter(DBMEM|DBALLOC,"cellman::new");
-  sign("choosing bloc...\n");
-  sign("list head is %x and hold %i free cells\n",me->bloc.list,
-       (me->bloc.list)?me->bloc.list->nbcell:0);
-  b=(me->bloc.list && me->bloc.list->nbcell)?me->bloc.list:me->bloc.get(me);
+  sign("choosing block...\n");
+  sign("list head is %x and hold %i free cells\n",me->block.list,
+       (me->block.list)?me->block.list->nbcell:0);
+  b=(me->block.list && me->block.list->nbcell)?me->block.list:me->block.get(me);
   sign("getting cell...\n");
   b->nbcell--;
   p=b->cells;
@@ -406,7 +406,7 @@ void* cmNew(cmObject *me)
   if (b->nbcell>me->threshold || !b->nbcell) {
 #ifdef __PARANOIA__
   sign("checking list consistency...");
-  listCheck(me->bloc.list);
+  listCheck(me->block.list);
   sign("ok\n");
 #endif
     sign((b->nbcell)?"reordering ":"pushback ");
@@ -418,7 +418,7 @@ void* cmNew(cmObject *me)
       // put a (b->next) before b in the double-linked list.
       sign("prev=%x",b->prev);
       if (b->prev) b->prev->next=a;
-      else me->bloc.list=a;
+      else me->block.list=a;
       a->prev=b->prev;
       b->prev=a;
       if (a->next) a->next->prev=b;
@@ -427,7 +427,7 @@ void* cmNew(cmObject *me)
     }
 #ifdef __PARANOIA__
   sign("checking list consistency...");
-  listCheck(me->bloc.list);
+  listCheck(me->block.list);
   sign("ok\n");
 #endif
   }
@@ -447,7 +447,7 @@ void* cmNew(cmObject *me)
  *///----------------------------------------------------------
 void cmFree(cmObject *me,void *ptr)
 {
-  cmBlocHead *a,*b;
+  cmBlockHead *a,*b;
   cmCell *c=(cmCell*)ptr;
   enter(DBMEM|DBALLOC,"cellman::free");
   b=_retrieve(me,ptr);
@@ -455,8 +455,12 @@ void cmFree(cmObject *me,void *ptr)
     b->nbcell++;
     c->next=b->cells;
     b->cells=c;
-    if (b->nbcell == me->bloc.cells) me->bloc.give(me,b);    
-    else 
+    /** at least keep one block **/
+
+    if (b->nbcell == me->block.cells) {
+      if (b->prev!=NULL || b->next!=NULL)
+	me->block.give(me,b);    
+    } else 
       if (b->nbcell>me->threshold) {
 	sign("reordering "); 
 	while ((a=b->prev) && (b->nbcell > (a->nbcell<<1))) {
@@ -465,7 +469,7 @@ void cmFree(cmObject *me,void *ptr)
 #endif
 	  sign(".");
 	  if (a->prev) a->prev->next=b;
-	  else me->bloc.list=b;
+	  else me->block.list=b;
 	  b->prev=a->prev;
 	  a->prev=b;
 	  if (b->next) b->next->prev=a;
