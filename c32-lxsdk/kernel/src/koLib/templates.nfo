@@ -1,0 +1,107 @@
+  <template author="pype" date="19.12.02">
+    <class cast="memobj" name="cellman">
+      <descr>
+	The Cell manager is designed to provide a fast allocation technique
+	when a large amount of fixed-size memory chunks are needed. The 
+	allocation/freeing of memory then isn't made through |kalloc| anymore,
+	but rather to a specific \struct@cmControl{"cells provider"}.
+      </descr>
+      <imp name="allocating">
+	The Cell manager performs the cells allocation within some 
+	pre-allocated "blocks". Those blocks usually come from |kalloc| or
+	some other similar generic allocator. Once allocated, the block is
+	sliced into cells (that are linked altogether) and then inserted in
+	the \field@cmControl.bloc.list{"blocks list"} from that allocator.
+	The "blocks list" is reordered so that the blocks that have more 
+	free cells come at the head of the list. It also ensures that if
+	the head block has no more free cells, then no block in the list
+	have free cells.
+	This way, we can ensure that, excepted in the case where all blocks
+	are exhausted, allocating a cell will require a constant time and
+	is roughly performed by 
+	<code>
+	  b->nbcell--;
+	  p=b->cells;
+	  b->cells=p->next;
+	</code>
+      </imp>
+      <imp name="freeing">
+	In order to have a fast free method, the cell manager plays with
+	addresses so that it can derivate the block's address from the 
+	cell's address (roughly masking the cell-in-block offset bits).
+	The authentifier \struct@kRefTable{"cmControl.auth"} can check in
+	constant (and short) time that this auto-generated address is a 
+	valid block for that allocator.
+      </imp>
+      <use topic="creating" title="Creating your own cell manager">
+	The generation of a specific cell manager is performed by
+	\method@new{\struct@moClass{"memory class"}}. Which means
+	that you will have to find out the memory class first, either using
+	\instance@moClass{"cmClass"} static object if you're in the microkernel
+	or by |moClass:DynamicLookup|.
+
+	Once you have your object class pointer, you'll have to prepare a 
+	\struct@cmInit{"initialization structure"} that describe the allocator
+	you want. Among others, you'll be able to specify the memory properties
+	|kalloc:properties| for the internal structures of the manager and for
+	the allocated blocks. You can also specify the size for your cells and
+	the size for your blocks.
+	As a final fine-tuning, you can override the |:policy|
+	with the three \method@get,give,kill{\struct@cmInit}.
+	Note that if one of these method is left NULL, the default policy
+	will be used.
+
+	|modules:init,autoinit| if you wonder how and when to call your 
+	initialisation code
+
+	<code title="template for cell provider generation" tpl="?cell? : your cell structure">
+	  #include <mem/cellman.h>
+	  extern moClass cmClass;
+	  cmControl *?cell?CellProvider=NULL;
+	  cmInit ?cell?CmInit={
+	    ?internal props - KMEM_KERNEL?,
+	    ?cell props - KMEM_USER?,
+	    sizeof(?cell?),
+	    ?block size must be a power of 2 - 4096?,
+	    ?highly-used block threshold in cells count - 16?
+	  };
+	  
+	    // call this at component initialization.
+	  kStatus ?cell?Init()
+	  {
+	    moObject *it=NULL;
+	    if (it=cmClass.new(&cmClass,&?cell?CmInit)) {
+	      ?cell?CellProvider=(cmControl*)it->controller;
+	      return SUCCESS;
+	    }
+	    return FAIL;
+	  }
+	</code>
+      </use>
+
+      <use topic="alloc" title="allocating/freeing a cell">
+	Once you have your cell provider |:creating|, you can easily 
+	create and free new cells using the following sequences:
+	<code title="creating a cell" tpl="?cell? : your cell structure" tpl="?provider? : your cell provider">
+	  ?cell?* newcell = ?provider?->new(?provider?);
+	</code>
+
+	<code title="freeing a cell" tpl="?cell? : your cell structure" tpl="?provider? : your cell provider">
+	  ?provider?->free(?provider?, celltokill);
+	</code>
+
+	It's likely that you'll define "new" and "delete" macros for your
+	local code using these commands. You can even define a generic macro
+	that will handle new(celltype)
+	<code title="cell management macros">
+	  #define new(celltype) celltype##CellProvider->new(celltype##CellProvider)
+	</code>
+      </use>
+      
+      <files>
+	<api> mem/cellman.h</api>
+	<impl> kernel/mem/cellman.c </impl>
+	<ex> koLib/list.h koLib/list.c </ex>
+      </files>
+    </class>
+  </template>
