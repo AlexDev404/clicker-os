@@ -246,8 +246,7 @@ kStatus ataInitController(ioAtaController *ctrl)
 
   sign("- adding controller to KDS...");
   anykey();
-  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname,
-			       KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0));
+  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname, KMKSET(0,0));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
@@ -333,7 +332,7 @@ kStatus init()
   anykey();
   kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(KDS_HAS_REVERSE_INDEX|
 						       KDS_COMMON_SERIALS));
-
+  kdsDisks->serial=1;
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,

@@ -184,7 +184,7 @@ ataRegisterFeatures() {
 
 kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 {
-  ioAtaDeviceNfo *dev=obj;
+  ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   log(KLOG_DEBUG,0,"ATA device %s received ID %i",dev->model,serial);
   dev->ID=serial;
   
