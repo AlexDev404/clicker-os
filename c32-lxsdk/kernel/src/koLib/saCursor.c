@@ -19,12 +19,12 @@
 
 //! class parameters for AVL cursors (iterators)
 avlNode *avlcMove(avlCursor *me,setMove to);
-void avlcDtor(avlCursor *me);
-avlCursor* avlcCtor(avlTree *it);
+void avlcKill(avlCursor *me);
+avlCursor* avlcNew(avlTree *it);
 
 setcursor_class setcAvlClass={
-	ctor:(setcursor_ctor*)avlcCtor,
-	dtor:avlcDtor,
+	new:(setcursor_new*)avlcNew,
+	kill:avlcKill,
 	move:(setcursor_move*)avlcMove,
 };
 cmControl *cursorCellProvider;
@@ -34,7 +34,7 @@ cmControl *cursorCellProvider;
  *  you'll have to give it a position before starting
  *  to advance in the set.
  */
-avlCursor* avlcCtor(avlTree *it)
+avlCursor* avlcNew(avlTree *it)
 {
   avlCursor *me;
   cmControl *cl=cursorCellProvider;
@@ -64,7 +64,7 @@ avlCursor* avlcCtor(avlTree *it)
 
 
 //! destroys a cursor.
-void avlcDtor(avlCursor *me)
+void avlcKill(avlCursor *me)
 {
   enter(DBSTORE,"avlCursor::~avlCursor");
   if (me) {
@@ -258,7 +258,7 @@ kStatus avlcTest()
 
   anykey();
   anykey();
-  tree=avlCtor(sizeof(avlNode)+sizeof(int),sizeof(int),intCompare);
+  tree=avlNew(sizeof(avlNode)+sizeof(int),sizeof(int),intCompare);
 
   if (!tree) {kprint(KERROR "cannot create a new tree :(\n"); SOS_exit();}
   sign("avl set built @%x\n",tree);
@@ -300,7 +300,7 @@ kStatus avlcTest()
   sign("deleting cursor\n");
   anykey();
 
-  avlcDtor(c);
+  avlcKill(c);
   sign("delete test");
   anykey();
 
@@ -318,7 +318,7 @@ kStatus avlcTest()
   anykey();
 
   sign("deleting tree\n");
-  avlDtor(tree);
+  avlKill(tree);
   anykey();
 
   leave();

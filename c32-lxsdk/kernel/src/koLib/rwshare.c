@@ -184,7 +184,7 @@ end
  * to performs its inline kdsInvoque :)
  * Also note that you shouldn't use an uninitialised sharer !!
  *///================================================================
-void rwsInit(struct rwStatus *rws)
+void rwsCtor(struct rwStatus *rws)
 {
   enter(DBSYNC,"reader-writer status init");
   if (rws) {
@@ -204,6 +204,6 @@ void rwsInit(struct rwStatus *rws)
 }
 
 struct rwshare_class rwclass={
-       readProlog,readEpilog,writeProlog,writeEpilog,rwsInit
+       readProlog,readEpilog,writeProlog,writeEpilog,rwsCtor
 };
 

@@ -25,8 +25,8 @@
 
 setcursor_class setcBtreeClass=
 setcursor_init(0,
-	       (setcursor_ctor*)btcCtor, 
-	       (setcursor_dtor*)btcDtor, 
+	       (setcursor_new*)btcNew, 
+	       (setcursor_kill*)btcKill, 
 	       NULL, 
 	       (setcursor_move*)btcMove);
 
@@ -38,7 +38,7 @@ setcursor_init(0,
 /*! note that we won't use a CELL manager here provided that the 
  *  size of cursors depends on the record size (we must hold a copy)
  *///===============================================================
-bCursor *btcCtor(bTree *t)
+bCursor *btcNew(bTree *t)
 {
   bCursor *me;
   
@@ -61,7 +61,7 @@ bCursor *btcCtor(bTree *t)
 }
 
 //! BTREE cursors destroyer
-void btcDtor(bCursor *me)
+void btcKill(bCursor *me)
 {
   enter(DBSTORE,"bCursor::~bCursor");
   sign("unlinking...\n");

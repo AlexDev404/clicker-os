@@ -38,7 +38,7 @@ void vset_addClass(vset_class **vclass, vset_class *it)
  *  set type that can hold at least MINSIZE items
  *  Once this "effective class" is found, we just instanciate it :)
  *///-------------------------------------------------------------------
-vset_object *vsetCtor(vset_class *vclass,dword minsize,
+vset_object *vsetNew(vset_class *vclass,dword minsize,
 		      int (*nextsize)(int currsize),
 		      int isize, int ksize, int (*cmp)(void *k1, void* k2))
 {
@@ -58,7 +58,7 @@ vset_object *vsetCtor(vset_class *vclass,dword minsize,
     me->active=vclass->_class;
     me->items=0;
     sign("* building effective object\n");
-    me->set=vclass->_class->xctor(isize,ksize,cmp,vclass->initparams);
+    me->set=vclass->_class->xnew(isize,ksize,cmp,vclass->initparams);
     me->nextsize=nextsize;
   }
   else 
@@ -95,7 +95,7 @@ void vsetInit(vset_object *me, vset_class *vclass,dword minsize,
     me->active=vclass->_class;
     me->items=0;
     sign("* building effective object\n");
-    me->set=vclass->_class->xctor(isize,ksize,cmp,vclass->initparams);
+    me->set=vclass->_class->xnew(isize,ksize,cmp,vclass->initparams);
     me->nextsize=nextsize;
   }
   else 
@@ -108,9 +108,9 @@ void vsetInit(vset_object *me, vset_class *vclass,dword minsize,
 //! Destroys a virtual set
 /*! We just destroy the effective set, then the "vset" object
  *///--------------------------------------------------------
-void vsetDtor(vset_object *me)
+void vsetKill(vset_object *me)
 {
-  me->active->dtor(me->set);
+  me->active->kill(me->set);
   delete(me);
 }
 
@@ -139,7 +139,7 @@ void vsetConvert(vset_object *me)
 
     sign("found %x\n",c);
     sign("* creating the new set...");
-    newset=c->_class->xctor(oset->itemsize,oset->keysize,
+    newset=c->_class->xnew(oset->itemsize,oset->keysize,
 			   oset->compare,c->initparams);
     if (newset) sign("ok (%x)\n",newset); else error("building newset");
     sign("* getting a cursor for old set...");
@@ -155,9 +155,9 @@ void vsetConvert(vset_object *me)
 	sign(".");
       }
       sign("done\n");
-      cclass->dtor(cur);
+      cclass->kill(cur);
       sign("* killing old set...\n");
-      oset->_class->dtor(oset);
+      oset->_class->kill(oset);
       sign("* updating vset...\n");
       me->active=c->_class;
       me->vclass=c;
@@ -186,8 +186,8 @@ kStatus vsetsKdsSetup()
   kprint("preparing koLib.set.class");
   anykey();
   kdsRegister(class,"ID",offset(KDSA_INT,id));
-  kdsRegister(class,"CTOR",offset(KDSA_POINTER,ctor));
-  kdsRegister(class,"DTOR",offset(KDSA_POINTER,dtor));
+  kdsRegister(class,"NEW",offset(KDSA_POINTER,new));
+  kdsRegister(class,"KILL",offset(KDSA_POINTER,kill));
   kdsRegister(class,"flags",offset(KDSA_INT,flag));
   kdsRegister(class,"add",offset(KDSA_POINTER,add));
   kdsRegister(class,"del",offset(KDSA_POINTER,del));

@@ -16,8 +16,8 @@ struct btCursor;
 #endif
 
 
-bCursor *btcCtor(bTree *t);
-void btcDtor(bCursor *me);
+bCursor *btcNew(bTree *t);
+void btcKill(bCursor *me);
 void* btcMove(bCursor* me, setMove to);
 kStatus btSearch(struct btCursor *cr, void *key);
 #ifndef __SETAVL_H
@@ -26,7 +26,7 @@ typedef struct avl_object avlTree;
 struct avlNode;
 #endif
 void avlcUpdate(avlCursor *list, struct avlNode *node);
-avlCursor* avlcCtor(avlTree *it);
+avlCursor* avlcNew(avlTree *it);
 
 
 

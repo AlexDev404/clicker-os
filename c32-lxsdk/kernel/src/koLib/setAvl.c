@@ -46,7 +46,7 @@ symbols group("koLib.set")
 /*! Defines virtual functions we will use and set caps.
  *///---------------------------------------------------------------------
 avl_class
-setAvlClass=avl_init(0,avlCtor,avlDtor,
+setAvlClass=avl_init(0,avlNew,avlKill,
 		     SET_REFS|SET_SORTED|SET_FIND_N_MAP|SET_CALLER_ALLOC,
 		     avlAdd, 
 		     (avl_delMethod*)avlDel, 
@@ -61,7 +61,7 @@ end
  *  \param kln: key length (within the record)
  *  \param cmp: comparison function
  *///----------------------------------------------------
-avlTree * avlCtor(int rln,int kln,int (*cmp)(void *,void *))
+avlTree * avlNew(int rln,int kln,int (*cmp)(void *,void *))
 {
   avlTree *newTree;
 
@@ -97,7 +97,7 @@ avlTree * avlCtor(int rln,int kln,int (*cmp)(void *,void *))
   Note that if the tree is not yet empty, the nodes
   memory are left as their memory is controlled by caller.
 */// ----------------------------------------------------
-void avlDtor(avlTree *tree)
+void avlKill(avlTree *tree)
 {
   enter(DBMISC|DBSTORE,"avl::~avl");
 
@@ -389,7 +389,7 @@ void _avlBalance(avlNode *from,avlNode *to,char add)
 avlCursor* avlMap(avlTree *me)
 {
   enter(DBMEM,"avl::map");
-  return xleave(avlCursor*,avlcCtor(me));
+  return xleave(avlCursor*,avlcNew(me));
   
 }
 
