@@ -357,14 +357,14 @@ static void _threadSetupEntry(kThread *me, void* entry, int tpl,
     sign("preparing kernel->user mode return\n");
     sp=(dword*)me->cpuState.esp0;
 
-    *(--sp)=me->cpuState.ss.raw;
+    *(--sp)=me->cpuState.ss.raw|tpl;
     *(--sp)=me->cpuState.esp;
     *(--sp)=IA32_INITFLAGS|IA32_INTERRUPT;
-    *(--sp)=(present & KT_CODE)?params->codesel:pnfo->defCode;
+    *(--sp)=((present & KT_CODE)?params->codesel:pnfo->defCode)|tpl;
     *(--sp)=(dword)entry;     // iretd
     *(--sp)=0;                // pop ebp
     sp=sp-8;                  // popad
-    for (i=0;i<3;i++) *(--sp)=ds;    // pop ds,es,gs
+    for (i=0;i<3;i++) *(--sp)=ds|tpl;    // pop ds,es,gs
     entry=processIrqEnd;
     me->cpuState.ss=me->cpuState.ss0;
   }
@@ -399,7 +399,12 @@ symbols group("ksyms.thread")
 
 kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
 {
+  int tpl;
   enter(DBTSS,"thread::context");
+  if ((tpl=_threadLevel(pnfo,0,NULL))==-1)
+    errsign(KTE_CODE,"cannot retrieve privilege level");
+  pnfo->defCode|=tpl;
+  pnfo->defData|=tpl;
   if (!(to->sel=_getTss(&(to->ptr),extra))) {
     errsign(KTE_TSS,"cannot allocate TSS selector");
   } else {
@@ -422,7 +427,7 @@ kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
  *///-- TODO ----------------------------------------------------------------
  /* Correct the resource free to take effective stack classes in account.
   *------------------------------------------------------------------------*/
-kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present, 
+kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
 		      ktInit *params)
 {
 #undef __FAIL_LEAVE
@@ -469,6 +474,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   if (tpl) {
     sign("o creating system-stack...");
     if (!(sstack=_makeSysStack(&ctx,pnfo))) goto fail;
+    me->cpuState.ss.ia.rpl=tpl;
     sign("ok (%x)\n",sstack);
   } else sign("- no system-stack needed ;)\n");
 

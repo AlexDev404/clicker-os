@@ -56,6 +56,7 @@ static inline int pidNew()
 #ifndef __IMPLEMENTS_PROCESS
 kProcess* (*procCreate)(struct pgSpace*,char *name,kProcFlags flgs);
 void (*procKill)(struct kProcess*, procKillLastChanceFct *lc);
+kStatus (*procSetClass)(kProcess *pnfo, struct kProcessClass *clss);
 #endif
 #endif
 

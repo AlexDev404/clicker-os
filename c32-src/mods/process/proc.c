@@ -143,6 +143,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   sign("initialising kProcess structure...\n");
   *newProc=(kProcess){
 	pid:pid,
+	tid_counter:1,
 	nbthreads:0,
 	flags:flgs,
 	stat:KPROC_BUILDING,
@@ -157,7 +158,6 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   {
     int cpu;
     for (cpu=0;cpu<cpuCount;cpu++) {
-//      threadContext(newProc,newProc->cpuState+cpu,0);
       newProc->cpuState[cpu]=(arch_CpuState){NULL,0};
     }
   }
@@ -247,9 +247,9 @@ kStatus procLastChance(kProcess *tokill)
 
   for(i=0;i<tokill->nbthreads;i++) {
 
-     sign("[%x",t[i]->TSS_ID);
+     sign("[%x",t[i]->id);
      anykey();
-     threadKill(t[i]->TSS_ID);
+     threadKill(t[i]->id);
      sign("]");
 
   }
@@ -260,7 +260,7 @@ kStatus procLastChance(kProcess *tokill)
 
   sign("%i remaining threads\n",tokill->nbthreads);
   if (tokill->nbthreads) {
-    log(KLOG_LOG,0,"%i remaining threads. Process kill cancelled");
+    log(KLOG_LOG,0,"%i remaining threads. Process kill cancelled",tokill->nbthreads);
     return intleave(FAIL);
   }
 

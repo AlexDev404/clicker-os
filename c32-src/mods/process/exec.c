@@ -7,19 +7,13 @@
  **---------------------------------------------------------------------**
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
  *************************************************************************/
-#ifdef __OLD_MODSTYLE__
-#define __MODULE__
-#else
 #include <api/kernel.api>
-#endif
+
 #define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
-#ifdef __OLD_MODSTYLE__
-#include <usemod.h>
-#endif
 #include <sys/kds.h>
 #include <api/paging.h>
 #include <mem/pager2.h>
@@ -146,8 +140,6 @@ int _execCall(kResource *res, kresParams *p)
   sign("ready to create new process...\n");
   anykey();
   return intleave(kdsInvoque(spaceClient,1,&mm));
-
-
 }
 
 /**

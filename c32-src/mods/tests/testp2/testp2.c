@@ -6,7 +6,10 @@
  * We assume the "services.shower" service will have one interface for
  * each registered info shower, having the same name for both shower pannel
  * and backend server avoiding the risk of names collisions
- *
+ *-------------------------------------------------------------------------
+ * Initial Release : pype - somewhere around aug. '01
+ * Last changes:
+ *  25.06.02 - pype - we now need a call to procSetClass().
  */
 #define __MODULE__
 #define __OWN_CELL_PROVIDER__
@@ -227,6 +230,13 @@ void nope()
  *  this is the "init" function for the new spaces. It just log a few
  * infos and then create a new thread running "nope"
  */
+struct kProcessClass testProgramClass = {
+  flags: KPROC_KERNAL,
+  ldt_size: 0,
+  kres_size: 0,
+  max_threads:1,
+};
+
 
 kStatus st1init(struct kMsg *m)
 {
@@ -236,10 +246,11 @@ kStatus st1init(struct kMsg *m)
   log(KLOG_LOG,0,"new address space ready, descriptor=%x",pgCurrSpace());
 
   newProc=procCreate(NULL,"spaceCtor demo",KPROC_SERVER);
-
+  procSetClass(newProc,&testProgramClass);
   sign("new process descriptor created\n");
   t=threadCreate(newProc,nope,0,NULL);
   sign("default thread created\n");
+  anykey();
   if (t) threadActivate(t);
   return intleave(SUCCESS);
 }
