@@ -94,7 +94,7 @@ int krtRegister(kRefTable *me,int *addr)
   enter(DBMEM|DBMISC,"kRefTable::register");
   if(!me->free) {
     if (!krtRealloc(me,me->nb*2))
-      error("unrecoverable memory error");
+      errlog(KLOG_SEVERE,0,"krt: unrecoverable memory error");
   }
   sign("getting slot");
   me->free--;
@@ -103,11 +103,49 @@ int krtRegister(kRefTable *me,int *addr)
   return intleave(n);
 }
 
-//------------------------------------------------------
+//! changes one entry.
+/*! the previous entry is no longer authentified. 
+ *  if applied to a number above NB, the slots between
+ *  NB and N are lost for krtRegister.
+ */
+export("replace")
+kStatus krtReplace(kRefTable *me, int *addr, int n)
+{
+  enter(DBMEM|DBMISC,"kRefTable::replace");
+  if (addr && *addr!=n) 
+    errsign(KERR_PARAM,"krt: id mismatch");
+  sign("replacing entry %i:\n",n);
+  if (me->nb+me->free <= n && !krtRealloc(me,n+me->free))
+      errlog(KLOG_SEVERE,0,"krt: unrecoverable memory error");
+    
+  /**
+   *  |0    |nb   |n   |MAX
+   *  [#####|_____|____]
+   *        <----------> free = MAX-nb
+   *
+   *  |0          |n|nb  |MAX
+   *  [###########|#|____]
+   *                <----> free = MAX - (n+1)
+   *
+   *  => free := free - (n+1 - nb)
+   *  => nb := n+1
+   */
+  if (me->nb <= n) {
+    sign("(%i+%i)->",me->nb,me->free);
+    me->free-=(n+1-me->nb);
+    me->nb=n+1;
+    sign("(%i+%i)\n",me->nb,me->free);
+  }
+  me->data[n]=addr;
+  return intleave(SUCCESS);
+}
+
+//-------------------------------------------------------------
 //! removes an entry
 /*! WARNING: removing an entry might lead changes to 
  *  index attribution of other entries...
- *///---------------------------------------------------
+ *  If this isn't desired, use krtReplace(tbl,NULL,id) instead.
+ *///----------------------------------------------------------
 export("unregister")
 void krtUnregister(kRefTable *me,int *addr)
 {

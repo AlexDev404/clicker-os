@@ -14,11 +14,12 @@ typedef struct ioMessage {
    ioDevID id;
 } ioMessage;
 
+#define DBIOSTORE DBIO
+
 #ifdef DEVPOL_CACHED_AVL
 #include <koLib/setavl.h>
 
 #define POLICY_CACHE_SIZE 4
-#define DBIOSTORE DBIO
 
 struct ioPolicyEntry {
    avlNode *pointers;
@@ -31,6 +32,20 @@ struct ioPolicyEntry {
    avlTree *tree;\
    struct ioPolicyEntry *cache[POLICY_CACHE_SIZE]
 #else
+#ifdef DEVPOL_ARRAYS
+#include <sys/krefs.h>
+
+struct ioPolicyEntry {
+  ioDevID id;
+  kdsImplement *imp;
+  ioDriver *drv;
+  struct ioPolicyEntry *backup;
+};
+
+#define __PS_DECL\
+  kRefTable tbl;  
+
+#endif
 #error "no policy implementation selected."
 #endif
 
@@ -59,3 +74,15 @@ typedef struct ioPolicyInfo {
   __PS_DECL;
 } ioPolicyInfo;
 #endif
+
+kdspSendMsg _devSendMsg;
+kdspInsert _devInsert;
+kdspRemove _devRemove;
+kdspSelect _devSelect;
+
+//! interface that 'wakeup' and 'sleep' should implement.
+/*! for drivers services, the 'wakeup' method *must* be implemented, because
+ *  it's how server will have the opportunity to inform the policy about
+ *  what device they support.
+ */
+typedef void (ioPolicyCallback)(kdsImplement*, ioPolicyInfo*);

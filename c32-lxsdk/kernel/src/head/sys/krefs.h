@@ -36,9 +36,16 @@ kStatus krtCheck(kRefTable *t,int *x)
   return ((*x < t->nb) && t->data[*x]==x);
 }
 
+//! looks up the table for a given id and return the associated address.
+static __inline__
+void* krtLookup(kRefTable *t, int id)
+{
+  return (id < t->nb)?t->data[id]:NULL;
+}
 
 kStatus krt_new(kRefTable *me);
 void krt_kill(kRefTable *me);
 int krtRegister(kRefTable *me,int *addr);
 void krtUnregister(kRefTable *me,int *addr);
+kStatus krtReplace(kRefTable *me, int *addr, int n);
 #endif /* krefs.h */
