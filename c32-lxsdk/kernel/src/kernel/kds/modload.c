@@ -243,6 +243,57 @@ kStatus modUnlink(kdsModule *mod)
 
 kdsNamer *kextByName=NULL;
 
+kStatus modKextInfo(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
+{
+  char *txt;
+  int len;
+  enter(DBKDS|DBMISC,"mod::kext::info");
+
+  for (txt=kext->data; txt<kext->data+kext->size;) {
+    len=strlen(txt);
+    if (len>256) log(KLOG_WARNING,0,"kext INFO has too long string (%i)",len);
+    else log(KLOG_LOG,0,"%s",txt);
+    txt=txt+len;
+  }
+
+  return intleave(SUCCESS);
+}
+
+kStatus modKextMdep(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
+{
+  char *name;
+  kdsModule* installed;
+  byte type;
+  enter(DBKDS|DBMISC,"mod::kext::mdep");
+  
+  name=(char*)kext->data;
+  installed=kdsLookup(kdsModules,name,&type).ptr;
+
+  if (installed) {
+    if (type==KDS_OBJECT && 
+      installed->type!=MOD_LOADING) sign("already present");
+    else errlog(KLOG_ERROR,KERR_MODLOOPDEPENDS,"MDEP kext: looping dependencies on %s",name);
+  } else {
+    sign("not installed");
+    if (!modLoad(name,&installed)||!installed)
+      errlog(KLOG_ERROR,0,"MDEP kext: failed loading of %s",name);
+  }
+  return intleave(SUCCESS);
+}
+
+
+
+kStatus modInitKexts(void)
+{
+  if (( kextByName=kdsLookup(NULL,"services-var.sys.kds.kext",NULL).set )
+      && kdsRegister(kextByName,"INFO",KPTR(modKextInfo))
+      && kdsRegister(kextByName,"MDEP",KPTR(modKextMdep))
+      ) return SUCCESS;
+  return FAIL;
+}
+
+
+
 //------------------------------------------------------------------
 //! execute handlers to process header extensions.
 kStatus modProcessKexts(void* list, void* end, 
@@ -275,7 +326,6 @@ kStatus modProcessKexts(void* list, void* end,
 
   return intleave(SUCCESS);
 }
-
 
 //------------------------------------------------------------------
 //! Links the modules with the rest of the running kernel

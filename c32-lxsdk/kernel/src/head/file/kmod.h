@@ -18,11 +18,13 @@
 
 //! types de modules
 typedef enum modType {
-  MOD_INVALID,       //!< invalid type.
+  MOD_LOADING=0,
+  MOD_INVALID=0,     //!< invalid type.
   MOD_KERNAL,        //!< extension du microkernel
   MOD_SYSTEM,        //!< processus-syst,Ah(Bme (swap, modloader...)
   MOD_INTERMEDIATE,  //!< device & communicators
   MOD_ENDLEVEL,      //!< espace d'adressage s,Ai(Bpar,Ai(B.
+
 } modType;
 
 typedef struct modHeader {

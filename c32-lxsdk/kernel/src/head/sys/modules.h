@@ -12,6 +12,7 @@ enum modErrors {
   KERR_MODMAP,    //!< cannot map the module in memory
   KERR_MODREG,    //!< cannot register the module (duplicate load request ?)
   KERR_MODNOTEMPLATE, //!< object template (for queues, threads, etc) cannot be found.
+  KERR_MODLOOPDEPENDS, //!< cyclic dependencies.
 };
 
 

@@ -86,6 +86,7 @@ _entry toAdd[]={
   {"services-var.sys",SET},
   {"services-var.sys.kds",SET},
   {"services-var.sys.kds.domains",SET},
+  {"services-var.sys.kds.kext",SET},
   {"services-var.sys.timing",SET},
   {"services-var.sys.timing.fastclock",PTR(fastClock)},
   {""}
@@ -349,6 +350,9 @@ kStatus modInit()
   anykey();
   kdsRegister(NULL,"system.modules.?",KPTR(&kModRecognizer));
 
+  sign("adding system KEXT handlers");
+  if (ok) ok&=modInitKexts();
+
   return intleave(ok);
 }
 //#!!
@@ -436,7 +440,7 @@ kStatus modLoad(char *name, kdsModule **target)
       base:placed,
       size:head->runsize,
       level:initLevel,
-      type:modtype,
+      type:MOD_LOADING,
       reset:link->reset,
     };
 
@@ -493,6 +497,7 @@ kStatus modLoad(char *name, kdsModule **target)
 	if (!initialized) errlog(KLOG_ERROR,0,"module initialisation failed");
 	sign("module initialized.\n");
       } else initialized=SUCCESS;
+      mod->type=modtype;
       log(KLOG_LOG,0,"module %s loaded @ %x",mod->name,mod->base);
     }
   }
