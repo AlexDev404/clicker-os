@@ -1,0 +1,206 @@
+<html>
+<title> files in Clicker 32 /src/core/head directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/core/head </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:40 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="einstein.ash">einstein.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>getbase, 
+getsize, 
+mmInit, 
+mmSeekPage, 
+mmMarkPage, 
+_mmPtr, 
+mmSize, 
+_MemMap, 
+mmOldp, 
+mmSeekInfos, 
+MMTable, 
+_lzSystem, 
+lzClass, 
+lzInit, 
+LostZn, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>_segGetType, 
+_segGetBase, 
+_segGetSize, 
+getbase, 
+getsize, 
+mmInit, 
+mmSeekPage, 
+mmMarkPage, 
+_mmPtr, 
+mmSize, 
+_MemMap, 
+mmOldp, 
+mmSeekInfos, 
+MMTable, 
+lzClass, 
+lzInit, 
+LostZn, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>__LOST_READY__, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__EINSTEIN_ASM__, 
+__MEMMAP_ASM__, 
+__LOSTZ2_ASM__, 
+</td></tr>
+<tr valign="top"><td><u><b>structures</b></u></td>
+<td>mmStruct, 
+lzZone, 
+lzStruct, 
+space, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="einstein.h">einstein.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>extern, 
+static, 
+void, 
+, 
+__inline__, 
+, 
+typedef, 
+extern, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__EINSTEIN_H, 
+PAGEGRAN, 
+alndn(x), 
+alnup(x), 
+IA_RPLMASK, 
+IA_TIMASK, 
+IA_SELECTORMASK, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="kernel.ash">kernel.ash</a></td>
+<td>asm header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>_Sapi, 
+_Sptr, 
+code32a, 
+lomembase, 
+lomemtop, 
+himembase, 
+himemtop, 
+maxhimem, 
+idtbase, 
+idtr, 
+gdtbase, 
+gdtr, 
+DbCd, 
+HexTable, 
+pgFlag, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>_Sapi, 
+_Sptr, 
+code32a, 
+lomembase, 
+lomemtop, 
+himembase, 
+himemtop, 
+maxhimem, 
+idtbase, 
+idtr, 
+gdtbase, 
+gdtr, 
+DbCd, 
+HexTable, 
+pgFlag, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>core_SysAlloc, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>__USE_EVENTS__, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__KERNEL_ASM__, 
+</td></tr>
+<tr valign="top"><td><u><b>includes</b></u></td>
+<td>gdt.ash, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="lostzone.h">lostzone.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+, 
+typedef, 
+typedef, 
+__inline__, 
+, 
+__inline__, 
+, 
+__inline__, 
+typedef, 
+typedef, 
+, 
+, 
+__inline__, 
+mmPage, 
+, 
+__inline__, 
+mmArea, 
+typedef, 
+void, 
+extern, 
+int, 
+__inline__, 
+mmSeek, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>lzClass, 
+lzClass, 
+lzSystem, 
+mmPtr, 
+MemMap, 
+mmPtr, 
+_MemMap, 
+mmCustomData, 
+</td></tr><tr valign="top"><td><u><b>macros</b></u></td>
+<td>__LOSTZONE_H, 
+__LOST_ASM__, 
+ZONE_GRAN, 
+BOX_SIZE, 
+__MEMMAP_H, 
+MemMap, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="pager.h">pager.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>pgAttributes, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>
