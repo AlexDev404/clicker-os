@@ -36,7 +36,7 @@ while (<>) {
     }
     if (/.*KDSX_ENDGROUP.+/) {
       for (0..$counter[-1]) {
-	push @output, "//", "<-- END OF $path[0]\n";
+	push @output, "//", "<-- END OF $path[-1]\n";
 	pop @path;
       }
       pop @counter;

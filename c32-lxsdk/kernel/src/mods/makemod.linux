@@ -22,6 +22,8 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestan
 rulebody=$(moddir)/rule.mak
 bin=.
 
+__default__: all
+
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker
 # -d	assign space to COMMON symbols despite RELOCATABLE output

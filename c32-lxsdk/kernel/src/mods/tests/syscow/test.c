@@ -1,6 +1,7 @@
-/* -- slang -- */
+@plugin "symbols.pl"
 #include <api/kernel.api>
 #include <sys/global.h>
+
 #include <api/kpaging.api>
 #include <sys/display.h>
 #include <mem/pgareas.h>
@@ -15,12 +16,10 @@ moObject cowObject={
   _class:&cowtest
 };
 
-symbols
-group("local")
-     export("cowtest-vaddr") vaddr_t vaddr;
-     export("cowtest-paddr") mmAddr_t paddr;
-end
-end
+group "local" {
+  vaddr_t export("cowtest-vaddr") vaddr;
+  mmAddr_t export("cowtest-paddr") paddr;
+}
 
 kStatus init() 
 {

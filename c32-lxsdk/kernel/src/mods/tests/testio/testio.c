@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***
  * I/O subsystem test module.
  * This is quite a high-level one, using services internally to
@@ -14,24 +13,17 @@
  *   pype@15.07.03 - unlocking buffer after the MBR test is completed
  *   pype@15.07.03 - fixing stupid display bug.
  */
+@plugin "client.pl"
 
-#include <api/kernel.api>
+client "timing":wakeup as ti;
+using  "dev.disk":block as hdd;
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
 
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __DEV__DISK_BLOCK_PREFIX(x) hdd##x
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <sys/global.h>
-
-#include <api/display.api>
-#include <api/iobasics.api>
-#include <api/ioman.sym>
-#include <api/disk.api>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
 #include <sys/eclass.h>
-#include <slang.h>
 
 char *customerror;
 
@@ -53,31 +45,27 @@ char* ioerrmsg[]={
 
 #define TEST_CASES 3
 
-server("iotest","showers")
-_thread_("self-owned") myThread;
-_queue_("default") myQueue;
+server "test" {
+  with thread myThread="self-owned";
+  with queue  myQueue ="default";
 
 // this is our test-server. Functions will be called to start tests.
-implements("io-check")
-method("timeout") timeTest(void*,void*);
-method("timeburst") timeBurstTest(void*,void*);
-method("readmbr") diskReadMbr(void*, void*);
-end
-end
+  implements iocheck {
+    method timeout(void*,void*);
+    method timeburst(void*,void*);
+    method readmbr(void*, void*);
+  }
+}
+
 
 int pannel;
 
 nfoDisplayCallback display;
 kdsService *tester;
 
-client("timing","wakeup") tiClient;
-client("display","box") printClient;
-client("sys.showinfo","basic") nfoClient;
-//client("dev.disk","block") hddClient;
-
-symbols
-import("services.dev.disk") kdsService *hdd;
-end
+group "services.dev" {
+  kdsService* import("services.dev.disk") hdd;
+}
 
 // note that we must avoid cyclic definition, so we can't use a "client"
 // instead, we recover the service and will use "send"s

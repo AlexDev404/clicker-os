@@ -7,7 +7,7 @@ cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
 objects=$(bin)/$(RECODE)naming.o $(bin)/$(RECODE)interfce.o $(bin)/$(RECODE)service.o $(bin)/$(RECODE)objects.o\
-        $(bin)/$(RECODE)interner.o $(bin)/$(RECODE)kdsobj.o
+        $(bin)/$(RECODE)interner.o $(bin)/$(RECODE)kdsobj.o $(RECODE)kds.c
 sources=$(patsubst %.o,%.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 

@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=common.c stack.c systack.c
+modsources=$(RECODE)common.c $(RECODE)stack.c $(RECODE)systack.c
 module=memobjs
 modcflags = -O3 -fno-builtin -fstrict-aliasing
 targetdir=$(disk)

@@ -199,6 +199,8 @@ sub symbols_export_hook {
     my $cname=$code->content(2);
 
     push @decls, "extern void* $cname;";
+    die "cannot use symbol import/export out of 'group' block': ".$code->show()
+      if !exists $context->{kdspath};
     push @{$export_symbols{$context->{kdspath}}}, 
       "{$tagname, $name, &$cname}";
     $code->content(0,'','');
@@ -209,17 +211,23 @@ sub symbols_export_hook {
     my $cname=$code->content(2);
 
     push @decls, "void $cname(void);";
+    die "cannot use symbol import/export out of 'group' block': ".$code->show()
+      if !exists $context->{kdspath};
     push @{$export_symbols{$context->{kdspath}}}, 
       "{$tagname, $name, $cname}";
     $code->content(0,'','');
   }
   elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST FUNC))) {
     # this is a function body export
+    # in BLOCK mode, the kdspath is in the enclosing block.
     my $name=$code->content(1);
     my $cname=$code->content(2);
     $code->content(0,'','');
 
     push @decls,"void $cname(void);";
+    die "cannot use symbol import/export out of 'group' block': ".$code->show()
+      if !exists $context->{upper}->{kdspath};
+
     push @{$export_symbols{$context->{upper}->{kdspath}}}, 
       "{$tagname, $name, $cname}";
 
@@ -231,7 +239,9 @@ sub symbols_export_hook {
     $code->content(0,'','');
 
     push @decls, "extern void* $cname;";
-    push @{$export_symbols{$context->{kdspath}}}, 
+    die "cannot use symbol import/export out of 'group' block': ".$code->show()
+      if !exists $context->{upper}->{kdspath};
+    push @{$export_symbols{$context->{upper}->{kdspath}}}, 
       "{$tagname, $name, &$cname}";
   } else {
       die "invalid construct with 'export' in context $context->{name}: ".$code->show();

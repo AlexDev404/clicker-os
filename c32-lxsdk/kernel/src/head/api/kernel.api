@@ -1,4 +1,4 @@
-
+#define __KERNEL_API
 #include <api/kernel.sym>
 
 #define fastClock fastclock__Q312services$var3sys6timing

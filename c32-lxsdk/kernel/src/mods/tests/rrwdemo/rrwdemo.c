@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************************
  ** Threads testing...                                                       **
  **--------------------------------------------------------------------------**
@@ -13,14 +12,14 @@
  ** Initial release : pype - 18.06.01                                        **
  ** Last Change : pype - 28.01.04 : notified of thread operations by mrHyde()**
  *****************************************************************************/
-
+@plugin "client.pl","symbols.pl"
 
 #include <api/kernel.api>
 #include <api/koshare.api>
 #include <sys/global.h>
 
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
+client "sys.scheduler":default as thread;
+
 
 #include <sys/display.h>
 #include <koLib/share.h>
@@ -31,16 +30,10 @@
 
 
 
-symbols group("ksyms")
-
-     group("demo")
-     group("rw")
-     import("status") struct rwStatus *rw=NULL;
-     import("readers") int nb=15;
-     end //rw
-     end //demo
-     end //ksyms
-     end
+group "ksyms.demo.rw" {
+   struct rwStatus* import("status") rw=NULL;
+   int import("readers") nb=15;
+}
 
 kThread *threads[20];
 void test3() {
@@ -48,20 +41,20 @@ void test3() {
   kprint("%C readers: .. writers: ..",CON_GOTO(2,18));
   kprint("%C w84read: .. w84wrt : ..",CON_GOTO(2,19));
   while (1) {
-	threadShield();
-	readProlog(rw);
-	kprint("%C%2i",CON_GOTO(12,18),rw->readers);
-	kprint("%C%2i%C%2i",CON_GOTO(12,19),rw->okread.cnt,
-			    CON_GOTO(24,19),rw->okwrite.cnt);
-	for (i=0;i<0x1000;i++) kprint("%Creader %4x",
-					CON_GOTO(40,18),kCurrentTask());
-	readEpilog(rw);
-	threadUnshield();
-	kprint("%C%2i",CON_GOTO(12,18),rw->readers);
-	kprint("%C%2i%C%2i",CON_GOTO(12,19),rw->okread.cnt,
-			    CON_GOTO(24,19),rw->okwrite.cnt);
-	for (i=0;i<0x1000;i++) kprint("%Creader %4x",
-					CON_GOTO(40,18),kCurrentTask());
+    threadShield();
+    readProlog(rw);
+    kprint("%C%2i",CON_GOTO(12,18),rw->readers);
+    kprint("%C%2i%C%2i",CON_GOTO(12,19),rw->okread.cnt,
+	   CON_GOTO(24,19),rw->okwrite.cnt);
+    for (i=0;i<0x1000;i++) kprint("%Creader %4x",
+				  CON_GOTO(40,18),kCurrentTask());
+    readEpilog(rw);
+    threadUnshield();
+    kprint("%C%2i",CON_GOTO(12,18),rw->readers);
+    kprint("%C%2i%C%2i",CON_GOTO(12,19),rw->okread.cnt,
+	   CON_GOTO(24,19),rw->okwrite.cnt);
+    for (i=0;i<0x1000;i++) kprint("%Creader %4x",
+				  CON_GOTO(40,18),kCurrentTask());
   }
 }
 
@@ -112,5 +105,3 @@ kStatus reset()
   hydeContextRelease(&hc);
   return SUCCESS;
 }
-
-client("sys.scheduler","default") threadClient;

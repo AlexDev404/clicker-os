@@ -13,31 +13,24 @@
  *  25.06.02 - pype - we now need a call to procSetClass().                **
  *  24.04.04 - pype - moved to api/display.api                             **
  ****************************************************************************/
-
+@plugin "client.pl","symbols.pl"
 //#define __OWN_CELL_PROVIDER__
 
-#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __SYS__PAGING_SPACE_PREFIX(x) pgs##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
+client "sys.paging":frameviewer as pfv;
+client "sys.showinfo":basic as nfo;
+client "sys.paging":space as pgs;
+client "display":box as print;
 
-#include <api/kernel.api>
-#include <sys/global.h>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
-#include <api/display.api>
-#include <api/kpaging.api>
+client "sys.scheduler":default as thread;
 
 #ifndef __NO_PROCESS__
-#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
-#include <api/process.api>
+client "sys.process":pidTable as pid;
 #include <mem/pgareas.h>
 #endif
 
-#include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
 

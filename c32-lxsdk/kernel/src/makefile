@@ -64,7 +64,7 @@ $(exports): .exports.c
 
 .exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
 	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
-	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o))
+	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o)) kds.c
 
 #exports.c : $(slangsources) $(slang)
 #	@ echo "rebuilding kds-exports ..."

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*********************************************************************
  ** PAGERII enhances the default services of the microkernel pager: **
  **-----------------------------------------------------------------**
@@ -11,14 +10,16 @@
  ** Last Change : pype - 22.04.04 enabling SYS COW                  **
  **   pype - 09.08.04 - removing obsolete kolist code ...           **
  *********************************************************************/
-
+@plugin "client.pl","symbols.pl"
 #define __PAGER2__
 #define __CLUSTER_C
 #include <api/kernel.api>
 #include <sys/global.h>
 
-#define __SYS__PAGING_COW_PREFIX(x) cow##x
-#include <api/kpaging.api>
+using "sys.paging":cow as cow;
+client "sys.process":pidTable as pid=KDS_DEFER_LINK;
+client "sys.error":log as log;
+
 
 #include <mem/moclass.h>
 #include <sys/interrpt.h>
@@ -27,7 +28,6 @@
 #include <x86/cpu.h>
 
 #include <mem/ppos.h>
-#include <slang.h>
 
 #include "noexport.h"
 
@@ -102,8 +102,6 @@ end
 
 
 
-client("sys.process","pidTable") pidClient=KDS_DEFER_LINK;
-client("sys.error","log") logClient;
 
 service("sys.paging","default")
      interface("frameViewer",{"map","unmap","replace"});

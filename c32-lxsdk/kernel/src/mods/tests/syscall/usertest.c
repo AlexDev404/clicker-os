@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -9,13 +8,10 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-#include <api/kernel.api>
+@plugin "client.pl","symbols.pl"
 
-#include <sys/global.h>
-#include <api/process.api>
-
-#define __SYS__PAGING_SPACE_PREFIX(x) space##x
-#include <api/kpaging.api>
+client "sys.binterpreter":program as program;
+client "sys.paging":space as space;
 
 #include <sys/kvars.h>
 #include <file/program.h>
@@ -23,8 +19,6 @@
 #include <syscall.h>
 #include <sys/display.h>
 #include <sys/resource.h>
-
-#include <slang.h>
 
 kStatus kresClassRegister(char *shortid,kresClass* class);
 void* userAddressFct(word selector, dword target, int size, int writable);
@@ -72,8 +66,8 @@ sfsFileImage fakeFile={
 };
 
 
-client("sys.binterpreter","program") programClient;
-client("sys.paging","space") spaceClient;
+
+
 
 /**
  * Function to be called when the new address space will be created
@@ -105,7 +99,12 @@ kStatus st1init(struct kMsg *m)
   return intleave(SUCCESS);
 }
 
-kresClass testResourceClass;
+
+struct testResourceClass {
+  kresClass _;
+  kresMethod* methods[2];
+} testResourceClass;
+
 
 //! code to create a console resource
 /*! Seems to be buggy, though
@@ -140,12 +139,6 @@ int _getuptime(console *con, kresParams *p)
   return uptime;
 }
 
-/*
-symbols
-import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
-import("ksyms.userAddress") userAddressFct* userAddress;
-end
-*/
 /***
  *  Well, we still have no console, so we just use the system console
  *  for display, and the kernel itself will now what to print.
@@ -158,12 +151,6 @@ int _print(console *con, kresParams *p)
   return 0;
 }
 
-kresClass testResourceClass={
-  "userlevel-test",3,_concreate,NULL,{
-    (kresMethod*)_print, //!< end a process
-    (kresMethod*)_getuptime, //!< create a resource handle
-  }
-};
 
 
 //! Module initialisation.
@@ -178,13 +165,15 @@ kresClass testResourceClass={
  */
 kStatus init()
 {
-  //  kStatus ok=FAIL;
-  //  int f;
-  //struct pgSNMsg mm={PG_CLEANSPACE,st1init};
-
-
   enter(DBINIT,"userlevel::init");
-
+  testResourceClass=(struct testResourceClass){
+    _:{ "userlevel-test",3,_concreate,NULL},
+    methods:{
+      (kresMethod*)_print,
+      (kresMethod*)_getuptime,
+    }
+  };
+  
   if (!kresClassRegister("uts2",&testResourceClass) &&
       !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
     return intleave(FAIL);
@@ -192,7 +181,6 @@ kStatus init()
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();
-  //  ok=kdsInvoque(spaceClient,1,&mm);
   return intleave(spaceCreate(PG_CLEANSPACE,st1init));
 
 }
@@ -200,8 +188,4 @@ kStatus init()
 
 
 
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
 

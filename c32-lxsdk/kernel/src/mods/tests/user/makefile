@@ -1,4 +1,5 @@
-include ../../../makefile.$(OSTYPE)
+moddir=../..
+include $(moddir)/../makefile.$(OSTYPE)
 
 HIDDEN=.
 
@@ -7,16 +8,16 @@ modothers=embed.o
 module=usertest
 modcflags = -O3 -fno-builtin $(C32TARGET)
 targetdir=$(disk)
-moddir=../..
+
 
 modname=userlevel-test
 modtarget=0x200000
-modtype=kernal --x-auto --x-mihdr MDEP user
+modtype=kernal --x-mihdr MDEP user
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
 
-include ../../makemod.$(OSTYPE)
+include $(moddir)/makemod.$(OSTYPE)
 
 PRGSIZE=256
 

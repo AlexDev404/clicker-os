@@ -59,6 +59,7 @@ static int _clearDebug(int no, void *data);
 extern char HexTable[16];// asm("HexTable");
 extern console logCon;
 
+// @_@ KDS mismatch
 group "services-var.display" {
 
 //! Banners consoles (oneliners, just for console titles)

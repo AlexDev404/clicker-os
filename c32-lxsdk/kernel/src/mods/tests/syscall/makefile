@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./usertest.c
+modsources=$(RECODE)usertest.c
 modothers=embed.o
 module=scalltst
 modcflags = -O3 -fno-builtin
@@ -9,7 +9,7 @@ moddir=../..
 
 modname=systemcall-test
 modtarget=0x200000
-modtype=kernal --x-auto
+modtype=kernal
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
@@ -23,20 +23,10 @@ all: $(targetdir)/$(module).kmd copy-$(OSTYPE)
 
 
 copy-DOS: testprg.prg
-	copy testprg.prg ..\..\..\..\disk
+	copy testprg.prg $(CLICKER)\kernel\disk
 
 copy-linux: testprg.prg
-	cp testprg.prg ../../../../disk
-
-dis: $(module).mo
-	@ objdump -d $(module).mo >$(module).dis
-	@ objdump -x $(module).mo >$(module).sym
-
-exports.o: exports.c
-	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
-	  -fno-builtin
-exports.s: exports.c
-	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
+	cp testprg.prg $(CLICKER)/kernel/disk
 
 program.o: program.c makefile
 	@ $(cc) -c -o $@ $< -I ../../../head -fno-builtin -DPROGRAM_SIZE=$(PRGSIZE) -DHEADERS_SIZE=0x78

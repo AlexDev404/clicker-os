@@ -183,13 +183,23 @@ exit 0;
 
 sub print_output {
   my $key=shift;
-  foreach (@{$context->{$key}}) {
-    #the 'hash' rule is mandatory to keep things working with the preprocessor
-    s/^\s*#/\#/g;
-    # but those other rulez are just here for prettyness...
-    s/\s*\(/(/g if !/^#/;
-#    s/\s*,/,/g;
-    print OUT ;
+  my ($last,$here)=(0,0);
+  foreach my $e(@{$context->{$key}}) {
+    foreach (split /\n/,$e) {
+      if (/#line\s+(\d+)/) {
+	$last=$here;
+	$here=$1;
+	next if $here==$last;
+      } else {
+	$here++;
+      }
+      #the 'hash' rule is mandatory to keep things working with the preprocessor
+      s/^\s*#/\#/g;
+      # but those other rulez are just here for prettyness...
+      s/\s*\(/(/g if !/^#/;
+      #    s/\s*,/,/g;
+      print OUT "$_\n";
+    }
   }
 }
 
