@@ -4,7 +4,7 @@ include ../../makefile.$(OSTYPE)
 # CC=gcc
 # RM=del
 SUBDIRS=memtest test semdemo rrwdemo wrwdemo newsched asyncdmo asyncdmc\
-testp2 user kds2 syscall
+testp2 user kds2 syscall testio
 
 
 # re-build every module
