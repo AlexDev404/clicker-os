@@ -40,7 +40,7 @@ kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) $(KdsObjs) \
 	   $(AutoObjs) $(TaskObjs)
 
 # building executable files
-all:  tools sos kernel modules
+all:  sos kernel modules
 	@echo "all done"
 
 
