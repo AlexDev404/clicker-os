@@ -3,7 +3,7 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-SUBDIRS=test semdemo rrwdemo wrwdemo syscow
+SUBDIRS=test semdemo rrwdemo wrwdemo syscow pcibios
 # testp2 user  syscall testio memtest newsched asyncdmo asyncdmc kds2
 
 
