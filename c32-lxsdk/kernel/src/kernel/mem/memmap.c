@@ -175,12 +175,13 @@ end
 
 
 group("ksyms")
-//! selects the usage of a memory page.
-/*! if this command changes the usage of the given page, then the manager
- *  will reflect it on its free pages counter.
- *
- *  \warning: this locks the whole memmap while processing the call.
- */
+     //----------------------------------------------------------------
+     //! selects the usage of a memory page.
+     /*! if this command changes the usage of the given page, then the 
+      *  manager will reflect it on its free pages counter.
+      *
+      *  \warning: this locks the whole memmap while processing the call.
+      *///---------------------------------------------------------------
      export("mmPage")
 void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
 {
@@ -204,6 +205,7 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
   leave();
 }
 
+//-----------------------------------------------------------------------
 //! selects the usage of a range of memory pages.
 /*! the caller should be sure that all pages of the range have the same 
  *  initial value: this could not be checked by the manager and lead to
@@ -212,7 +214,7 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
  *  (it will be ignored).
  *
  *  \warning: this locks the whole memmap if during the call.
- */
+ *///--------------------------------------------------------------------
 export("mmArea")
 void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
 {
@@ -239,7 +241,14 @@ void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
 }
 
 export("mmList")
+     //-----------------------------------------------------------------
      //! sets up the usage of a list of frames.
+     /*! we expect the list of frames to be compatible with the pgfList
+      *  conventions. The list is left as before (neither modified nor
+      *  discarded).
+      *  \todo: implement this such that we don't need to discover the
+      *         owner at *each* page.
+      */
 void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
 {
   mmAddr_t which;
@@ -268,7 +277,8 @@ void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
 }
 
 export("mmAlloc")
-//! Allocates a page frame having attribute attr.
+     //---------------------------------------------------------------------
+     //! Allocates a page frame having attribute attr.
      /*! Due to the unpredictible nature of such a call, we can't afford to
       *  lock the whole memory system while we're looking for a page, so
       *  we'll assume the manager will succeed once we've select one.
@@ -280,7 +290,7 @@ export("mmAlloc")
       *  as we decremented the number of free page in the region BEFORE we
       *  release the lock on the regions list, we're sure we won't have a
       *  concurrent allocator trying to allocate the same last page.
-      */
+      *///------------------------------------------------------------------
 mmAddr_t mmAlloc(mmAttribute attr)
 {
   int rg;
@@ -304,6 +314,8 @@ export("mmAllocM")
 //! allocates a collection of pages
 /*! so far, all of the pages come from the same manager, but we
  *  do not necessarily require that they're consecutive.
+ *  The returned list is built by pgListPush'ing successively
+ *  obtained pages...
  */
 pgfList *mmAllocMulti(mmAttribute attr, mmPages_t count)
 {

@@ -266,7 +266,7 @@ kStatus pgMoreInit()
   
   moPackVtable(&moPoolClass);
 
-  pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
+  pgaSetup(NULL,0x00C00000,0xFF7FFFFF,&moDefaultPool);
 
   sign("done\nproviding a pool of physical memory for page frames\n");
   anykey();

@@ -33,7 +33,7 @@ kStatus stkHandler(stkClass* class,stkObject *it, moMessage msg);
 
 stkClass stkCoreClass={
   _: {
-    pname:"stack",
+    pname:STK_MAGIC,
     size:sizeof(stkClass),
     ipsize:sizeof(stkInit),
     mode:MOCLASS_KREFERENCE,
@@ -94,7 +94,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
     sign("o segment will start at %x\n",base);
     sign("o allocating %x pages...",asize);
 
-    area=pgaAlloc(NULL,asize*PG_SIZE,NULL,(moObject*)me);
+    area=pgaAlloc(NULL,asize*PG_SIZE,params->pool,(moObject*)me);
     stacklowest=area->ad.k.base;
     sign("got %x\n",stacklowest);
     anykey();
@@ -224,13 +224,13 @@ kStatus stkTest()
 	minsize:4,
 	dataseg:currsegment(),
 	ldt:currtable(),
-	cluster:NULL,
+	pool:NULL,
   };
   stkObject *ret;
 
   enter(DBINIT,"STAK::test");
   sign("retreiving moClass...");
-  class=moFindClass("stack");
+  class=moFindClass(STK_MAGIC);
   sign("%x\n",class);
   if (!class) errlog(KLOG_ERROR,0,"failed to retrieve moclass.stack");
   sign("allocating a stack...");

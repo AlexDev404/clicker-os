@@ -29,7 +29,7 @@ void processSyscall();
 
 kdsClient *pidClient;
 
-init()
+kStatus init()
 {
   kStatus ok=FAIL;
   int f;
@@ -41,11 +41,6 @@ init()
 
 }
     
-
-client("sys.scheduler","default") SchedulerClient;
-client("sys.paging","zone") pgZoneClient;
-client("sys.paging","cluster") clusterClient;
-
 kdsClient* pidClient;
 
 // note: we should define another policy than "default" for this service!

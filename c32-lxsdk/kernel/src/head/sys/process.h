@@ -109,7 +109,7 @@ struct kProcess {
   struct kProcess *parent;       //!< the parent process which started it
   struct kresSegment *resources; //!< the resources segment.
   struct kThread *zombies;       //!< list of "defunc" threads.
-  struct pgCluster *userSpace;   //!< memory-level pages allocator
+  struct moObject *userSpace;    //!< the 'memory pool' for user-level.
   struct eProcVars *events;     //!< known events, allocator, etc.
   procKillLastChanceFct *lastchance;
 };

@@ -11,15 +11,19 @@
  *****************************************************************/
 
 #include <api/kernel.api>
-#include <api/process.api>
 
 #include <sys/global.h>
+#include <api/process.api>
+#define __SYS__PAGING_SPACE_PREFIX(x) space##x
+#include <api/kpaging.api>
+
+
 #include <sys/kvars.h>
 #include <file/program.h>
 #include <mem/prog.h>
-#include <mem/pager2.h>
+
 #include <syscall.h>
-#include <api/process.h>
+
 #include <sys/display.h>
 #include <sys/resource.h>
 
@@ -66,7 +70,7 @@ sfsFileImage fakeFile={
 
 
 client("sys.binterpreter","program") programClient;
-client("sys.paging","spaces") spaceClient;
+client("sys.paging","space") spaceClient;
 
 /**
  * Function to be called when the new address space will be created
@@ -77,7 +81,9 @@ client("sys.paging","spaces") spaceClient;
 void st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  kThread *t;
+  skiplevel=-1;
+  DbPid=kCurrentTask();
+
   enter(DBMISC,"newspace test init");
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
   sign("creating new process ...");
@@ -187,12 +193,9 @@ end
  *  TODO: make a clean reset. For now, launching another module after having
  *  removed this one will surely crash the running demo threads.
  */
-init()
+kStatus init()
 {
   kStatus ok=FAIL;
-  int f;
-  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
-
 
   enter(DBINIT,"userlevel::init");
 
@@ -207,7 +210,7 @@ init()
 	return intleave(FAIL);
 
   fakeFile.filesize=prog_end - prog_data;
-  ok=kdsInvoque(spaceClient,1,&mm);
+  ok=spaceCreate(PG_CLEANSPACE,st1init);
 
   return intleave(SUCCESS);
 

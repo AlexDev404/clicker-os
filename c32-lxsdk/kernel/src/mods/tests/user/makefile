@@ -34,15 +34,17 @@ exports.s: exports.c
 program.o: program.c makefile
 	@ $(cc) -c -o $@ $< -I ../../../head -fno-builtin -DPROGRAM_SIZE=$(PRGSIZE) -DHEADERS_SIZE=0x78
 
+# obsolete: ProgramMaker does the job
 #test.bin: test.asm
 #	@ $(asm) -fbin $< -o $@
-program.bin: program.o
-	objcopy --strip-all --output-target=binary $< $@
+#program.bin: program.o
+#	objcopy --strip-all --output-target=binary $< $@
 #test.prg: test.bin program.bin
 #	copy program.bin +test.bin test.prg
 
 %.o: %.asm
 #	$(asm) -f$(objformat) $< -o $@
+# so far, ProgramMaker only deals with COFF files ...
 	$(asm) -fcoff $< -o $@
 
 %.e: %.c

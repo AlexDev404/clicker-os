@@ -73,7 +73,7 @@ sfsFileImage fakeFile={
 
 
 client("sys.binterpreter","program") programClient;
-client("sys.paging","spaces") spaceClient;
+client("sys.paging","space") spaceClient;
 
 /**
  * Function to be called when the new address space will be created
@@ -85,7 +85,12 @@ kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
   //  kThread *t;
+  
+  skiplevel=-1;
+  DbPid=kCurrentTask();
+
   enter(DBMISC,"newspace test init");
+  anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
 
   newProc=procCreate(NULL,"loader",KPROC_USER);

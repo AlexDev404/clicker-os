@@ -2416,3 +2416,19 @@ L8...	So, the events troubles are fixed, the IO framework works back, but
 Okay	By checking the status register after the interrupt has been received
 	i can tell whether the drive is present or not (some weird embedded
 	controllers will issue an IRQ but won't provide any data ...)
+
+21.08.04
+
+Well, 	I'm reviving the 'user level' code. there are few things that will
+	require adjustments:
+
+	- the 'memory classes' in the MEMO entries of .PRG file format need
+	  to point at strings rather than carrying 
+	- the 'stack' class should be able to initialize using a pool
+	- the 'process' structure should be able to carry a pool.
+
+	And a few tests to be performed...
+
+	- make sure the 'frameviewer' can map multiple pages correctly
+	- find out why pages allocated for MBR reading are unreleased.
+	- make sure the disk driver can read multiple sectors in a row.

@@ -13,6 +13,7 @@ typedef struct stkClass {
   moClass _;
 } stkClass;
 
+#define STK_MAGIC "stack"
 
 //! structure of parameters for building new stacks
 typedef struct stkInit {
@@ -23,7 +24,7 @@ typedef struct stkInit {
   byte dpl;    //!< stack DPL (IATYPE_DPLx)
   byte flags;  //!< extra informations
 
-  struct pgCluster *cluster; //!< uses an external cluster to alloc pages.
+  moObject *pool; //!< uses a specific pool to alloc pages.
 } stkInit;
 
 //! placer la pile dans la r,Ai(Bgion du microkernel.

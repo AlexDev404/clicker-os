@@ -8,7 +8,7 @@ moddir=..
 
 modname=ProcessManager
 modtarget=0x200000
-modtype=system
+modtype=system --x-imhdr MDEP process
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

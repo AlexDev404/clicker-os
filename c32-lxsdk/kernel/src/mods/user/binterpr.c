@@ -12,11 +12,16 @@
 #include <api/kernel.api>
 
 
-#define avlAdd setAvlClass.add
-#define avlFind setAvlClass.find
+/*#define avlAdd setAvlClass.add
+  #define avlFind setAvlClass.find
+*/
 
 
 #include <sys/global.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <api/process.api>
 #include <api/kpaging.api>
 #include <glocals.h>
@@ -34,7 +39,7 @@
  *  adds support for clicker native programs (user-level).
  */
 
-extern moClass progClass;
+extern moClass progCoreClass;
 
 #define __START_THREADS__
 
@@ -45,11 +50,11 @@ extern moClass progClass;
 
 #define usrCheck(x,s) (x>=0 && x<s)
 
-symbols
-import("koLib.cellProvider")
-struct cmControl *kolistCellProvider=NULL;
-end
-
+/*symbols
+  import("koLib.cellProvider")
+  struct cmControl *kolistCellProvider=NULL;
+  end
+*/
 #include "helpers.c"
 
 /*! \addtogroup moduser
@@ -76,7 +81,7 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
     ldt:pnfo->ldt,
     dpl:3,
     flags:0,
-    cluster:pnfo->userSpace,
+    pool:pnfo->userSpace,
   };
 
   moClass* stackClass=NULL;
@@ -89,11 +94,11 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
 
   enter(DBPROC,"system.templates.thread.program");
   sign("retreiving STAK memory class...");
-  if (!(stackClass=moFindClass(((kid32){name:"STAK"}).id)))
+  if (!(stackClass=moFindClass(STK_MAGIC)))
 	errlog(KLOG_SEVERE,KERR_NOENT,"STAK class not found !");
   sign("%x\n",stackClass);
   sign("creating a new STAK object...");
-  if (!(params.stack=stackClass->new(stackClass,&sp)))
+  if (!(params.stack=stackClass->create(stackClass,&sp)))
 	errlog(KLOG_ERROR,0,"Cannot create a STAK object");
   sign("%x\n",params.stack);
 
@@ -107,9 +112,11 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
 end
 end
 
-
-kThread* progDoThread(sfsFileImage *img, prog_header *hdr,
-		     struct prog_entry_thread *_e,int prog)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kThread*,x) //#
+kThread* //#!type
+progDoThread(sfsFileImage *img, prog_header *hdr,
+	     struct prog_entry_thread *_e,int prog)
 {
   char name[_e->namelen+1];
   int nl=_e->namelen;
@@ -130,11 +137,6 @@ kThread* progDoThread(sfsFileImage *img, prog_header *hdr,
   return xleave(kThread*,ctor((void (*)())_e->entry_point));
 }
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __LEAVE_DEFAULT(x)
-
-
-
 
 //--------------------------------------------------------------------
 //! process the memory object creation entries.
@@ -153,20 +155,23 @@ kThread* progDoThread(sfsFileImage *img, prog_header *hdr,
  *         set to -1, which enforces 'target' skip. As a side effect,
  *         none of the entries before 'prog' will get a resource slot.
  *///------------------------------------------------------------------
-moObject *progDoMemobj(sfsFileImage * img,prog_header *hdr,
-		       struct prog_entry_memobj *_e,int limit)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
+moObject* //#!type
+progDoMemobj(sfsFileImage * img,prog_header *hdr,
+	     struct prog_entry_memobj *_e,int limit,char *name)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(moObject*,x)
   moClass *cls=NULL;
   moObject *obj=NULL;
   void *params=NULL;
 
   enter(DBFILE|DBPROC|DBSUB,"prog::memobj");
 
-  sign("<memo %ac %x %x>:\n",4,&(_e->_class),_e->params,_e->target);
+    
+
+  sign("<memo %s %x %x>:\n",name,_e->params,_e->target);
   sign("retrieving memory object class...");
-  if (!(cls=moFindClass(_e->_class.id)))
+  if (!(cls=moFindClass(name)))
     errsign(KERR_NOENT,"cannot locate memory class");
   sign("%x\n",cls);
   
@@ -179,7 +184,7 @@ moObject *progDoMemobj(sfsFileImage * img,prog_header *hdr,
   
   sign("creating new instance...");
   anykey();
-  obj=cls->new(cls,params);
+  obj=cls->create(cls,params);
   if (params) kfree(params);
   if (!obj) fail("cannot create object.");
 
@@ -195,30 +200,27 @@ moObject *progDoMemobj(sfsFileImage * img,prog_header *hdr,
     *((int*)(hdr->base+_e->target))=res;
   }
   anykey();
-  _showClasses((moClass*)(pgCurrSpace()->moClasses->root));
-  anykey();
-#ifdef __DEBUG__
-  if (cls) _showObjects((moObject*)cls->objects.root);
-#endif
   return xleave(moObject*,obj);
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 }
+
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
   
 //-----------------------------------------------------------
 //! handle special initialisation for program memory objects.
 /*! Especially, process infos structure is updated.
  *///--------------------------------------------------------
-int progDoProg(moObject *mo, kProcess *pnfo,int* limit)
+int progDoProg(progObject *mo, kProcess *pnfo,int* limit)
 {
   kResource res;
   int progRes;
-  progController *pc=(progController*)(mo->controller);
+  //  progController *pc=(progController*)(mo->controller);
 
   enter(DBFILE|DBPROC|DBSUB,"prog::process-init");
   if (*limit != -1)
     errlog(KLOG_WARNING,KERR_FORMAT,"program has two PROG entries !!");
-  *limit=pc->limit;
+  *limit=mo->limit;
   res=(kResource) {
     _class: kdsLookup(NULL,"system.resource-class.prog",NULL).ptr,
     descr: mo,
@@ -226,9 +228,9 @@ int progDoProg(moObject *mo, kProcess *pnfo,int* limit)
   sign("resource class %x returned\n",res._class);
   progRes=kresAddResource(NULL,&res);
   sign("limit set to %x, resource is %i\n",limit,progRes);
-  pnfo->defData=pc->datasel;
-  pnfo->defCode=pc->codesel;
-  pnfo->userSpace=pc->work;
+  pnfo->defData=mo->datasel;
+  pnfo->defCode=mo->codesel;
+  pnfo->userSpace=&(mo->work);
   return intleave(progRes);
 }
 
@@ -239,7 +241,7 @@ int progDoProg(moObject *mo, kProcess *pnfo,int* limit)
  *  parameters (anyway, segmentation should help;)
  *////--------------------------------------------------------------------
 kStatus progDoLoad(sfsFileImage *img, struct prog_entry_load *_e,
-		   void* base,int limit)
+		   vaddr_t base,int limit)
 {
   enter(DBPROC|DBFILE|DBSUB,"prog::load");
 
@@ -281,7 +283,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
 
   int limit=-1;
   int num=0;
-  int progRes;
+  int progRes=-1;
   koList *threads=NULL;
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
 
@@ -312,17 +314,29 @@ method("init") progBuild(void *s,sfsFileImage *img)
       sign("<end-of-table>\n");
       break;
     case PROG_MEMOBJ: {
-      moObject *mo=progDoMemobj(img,&hdr,&(e.data.mo),limit);
-      if (mo && (e.data.mo._class.id==progClass.id.id)) {
+      struct prog_entry_memobj *_e=&(e.data.mo);
+      byte len;
+      moObject *mo;
+
+      _read(_e->classname,1,&len,"moclass name length");
+      {
+	char name[len+1];
+	_read(_e->classname+1,len,name,"moclass name");
+	name[len]=0;
+
+	mo=progDoMemobj(img,&hdr,_e,limit,name);
+      }
+      if (mo && strcmp(mo->_class->pname,PROG_MAGIC)) {
 	sign("PROG entry found ;)\n");
-	progRes=progDoProg(mo,getSysGlocals()->thread->pnfo,&limit);
+	progRes=progDoProg((progObject*)mo,
+			   getSysGlocals()->thread->pnfo,&limit);
       }
       if (!mo) errlog(KLOG_ERROR,0,"memory object creation failed\n");
       break;
     }
     case PROG_LOAD:
 
-      if (!progDoLoad(img,&(e.data.load),(void*)hdr.base,limit))
+      if (!progDoLoad(img,&(e.data.load),hdr.base,limit))
 	fail("section load failed!\n");
 
       break;
@@ -331,8 +345,6 @@ method("init") progBuild(void *s,sfsFileImage *img)
       kThread* t;
       if (!(t=progDoThread(img,&hdr,&(e.data.thread),progRes)))
 	fail("thread creation failed!\n");
-      log(KLOG_DEBUG,0,"lcons: %x->new=%x\n",kolistCellProvider,
-	   kolistCellProvider?kolistCellProvider->new:NULL);
       threads=lCons(t,threads);
       break;
     }
@@ -355,7 +367,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
   pnfo->stat=KPROC_RUNNING;
 
 
-  leave();
+  return intleave(KDSE_OK);
 }
 end // implement
 end //server
@@ -375,6 +387,8 @@ kresClass programResourceClass={
 kStatus binDoInit()
 {
   enter(DBINIT,"binterpreter::init");
-  if (!kolistCellProvider || !kolistCellProvider->new) return intleave(FAIL);
+  //  if (!kolistCellProvider || !kolistCellProvider->new) return intleave(FAIL);
   return intleave(kresClassRegister("prog",&programResourceClass));
 }
+
+client("sys.scheduler","default") threadClient;

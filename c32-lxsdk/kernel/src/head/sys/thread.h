@@ -223,7 +223,7 @@ void threadUnshield();
 kStatus threadKill(threadID_t id,hydeContext *hc);
 #endif
 #endif
-/*
+/* -- those are now defined in api/kthread.api
   enum scheduler_methods{
   S_ACTIVATE=1,S_SUSPEND,S_RESCHED,S_EVENT,
   };
