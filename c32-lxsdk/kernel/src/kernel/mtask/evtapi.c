@@ -2,6 +2,22 @@
 
 #include <api/process.h>
 
+/*! as it seems dangerous to cancel the handler while handling the event,
+ * we simply clear sg->events->waitNotified so that later events are dropped ;)
+ */
+void _notifier(eId id, dword d1, dword d2)
+{
+  sysGlocals *sg=getSysGlocals();
+  if (sg->events->waitNotified) {
+    *sg->events->waitNotified=id;
+    *(sg->events->waitNotified+1)=d1;
+    *(sg->events->waitNotified+2)=d2;
+    sg->events->waitNotified=NULL;
+  }
+  threadActivate(sg->thread);
+}
+
+
 symbols group("ksyms")
      group("events")
      export ("send")
@@ -93,13 +109,27 @@ export("wait")
       *  event at a given moment. If this is not the case, the call to 
       *  eWait() will fail to register the event handler, and we're 
       *  doomed.
+      *
+      *  if data isn't null, it should point to a 2-dwords array where
+      *  the arguments of the event are stored.
       */
-eId eWait(eId from, eId to)
+eId eWait(eId from, eId to,dword *data)
 {
-  eHandler h;
+  volatile dword res[3];
+  eHandler h={EVT_KERNEL,_notifier};
   
   enter(DBEVENT,"event::wait");
-  eRegister(from,to,EOPT_CREATE,&h,"wait");
+  getSysGlocals()->events->waitNotified=res;
+  if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
+    return intleave(0);
+  threadSuspend();
+  
+  if (data) {
+    *data=res[1];
+    *(data+1)=res[2];
+  }
+  eCancel(from);
+  return intleave(res[0]);
 
 }
 
@@ -129,6 +159,7 @@ kStatus eCancel(eId id, char *key)
   
   kSysLock(&(target->lock));
   if (def=(eDefinition*)avlDel(target->store,&k)) {
+    _disposeDefinition(def);
   }
   kSysUnlock(&(target->lock));
   return intleave(SUCCESS);

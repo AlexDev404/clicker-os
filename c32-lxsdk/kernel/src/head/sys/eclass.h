@@ -261,6 +261,7 @@ typedef struct glocalEvents {
   eProcVars *proc; //!< link to process-wide informations
   int pending_count; //!< how many events in the pending queues
   int nested; //!< how many events being processed
+  dword *waitNotified; //!< the last event received while in eWait().
   ePriority curr_priority; //!< the priority of the current processed event if any
   /*!< must be initialized to EPRIO_NOTHING_RUNNING */
   eMsg* pending[EPRIO_NCLASSES*2];
@@ -278,6 +279,6 @@ kStatus eRegister(eId from, eId to,
 
 kStatus eSetQueue(struct kThread* owner, int clss);
 kStatus eSend(struct kProcess *proc, eId id, dword d1, dword d2);
-
+eId eWait(eId from, eId to,dword *data);
 
 #endif
