@@ -7,12 +7,21 @@
 # cdr <list> 
 #    invokes lCdr(<list>)
 #
-# car <list>
+# "car <list>"
 #    invokes lCar(<base type>, <list>)
+# "<list>[<numb>]" 
+#    invokes lCar(<base type>,lCdr^numb(list))
+#    only works with constants so far. A special case is <list>[0]
+#    which resolves to lCar(<base type>,<list>)
 
-# foreach <var> (<list>) { <instr> }
-#    sweeps the list, using 'var' as a <listType> value that will 
-#    receive successive values.
+# foreach <varname> (<varlist>) { .code... }
+#    will iterate the <varlist> using <varname>.
+
+# foreach <type> <varname> (<koList expression>) { code }
+#    will iterate the list created from the expression
+#    Since we do not know the whole structures declaration,
+#    we need a hint on the basetype.
+
 
 use Tokens::Filter;
 use Tokens::Context;
@@ -29,35 +38,20 @@ push @{$context->{init}},"#include <koLib/list.h>\n";
 
 true;
 
-#------------------------------------------------------
-# we saw a 'foreach <var> (<list>) { ... }' construct.
-# note that empty-body 'foreach' loops are not allowed.
-# sub list_foreach_hook {
-#   my ($mode, $tagname)=@_;
-#   my $code=new Tokens::Filter((@_)[2,3]);
 
-#   print STDERR "rewriting $tagname in $mode context ...\n";
+sub foreach_block_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  my ($varname,$vartype,$list)=();
+  $mode eq 'BLOCK' or die "cannot use 'foreach' in $mode mode";
 
-#   die "cannot use $tagname in $mode mode" if $mode ne 'BLOCK';
+  if ($code->match(0,qw(THIS WORD LIST))) {
+    $varname=$code->content(1);
+    $listname=$code->lcontent(2);
+    $vartype=@{&main::lookup_hooks($varname)}[0];
+  }
+}
 
-#   if ($code->match(0,qw(THIS WORD LIST))) {
-#     my $varname=$code->content(1);
-#     my $listname=$code->content(2);
-
-#     exists $context->{hooks}->{$listname} or die "$listname has unknown type";
-#     my $listtype=$context->{hooks}->{$listname}->[0];
-
-#     push @{$context->{init}},
-#       ("koList* __kolistptr;",
-#        "for (__kolistptr=$listname;__kolistptr;__kolistptr=lCdr(__kolistptr)) {",
-#        "   $listtype $varname=lCar($listtype,__kolistptr);");
-#     push @{$context->{cleanup}},"}";
-#     $context->{name}="";
-#   } else {
-#     $foreach_hook(@_);
-#   }
-#   return 1;
-# }
 
 #-------------------------------------------------------------------
 # this function gets called when the "list" token is seen somewhere.

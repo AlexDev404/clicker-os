@@ -39,6 +39,7 @@ my %opt_handlers=
       foreach (@plugins) {
 	-x $_ and do {
 	  do $_ or die "### plugin $_ cannot be found";
+	  %plugins{$_}='loaded';
 	};
       }
     },
