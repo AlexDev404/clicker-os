@@ -1,149 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/mods/user directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/user </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="binterpr.c">binterpr.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>extern, 
-, 
-, 
-typedef, 
-typedef(), 
-typedef(), 
-typedef(), 
-group(), 
-import(), 
-import(), 
-import(), 
-import(), 
-, 
-import(), 
-end, 
-, 
-_showClasses(), 
-, 
-_showObjects(), 
-, 
-void, 
-, 
-group(), 
-export(), 
-end, 
-, 
-progDoThread(), 
-prog_entry_thread, 
-, 
-, 
-, 
-progDoMemobj(), 
-prog_entry_memobj, 
-, 
-progDoProg(), 
-, 
-progDoLoad(), 
-base,int, 
-, 
-server(), 
-implements(), 
-method(), 
-, 
-method(), 
-end, 
-, 
-typedef(), 
-kresClass, 
-kStatus, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="binterpr.d">binterpr.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="exports.c">exports.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>spaceClient, 
-frameViewerClient, 
-clusterClient, 
-pidClient, 
-_userlevelThreadCtor, 
-progCheck, 
-progBuild, 
-logClient, 
-pgTableClient, 
-pgZoneClient, 
-SchedulerClient, 
-clusterClient, 
-, 
-, 
-moduleLinkInfos, 
-, 
-kdefClient, 
-prog_sys_binterpreter_implements[], 
-, 
-define_services[], 
-kdefSyms, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="prog.c">prog.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-progNew(), 
-progKill(), 
-progFind(), 
-progMan(), 
-moClass, 
-, 
-progNew(), 
-, 
-progKill(), 
-, 
-progFind(), 
-, 
-progMan(), 
-, 
-progDoInit(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="prog.d">prog.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="user.c">user.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>syscodes, 
-, 
-void, 
-kdsClient, 
-init(), 
-, 
-client(), 
-pidClient, 
-service(), 
-interface(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="user.d">user.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="user.map">user.map</a></td>
-<td> .map fichier </td>
-</tr>
-<tr valign="top"><td><a href="user.mo">user.mo</a></td>
-<td> .mo fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>
