@@ -1,3 +1,4 @@
+# -*- makefile -*-
 # ---- Clicker 32 ----
 # tools/
 # This file determine most parameter for compiling Clicker on a given

@@ -6,6 +6,27 @@
  ** \sa kds.h modules.c modload.c
  **************************************************************************/
 
+#ifndef __KDSDEF_H
+#define __KDSDEF_H
+
+#ifndef __KDS_H
+/* we could be called from a tool that needs access to kmod structures :) */
+
+/*******************************************************************
+ *** Structures names declarations                               ***
+ *******************************************************************/
+typedef void kdsImplement;
+typedef void kdsInterface;
+typedef void kdsService;
+typedef void kdsServer;
+typedef void kdsPolicy;
+typedef void kdsMethod;
+typedef void kdsClient;
+typedef void kdsModule;
+typedef void kdsMessage;
+typedef void (kdsActivityCallback)(kdsImplement *,...);
+#endif
+
 //! describe a method for a server
 /*! Methods are grouped together in a table to make the kdefImplement ation
  *  the server provides. 
@@ -46,7 +67,6 @@ typedef struct kdefImplement {
 
 
 typedef kStatus (kdefInit)();
-typedef void (kdefActivity)(kdsImplement *);
 
 //!< Informations needed to add a new server
 /*! This structure has all the datas you need to call kdsServerCtor() and
@@ -181,3 +201,5 @@ typedef enum kdefLoadingStage {
   KMOD_STAGE_AUTO, //!< modExportSymbols used for automatic symbol imports.
   KMOD_STAGE_UNLOAD, //!< modExportSymbols used for removing symbol exported.
 } kdefLoadingStage;
+
+#endif

@@ -10,11 +10,11 @@
 //! encodes a magic field to sfs-magic type. Byte-order dependent.
 #define SFS_MAGIC(str) (str[0]+str[1]*256+str[2]*65536+str[3]*256*65536)
 
-//#define SFS_KERNEL_MAGIC 0x6e72654b        // "Kern"
-//#define SFS_MODULE_MAGIC 0x646f6d4b        // "Kmod"
-//#define SFS_DSKIMG_MAGIC 0x6b736944        // "Disk"
+//! identifier for the kernel image
 #define SFS_KERNEL_MAGIC SFS_MAGIC("Kern")
+//! identifier for a kernel module file
 #define SFS_MODULE_MAGIC SFS_MAGIC("Kmod")
+//! identifier for the ramdisk file
 #define SFS_DSKIMG_MAGIC SFS_MAGIC("Disk")
 
 //! an offset in an SFS file
@@ -26,6 +26,11 @@ typedef ulong sfs_ptr;
 
 
 //! Small FileSystem Header
+/*! almost every file in the boot process carry such a header that gives
+ *  minimal informations about allocation and loading plus a tag telling
+ *  how the file should be interpreted.
+ */
+
 typedef struct sfsHeader {
   sfs_magic magic;           //!< Clicker File Magic Signature
   ulong lsize;           //!< total amount of bytes to read

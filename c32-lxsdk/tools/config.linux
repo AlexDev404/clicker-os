@@ -39,3 +39,5 @@ envcflags=
 RM=rm
 CLEANUP=rm *~
 
+objformat=elf
+objextension=elf
