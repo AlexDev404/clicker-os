@@ -120,7 +120,7 @@ moClass *moFindClass(char *name);
 moClass *moCloneClassDescriptor(moClass *mc);
 
 extern moObject moInvalidObject;
-extern moClass moRootClass, moDefaultClass;
+extern moClass moRootClass, moDefaultClass, moSystemClass;
 
 #define moWhichClass(obj) obj->_class
 

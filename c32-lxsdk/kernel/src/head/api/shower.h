@@ -51,23 +51,23 @@ enum box_methods {BOX_PRINT=1,BOX_BOX,BOX_AREA,BOX_HLINE,BOX_VLINE};
 extern dspBoxPattern *pSmallBox;
 extern dspBoxPattern *pBigBox;
 
-static __inline__ printbox(console *con,char x,char y,char w,char h,
+static __inline__ void printbox(console *con,char x,char y,char w,char h,
 			   dspBoxPattern pattern)
 { dspPrintBoxMsg m={con,x,y,w,h,pattern};
   kdsInvoque(boxClient,BOX_BOX,&m);
 }
-static __inline__ printarea(console *con,dspArea area)
+static __inline__ void printarea(console *con,dspArea area)
 { dspAreaMsg m={con,area};
   kdsInvoque(boxClient,BOX_AREA,&m);
 }
 
-static __inline__ printhline(console *con, char x,char y,char len,char stx,
+static __inline__ void printhline(console *con, char x,char y,char len,char stx,
 			     char etx,char txt) 
 { dspHlineMsg m={con,x,y,len,stx,etx,txt};
   kdsInvoque(boxClient,BOX_HLINE,&m);
 }
 
-static __inline__ printvline(console *con, char x,char y,char len,char stx,
+static __inline__ void printvline(console *con, char x,char y,char len,char stx,
 			     char etx,char txt) 
 { dspHlineMsg m={con,x,y,len,stx,etx,txt};
   kdsInvoque(boxClient,BOX_VLINE,&m);

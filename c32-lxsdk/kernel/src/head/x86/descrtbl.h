@@ -26,6 +26,13 @@
 #define KERNEL_CODE_SEG 0x08
 #define KERNEL_DATA_SEG 0x10
 
+//! mask for keeping "Requested privilege level" field of a selector
+#define IA_RPLMASK 0x0003
+//! mask for extracting "table indicator" bit of a selector
+#define IA_TIMASK  0x0004
+//! mask for keeping "index" field of a selector
+#define IA_SELECTORMASK 0xFFF8
+
 //! structure of a (Global/Interrupt) table register cache.
 typedef struct ia32TblReg {
   word limit;

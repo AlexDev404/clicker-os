@@ -1,3 +1,4 @@
+/* -- slang -- */
 /****************************************************************************
  ** Page mapper settings subsystem.                                        **
  **------------------------------------------------------------------------**
@@ -24,18 +25,35 @@
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <mem/pglist.h>
+#include <slang.h>
 #include "noexport.h"
 
-// virtual address arguments for address mapper services
-struct pgVarg {
-  vaddr_t from;
-  vaddr_t to;
+
+// defines which architecture bits should be cleared to implement attribute mode [i]
+dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
+  0xffffffff,
+  0,
+  PG_WRITABLE,
+  0,
+  PG_WRITABLE,
+  PG_PRESENT,
+  //  PG_WRITABLE,
 };
 
-#define PGVA_SINGLE(x) (pgVarg){from:x,to:(x)+1}
-#define PGVA_RANGE(x,y) (pgVarg){from:x,to:y}
+// defines which architecture bits should be set to implement attribute mode [i].
+dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
+  0,
+  PG_PRESENT,
+  PG_PRESENT|PG_USER,
+  PG_PRESENT|PG_USER|PG_WRITABLE,
+  PG_PRESENT|PG_USER,
+  PG_ZERO,
+  //  PG_PRESENT|PG_USER|PG_MIRROR,
+};
 
-
+symbols
+group("ksyms.pg")
+     export("listpush")
 // inserts a range of page frames to the list. use n=1 for single frames.
 pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
 {
@@ -71,6 +89,7 @@ pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
   return ptr;
 }
 
+export("listpushtbl")
 // insert a table of frames to a list
 pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
 {
@@ -91,6 +110,7 @@ pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
   return (pgfList*)ptr;
 }
 
+export("listpacktbl")
 #undef KOLIST_ITEM_TYPE  //#
 #define KOLIST_ITEM_TYPE mmAddr_t  //#!list
 // creates a compact element with items coming from a koList, which is then discarded.
@@ -106,6 +126,7 @@ pgfList *pgListPackTbl(pgfList *list, koList *frames)
   return pgListPushTbl(list,data,i);
 }
 
+export("listdrop")
 // done with a list of frames. Release it...
 void pgListDrop(pgfList *list)
 {
@@ -121,30 +142,8 @@ void pgListDrop(pgfList *list)
 
 
 
-// defines which architecture bits should be cleared to implement attribute mode [i]
-dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
-  0xffffffff,
-  0,
-  PG_WRITABLE,
-  0,
-  PG_WRITABLE,
-  PG_PRESENT,
-  //  PG_WRITABLE,
-};
 
-// defines which architecture bits should be set to implement attribute mode [i].
-dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
-  0,
-  PG_PRESENT,
-  PG_PRESENT|PG_USER,
-  PG_PRESENT|PG_USER|PG_WRITABLE,
-  PG_PRESENT|PG_USER,
-  PG_ZERO,
-  //  PG_PRESENT|PG_USER|PG_MIRROR,
-};
-
-
-
+export("mapSet")
 //! sets mapping and attributes for pages defining virtual addresses vaddr.
 /*! for attributes set that actually require page frame, we will check that
  *  the given amount of frames is sufficient for the declared vaddr range.
@@ -156,10 +155,10 @@ dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
  *
  *  the caller must ensure a write lock is taken on pgSpace.lock first.
  */
-kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
+kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
 {
   pgSpace *spc=pgCurrSpace();
-  pgEntry *pte=pgMapEntry(vaddr.from);
+  pgEntry *pte=pgMapEntry(from);
   struct pgfList frm;
   vaddr_t va;
   enter(DBMEM|DBPAGING,"pgmap::set");
@@ -170,13 +169,13 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
   }
 
   if (_setFlags[attr]&PG_PRESENT) {
-    int covered=(vaddr.to-vaddr.from)/PG_SIZE;
+    int covered=(to-from)/PG_SIZE;
     pgEntry *check=pte;
     pgfList *provided=frames;
     sign("checking for page frames argument availability");
     
     for (provided=frames;provided;provided=provided->next) {
-      int count=pgfaCount(provided);
+      int count=pgListCount(provided);
       covered-=count;
       check+=count;
     }
@@ -184,18 +183,19 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
     sign("%i pages will not have frames\n",covered);
     for(;covered;covered--,check++) {
       if (!pgIsPresent(*check)) {
-	errlog(KLOG_ERROR,KERR_PARAM,"pgmap: cannot set mode %i on %x..%x: missing %i frames",
-	       attr,vaddr.from,vaddr.to,covered);
+	errlog(KLOG_ERROR,KERR_PARAM,
+	       "pgmap: cannot set mode %i on %x..%x: missing %i frames",
+	       attr,from,to,covered);
       }
     }
   }
   
-  sign("applying changes for [%x..%x]...\n",vaddr.from,vaddr.to);
-  for (va=vaddr.from;va<vaddr.to;va+=PG_SIZE,pte++) {
+  sign("applying changes for [%x..%x]...\n",from,to);
+  for (va=from;va<to;va+=PG_SIZE,pte++) {
     pgEntry we=*pte;
     if (frames) {
-      pgFrameNo(we)=pgfaNext(frm);
-      if (!pgafCount(frm)) {
+      pgFrameNo(we)=pgListNext(&frm);
+      if (!pgListCount(&frm)) {
 	if (frames->next) {
 	  sign("switching to the next frames range...");
 	  frm=*frames->next;
@@ -211,7 +211,7 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
   return intleave(SUCCESS);
 }
 
-
+export("mapGet")
 //! extracts the frames value for a range of virtual address.
 /*! the frames are recorded into a caller-provided table. If the frames argument
  *  is NULL, a new array of KMEM_KERNEL memory is allocated.
@@ -221,16 +221,16 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(mmAddr_t*,x) //#
 mmAddr_t* //#!type
-pgGetMap(struct pgVarg vaddr, mmAddr_t *frames)
+pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
 {
-  pgEntry *pte=pgMapEntry(vaddr.from);
+  pgEntry *pte=pgMapEntry(from);
   int i;
   enter(DBPAGING,"pgmap::get");
 
-  if(!frames) frames=kalloc(KMEM_KERNEL,sizeof(mmAddr_t)*(vaddr.to-vaddr.from)/PG_SIZE);
+  if(!frames) frames=kalloc(KMEM_KERNEL,sizeof(mmAddr_t)*(to-from)/PG_SIZE);
   if (!frames) errsign(KERR_NOMEM,"cannot auto-allocate frames table");
 
-  for (i=0;i<(vaddr.to-vaddr.from)/PG_SIZE;i++) {
+  for (i=0;i<(to-from)/PG_SIZE;i++) {
     if (pgIsPresent(*pte)) frames[i]=pgFrameNo(*pte);
     else frames[i]=-1;
     pte++;
@@ -243,37 +243,38 @@ pgGetMap(struct pgVarg vaddr, mmAddr_t *frames)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
-
+export("mapFilter")
 //! scans a virtual area for pages having a given property.
 /*! we're looking for max pages having the attributes 'attr'. We will be 
  *  returning the first block of contiguous pages that match attr and adjust 
- *  vaddr.from to be the virtual address of the first mismatching page).
+ *  from to be the virtual address of the first mismatching page).
  *
  *  The caller can decide to request more blocks by calling pgFilter again, 
  *  using the modified vaddr structure.
  */
-vaddr_t pgFilter(struct pgVarg *vaddr,pgAttributes attr, unsigned max)
+vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max)
 {
-  vaddr_t start,limit;
-  pgEntry *pe=pgMapEntry(vaddr->from);
+  vaddr_t start;
+  pgEntry *pe=pgMapEntry(*from);
   enter(DBPAGING,"pgmap::filter");
 
-  start=vaddr->from;
-  limit=vaddr->to;
-  sign("searching for %i in %x..%x",attr,start,limit);
+  start=*from;
+  sign("searching for %i in %x..%x",attr,start,to);
 
-  while (start < limit) {
+  while (start < to) {
     if (pe->raw&_setFlags[attr] && (~pe->raw)&_clearFlags[attr]) break;
     pe++; start+=PG_SIZE;
   }
   
   sign("first matching page found at %x",start);
-  vaddr->from=start;
-  while (vaddr->from < limit && max && 
+  *from=start;
+  while (*from < to && max && 
 	 pe->raw&_setFlags[attr] && (~pe->raw)&_clearFlags[attr]) {
     pe++;
-    vaddr->from+=PG_SIZE;
+    *from+=PG_SIZE;
     max--;
   }
   return intleave(start);
 }
+end //group
+end //symbols

@@ -1,5 +1,8 @@
 #ifndef __PGLIST_H
 #define __PGLIST_H
+
+typedef struct pgfList pgfList;
+
 #include <mem/memmap.h>
 #include <koLib/list.h>
 
@@ -8,11 +11,11 @@
  *  the amount of entries in a table of values (the table itself being
  * addressed through 'to'. See pgFargTable structure for details).
  */
-typedef struct pgfList {
+struct pgfList {
   mmAddr_t from;
   mmAddr_t to; //!< optional. if non null the frames [frame..to] are the argument;
   struct pgfList *next; //!< optional: if non nul, more frames follow at -> next.
-} pgfList;
+};
 
 //! frame list item consisting of a table of frames
 /*! use this structure when pgfList.from<0.

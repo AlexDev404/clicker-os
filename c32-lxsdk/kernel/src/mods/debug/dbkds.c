@@ -25,7 +25,7 @@
 #include <koLib/cursor.h>
 #include <koLib/strbuff.h>
 #include <slang.h>
-
+#include "noexport.h"
 
 // Some external declarations needed  to manipulate structures
 symbols group("services-var")
@@ -129,7 +129,7 @@ void dbknRefreshCurrent()
 void dbknRefreshAll()
 {
   int i;
-  char *n;
+  //  char *n;
   enter(DBSUB|DBNFO|DBMISC,"dbkn::refresh");
   sign("wiping all names...\n");
   for (i=0;i<16*3;i++)
@@ -236,7 +236,7 @@ void dbknBottomPannel(console *con)
       
       
       kprintc(con,"%C%s",CON_GOTO(2,22),
-	      (status==KDSA_ALPHA|KDS_ATOMIC)?sString(*sCurrent()):"<tostring() not supported>"
+	      (status==(KDSA_ALPHA|KDS_ATOMIC))?sString(*sCurrent()):"<tostring() not supported>"
 	      );
       break;
     }
@@ -244,7 +244,7 @@ void dbknBottomPannel(console *con)
       kdsNamer *x;
       sign("showing set\n");
       kprintc(con,"@0x%x",currBinding.value.i);
-      if (x=currBinding.value.set) {
+      if ( (x=currBinding.value.set) ) {
 	kprintc(con,"%C{ user=%s, reversed index=%c, serial=%x, %i entries}",
 		CON_GOTO(2,22),
 		kdsUserAccess[x->flags & KDS_ACCESSMASK],

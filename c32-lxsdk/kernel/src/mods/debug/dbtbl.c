@@ -19,16 +19,16 @@
  ** pype@1.7.3 : replaced ASCII codes by \xA5 \xC1 \x1 :)                 **
  ** last debug : pype@1.7.3 : load GDT before using it :)                 **
  ***************************************************************************/
-//#define __MODULE__
+
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <api/shower.h>
 
 #include <sys/display.h>
 #include <x86/descrtbl.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <slang.h>
-#include "dbtbl.h"
+#include "noexport.h"
 
 ia32TblReg gdtr;
 ia32TblReg idtr;
@@ -72,7 +72,7 @@ char * regs_name[]={"eax","ecx","edx","ebx","esp","ebp","esi","edi"};
 #define grid_lf(i,j) (i==GRID_LF)
 #define grid_rg(i,j) (i==GRID_RG)
 
-static grid(i,j) 
+static int grid(i,j) 
 {
   return (grid_dn(i,j)+grid_up(i,j)*2+grid_rg(i,j)*4+grid_lf(i,j)*8);
 }
@@ -170,7 +170,7 @@ void dbTblMain(console *con,ia32_descriptor *view, int from)
       if (from==entry_selected) kprintc(con,"%C",CON_COLOR(YELLOW,BLACK));
       if (from<size)
 	dbTblOne(con,view++,x(i),y(j));
-      if (from==entry_selected)
+      if (from==entry_selected) {
 	if (ldt==0xffff) {
 	  int intno=from/8;
 	  char *msg=(intno<0x20)?"EXC":
@@ -179,10 +179,11 @@ void dbTblMain(console *con,ia32_descriptor *view, int from)
 	kprintc(con,"%C%C %s %2x %C",CON_COLOR(WHITE,BLACK),
 		CON_GOTO(x(i)+2,y(j)),msg,intno,CON_COLOR(LGREY,BLACK));
 	}
-	else
+	else{
 	kprintc(con,"%C%C %4x %C",CON_COLOR(WHITE,BLACK),
 		CON_GOTO(x(i)+3,y(j)),from,CON_COLOR(LGREY,BLACK));
-
+	}
+      }
       from+=8;
     }
   leave();
@@ -227,7 +228,7 @@ void dbTblSide(console *con)
   kprintc(con,"%CGDTR:",CON_GOTO(66,4));
   kprintc(con,"%Climit = %4x",CON_GOTO(66,5),gdtr.limit);
   kprintc(con,"%Cbase %x",CON_GOTO(66,6),gdtr.base);
-  kprintc(con,"%Cref %x",CON_GOTO(66,12),a2l(NULL));
+  kprintc(con,"%Cref %x",CON_GOTO(66,12),a2l(0));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   asm volatile("sldt %0"::"m"(ldt_copy));
   kprintc(con,"%Cldtr = %4x",CON_GOTO(66,7),ldt_copy);
@@ -314,8 +315,8 @@ void _goto(console *con,char k)
   case IATYPE_TASKGATE:
     target=iaSeg_selector(d);break;
   case IATYPE_LDT: {
-    dword base=iaSeg_base(d);
-    table=(ia32_descriptor*) a2l((void*)base);
+    vaddr_t base=iaSeg_base(d);
+    table=(ia32_descriptor*) a2l(base);
     ldt=entry_selected;
     entry_selected=0x04;
     entry_viewed=0x04;
@@ -325,7 +326,7 @@ void _goto(console *con,char k)
   case IATYPE_TSS:
   case IATYPE_BUSYTSS:
   {
-    void* tss_base;
+    vaddr_t tss_base;
     struct ia32Tss *tss_struct;
     int i;
 
@@ -386,9 +387,9 @@ void dbTbl(console *con)
 
 int tblPannel;
 
-dbtblInit() 
+kStatus dbtblInit() 
 {
-  int i;
+  //  int i;
   
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   table=gdt;
@@ -404,7 +405,7 @@ dbtblInit()
 	sizeof(struct ia32_gateDescriptor));
    sign("Invalid ia32_descriptor size: %i",
 	  sizeof(ia32_descriptor));
-   error(NULL);
+   error("invalid internal structure size");
   }
   anykey();
 

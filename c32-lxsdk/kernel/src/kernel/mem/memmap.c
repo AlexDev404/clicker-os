@@ -21,6 +21,7 @@
 #include <sys/sos.h>
 #include <koLib/share.h>
 #include <mem/memmap.h>
+#include <mem/pglist.h>
 #include <slang.h>
 
 //#define MM_NOTFOUND -1
@@ -235,6 +236,31 @@ void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
   leave();
 }
 
+export("mmList")
+     //! sets up the usage of a list of frames.
+void mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
+{
+  mmAddr_t which;
+
+  enter(DBMEM|DBALLOC,"mm::list");
+  sign("committing pages: ");
+  while(frames) {
+    if (frames->from>0 && frames->to>frames->from+1) {
+      sign("[%x..%x]",frames->from, frames->to);
+      mmArea(frames->from,frames->to-frames->from,used,attr);
+      frames=frames->next;
+    } else {
+      sign(".");
+      mmPage(pgListNext(frames),used,attr);
+      if (!pgListCount(frames)) {
+	sign(">>");
+	frames=frames->next;
+      }
+    }
+  }
+  sign("done\n");
+}
+
 export("mmAlloc")
 //! Allocates a page frame having attribute attr.
      /*! Due to the unpredictible nature of such a call, we can't afford to
@@ -268,8 +294,48 @@ mmAddr_t mmAlloc(mmAttribute attr)
   return intleave(ret);
 }
 
+export("mmAllocM")
+//! allocates a collection of pages
+/*! so far, all of the pages come from the same manager, but we
+ *  do not necessarily require that they're consecutive.
+ */
+pgfList *mmAllocMulti(mmAttribute attr, mmPages_t count)
+{
+  int rg=MM_NOTFOUND;
+  mmManager* man=NULL;
+  pgfList *list=NULL;
+  mmAddr_t pg=MM_NOTFOUND;
+
+  enter(DBMEM|DBALLOC,"mm::malloc");
+  if (count<=0) return xleave(pgfList*,NULL);
+
+  sign("looking for the right manager...\n");
+
+  kSysLock(regions.lock);
+  if ((rg=_findProp(attr,count,rg))!=MM_NOTFOUND && 
+      (man=regions.datas[rg].man)) {
+    sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
+    /* we will announce there can be that amount of missing pages */
+    regions.datas[rg].free-=count;
+  } 
+  kSysUnlock(regions.lock);
+
+  if (man) {
+    sign("allocating & creating pgfList...");
+    while(count) {
+      pg=man->alloc(regions.datas[rg].state);
+      list=pgListPush(list,pg,1);
+      count--;
+    }
+    sign("done\n");
+  }
+
+  return xleave(pgfList*,list);
+}
+
+
 export("mmChunked")
-//! Allocates a group of pages frames.
+//! Allocates a group of consecutive pages frames.
 /*! This will repeat the search until no manager can provide the memory
  *  or until one gives the memory.
  *  Note that the manager will have to provide its own exclusive access
@@ -292,7 +358,7 @@ kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
   sign("looking for the right manager...\n");
   while (ret==MM_NOTFOUND) {
     kSysLock(regions.lock); 
-    if ((rg=_findProp(attr,1,rg))!=MM_NOTFOUND && 
+    if ((rg=_findProp(attr,count,rg))!=MM_NOTFOUND && 
 	(man=regions.datas[rg].man)) {
       sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
       /* we will announce there can be that amount of missing pages */

@@ -24,7 +24,8 @@ DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o
 # bin/dbkds.o bin/dbpannel.o
 
 MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
-	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o
+	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o\
+	bin/pgmapper.o
 # bin/usrheap.o 
 
 KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \

@@ -17,7 +17,9 @@
 #include <mem/moclass.h>
 #include <mem/paging.h>
 #include <mem/momsg.h>
+#include <koLib/bitfield.h>
 #include <slang.h>
+#include "noexport.h"
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {
@@ -107,6 +109,49 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
   return intleave(ok);
 }
 
+
+//! message handler for the "SYSTEM" class
+/*! just log attemps to copy pages.
+ */
+kStatus systemHandler(moClass *class,moObject *it, moMessage msg)
+{
+  switch(MOMSG_TYPE(msg)) {
+  case MOMSG_COMMAND:
+    switch(MOMSG_CODE(msg)) {
+    case MOCMD_COPYPAGE:
+      log(KLOG_SEVERE,0,"Attempt to copy a system page");
+      break;
+    case MOCMD_CLEANUP:
+    case MOCMD_TERMINATE:
+      log(KLOG_LOG,0,"cowardly refusing to delete system area");
+      return SUCCESS;
+      break;
+    }
+  }
+  return FAIL;
+}
+
+moObject sysObject={
+  _class: &moSystemClass,
+};
+
+dword syscommands[bitarray(MOCMDCOUNT,1)];
+kStatus moClassesInit() 
+{
+  pgfList frames={
+    from:0,
+    to:0x00400,
+    next:NULL,
+  };
+  setSetBits(syscommands,MOCMD_COPYPAGE,1,1);
+  setSetBits(syscommands,MOCMD_CLEANUP,1,1);
+  setSetBits(syscommands,MOCMD_TERMINATE,1,1);
+
+  pgaSetup(NULL,0,PG_SIZE*PG_TBL_ENTRIES,&sysObject);
+
+}
+
+
 symbols
 group("system.moclass")
      export("root")
@@ -125,6 +170,21 @@ struct moClass moRootClass = {
     {NULL,-1}, //!< catch all commands
     {NULL,-1}, //!< catch all queries
     {NULL,-1}, //!< catch all errors
+  }
+};
+
+export("system")
+struct moClass moSystemClass = {
+  pname: "system",
+    size:sizeof(moClass),
+  ipsize:0,
+  mode:MOCLASS_SINGLETON,
+  super:&moRootClass,
+  handler:systemHandler,
+  create:NULL,
+  destroy:NULL,
+  implements: {
+    [0] {&syscommands,MOCMDCOUNT},
   }
 };
 

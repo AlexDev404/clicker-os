@@ -45,11 +45,11 @@ typedef struct stkObject {
  *  SSTK constructor.
  */
 typedef struct stkInit systkInit;
-
+#ifdef __OBSOLETE__
 struct stkVtable {
 	struct pgCluster *cluster;
 };
-
+#endif
 #define stkGetSelector(object) (((stkObject*)object)->selector)
 #define stkCluster(class) ((struct stkVtable*)(class->vtable))->cluster
 #endif

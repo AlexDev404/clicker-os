@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*********************************************************************
  ** Page Areas Manager                                              **
  **-----------------------------------------------------------------**
@@ -15,7 +16,7 @@
 
 // -- todo : add KDS linkages.
 
-#define __MEMOBJ_H
+//#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <koLib/share.h>
@@ -23,7 +24,7 @@
 #include <mem/moclass.h>
 #include <mem/pgareas.h>
 #include <mem/paging.h>
-
+#include <slang.h>
 
 //! search function for 'bysize' tree.
 /*! keys in the 'by size' tree are first sorted by owner, then by size
@@ -109,7 +110,9 @@ int pgaCompareByAddr(void *key1, void *key2)
   }
 }
 
-
+symbols
+group("ksyms.pg")
+     export("areaCreate")
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
@@ -150,6 +153,8 @@ pgAreaSetCreate() {
  if (me) kfree(me);
  return NULL;
 }
+
+export("areaAlloc")
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
@@ -219,7 +224,7 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   return NULL;
 }
 
-
+export("areaLookup")
 pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 {
   pgAreaAKey key={
@@ -246,7 +251,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 }
 
 
-
+export("areaSetup")
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
@@ -314,3 +319,5 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   ksemSignal(set->lock);
   return NULL;
 }
+end //group
+end //symbols

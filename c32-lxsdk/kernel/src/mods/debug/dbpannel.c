@@ -24,6 +24,7 @@
 #include <sys/svcstruc.h>
 //#include <usemod.h>
 #include <slang.h>
+#include "noexport.h"
 
 int logLevel;
 extern int skiplevel;

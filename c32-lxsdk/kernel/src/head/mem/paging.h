@@ -24,7 +24,6 @@
 #include <sys/thread.h>
 #include <koLib/avlnode.h>
 
-
 typedef struct pgSpace pgSpace;
 
 //! available basic 'modes' for pages.
@@ -94,5 +93,13 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
   pgSetDirectoryAddress(news->pdbr_copy);
   sg->thread->ptrTss->cr3=news->pdbr_copy;
 }
+
+#include <mem/memmap.h>
+#include <mem/pglist.h>
+kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr);
+mmAddr_t* pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames);
+vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max);
+
+
 
 #endif

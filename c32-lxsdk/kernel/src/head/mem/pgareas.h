@@ -55,7 +55,9 @@ typedef struct pgAreaInfo {
   moObject *owner;
 } pgAreaInfo;
 
-
+#define pgaBase(x) (x->ad.k.base)
+#define pgaLimit(x) (x->ad.k.limit)
+#define pgaSize(x) (x->sz.k.size)
 
 //! build up a new AreaSet.
 /*! this should be part of the pgSpaceCreate() procedure

@@ -20,6 +20,7 @@
 //#include <einstein.h>
 #include <sys/sos.h>      // for the "paging" flag
 #include <mem/momsg.h>
+#include <sys/display.h>
 #include <slang.h>
 #include "noexport.h"
 
@@ -136,6 +137,7 @@ end
 /**** modinit_h ****/
 kStatus pgCoreInit()
 {
+  int i;
   enter(DBINIT,"paging::init");
   if (!paging) {
     kprint("not started");
@@ -150,22 +152,56 @@ kStatus pgCoreInit()
   sysSpace.directory=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
   sign("first table...\n");
   FirstTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
-  sign("last table...\n");
-  LastTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
+  /*  sign("last table...\n");
+      LastTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);*/
 
-  if (!sysSpace.directory || !FirstTable || !LastTable)
+  if (!sysSpace.directory || !FirstTable /*|| !LastTable*/)
     errlog(KLOG_SEVERE,KERR_NOMEM,"can't prepare system address space");
 
   sign("directory: absolute %x\nfirstTable: absolute %x",
        l2a(sysSpace.directory),l2a(FirstTable));
   anykey();
-  sign("preparing table\n");
-  
+  sysSpace.pdbr_copy=l2a(sysSpace.directory);
   sysSpace.areas=pgAreaSetCreate(&sysSpace);
   sign("created area controller @%x",sysSpace.areas);
-  pgaSetup(sysSpace.areas,0,PG_SIZE*PG_TBL_ENTRIES,NULL);
   sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
 
+  sign("- clearing tables...");
+  anykey();
+  memset(sysSpace.directory,0,PG_TBL_ENTRIES*sizeof(pgEntry));
+  memset(FirstTable,0,PG_TBL_ENTRIES*sizeof(pgEntry));
+
+  sign("done\n- preparing directory...");
+  anykey();
+  sysSpace.directory[0]=pgMkEntry(PG_PRESENT,0,l2a(FirstTable));
+  sysSpace.directory[PG_TBL_ENTRIES-2]=
+    pgMkEntry(PG_PRESENT,0,l2a(sysSpace.directory));
+  
+  sign("done\n- preparing first table...");
+  anykey();
+  {
+    pgEntry ref=pgMkEntry(PG_PRESENT,0,0);
+    for (i=0;i<PG_TBL_ENTRIES;i++,pgFrameNo(ref)++) {
+      FirstTable[i]=ref;
+    }
+  }
+
+  sign("done\n- installing PAGE FAULT handler...");
+  anykey();
+  irqSetHandler(exc(PG_FAULT_EXC),&pageFaultHandler,
+		irqPageHandler,NULL,
+		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+
+  sign("done\nactivating paging...");
+  anykey();
+  enablePaging();
+  pgActivated=1;
+  kprint("Paging %CEnabled!%C",CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
+  sign("ok\n"); anykey();
+  sign("storing address space pointer...\n");
+  anykey();
+  getSysGlocals()->space=&sysSpace;
+  
   return intleave(SUCCESS);
 }
   

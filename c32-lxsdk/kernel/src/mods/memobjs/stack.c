@@ -180,6 +180,7 @@ kStatus stkHandler(stkClass *class,stkObject *it, moMessage msg)
 
 kStatus stkDoInit()
 {
+  kStatus ok=SUCCESS;
   enter(DBINIT,"STAK::init");
   /*  sign("creating an objects tree...\n");
       anykey();
@@ -193,17 +194,17 @@ kStatus stkDoInit()
   sign("registering the class...\n");
   anykey();
 
-  moRegisterClass(&stkCoreClass);
+  ok=ok&&moRegisterClass(&(stkCoreClass._));
   sign("all done!\n");
-  leave();
+  return intleave(ok);
 }
 
 /*! @} */
 
 kStatus stkTest()
 {
-  stkClass *class;
-  kid32 id={name:"STAK"};
+  moClass *class;
+
   /* we'll request a 64K stack, min 16K present, aligned on USS
   */
   stkInit params={
@@ -217,17 +218,21 @@ kStatus stkTest()
 
   enter(DBINIT,"STAK::test");
   sign("retreiving moClass...");
-  class=moFindClass(id.id);
+  class=moFindClass("stack");
   sign("%x\n",class);
+  if (!class) errlog(KLOG_ERROR,0,"failed to retrieve moclass.stack");
   sign("allocating a stack...");
-  if(ret=class->new(class,&params)) {
-	sign("ok (%x)\n",ret);
-	sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
-		ret->base,ret->size,ret->alist->table,ret->alist->selector);
-	class->destroy(class,ret);
+  if((ret=(stkObject*)class->create(class,&params))) {
+    sign("ok (%x)\n",ret);
+    /*    sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
+	  ret->base,ret->size,ret->alist->table,ret->alist->selector);*/
+    sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
+    sign("area=<size=%x, base=%x, limit=%x>\n",
+	 ret->area->sz.k.size, ret->area->ad.k.base, ret->area->ad.k.limit);
+    class->destroy(class,(moObject*)ret);
   } else sign("fail :(");
-  class->new(class,&params);
-  class->new(class,&params);
-  class->new(class,&params);
+  class->create(class,&params);
+  class->create(class,&params);
+  class->create(class,&params);
   return intleave((ret!=NULL));
 }

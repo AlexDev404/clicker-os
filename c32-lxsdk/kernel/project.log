@@ -2055,4 +2055,9 @@ Ye$	I finally made the kernel initialize again after l2a cleanup was
 	and stuff like this), producing an empty .d file (rather than a buggy
 	file that MAKE couldn't stand ...)
 	
+30.12.03
+Rush	The final run before the y34r is 0v3r ... the paging has been enabled
+	back (at last) and the page directory has been set up (at least i hope
+	so) the 'memobj' module is now back too, but system & directory
+	objects are moved to moroot.c
 	

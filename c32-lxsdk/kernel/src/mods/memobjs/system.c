@@ -9,7 +9,8 @@
  *****************************************************************************/
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 //#include <api/paging.h>
 #include <api/kpaging.api>
 
@@ -17,6 +18,7 @@
  *  @{
  */
 
+#error "obsolete code"
 
 //! message handler for the "SYSTEM" class
 /*! just log attemps to copy pages.
@@ -75,7 +77,7 @@ kStatus directoryHandler(moClass *class,moObject *it, moMessage msg)
   return FAIL;
 }
 
-
+#ifdef __OBSOLETE__
 //! parameters for microkernel area (0..4MB)
 moClass systemClass=(moClass){
   id:{name:"SYS-"}, ver:mkVersion(0,1),
@@ -89,6 +91,21 @@ moClass directoryClass=(moClass){
   flags: MO_NORMAL|MO_KERNEL|MO_HANDLE_ZERO|MO_CLONE_CUSTOM|MO_HANDLE_TERMINATE,
   new:NULL,kill:NULL,find:NULL,handler:directoryHandler,
 };
+#else
+moClass systemClass={
+  pname:"system",
+  size:sizeof(moClass),
+  ipsize:0,
+  mode:MOCLASS_SINGLETON,
+  super:&moRootClass,
+  handler:systemHandler,
+  create:NULL,
+  destroy:NULL,
+  implements: {
+
+  }
+};
+
 
 
 
