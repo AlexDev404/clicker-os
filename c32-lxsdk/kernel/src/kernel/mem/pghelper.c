@@ -43,10 +43,10 @@ pgEntry* _newTbl() {
 
   x=(void*)kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
   if (!x) return xleave(void*,x);
-  if (((dword)l2a(x) & 4095)==sizeof(kmemBlocHeader)) {
+  if (((dword)l2a(x) & (PG_SIZE-1))==sizeof(kmemBlocHeader)) {
     sign("Got a non-aligned bloc.");
-    x=(void*)a2l((void*)((dword)l2a(x)&(~4095)));
-    if ((dword)l2a(x) & 4095)
+    x=(void*)a2l((void*)((dword)l2a(x)&(~(PG_SIZE-1))));
+    if ((dword)l2a(x) & (PG_SIZE-1))
       error ("impossible to realign the block correctly :(");
   }
   sign("got %x",x);

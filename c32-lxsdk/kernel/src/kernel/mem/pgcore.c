@@ -102,13 +102,48 @@ int irqPageHandler (int no, void *data)
 }
 #endif
 
+
+//! initializes the core of the paging system
+/*! - builds the paging directory
+ *  - initialize system pgtables (microkernel and directory mapping)
+ *  Note:
+ *  - we need an access to the system heap (-> require stage 2)
+ *  - we need a physical allocator to be ready (-> mmInit should
+ *    have been called first).
+ *  - we need the mapper and the area aswell. 
+ */
 /**** modinit_h ****/
 kStatus pgCoreInit()
 {
+  pgEntry *FirstTable=NULL, *LastTable=NULL;
+
   enter(DBINIT,"paging::init");
   if (!paging) {
     kprint("not started");
     return intleave(SUCCESS);
   }
+
+  sign("creating access control\n");
+  sysSpace.lock=ksemNew(1);
+
+  sign("allocating memory\n");
+  sign("directory...\n");
+  sysSpace.directory=_newTbl();
+  sign("first table...\n");
+  FirstTable=_newTbl();
+  sign("last table...\n");
+  LastTable=_newTbl();
+
+  if (!sysSpace.directory || !FirstTable || !LastTable)
+    errlog(KLOG_SEVERE,KERR_NOMEM,"can't prepare system address space");
+
+  sign("directory: absolute %x\nfirstTable: absolute %x",
+       l2a(sysSpace.directory),l2a(sysSpace.FirstTable));
+  anykey();
+  sign("preparing table\n");
+  
+  sysSpace.areas=pgAreaSetCreate();
+  pgaSetup(sysSpace.areas,0,PG_SIZE*PG_TBL_ENTRIES,NULL);
+
 }
   
