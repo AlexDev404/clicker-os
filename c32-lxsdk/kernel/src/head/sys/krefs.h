@@ -1,0 +1,44 @@
+/**** krefs.h *******************************************
+ ** Status:    koLib class -- generic                  **
+ ** Name:      kRefTable                               **
+ **----------------------------------------------------**
+ ** But:  allow the validation of addresses belonging  **
+ **       ti a set. We assume that adding/removing an  **
+ **       address is less frequent that checking it.    *
+ ********************************************************/
+
+#ifndef __KREFS_H
+#define __KREFS_H
+
+#include <sys/kalloc.h>
+//! table of references
+/*! that structure should be able to store/remove addresses from
+ *  the list of references it maintains and to quickly (O(1)) check
+ *  if a given address belongs to the set or not.
+ *  Mainly used by cmControl structure (cell allocator)
+ */
+typedef struct kRefTable {
+  int nb;          //!< how much addresses are valid
+  int free;        //!< how much solts are still available
+  int **data;       //!< effective datas
+} kRefTable;
+
+#define KRT_INITSIZE 16
+#define KRT_MINSIZE 4
+#define KRT_MEMFLAGS KMEM_KERNEL
+//! check if x belongs to t.
+/*! we assume x is an int pointer and is willing to devote 32 bits
+ *  for identification purpose.
+ */
+static __inline__
+kStatus krtCheck(kRefTable *t,int *x)
+{
+  return ((*x < t->nb) && t->data[*x]==x);
+}
+
+
+kStatus krt_new(kRefTable *me);
+void krt_kill(kRefTable *me);
+int krtRegister(kRefTable *me,int *addr);
+void krtUnregister(kRefTable *me,int *addr);
+#endif /* krefs.h */
