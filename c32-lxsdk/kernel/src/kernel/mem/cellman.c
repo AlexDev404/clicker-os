@@ -465,3 +465,17 @@ kStatus cellManHnd(moClass *class,moObject *it,moMessage msg)
     }
   }
 }
+
+//! find an object that will provide the "right" size
+/*! look up the objects tree of the class to locate a provider that will
+ *  have the correct cell size. If none exist, well, ... create it ;)
+ *
+ *  You're strongly suggested to find the moClass from the space tree first ;)
+ *  Note: only managers that have been build with the 'reuse' function will
+ *  be allowed to be reused ;)
+ */
+moObject *cmReuseBySize(moClass *clss, int size)
+{
+  
+
+}

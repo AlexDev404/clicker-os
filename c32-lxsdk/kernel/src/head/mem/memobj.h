@@ -114,7 +114,7 @@ struct moClass {
   avlNode ptrs;         //!< pointers for treenode
   kid32 id;             //!< class identifier (key)
   version ver;          //!< class version infos
-  word flags;           //!< describing class abilities
+  moClassFlags flags;           //!< describing class abilities
   
   moNew *new;           //!< constructor 
   moKill *kill;         //!< destructor
