@@ -166,6 +166,7 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
   me->directory=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12));
   me->FirstTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22));
   me->LastTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-1)<<12));
+  me->nextFree=0;
   sign("pdbr=%x - ldir@%x - tbl1@%x - tblN@%x",me->pdbr_copy,me->directory,
 	me->FirstTable,me->LastTable);
   sign("infos @ %x",me->infos);

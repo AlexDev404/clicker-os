@@ -6,7 +6,7 @@
  ** -ger than 4Mo, but you can get several of them.             **
  ** The two "flavours" of clusters are:                         **
  ** - auto-expand (get new tables when memory lacks)            **
- ** - fiwed-region (only use a set of tables defined a priori)  **
+ ** - fixed-region (only use a set of tables defined a priori)  **
  **-------------------------------------------------------------**
  ** NOTE that current extension does not fully support BOTTOM-UP**
  ** and TOP_DOWN allocations, even if it's possible to set the  **
