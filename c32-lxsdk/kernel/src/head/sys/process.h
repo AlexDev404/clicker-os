@@ -103,7 +103,7 @@ struct kProcess {
   struct kThread *zombies;       //!< list of "defunc" threads.
   struct pgCluster *userSpace;   //!< memory-level pages allocator
 #ifdef __USE_EVENTS__
-  struct glocalEvents *events;     //!< known events, allocator, etc.
+  struct eProcVars *events;     //!< known events, allocator, etc.
 #endif
   procKillLastChanceFct *lastchance;
 };

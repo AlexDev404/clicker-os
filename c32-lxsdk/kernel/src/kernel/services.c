@@ -316,6 +316,9 @@ end //server sys.showinfo
 client("sys.files","map") sys_filesClient;
 
 
+service("sys.process","default")
+     interface("pidTable",{"newPid","storeProcess","enumerate","lookup"});
+end
 
 service("display","default")
      interface("basic",{"print"});

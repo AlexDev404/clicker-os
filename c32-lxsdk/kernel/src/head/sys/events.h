@@ -52,7 +52,27 @@ typedef struct eRequest {
 //! events-related variables stored at thread level.
 typedef struct eThreadVars {
   struct eQueue *queues; //!< all the active queues for that thread are here.
+  struct eQueue *custom; //!< queue for the custom events that thread generates
 } eThreadVars;
+
+typedef struct eProcVars {
+  //! the controller to allocate events definition in this address space.
+  /*! this field will be cached by every glocalEvents structure in the 
+   *  threads.
+   */
+  struct cmControl* defs_allocator; 
+  //! events definition store.
+  /*! this field will be cached by every glocalEvents structure in the 
+   *  threads.
+   */
+  struct eStore* store;
+
+
+  //! class-based queues for the process.
+  /*! every queue may be owned by a separate thread, if we wish so.
+   */
+  struct eQueue* queues[8];
+  
 
 
 //! structure of a pending event to be stored at the thread

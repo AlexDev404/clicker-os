@@ -15,17 +15,132 @@
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
+#include <sys/interrpt.h>
+#include <sys/process.h>
+#include "time.h"
 
 ioOwner ioBasicsModule;
+irqHandler timeHandler={pname:"iobasics:timer.c"};
+
 symbols group("system.io")
  objexp("port.PIT")
      ioResource PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
   end
+  group("services-var.sys.timer")
+     export("queue") timeRequest *queue=NULL;
+     export("uid") timeID uid=1;
+  end
 end
+
+kSemaphore *uid_sync;
+timeRequest* pool;
+int poolsize;
+#define MAX_POOL_SIZE 16
+
+
+//! time request allocation/free system.
+/*! this is something intermediary between the block and cell allocator.
+ *  a pool of freeblocks is maintained to speed up allocation/free requests
+ */
+timeRequest* alloc()
+{
+  enter(DBIO|DBALLOC,"timerRequest::alloc");
+  if (pool) {
+    timeRequest *rq=pool;
+    sign("returning free pool head %x\n",pool);
+    pool=pool->next;
+    poolsize--;
+    return xleave(timeRequest*,rq);
+  } else {
+    sign("empty pool: allocating a new request\n");
+    return xleave(timeRequest*,kalloc(KMEM_KERNEL,sizeof(struct timeRequest)));
+  }
+}
+
+void free(timeRequest* rq)
+{
+  enter(DBIO|DBALLOC,"timerRequest::free");
+  ksemWait(uid_sync);
+  if (poolsize < MAX_POOL_SIZE) {
+    sign("adding %x to free pool");
+    rq->next=pool;
+    pool=rq;
+    poolsize++;
+  } else {
+    kfree(rq);
+  }
+  ksemSignal(uid_sync);
+  leave();
+}
+static timeID _setup(eId id, kPid pid, delay_t when)
+{
+  timeRequest* req, *prev;
+  enter(DBIO|DBSTORE,"timer::setup");
+  ksemWait(uid_sync);
+  if (!(req=alloc())) {
+    ksemSignal(uid_sync);
+    errlog(KLOG_PANIC,KERR_NOMEM,"dropped timer request: %x!%x (ERRNOMEM)",pid,id);
+  }
+  sign("setting up request");
+  *req=(timeRequest){
+    deadline:when,
+    mode: TIME_ONE_SHOT,
+    event: id,
+    id: uid++,
+  };
+  
+  sign("looking for the target place:\n"); 
+  for (prev=queue; prev && prev->deadline < req->deadline; prev=prev->next) {
+    sign("[%i]",req->deadline);
+    req->deadline-=prev->deadline;
+    if (!prev->next) break;
+  }
+  sign("\ninstalling after %x...",prev?prev->id:0);
+  if (prev && prev->deadline >= req->deadline) {
+    req->next=prev->next;
+    prev->next=req;
+    sign("done\n");
+  } else {
+    // !prev => queue==null
+    // prev->deadline > req-> deadline ==> queue->deadline > req->deadline
+    req->next=queue;
+    queue=req;
+    sign("first deadline changed\n");
+  }
+
+  ksemSignal(uid_sync);
+  leave();
+}
+
+
+static int _handler(int no, void *data)
+{
+  timeRequest *rq;
+  enter(DBINT|DBIO,"timer.c:handler");
+  
+  if (queue) {
+    queue->deadline--;
+    while (queue && !queue->deadline) {
+      sign("deadline occured for %x",queue->id);
+      eSend(queue->pid,queue->event,queue->id,0);
+      rq=queue; queue=queue->next;
+      free(rq);
+    }
+  }
+  leave();
+}
 
 kStatus init()
 {
-  return kdsRegister(NULL,"system.io.port.PIT",KOBJ(&PIT));
+  enter(DBIO|DBINIT,"timer::init");
+  sign("installing IRQ0 handler\n");
+  irqSetHandler(irq(0),&timeHandler,_handler,NULL,
+		IRQ_ACTIVE|IRQ_LEVELBLOCK,2);
+  sign("creating semaphore for uid_sync");
+  uid_sync=ksemNew(1);
+
+  return intleave(SUCCESS);
+//  return kdsRegister(NULL,"system.io.port.PIT",KOBJ(&PIT));
 }
 
 server("iobasics","sys.timer")
@@ -39,3 +154,11 @@ method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
 {
   return KDSE_NOIMP;
 }
+end
+end
+
+
+service("sys.timer","default")
+     interface("wakeup",{"setAfter","setAt"});
+     interface("clock",{"getUptime","getSystime"});
+end

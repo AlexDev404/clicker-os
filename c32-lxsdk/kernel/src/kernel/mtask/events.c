@@ -6,7 +6,7 @@
  ** the different threads that are running on the system.    **
  *//*--------------------------------------------------------**
  ** Initial release : pype - 28.04.01                        **
- ** This code is not yet used in the system                  **
+ ** Still missing the "send" and "setup" calls.              **
  *************************************************************/
 #define __DEBUG__
 #include <sys/global.h>
@@ -21,6 +21,7 @@
 
 
 #include "evtclass.c"
+#include "evtapi.c"
 
 
 /*********************************************************************
@@ -147,7 +148,7 @@ kStatus eDoEventsProcessing()
   int i=0;
   kStatus goon=SUCCESS;
 
-  enter(DBEVENT,"events::main");
+  enter(DBEVENT|DBINT,"events::main");
 
   if (!events) {
     sign("no events glocal structure. Nothing can be done.\n");

@@ -11,7 +11,7 @@ $reKdsName="[a-z][a-zA-Z\.\-]*";
 $reInterface="[a-zA-Z\-]+";
 $reType="[a-zA-Z\_]+[\*]*";
 $reId="[a-zA-Z]+";
-
+$sp="[\s]*";
 print "#include <sys/kds.h>";
 
 while (<>) {
@@ -69,7 +69,7 @@ while (<>) {
   };
   $mode==2 && do {
 #    /([a-zA-Z\_]+) ([a-zA-Z]+)
-    if (/($reType) ($reId)\(([^\)]*)\)($reID)?/) {
+    if (/($reType)\s+($reId)\s*\(([^\)]*)\)\s*([a-zA-Z]*)/) {
 
       push @methods, $2;
       push @mettype, $1;
@@ -88,7 +88,7 @@ while (<>) {
 
 
       for ($i=0;$i<=$#methods;$i++) {
-	print STDERR "  |      +-- method $methods[$i] ( $metargs[$i] )\n";
+	print STDERR "  |      +-- method $methods[$i] ( $metargs[$i] ) $metretn[$i]\n";
 	$method=$methods[$i];
 	$metargs = $metargs[$i];
 	$mettype = $mettype[$i];
@@ -137,7 +137,7 @@ sub analyze_method_args {
 
 sub output_method_message {
   my $i;
-  print "// method $method ($metargs) returns $mettype\n";
+  print "// method $method ($metargs) returns $mettype $metretn\n";
   print "struct __\U$svc\E_$ITF\_PREFIX(_$method\_msg) {\n";
   for ($i=0; $i<= $#argName; $i++) {
     print "$argType[$i] $argName[$i];\n";
@@ -145,6 +145,7 @@ sub output_method_message {
   if ($mettype eq 'void' || $mettype eq 'status') {
     print "\n};";
   } else {
+    $metretn or die "method $method has return type and no return name";
     print "$mettype $metretn; //!< return \n };\n";
   }
 }
@@ -173,7 +174,7 @@ sub output_method_call {
       print "           __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK);\n";
     } else {
       print "if (kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
-      print "               __\U$svc\_$ITF_$method\E, &msg)==KDSE_OK)\n";
+      print "               __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK)\n";
       print "   return msg.$metretn;\n";
       print "else return ($mettype)0;\n";
     }

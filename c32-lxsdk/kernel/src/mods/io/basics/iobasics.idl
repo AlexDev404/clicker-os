@@ -20,10 +20,10 @@ service timing {
   interface clock {
     /** how long has the system been up and running ?
      */
-    delay_t getUptime():ret;
+    delay_t getUptime()    ret;
     
     /** how far are we from Epoch ?
      */
-    time_t getSystime():ret;
+    time_t getSystime() ret;
   }
 }
