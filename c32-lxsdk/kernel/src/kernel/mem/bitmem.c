@@ -130,8 +130,6 @@ mmPages_t bitmemPage(mmRegionState *state, mmAddr_t where, mmUsage_t free)
  *  We try to be efficient by using masks rather than repeating bitSet :)
  *
  */
-
-
 mmPages_t bitmemArea(mmRegionState *state, mmAddr_t from, mmPages_t n, mmUsage_t free)
 {
   register bitmemState* st=_state;
@@ -149,42 +147,7 @@ mmPages_t bitmemArea(mmRegionState *state, mmAddr_t from, mmPages_t n, mmUsage_t
   if (current==free) {
     sign("nothing to do :)");
   } else {
-    mmAddr_t sidx=from-st->base;
-    dword sstart=(sidx%dword_width);
-    mmAddr_t eidx=sidx+n;
-    dword eend=(eidx%dword_width);
-    sidx=sidx/dword_width;
-    eidx=eidx/dword_width;
-
-    sign("turning area [%x .. %x] to %s\n",from,from+n,free?"free":"used");
-    if (sidx == eidx) {
-      /* degenerated : the whole area is on a single dword. */
-      dword mask1=(0xffffffff)<<sstart;
-      dword mask2=(0xffffffff)>>(dword_width - eend);
-
-      sign("using mask [%x] on dword %i\n",mask1&mask2,sidx);
-      if (free) b[sidx]|=(mask1&mask2);
-      else b[sidx]&=(~(mask1&mask2));
-      
-    } else {
-      dword filler=(free)?0xffffffff:0x00000000;
-
-      if (sstart) {
-	dword premask=(0xffffffff)<<sstart;
-	sign("we need a premask [%x] on dword %i\n",premask,sidx);
-	if (free) b[sidx]|=premask;
-	else b[sidx]&=(~premask);
-	sidx++;
-      }
-      if (eend) {
-	dword postmask=(0xffffffff)>>(dword_width - eend);
-	sign("we need a postmask [%x] on dword %i\n",postmask,eidx);
-	if (free) b[eidx]|=postmask;
-	else b[eidx]&=(~postmask);
-      }
-      sign("filling dwords [%x .. %x[ with %x\n",sidx,eidx,filler);
-      while (sidx<eidx) b[sidx++]=filler;
-    }
+    setRangeBits(st->bits, from-st->base, from-st->base+n,free);
     
     sign("old search interval: [%x .. %x[\n",st->lo, st->hi);
     if (free) {

@@ -11,8 +11,14 @@
  **---------------------------------------------------------------**
  ** virtualCopyTable - discardTable : helpers for moClasses       **
  ** spaceCtor - spaceDtor - spaceSearch : address space API       **
- ** newProcessJob - killProcessJob : back-end for spaceCtor/Dtor  **
+ ** newSpaceJob - killProcessJob : back-end for spaceCtor/Dtor    **
  **   those jobs are registered dynamically into the procman syst.**
+ **---------------------------------------------------------------**
+ ** I M P O R T A N T   N O T E                                   **
+ ** ---------------------------                                   **
+ ** Since the 'newSpace' job is executed by mrHyde, it may have   **
+ ** only one address space creation running at any time, which    **
+ ** allow simplifications for some access controls.               **
  **---------------------------------------------------------------**
  ** Initial release : pype - 12.07.01                             **
  ** Last debug :                                                  **
@@ -151,7 +157,7 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
 //! Builds a new address space
 /*! Needs a copy mode (hint for class about how "clean" the new space
  *  would be)
- *  \sa pgSpaceCopyMode, _newProcessJob()
+ *  \sa pgSpaceCopyMode, _newSpaceJob()
  *  Also needs the pointer of a function that will perform process
  *  initialisation within the new address space once it's created
  *  (for instance create some threads, etc...)
@@ -347,9 +353,9 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
  *  every memory class (except for those which delegated that task
- *  to the newProcessJob itself :)
+ *  to the newSpaceJob itself :)
  */
-kStatus newProcessJob(struct kMsg *job)
+kStatus newSpaceJob(struct kMsg *job)
 {
   //  pgTableNfo* temp=NULL,*old_infos;
   //  int *moClasses=NULL;
@@ -363,6 +369,7 @@ kStatus newProcessJob(struct kMsg *job)
   pgSpaceInitFct* pinit=(pgSpaceInitFct*)job->data[2];
   enum pgSpaceCopyMode copyMode=job->code>>16;
 
+  
 
   enter(DBPAGING,"pager2::newprocess(job)");
 
@@ -561,9 +568,9 @@ kStatus spaceInit()
 {
   kStatus ok;
   enter(DBINIT,"space::init");
-  sign("registering newProcess job for ProcessManager...\n");
+  sign("registering newSpace job for ProcessManager...\n");
   if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
-  ok=hydeRegisterJob("newProcess",newProcessJob);
+  ok=hydeRegisterJob("newSpace",newSpaceJob);
   ok=ok && hydeRegisterJob("killProcess",killProcessJob);
 
   sign("creating a new AVL tree for address spaces (avlNew=%x)...\n",
