@@ -82,11 +82,12 @@ service sys.paging {
 
   /** this interface may be used to get temporary and system-wide mappings
    *  of physical pages, for instance in order to prepare copies, access
-   *  
+   */
   interface frameViewer {
-    vaddr_t map(mmPages_t size; pgfList *list;) addr;
+    vaddr_t map(mmAddr_t tomap;) mapped;
     void unmap(vaddr_t start; pgfList *unmap;);
   }
+  
 
   }
 

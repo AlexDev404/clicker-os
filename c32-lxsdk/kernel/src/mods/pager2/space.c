@@ -24,6 +24,7 @@
 
 #define __PAGER2__
 #define __SYS__PAGING_SPACE_PREFIX(x) pgSpace##x
+#define __SYS__PAGING_SPACE_PREFIX(x) pgViewer##x
 #include <api/kernel.api>
 #include <sys/global.h>
 
@@ -61,9 +62,8 @@ avlTree *addressSpaces;
 _spaceCtor(void* s, register struct pgSpace_create_msg* m)
 {
   pgEntry* newtbl=NULL;
-  pgSpace *me;
+  pgSpace *me=NULL;
   kSemaphore *lock=NULL;
-
   mmAddr_t dirframe=MM_NOTFOUND;
 
   enter(DBPAGING,"space::space");
@@ -73,8 +73,12 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   if ((dirframe=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
     errlog(KLOG_ERROR,0,"cannot allocate frame for new page directory");
   sign(" received frame %x",mapping.pages.first);
-  pfvMap(NULL,&mapping);
-  if (!(newtbl=(pgEntry*)mapping.logical)) goto fail;
+
+  if (!(me=kalloc(KMEM_KERNEL,sizeof(pgSpace))))
+    errlog(KLOG_ERROR,0,"cannot allocate memory for pgSpace descriptor");
+
+  if (!(newtbl=a2l(pgViewer_map(dirframe))))
+    errlog(KLOG_ERROR,0,"cannot map %x in virtual memory");
   sign(" mapped@%x\n",newtbl);
 
   if (!(lock=ksemNew(1))) goto fail;
@@ -86,7 +90,6 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   anykey();
 
   sign("creating an address space descriptor...\n");
-  if (!(me=(pgSpace*)kalloc(KMEM_KERNEL,sizeof(pgSpace)))) goto fail;
   *me=*pgCurrSpace();
   me->pdbr_copy=mapping.pages.first<<12;
   me->directory=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12));
