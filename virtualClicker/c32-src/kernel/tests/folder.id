@@ -1,0 +1,86 @@
+<html>
+<title> files in Clicker 32 /src/kernel/tests directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel/tests </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="dispatch.c">dispatch.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+char, 
+activity2[], 
+sem, 
+sstkclass, 
+, 
+_dumpQueue(), 
+, 
+_dumpTree(), 
+void, 
+void, 
+void, 
+, 
+rwStatus, 
+void, 
+, 
+test4(), 
+void, 
+, 
+killer(), 
+kThread, 
+threads[20], 
+dispatchDebug_handler, 
+kStatus, 
+, 
+kStatus, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="display.c">display.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>void, 
+, 
+testEnhanced(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="kdstest.c">kdstest.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>typedef, 
+_entry, 
+kStatus, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modules.c">modules.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>kStatus, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="paging.c">paging.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>pgTest(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="thread.c">thread.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>testthread(), 
+threadTest(), 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

@@ -1,0 +1,80 @@
+<html>
+<title> files in Clicker 32 /src/mods/tests/newsched directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/tests/newsched </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>SchedulerClient, 
+logClient, 
+_activate, 
+_suspend, 
+_resched, 
+setDispatcherParams, 
+restoreDispatcherParams, 
+, 
+, 
+moduleLinkInfos, 
+, 
+kdefClient, 
+new_scheduler_sys_scheduler_implements[], 
+, 
+define_services[], 
+kdefSyms, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="newsched.c">newsched.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+typedef, 
+oldParameters, 
+symbols, 
+import(), 
+group(), 
+import(), 
+end, 
+kMutex, 
+void, 
+, 
+queueLength(), 
+, 
+_Scheduler, 
+, 
+server(), 
+implements(), 
+method(), 
+_activate(), 
+, 
+method(), 
+_suspend(), 
+, 
+method(), 
+_resched(), 
+end, 
+setDispatcherParams(), 
+, 
+restoreDispatcherParams(), 
+, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="newsched.d">newsched.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="newsched.map">newsched.map</a></td>
+<td> .map fichier </td>
+</tr>
+<tr valign="top"><td><a href="newsched.mo">newsched.mo</a></td>
+<td> .mo fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

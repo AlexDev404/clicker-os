@@ -1,0 +1,207 @@
+<html>
+<title> files in Clicker 32 /src/head/x86 directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/head/x86 </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="console.h">console.h</a></td>
+<td>C header</td><td>
+<table>
+base:(), 
+limit:(), 
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>+, 
++, 
+pitch:, 
+e-s,\, 
+colorz\, 
+typedef, 
+while, 
+while, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__X86_CONSOLE_H, 
+KEYBOARD_PORT, 
+CONSOLE_NUMBER, 
+CONSOLE(cnum,s,e,colorz), 
+READ_KEYBOARD(), 
+CORE_WAITKEY(), 
+KEYBOARD_IRQ, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="descrtbl.h">descrtbl.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>struct, 
+struct, 
+typedef, 
+enum, 
+ia32_dataflags, 
+ia32_codeflags, 
+enum, 
+, 
+, 
+__inline__, 
+iaSeg_base, 
+, 
+__inline__, 
+iaSeg_limit, 
+, 
+__inline__, 
+iaSeg_selector, 
+, 
+__inline__, 
+iaSeg_offset, 
+, 
+segInfo, 
+segSet, 
+static, 
+segSetSegment, 
+, 
+__inline__, 
+segSetLdt, 
+, 
+__inline__, 
+segSetTaskGate, 
+static, 
+segSetCallGate, 
+, 
+segGetType, 
+segGetBase, 
+segGetSize, 
+segSelect, 
+segFree, 
+segLock, 
+segUnlock, 
+segSet, 
+segTblInit, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+__inline__, 
+, 
+extern, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__X86_DESCRTBL_H, 
+PACKED, 
+GENERAL_PROTECTION_FAILURE, 
+STACK_FAULT, 
+USS, 
+KERNEL_CODE_SEG, 
+KERNEL_DATA_SEG, 
+IA_VALIDS, 
+ia_ValidType(i), 
+iaSeg_isGate(d), 
+iaSeg_isFree(d), 
+iaSeg_isCode(d), 
+iaSeg_isData(d), 
+iaSeg_isTask(d), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="paging.h">paging.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>, 
+, 
+, 
+typedef, 
+typedef, 
+typedef, 
+typedef, 
+, 
+pteZoneExtra, 
+typedef, 
+typedef, 
+typedef, 
+static, 
+pgFlushTlbs, 
+, 
+static, 
+pgFlushOneTlb, 
+, 
+__inline__, 
+pgGetPageFaultAddress, 
+, 
+__inline__, 
+pgGetDirectoryAddress, 
+, 
+__inline__, 
+pgSetDirectoryAddress, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__X86_PAGING_H, 
+PG_SIZE, 
+PG_TBL_ENTRIES, 
+PG_HAS_EXCEPTION, 
+PG_FAULT_EXC, 
+PG_NIL, 
+pgIsPresent(x), 
+pgIsFree(x), 
+pgIsOnDisk(x), 
+pgIsZero(x), 
+pgIsWritable(x), 
+pgZoneFlags(x), 
+pgAddress(x), 
+pgFrameNo(x), 
+pgMkEntry(flags,extra,addr), 
+pgWriteDisable(x), 
+pgWriteEnable(x), 
+pgWriteProtect(x), 
+pgZoneSize(x), 
+extra(x), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="scancode.h">scancode.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>enum, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__SCANCODE_H, 
+sc(x), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="tss.h">tss.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>typedef, 
+typedef, 
+typedef, 
+, 
+typedef, 
+typedef, 
+static, 
+, 
+__inline__, 
+, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>__X86_TSS_H, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

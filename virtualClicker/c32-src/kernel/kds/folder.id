@@ -1,0 +1,318 @@
+<html>
+<title> files in Clicker 32 /src/kernel/kds directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel/kds </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="interfce.c">interfce.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+cProvider, 
+, 
+int, 
+kdsCompareKeys(), 
+_kds_alloc(), 
+setBtInfos, 
+struct, 
+vset_class, 
+vset_class, 
+, 
+kdsInterfaceCtor(), 
+, 
+kdsInterfaceDtor(), 
+, 
+kdsGetMethod(), 
+, 
+kdsAddMethod(), 
+, 
+, 
+kdsAddImplement(), 
+, 
+__kdsAddImplement(), 
+kdsDelImplement(), 
+, 
+kdsImplement, 
+, 
+kdsImplementDtor(), 
+, 
+void, 
+, 
+void, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="interfce.d">interfce.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="interner.c">interner.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>kdsNamer, 
+void, 
+, 
+char, 
+, 
+kdsValidate(), 
+, 
+kdsDiscard(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="interner.d">interner.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="kds.c">kds.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>symbols, 
+group(), 
+export(), 
+export(), 
+interface,char, 
+tbl), 
+export(), 
+export(), 
+export(), 
+export(), 
+export(), 
+f,, 
+export(), 
+export(), 
+export(), 
+export(), 
+export(), 
+terminal,, 
+export(), 
+export(), 
+export(), 
+end, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="kdsobj.c">kdsobj.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>kdsStdToString(), 
+typedef(), 
+kdsStdLookup(), 
+action,, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="modhelp.c">modhelp.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+int, 
+checkKalloc(), 
+, 
+showKdsBinding(), 
+, 
+, 
+, 
+modExportOneSymbol(), 
+, 
+kStatus, 
+, 
+modImportOneSymbol(), 
+, 
+void, 
+, 
+modAutoImportOne(), 
+, 
+, 
+modExportSymbols(), 
+, 
+, 
+modCheckInterfaces(), 
+, 
+kStatus, 
+, 
+modToString(), 
+kdsRecognizer, 
+, 
+modToString(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modload.c">modload.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+modCheck(), 
+, 
+modPlace(), 
+, 
+static, 
+, 
+void, 
+, 
+kStatus, 
+, 
+kQueue(), 
+kdsAsyncServerLoop(), 
+modAsyncServer(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modload2.c">modload2.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>modImportAutoSymbols(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="namehelp.c">namehelp.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+kdsStopChars[256word_width], 
+kdsValidChars[256word_width], 
+int, 
+kdsFullCompare, 
+, 
+kdsCompareKeys(), 
+, 
+int, 
+, 
+kdsNextSize(), 
+, 
+, 
+void, 
+, 
+setBtInfos, 
+kdsDefaultLeafNfo, 
+struct, 
+vset_class, 
+, 
+vset_class, 
+, 
+, 
+dword, 
+kdsBinding, 
+tgt), 
+, 
+_nextToken(), 
+static, 
+f,, 
+, 
+, 
+action,, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="naming.c">naming.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+kdsNamer, 
+kdsNamer, 
+, 
+kdsNamer, 
+, 
+kdsNamerDtor(), 
+, 
+, 
+, 
+kdsFindPath(), 
+, 
+kStatus, 
+, 
+kdsLookup(), 
+, 
+kdsUpdate(), 
+, 
+char, 
+, 
+kStatus, 
+, 
+void, 
+, 
+, 
+kdsProfileResults(), 
+, 
+kdsInit(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="naming.d">naming.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="objects.c">objects.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+kStatus, 
+kdsServer, 
+kStatus(), 
+wk,kdsActivityCallback, 
+, 
+kdsServerDtor(), 
+void, 
+, 
+kdsClient, 
+, 
+kdsClientDtor(), 
+, 
+kdsInvoque(), 
+, 
+kdsLock(), 
+, 
+kdsUnlock(), 
+, 
+kStatus, 
+, 
+void, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="objects.d">objects.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="service.c">service.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+, 
+, 
+kdsServices, 
+kdsSvcInit(), 
+, 
+, 
+kdsService, 
+kStatus, 
+, 
+kdsGetInterface(), 
+, 
+kdsAddServer(), 
+implementations[],struct, 
+, 
+void, 
+, 
+kdsError, 
+, 
+kdsClient, 
+tbl), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="service.d">service.d</a></td>
+<td> .d fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

@@ -1,0 +1,63 @@
+<html>
+<title> files in Clicker 32 /src/mods/tests/asyncdmo directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/tests/asyncdmo </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="async1.c">async1.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>setPalette(), 
+, 
+waitVSync(), 
+, 
+server(), 
+_thread_(), 
+_queue_(), 
+implements(), 
+method(), 
+end, 
+, 
+service(), 
+interface(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="async1.d">async1.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="async1.map">async1.map</a></td>
+<td> .map fichier </td>
+</tr>
+<tr valign="top"><td><a href="async1.mo">async1.mo</a></td>
+<td> .mo fichier </td>
+</tr>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>logClient, 
+__cv, 
+, 
+, 
+moduleLinkInfos, 
+, 
+kdefClient, 
+async_test_test_implements[], 
+, 
+define_services[], 
+kdefSyms, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="module.h">module.h</a></td>
+<td>C header</td><td>
+<table>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

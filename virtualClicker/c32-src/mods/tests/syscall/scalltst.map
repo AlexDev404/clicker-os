@@ -1,0 +1,218 @@
+
+Allocating common symbols
+Common symbol       size              file
+
+pgGetFrame          0x4               ../../process.o
+procPostJob         0x4               ../../process.o
+clusterClient       0x4               exports.o
+moRegisterClass     0x4               usertest.o
+kresRelease         0x4               ../../process.o
+intleave            0x4               ../../memory.o
+procCreate          0x4               usertest.o
+fatal               0x4               ../../memory.o
+segTblInit          0x4               ../../memory.o
+kresClassRegister   0x4               usertest.o
+kmSetFull           0x4               ../../memory.o
+avlDel              0x4               ../../memory.o
+ksemNew             0x4               usertest.o
+segSelect           0x4               ../../memory.o
+moCompare           0x4               ../../memory.o
+kmRegister          0x4               ../../memory.o
+segGetSize          0x4               ../../memory.o
+ksemSignal          0x4               usertest.o
+moFindClass         0x4               usertest.o
+leave               0x4               ../../memory.o
+avlFind             0x4               ../../memory.o
+spaceClient         0x4               exports.o
+threadKill          0x4               ../../threads.o
+banners             0x4               usertest.o
+rwclass             0x4               ../../threads.o
+procKill            0x4               usertest.o
+kds_all_functions   0x4               ../../memory.o
+logClient           0x4               exports.o
+SchedulerClient     0x4               exports.o
+segUnlock           0x4               ../../memory.o
+ksemWait            0x4               usertest.o
+threadShield        0x4               ../../threads.o
+threadCreate        0x4               ../../threads.o
+kmsgNew             0x4               usertest.o
+kfree               0x4               ../../memory.o
+segLock             0x4               ../../memory.o
+anykey              0x4               ../../memory.o
+kprint              0x4               ../../memory.o
+pidClient           0x4               exports.o
+uptime              0x4               usertest.o
+avlDtor             0x4               ../../memory.o
+pgTableClient       0x4               exports.o
+userAddress         0x4               usertest.o
+avlMap              0x4               ../../memory.o
+segFree             0x4               ../../memory.o
+segGetType          0x4               ../../memory.o
+ksemTry             0x4               usertest.o
+kresAddRessource    0x4               ../../process.o
+ksemKill            0x4               usertest.o
+kprintc             0x4               ../../memory.o
+procRegisterJob     0x4               ../../process.o
+kmsgGet             0x4               usertest.o
+kalloc              0x4               ../../memory.o
+enter               0x4               ../../memory.o
+threadTerminate     0x4               ../../threads.o
+pgZoneClient        0x4               exports.o
+avlCtor             0x4               ../../memory.o
+kmsgPut             0x4               usertest.o
+setAvlClass         0x4               ../../memory.o
+kresRegister        0x4               ../../process.o
+pgReleaseFrame      0x4               ../../process.o
+kmsgKill            0x4               usertest.o
+error               0x4               ../../memory.o
+segGetBase          0x4               ../../memory.o
+kresSegmentDtor     0x4               ../../process.o
+kresSegmentCtor     0x4               ../../process.o
+segSet              0x4               ../../memory.o
+threadUnshield      0x4               ../../threads.o
+programClient       0x4               exports.o
+avlAdd              0x4               ../../memory.o
+sign                0x4               ../../memory.o
+frameViewerClient   0x4               exports.o
+kealloc             0x4               ../../memory.o
+code32a             0x4               ../../memory.o
+
+Memory Configuration
+
+Name             Origin             Length            
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+                0x000000b4                .=SIZEOF_HEADERS
+
+.text           0x00000000      0x530
+ *(.text)
+ .text          0x00000000      0x3f4 usertest.o
+                0x000002a0                _getuptime
+                0x000002dc                _print
+                0x00000088                fakeRead
+                0x00000358                init
+                0x00000270                _conkill
+                0x00000208                _concreate
+                0x00000020                fakeFail
+                0x00000180                st1init
+ .text          0x000003f4      0x134 ../../memory.o
+                0x000004c4                _init
+                0x00000458                log
+ *fill*         0x00000528        0x8
+                0x00000530                .=ALIGN(0x10)
+
+.data           0x00000530      0x100
+ *(.data)
+ .data          0x00000530       0x30 usertest.o
+                0x00000548                testResourceClass
+                0x0000053c                fakeFile
+                0x00000530                fakeFileClass
+ .data          0x00000560       0xd0 embed.o
+                0x00000630                prog_end
+                0x00000560                prog_data
+                0x00000630                .=ALIGN(0x10)
+
+.bss            0x00000630      0x128
+ *(.bss)
+ *(COMMON)
+ COMMON         0x00000630       0x24 exports.o
+                0x00000630                clusterClient
+                0x00000634                spaceClient
+                0x00000638                logClient
+                0x0000063c                SchedulerClient
+                0x00000640                pidClient
+                0x00000644                pgTableClient
+                0x00000648                pgZoneClient
+                0x0000064c                programClient
+                0x00000650                frameViewerClient
+ COMMON         0x00000654       0x44 usertest.o
+                0x00000654                moRegisterClass
+                0x00000658                procCreate
+                0x0000065c                kresClassRegister
+                0x00000660                ksemNew
+                0x00000664                ksemSignal
+                0x00000668                moFindClass
+                0x0000066c                banners
+                0x00000670                procKill
+                0x00000674                ksemWait
+                0x00000678                kmsgNew
+                0x0000067c                uptime
+                0x00000680                userAddress
+                0x00000684                ksemTry
+                0x00000688                ksemKill
+                0x0000068c                kmsgGet
+                0x00000690                kmsgPut
+                0x00000694                kmsgKill
+ COMMON         0x00000698       0x24 ../../process.o
+                0x00000698                pgGetFrame
+                0x0000069c                procPostJob
+                0x000006a0                kresRelease
+                0x000006a4                kresAddRessource
+                0x000006a8                procRegisterJob
+                0x000006ac                kresRegister
+                0x000006b0                pgReleaseFrame
+                0x000006b4                kresSegmentDtor
+                0x000006b8                kresSegmentCtor
+ COMMON         0x000006bc       0x18 ../../threads.o
+                0x000006bc                threadKill
+                0x000006c0                rwclass
+                0x000006c4                threadShield
+                0x000006c8                threadCreate
+                0x000006cc                threadTerminate
+                0x000006d0                threadUnshield
+ COMMON         0x000006d4       0x84 ../../memory.o
+                0x000006d4                intleave
+                0x000006d8                fatal
+                0x000006dc                segTblInit
+                0x000006e0                kmSetFull
+                0x000006e4                avlDel
+                0x000006e8                segSelect
+                0x000006ec                moCompare
+                0x000006f0                kmRegister
+                0x000006f4                segGetSize
+                0x000006f8                leave
+                0x000006fc                avlFind
+                0x00000700                kds_all_functions
+                0x00000704                segUnlock
+                0x00000708                kfree
+                0x0000070c                segLock
+                0x00000710                anykey
+                0x00000714                kprint
+                0x00000718                avlDtor
+                0x0000071c                avlMap
+                0x00000720                segFree
+                0x00000724                segGetType
+                0x00000728                kprintc
+                0x0000072c                kalloc
+                0x00000730                enter
+                0x00000734                avlCtor
+                0x00000738                setAvlClass
+                0x0000073c                error
+                0x00000740                segGetBase
+                0x00000744                segSet
+                0x00000748                avlAdd
+                0x0000074c                sign
+                0x00000750                kealloc
+                0x00000754                code32a
+                0x00000758                .=ALIGN(0x4)
+
+.link           0x00000758      0x7f4
+                0x00000758                C32_MODULE_TRAILER=.
+ exports.o(.link)
+ .link          0x00000758      0x4f4 exports.o
+                0x00000758                moduleLinkInfos
+                0x00000c18                export_servers
+                0x0000084c                export_symbols
+                0x00000820                define_services
+                0x00000774                define_clients
+ exports.o(.strs)
+ .strs          0x00000c4c      0x300 exports.o
+                0x00000f4c                .=ALIGN(0x4)
+LOAD usertest.o
+LOAD ../../process.o
+LOAD ../../threads.o
+LOAD ../../memory.o
+LOAD embed.o
+OUTPUT(scalltst.mo coff-go32)

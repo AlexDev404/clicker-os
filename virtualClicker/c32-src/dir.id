@@ -1,0 +1,60 @@
+Purposal for /src organisation to reach in 1.0.0
+
+/src/kernel :
+	has all the sourcecode for microkernel -- AND ONLY THAT CODE
+	
+
+/src/kernel/core :
+	has all the sourcecode of microkernel that is dependent of the
+	architecture. This should receive the actual /src/core directory
+	plus some c-written files whose content is architecture-dependent
+
+	NOTE that i don't like the idea of having all the architectures 
+	presents in a single release (like what happen with GCC, linux
+	kernel, etc.) because it makes the distribution grow like a bubble.
+	Instead, we might have some kind of "patches" that replaces the 
+	"default" core by another one. /src/kernel/core/id should be a file
+	which first line describe shortly the architecture (i.e. ia32)
+	for replacements 
+	(mv src/kernel/core src/kernel/`head -n 1 src/kernel/core/id`)
+
+	
+	
+
+/src/koLib :
+	has the components of Kernel Objects Library (all helper code that
+	may be used by modules). At term, those components will be defined
+	as modules except for those lying in src/koLib/core (needed by the
+	microkernel itself
+
+	The Make system should be able to produce a file telling which
+	module is to be loaded to get a specific class.
+
+/src/files :
+	Will hold the filesystems. We should consider writing in subdirs 
+	rather than directly putting sourcecode in /src/files - which will
+	be reserved for APIs or implementation-independent files.
+
+/src/head :
+	Will hold every header files related to the kernel and its modules.
+	We usually split it into several subdirectories. 
+
+/src/include/sys:
+	Will receive headers files that are used by user programs to make
+	system calls
+
+------------------------------------------------------------------------------
+
+As Clicker is supposed to be cross-compilable from tiny operating systems
+(like the old DOS), we should limit to 8.3 file names and try not to rely
+on symbolic links in the build system.
+
+------------------------------------------------------------------------------
+
+
+ARchitecture-dependent stuffes:
+
+- the Backtrace method (_bt) of the log system (depends on stackframe format)
+- the adresses of consoles should be abstracted.
+
+	
