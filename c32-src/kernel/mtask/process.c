@@ -97,7 +97,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
 
     /* Destroying the TSS and removing the thread from active list
        is delegated to the caller */
-    th->stat=KT_ZOMBIE;
+    th->stat=KT_ZOMBIE|(th->stat&KT_TSSOWNER);
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
 	struct kMsg m={PROC_KILLTHREAD,pgCurrSpace(),th};

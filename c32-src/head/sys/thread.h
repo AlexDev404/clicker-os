@@ -24,7 +24,6 @@
 #define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
 #define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
 #define DBTSS 8192
-
 typedef enum kThreadState {
   KT_BUILDING, //!< the thread is under construction, it cannot be activated
   KT_READY,    //!< the thread is waiting for a CPU.
@@ -44,6 +43,8 @@ typedef enum kThreadState {
    * mechanism. It's read at each threadUnshield() to re-trigger the kill 
    * attempt when the shield counter reaches 0 again ...
    */
+
+  KT_TSSOWNER=256, //!< the thread owns its TSS.
 } kThreadState;
 
 typedef word threadID_t;
@@ -64,7 +65,7 @@ typedef struct kThread {
 #ifndef __XLR8__
   word id;      //!< TSS selector.
 #else
-  threadID_t id; //!< thread identifier.
+  threadID_t id; //!< thread identifier. Highest bit is for TSS owner encoding
 #endif
   /*!< it's used as a key in the process' set (and thus offers a TSS-to-kThread
     mapping). Complete thread identifier will be <pid>.<tid>. This offers us

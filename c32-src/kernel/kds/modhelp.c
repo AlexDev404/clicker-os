@@ -12,12 +12,9 @@
  *****************************************************************************/
 
 #include <koLib/strbuff.h>
-
+#include <sys/kvars.h>
 //#define __PARANOIA__
-#define MISSING "ksyms.seg.free"
-#define MISSING_FINAL "free"
-extern int DbMsk;
-extern int skiplevel;
+
 //======[ Utility functions ]==================================================
 /* These functions are used by module loader for boring actions
  */
@@ -436,16 +433,10 @@ int rmodCompare(void *rmod1, void *rmod2)
   return intleave(0);
 }
 
-extern int skiplevel;
-
 kStatus rmodAdd(kdsModule *mod)
 {
   rmod_object *obj;
   enter(DBKDS,"rmod::add");
-#ifdef __PARANOIA__
-  skiplevel=-1;
-  anykey();
-#endif
   obj=kalloc(KMEM_KDS,sizeof(rmod_object));
   *obj=(rmod_object){mod:mod};
   mod->refcount=0;
@@ -467,10 +458,6 @@ kStatus rmodDel(kdsModule *mod)
 {
   rmod_object *obj;
   enter(DBKDS,"rmod::del");
-#ifdef __PARANOIA__
-  skiplevel=-1;
-  anykey();
-#endif
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
   obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {

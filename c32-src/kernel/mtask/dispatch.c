@@ -6,6 +6,9 @@
  ** responding to some event (nextThread) it receives.           **
  ** This event can come from the scheduler, form the thread itself*
  ** or from a clock interrupt.                                   **
+ **--------------------------------------------------------------**
+ ** Initial release: Pype -- somewhere about april 2001          **
+ ** Last change: XLR8 extension.                                 **
  ******************************************************************/
 
 #include <sys/global.h>
@@ -14,14 +17,14 @@
 #include <sys/mutex.h>
 #include <sys/interrpt.h>
 #include <sys/display.h> // for debug
+#include <sys/kvars.h>
 #include <slang.h>
 
 #define __NO_DEFER__
-#define __PARANOIA__
-extern int interrupting;
-extern int unlocked;
-extern int DbPid;
-extern int skiplevel;
+//#define __PARANOIA__
+//#define __VERBOSE__
+#define DBDISPATCH DBINT|DBPROC|DBSYNC
+
 extern kProcess sysProcess;
 extern kDispatchParams _defaultScheduler;
 
@@ -38,15 +41,20 @@ end
 
 static void dumpDispatcher()
 {
+  kThread *tc=sysDispatcher.curr;
+  kThread *tq=sysDispatcher.queue;
+  kThread *tu=sysDispatcher.urg;
   kprintc(&(banners[1]),"%CCPU0:> c=%4x q=%4x, u=%4x, t=%4x",CON_GOTO(6,0),
-	  (sysDispatcher.curr)?sysDispatcher.curr->TSS_ID:0,
-	  (sysDispatcher.queue)?sysDispatcher.queue->TSS_ID:0,
-	  (sysDispatcher.urg)?sysDispatcher.urg->TSS_ID:0,
+	  (tc)?((tc->stat & KT_TSSOWNER)?tc->TSS_ID:tc->TSS_ID+tc->id):0,
+	  (tq)?((tq->stat & KT_TSSOWNER)?tq->TSS_ID:tq->TSS_ID+tq->id):0,
+	  (tu)?((tu->stat & KT_TSSOWNER)?tu->TSS_ID:tu->TSS_ID+tu->id):0,
 	  sysDispatcher.quantum);
 }
 
 
 int switching;
+void resume_switch();
+
 
 //-------------------------------------------------------------------
 //! Performs the switch to a given task
@@ -63,28 +71,66 @@ int switching;
  *///----------------------------------------------------------------
 static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 {
+  static kThread *checkme;
+
+  checkme=from;
   dumpDispatcher();
   if (from!=to && to!=NULL) {
 #ifndef __NO_DEFER__
     fatal("deferred switches not yet re-implemented");
 #endif
+	switching++;
+
+#ifdef __VERBOSE__
+	log(KLOG_WARNING,0,"switch %4x.%4x -> %4x.%4x \n"
+	"          (%4x:%x)@%x %4x->%4x(%x)",
+		from->pid,from->id,to->pid,to->id,
+		to->cpuState.ss.raw, to->cpuState.esp, &(to->cpuState),
+		from->TSS_ID,to->TSS_ID,to->ptrTss->eip);
+#endif
+#ifdef __PARANOIA__
+	if (to->cpuState.ss.raw!=to->cpuState.ss0.raw) {
+	   log(KLOG_SEVERE,0,"early %4x != %4x",
+		to->cpuState.ss.raw,to->cpuState.ss0.raw);
+	   fatal("early:stacks don't match");
+	}
+#endif
+	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
+	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
+
+	if (!(to->stat & KT_TSSOWNER))
+	    to->ptrTss->eip=(dword)resume_switch;
+
+#ifdef __PARANOIA__
+	if (from->cpuState.ss.raw!=from->cpuState.ss0.raw) {
+	   log(KLOG_SEVERE,0,"early from %4x != %4x",
+		from->cpuState.ss.raw,from->cpuState.ss0.raw);
+	   fatal("stacks don't match");
+	}
+	if (to->cpuState.ss.raw!=to->cpuState.ss0.raw) {
+	   log(KLOG_SEVERE,0,"%4x != %4x",
+		to->cpuState.ss.raw,to->cpuState.ss0.raw);
+	   fatal("stacks don't match");
+	}
+#endif
+
       if (from->TSS_ID != to->TSS_ID) {
 	sign("task-switch to %x.%x\n",to->pid,to->id);
-	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
-	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
-	switching++;
-	task_switch(0,to->TSS_ID);
-//	farJmp(0,to->TSS_ID);
-	switching--;
+	asm volatile("nop");
+	task_switch(0,to->TSS_ID,&(from->cpuState));
       } else {
-	fatal("stack-switch attempt");
 	sign("stack-switch to %x.%x\n",to->pid,to->id);
-	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
-	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
-	switching++;
+	asm volatile ("nop");
 	stack_switch(&(from->cpuState),&(to->cpuState));
-	switching--;
       }
+      switching--;
+#ifdef __PARANOIA__
+      if (checkme->cpuState.ss.raw!=checkme->cpuState.ss0.raw) {
+	   log(KLOG_SEVERE,0,"from: %4x != %4x",
+		checkme->cpuState.ss.raw,checkme->cpuState.ss0.raw);
+	   fatal("stacks don't match");
+      }
+#endif
   }
 }
 
@@ -101,7 +147,7 @@ symbols group("ksyms.thread")
 void dispatchNext(kDispatcher *me, int backme)
 {
   kThread *old=me->curr;
-  enter(/*DBSYNC|DBPROC|*/DBINT,"dispatch::next");
+  enter(DBDISPATCH,"dispatch::next");
   if (old && backme) {
     sign("pushing back thread %x ",old->TSS_ID);
     me->curr->quantum=me->quantum;
@@ -162,7 +208,7 @@ irqHandler dispatch_handler;
 kStatus dispatchHandlerClock(int no,void* d)
 {
   kDispatcher *disp=(kDispatcher*) d;
-  enter(/*DBSYNC|DBPROC|*/DBINT,"dispatcher::clock");
+  enter(DBDISPATCH,"dispatcher::clock");
   dumpDispatcher();
   sign("stack=%x, dispatcher=%x, thread=%x, timeleft=%x\n",
        &disp,disp,(disp->curr)?disp->curr->TSS_ID:0,disp->quantum);
@@ -188,7 +234,7 @@ kStatus deferredHandlerClock(int no,void* d)
 {
   kDispatcher *disp=(kDispatcher*) d;
   word tss=toswitch.segment;
-  enter(DBINT|/*DBPROC|DBSYNC*/,"dispatcher-deferred::clock");
+  enter(DBDISPATCH,"dispatcher-deferred::clock");
   if (tss!=kCurrentTask()) {
       kThread *me;
       sign("switching to %x",tss);

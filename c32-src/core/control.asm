@@ -33,7 +33,7 @@ _last_eip:	dd 0
 %include "interrpt.inc"
 
 section .text
-global CreateIdt, _stack_switch, _task_switch
+global CreateIdt, _stack_switch, _task_switch, _resume_switch, _processIrqEnd
 
 ;;; C code for effective handling of interrupts/exceptions.
 extern _processIrqList,_processExcList
@@ -44,16 +44,19 @@ _task_switch:
 	pushfd
 	push fs
 	pushad
+	mov eax,[ebp+16]
+	mov [eax],esp
+	mov [eax+4],ss
 
 	jmp far [ebp+8]
-
+_resume_switch:
 	popad
 	pop fs
 	popfd
 	pop ebp
 	ret
 
-	
+
 ;;--------------------------------------------------------------------------
 ;; performs a stack-switch for multi-threading.
 ;; cs:	don't need to be saved: =0x08 for every thread in kernel mode.
@@ -99,7 +102,7 @@ processIrq:
 	push eax
 	call _processIrqList	; call list processing
 	add esp,4
-processIrqEnd:
+_processIrqEnd:
 	marker BLACK
 	pop gs
 	pop es
@@ -122,7 +125,7 @@ processIrqa0:
 	marker LBLUE
 	call _processIrqList	; call list processing
 	add esp,4
-	jmp processIrqEnd
+	jmp _processIrqEnd
 
 ;=============================================================================
 ;== Gets control when an exception occurs. Save the processor state and     ==

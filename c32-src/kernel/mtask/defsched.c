@@ -18,6 +18,7 @@
 
 extern kDispatcher sysDispatcher;
 kMutex schedulerLock;
+void resume_switch();
 
 //----------------------------------------------------------------
 //! Internal function - put a thread back in wait queues.
@@ -28,6 +29,15 @@ void _defaultPushBack(kThread *it)
 {
   enter(DBSCHED|DBINT/*|DBSYNC*/,"dispatcher::defaultPushBack");
   kSysLock(&schedulerLock);
+
+  /** XLR8: select the TSS for that thread 
+   *  EIP setting just in case the TSS had never been used before...
+   **/
+  if (!(it->stat & KT_TSSOWNER)) {
+    it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
+    it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
+  }
+
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
   if (sysDispatcher.queue) {

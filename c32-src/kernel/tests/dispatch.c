@@ -20,13 +20,11 @@
 #include <koLib/share.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
+#include <sys/kvars.h>
 
-extern dword last_eip;
-extern int DbPid;
 
 char activity[]="|/-\\|/-\\";
 char activity2[]="]|[|";
-extern int uptime;
 extern console logCon;
 kSemaphore *sem;
 moClass *sstkclass;
@@ -90,7 +88,6 @@ void test1() {
     ksemWait(sem);
     kprint("%C%c",CON_GOTO(10,10),activity[time%5]);
     kprint("%Cds=%4x es=%4x fs=%4x gs=%4x",CON_GOTO(2,12),ds,es,fs,gs);
-    last_eip=0;
   }
 }
 
@@ -102,7 +99,6 @@ start:
 		getSysGlocals()->dsp_buffer,
 		getSysGlocals()->dsp_ptr);
     ksemSignal(sem);
-    last_eip=0;
     for (i=uptime;i==uptime;)
 	kprint("%C%c",CON_GOTO(20,10),activity2[j%4]);
     j++;
@@ -228,7 +224,6 @@ void killer() {
 kThread *t1,*t2;
 
 irqHandler dispatchDebug_handler;
-extern console logCon;
 extern char dsp_buffer[];
 
 //! Handler pour la commutation preemtpive.
@@ -253,18 +248,17 @@ kStatus dispatchDebugHandler(int no,void* d)
   kprintc(&logCon,"]");
 #endif
   logBackTrace((dword*)stat->ebp);
-  kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
   return FAIL;
 }
 
-extern int DbMsk,DbPid,skiplevel;
+#define CPUSTATEFLAG 0
 
 /**** modinit_h ****/
 kStatus dispatchTest()
 {
   int i;
-  t1=threadCreate(&sysProcess,test1,KT_MAKECPUSTATE,NULL);
-  t2=threadCreate(&sysProcess,test2,KT_MAKECPUSTATE,NULL);
+  t1=threadCreate(&sysProcess,test1,CPUSTATEFLAG,NULL);
+  t2=threadCreate(&sysProcess,test2,CPUSTATEFLAG,NULL);
 
   enter(DBINIT,"dispatcher::test");
   sstkclass=moFindClass(((kid32){name:"SSTK"}).id);
@@ -281,7 +275,6 @@ kStatus dispatchTest()
   rwsInit(&rw);
   sign("done\n");
   sign("-------------------  MULTITASKING ------------------\n");
-  skiplevel=-1;
   anykey();
   sign("are you SURE ?\n");
   anykey();
@@ -297,10 +290,14 @@ kStatus dispatchTest()
   for (i=0;i<15;i++) {
 	threads[i]=threadCreate(NULL,test3,KT_MAKECPUSTATE,NULL);
 	anykey();
+	sign("(%x)",threads[i]->id);
+//	threadActivate(threads[i]);
+//	anykey();
+
   }
   sign("building writers...\n");
   for (i=15;i<20;i++) {
-	threads[i]=threadCreate(NULL,test4,KT_MAKECPUSTATE,NULL);
+	threads[i]=threadCreate(NULL,test4,CPUSTATEFLAG,NULL);
 	anykey();
   }
 

@@ -12,6 +12,7 @@
  ** Pype - 27.06.01 : tss selector destruction moved to threadTerminate*
  ** Pype - 28.06.01 : added "system.templates.thread.default"         **
  ** PYpe - 18.03.01 : glocal structure is wiped at allocation         **
+ ** Pype - 08.06.02 : turned to XLR8 extension.                       **
  ** Last Debug :                                                      **
  ** Pype - 09.07.01 - thread->glocals really refers to glocal block   **
  ** pype - 03.10.01 - (_segLimit(tss->ss0.raw)- ... ); parenthesed    **
@@ -26,6 +27,8 @@
 #include <x86/descrtbl.h>
 #include <mem/stack.h>
 #include <slang.h>
+
+#include <sys/kvars.h>
 
 #ifndef __IA32__
 #error "no thread support for this architecture :("
@@ -42,6 +45,8 @@ int defStackSize[]={8192,16384,65536,65536};
 
 kThread sysThread;
 extern kProcess sysProcess;
+void processIrqEnd();
+
 
 kMutex trashLock; //!< lock for trash task use.
 kThread *crashThread;
@@ -124,6 +129,7 @@ void _freeStack(moObject *stack)
   if (stack) {
     moClass *c=moWhichClass(stack);
     sign("killing stack %x (class %x)\n",stack,c);
+    log(KLOG_WARNING,0,"destruction of %x",stack->alist->selector);
     if (c) c->kill(c,stack);
   }
   leave();
@@ -247,7 +253,7 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
        glocals);
   anykey();
   if (ctx->ss0.raw) {
-    sign("two separate tasks!\n");
+    sign("two separate stacks!\n");
     poke(ctx->ss.raw,(void*)ctx->esp,0);
     poke(ctx->ss.raw,(void*)ctx->esp-4,glocals);
 
@@ -323,6 +329,41 @@ static int _threadLevel(kProcess *pnfo, ktFlags present, ktInit *params)
   return intleave(ok?((ar>>13)&3):-1);
 }
 
+/***************************************************************************
+ ** Sets up entry point for regular thread. Warning, this relies on the
+ ** structure of control.asm:stack_switch code.
+ ***************************************************************************/
+static _threadSetupEntry(kThread *me, void* entry, int tpl,
+			 kProcess *pnfo, int present, ktInit *params)
+{
+  dword* sp=(dword*) me->cpuState.esp;
+  int i;
+  if (tpl) {
+    word ds=(present & KT_DATA)?params->datasel:pnfo->defData;
+    sp=(dword*)me->cpuState.esp0;
+
+    *(--sp)=me->cpuState.ss.raw;
+    *(--sp)=me->cpuState.esp;
+    *(--sp)=IA32_INITFLAGS|IA32_INTERRUPT;
+    *(--sp)=(present & KT_CODE)?params->codesel:pnfo->defCode;
+    *(--sp)=(dword)entry; // iretd
+    *(--sp)=0; // pop ebp
+    sp=sp-8; // popad
+    for (i=0;i<3;i++) *(--sp)=ds;    // pop ds,es,gs
+    entry=processIrqEnd;
+    me->cpuState.ss=me->cpuState.ss0;
+    //    fatal("XLR8 can't handle user-level thread already :'(");
+  }
+  /* we assume we have a kernel stack aligned on the datasegment. */
+
+  *(--sp)=(dword)entry; /* sets up the return address to the entry point */
+  *(--sp)=0; /* starts with a nul %ebp value */
+  *(--sp)=IA32_INITFLAGS|IA32_INTERRUPT; /* stores the flags */
+  *(--sp)=0; /* FS selector will be null */
+  sp=sp-8; /* skip 8 values for generic registers (should be null). */
+  me->cpuState.esp=(dword) sp;
+}
+
 /****************************************************************************
  ** SPI THREADS
  ****************************************************************************/
@@ -365,8 +406,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
     errsign(KTE_CODE,"cannot retrieve privilege level");
 
   sign("%i\no allocating memory for kThread...",tpl);
-  if (!(me=kalloc(KMEM_KERNEL,sizeof(kThread))))
-    err(KERR_NOMEM);
+  if (!(me=kalloc(KMEM_KERNEL,sizeof(kThread)))) err(KERR_NOMEM);
   if (present & KT_MAKECPUSTATE) {
     sign("got %x\no requesting a tss...",me);
     if (!(tss=_getTss(&tssptr,0))) {
@@ -380,7 +420,6 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   } else {
     tssptr=NULL;
     tss=0;
-    fatal("sloppy threads not yet available");
   }
 
   sign("o creating main stack...");
@@ -412,32 +451,40 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   _stackPrepare(me,pnfo,present,params);
 
   if (present & KT_MAKECPUSTATE) {
+    me->stat|=KT_TSSOWNER;
     sign("filling TSS with thread context\n");
     kRestoreCpuCtx(tssptr,&(me->cpuState));
 
     tssptr->regs.esp=me->cpuState.esp;
     tssptr->ss.raw=me->cpuState.ss.raw;
+
+    sign("adjusting privileges...");
+    tssptr->cs.ia.rpl=tpl;
+    tssptr->ss.ia.rpl=tpl;
+    tssptr->ds.ia.rpl=tpl;
+    tssptr->es.ia.rpl=tpl;
+    tssptr->fs.ia.rpl=tpl;
+    tssptr->gs.ia.rpl=tpl;
+  } else {
+    _threadSetupEntry(me,entry,tpl,pnfo,present,params);
   }
+
+  if (!me->cpuState.ss0.raw ||
+	me->cpuState.ss.raw != me->cpuState.ss0.raw) {
+    sign("we should have a stack %x instead of %x",
+	 me->cpuState.ss.raw, me->cpuState.ss0.raw);
+    fatal("we should have a stack");
+  }
+  sign("ok\n");
+  sign("inserting thread into process...");
+  procNewThread(pnfo,me);
+  anykey();
 
 
   /***
    ** pre-allocate the display buffer to avoid race conditions on
    ** thread initialisation.
    ***/
-
-  sign("adjusting privileges...");
-  tssptr->cs.ia.rpl=tpl;
-  tssptr->ss.ia.rpl=tpl;
-  tssptr->ds.ia.rpl=tpl;
-  tssptr->es.ia.rpl=tpl;
-  tssptr->fs.ia.rpl=tpl;
-  tssptr->gs.ia.rpl=tpl;
-
-  sign("ok\n");
-  sign("inserting thread into process...");
-  procNewThread(pnfo,me);
-  anykey();
-
   me->sg->dsp_buffer=(char *)kalloc(KMEM_USER,257);
   me->sg->dsp_ptr=1;
   sign("allocated display buffer %x",me->sg->dsp_buffer);
@@ -533,7 +580,7 @@ kStatus threadKill(word id)
       }
       if (procRemoveThread(proc,th->id,0)) {
 	sign("freeing gdt entry %x\n",th->id);
-//	segFree(0,th->id);
+	segFree(0,th->id);
       } else return intleave(FAIL);
     }
   } else {
@@ -545,6 +592,9 @@ kStatus threadKill(word id)
       sign("task %x : self-killing", th->id);
       kSysLock(&trashLock);
       kUseTrashTask();
+      if (!(th->stat & KT_TSSOWNER)) {
+	((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;
+      }
       if (procRemoveThread(proc,th->id,1)) {
 
       }
@@ -571,8 +621,9 @@ void threadTerminate(kThread *me)
   sign("deleting pending & incoming events");
   eDiscardAll(me);
 
-  /** THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS */
-  if (me->TSS_ID) {
+  // THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS
+  if (me->TSS_ID && (me->stat & KT_TSSOWNER)) {
+    log(KLOG_WARNING,0,"removing TSS descriptor %4x",me->TSS_ID);
     sign("killing selector %x\n",me->TSS_ID);
     segFree(0,me->TSS_ID);
     kfree(me->ptrTss);
@@ -604,6 +655,8 @@ static void _crashTask()
   SOS_crash();
 }
 
+extern int nestedexc;
+
 //! try to recover a system crash
 /*! If we see that the crashed process is NOT the kernel process,
  *  then we simply kill the faulty thread and log the event.
@@ -613,6 +666,10 @@ threadCrashRecovery()
 {
   word id = getSysGlocals()->thread->id;
   int pid = getSysGlocals()->thread->pid;
+//  if uncommented, the system will allow any threadRecoveries. Else
+//  it will stop after NESTED_EXCEPTION_THRESHOLD.
+//  nestedexc--;
+
   if(pid) {
 	log(KLOG_PANIC,0,"crash-recovery: killing thread %4x (pid %i)",
 		id,pid);
@@ -649,7 +706,7 @@ kStatus threadInit()
   sign("system TSS located @ %x",t);
   t->cr3=pgGetDirectoryAddress();
   t->ldt.raw=currtable();
-  t->ss0.raw=0;t->ss1.raw=0;t->ss2.raw=0;
+  t->ss0.raw=currsegment();t->ss1.raw=0;t->ss2.raw=0;
   t->T=0;
   t->iobase=0;
   sign("initialising system glocals...\n");
@@ -670,9 +727,17 @@ kStatus threadInit()
 	pnfo:&sysProcess,
 
   };
+
+  sysThread.cpuState.ss.raw=currsegment();
+  sysThread.cpuState.ss0.raw=currsegment();
+
   sign("initialising system process...\n");
 
   sysProcess.space=pgCurrSpace();
+  sysProcess.cpuState=(arch_CpuState*)
+    kalloc(KMEM_KERNEL,sizeof(arch_CpuState)*cpuCount);
+  sysProcess.cpuState[0]=(arch_CpuState){ptr:t,sel:kCurrentTask()};
+
   sysProcess.ldt=currtable();
   sysProcess.threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
   sign("inserting systhread %x in sysprocess %x",&sysThread,&sysProcess);

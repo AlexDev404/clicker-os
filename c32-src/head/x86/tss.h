@@ -96,6 +96,7 @@ typedef struct kCpuCtx {
 
 /*! an HAL function that will store the architecture informations from the
  *  current CPU state into the CPU context before a task/stack switch is done
+ * Only save level 0 parameters: actual registers are saved by stack_switch
  */
 static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
 {
@@ -105,11 +106,14 @@ static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
 
 /*! an HAL function that will restore the architecture informations from the
  *  a CPU context into the CPU task state before a task/stack switch is done
+ * Also needs to restore the actual registers parameters.
  */
 static __inline__ word kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
 {
   tss->esp0=ctx->esp0;
   tss->ss0=ctx->ss0;
+  tss->ss=ctx->ss;
+  tss->regs.esp=ctx->esp;
 }
 
 #endif
@@ -128,6 +132,7 @@ static __inline__ void kUseTrashTask()
 {
   word trash=0x40;
   asm volatile("ltr %0"::"r"(trash));
+
 }
 
 #endif

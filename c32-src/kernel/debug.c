@@ -20,11 +20,13 @@
  ** Pype - 20-06-01 - DbTop is now glocal.                                   **
  ** Last Debug     : PYPE -12-12-99 - fatal corrected (when no trace avl.)   **
  **                  PYPE -21-05-00 - "boolean" corrected                    **
+ ** Pype - 09-06-02 - Paranoia mode checks all string & array pointers.      **
  *****************************************************************************/
 //#define __NO_DEBUG__
 #define __DEBUG_C
 #define __DEBUG_STATUS__
 //#define __DEBUG_INTERRUPTS__
+//#define __NO_CRASH_RECOVERY__
 
 #include <sys/global.h>
 #include <sys/display.h>
@@ -36,23 +38,25 @@
 #include <glocals.h>
 #include <sys/thread.h>
 #include <x86/scancode.h>
+#include <sys/kvars.h>
 
-extern int initLevel;
-extern int interrupting;
-
-#define __PARANOIA__
+//#define __PARANOIA__
+#ifdef __PARANOIA__
+#include <mem/paging.h>
+#include <einstein.h>
+#endif
 
 
 //====== VARIABLES ===========================================================
 symbols group("ksyms.debug")
-     export ("stack") int   DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
-     export ("names") char *DbNam[DEBUGMAXDEPTH]; //!< stack for function names
-//export ("top") int DbTop=0;//!< position actuelle dans les piles DbStk et DbNam
+export ("stack") int   DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
+export ("names") char *DbNam[DEBUGMAXDEPTH]; //!< stack for function names
 export("mask") int DbMsk=255; 	       /*!< error display mask */
 export ("level") int DbLvl=15;         /*!< maximal debug level required */
 export ("pid") int DbPid=0x38;   /*!< thread ID filter */
 end
 end
+
 int DbNewLine=1;                       /* is a new line required? */
 char *NOTRACE="<NO TRACE AVAILABLE>";
 
@@ -68,11 +72,6 @@ int skiplevel=-1;
 /*! WARNING: we should not use these addresses before they are aligned
  *  with CODE32A.
  */
-/*console debugCon={
-   (char*)0xB90a0,(char*)0xB9fa0,NULL,
-   160,24,LGREY
-  };
-*/
 console debugCon=CONSOLE(1,1,25,LGREY);
 
 void indent()
@@ -90,11 +89,6 @@ void unindent()
     kprintc(&debugCon,"\b\b");
 }
 
-#ifdef __PARANOIA__
-extern int pgActivated;
-#include <mem/paging.h>
-#include <einstein.h>
-#endif
 
 
 //===========================================================================
@@ -486,12 +480,12 @@ void fatal(char *cause)
   if (cause) {
     if (DbNam[l]) location=DbNam[l];
     else location=NOTRACE;
-//    SOS_show(1);
+    SOS_show(1);
     kprintc(&debugCon,"\nFatal Error in %s : %s\n",
 	    location,cause);
 
   }
-  if (!interrupting) {
+  {
     int i;
 
     kprintc(&debugCon,"BackTrace:\n");
