@@ -133,14 +133,20 @@ char *testsInfos[]={
   "Creates a new address space from scratch (using the PG_CLEANSPACE\0"
   "flag) and starts a dummy thread (just sends a report to the log,\0"
   "then suspends). This dummy thread is intended to let user select\0"
-  "it in the descriptor tables pannel (ALT+F8) so that the page debug\0"
-  "moves to this new address space.\0\n",
-/* spaceCLONE 
-   "Creates a copy of the system space. A dummy thread is created as\0"
-   "in the previous test case.\0\n",
-*/
+  "it so that the page debug moves to this new address space.\0\n",
+/* procCreate */
+  "Creates a new address space from scratch and create a demonstration\0"
+  "process running a thread that will animate <=> <=> [-()-] <=> <=> \0"
+  "on the default console (Shift+F1)\0\n",
+  /* spaceCLONE 
+     "Creates a copy of the system space. A dummy thread is created as\0"
+     "in the previous test case.\0\n",
+  */
   /* spaceDTOR */
-  "Creates a process running no thread and then kill it.\0\n"
+  "Creates a process running no thread and then kill it.\0\n",
+  /* ruler
+  "0----+----1----+----2----+----3----+----4----+----5----+----6----+----|"
+  */
 };
 
 
@@ -294,7 +300,7 @@ void justDisplay(console *con)
 	    testsNames[i]);
   for (text=testsInfos[selected],i=0;text && *text!='\n';
 	text+=strlen(text)+1,i++)
-  kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
+  kprintc(con,"%C%C%s",CON_COLOR(LGREY,BLACK),CON_GOTO(8,12+i),text);
   printHline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 
