@@ -42,7 +42,7 @@ ia32_descriptor *gdt=NULL;
 #include <sys/interrpt.h>
 #include <sys/sos.h>
 //! Handler descriptor for segmentation faults.
-irqHandler gpfHandler;
+irqHandler gpfHandler={pname:"default GPF"};
 
 
 //! Segmentation faults handler.

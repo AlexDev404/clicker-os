@@ -191,9 +191,16 @@ kStatus dispatchEmergencies(kDispatcher *me)
   if (me->urg) {
     sign("found urgent tasks. playing with lists.\n");
     me->curr=me->urg;
-    log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
-	me->curr->pnfo->pid,me->curr->id);
+    //    log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
+    //	me->curr->pnfo->pid,me->curr->id);
     if ((me->urg=me->curr->e_next)) me->urg->e_prev=me->curr->e_prev;
+    
+    if (me->urg==me->curr) {
+      log(KLOG_PANIC,0,"loop in urgent queue. halting delivery");
+      me->urg=NULL;
+      fatal("urgent threads");
+    }
+
     me->quantum=me->sched->urg_quantum;
     return intleave(SUCCESS);
   } else sign("no urgent task detected.\n"); 
@@ -317,7 +324,7 @@ kStatus dispatchHandlerClock(int no,void* d)
   if (!disp->curr) fatal("no current thread ??");
 #endif
   if ((disp->curr->stat&KT_EVENTMASK)==KT_PENDINGEVENT)
-    eDoEventsProcessing();
+    eDoEventsProcessing(E_DO_PREPROCESS);
 
   if ((--disp->quantum)==0) {
     sign("switching\n");

@@ -79,7 +79,7 @@ char *NOTRACE="<NO TRACE AVAILABLE>";
 /*! WARNING: we should not use these addresses before they are aligned
  *  with CODE32A.
  */
-console debugCon=CONSOLE(1,1,25,LGREY);
+console debugCon=CONSOLE(1,1,24,LGREY);
 
 
 int dbDisableThreadRecovery=0;

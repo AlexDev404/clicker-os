@@ -29,6 +29,13 @@
 #include <x86/descrtbl.h>
 #endif
 
+#ifdef __PARANOIA__
+#define parano(x) if (x)
+#else
+#define parano(x) if (0)
+#endif
+
+
 extern console logCon;
 extern int switching;
 extern int initLevel;
@@ -142,49 +149,51 @@ void processExcList(excCpuState *state)
 	SOS_crash();
   }
 
-#ifdef __PARANOIA__
-  SOS_print("Exception occured<");
-  {
+  parano(1) {
     char number[2]=".";
+    SOS_print("Exception occured<");
     number[0]=HexTable[state->number];
     SOS_print(number);
   }
-#endif
+
   if (nestedexc>NESTED_EXCEPTIONS_THRESHOLD) {
 	SOS_print("KERNEL PANIC: too much exceptions\n");
 	SOS_crash();
   }
   nestedexc++;
-#ifdef __PARANOIA__
-  if ((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]){
+  parano((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]) {
     SOS_print("KERNEL PANIC : exceptions handlers modified without kernel permission!");
     log(KLOG_PANIC,0,"exception handler %i = %x (should be %x)",
 	exc(state->number),irqListHead(exc(state->number)),
 	backup_list[exc(state->number)]);
     SOS_crash();
   }
-#endif
+
   for(p=irqListHead(exc(state->number));p;p=p->next) {
     int r=0;
     irqFlags f;
-#ifdef __PARANOIA__
-    if (p) {
+
+    parano(p) {
       if (p->pname) {
 	kprint("handler@%x:%s",p,p->pname);
 	kprint("(code = %x, info=%x)",p->code,p->info);
       }
       else kprint("unnamed handler @ %x",p);
-    } else kprint("<invalid handler %x>",p);
-#endif
+    } //else kprint("<invalid handler %x>",p);
+
 
     f=p->info.flags;
 
     if (f & IRQ_ACTIVE) {
+      parano(1) kprint(":called(%x,%x):",(int)state,p->data);
+
       if (f & IRQ_EXCEPTION)
 	r=p->code((int)state,p->data);
       else
 	r=p->code(state->number,p->data);
+      parano(1) kprint("%i",r);
     }
+
     f=f&IRQ_BLOCKMASK;
     if ((f==IRQ_MAYBLOCK && r)|| f==IRQ_BLOCK)
       break;
@@ -195,9 +204,8 @@ void processExcList(excCpuState *state)
       p=prev;
     }
   }
-#ifdef __PARANOIA__
-  SOS_print(">Exception resolved--");
-#endif
+  parano(1) SOS_print(">Exception resolved--");
+
   nestedexc--;
 }   
 

@@ -17,6 +17,9 @@ typedef enum ePriority {
   EPRIO_MASK=7,
 } ePriority;
 
+#define E_NO_PREPROCESS FAIL
+#define E_DO_PREPROCESS SUCCESS
+
 typedef enum eId{
   EID_TYPEMASK  =0x80000000, //!< Identify the type of the event
   EID_WELLKNOWN =0,          //!< system-defined event 

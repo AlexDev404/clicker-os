@@ -266,9 +266,15 @@ void eKickBlocked(glocalEvents *events)
  *  EPRIO_SERVER, only EPRIO_KERNEL events can
  *  be dispatched.
  *
+ *  \param preprocess: when this flag is cleared (E_NO_PREPROCESS),
+ *    we avoid extracting new events from the queues and leave the
+ *    status of the thread unchanged. This is meant to make sure that
+ *    if we call it to kick blocked events, it will *not* affect its
+ *    status while being in the 'urgent' queue of a dispatcher.
+ *
  *  XXX: shouldn't we lock something to prevent bad accesses ?
  */
-kStatus eDoEventsProcessing()
+kStatus eDoEventsProcessing(kStatus preprocess)
 {
   glocalEvents* events=getSysGlocals()->events;
   int i=0;
@@ -283,7 +289,7 @@ kStatus eDoEventsProcessing()
   // flush the queues and do the decoding job.
   sign("pre-processing events using %x...",events);
   anykey();
-  ePreprocess(events);
+  if (preprocess) ePreprocess(events);
   sign("done\n");
 
   sign("curr prior=%i, %i evt pending\n",
@@ -308,7 +314,7 @@ kStatus eDoEventsProcessing()
       events->pending[i*2+1]=NULL;
     } else sign("suspended\n");
   }
-  if (goon) {
+  if (goon && preprocess) {
     kThread *th=getSysGlocals()->thread;
     sign("all events processed. Turning thread back in normal state\n");
     th->stat=(th->stat&~KT_EVENTMASK)|KT_NOEVENT;

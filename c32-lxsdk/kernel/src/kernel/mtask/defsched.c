@@ -102,6 +102,7 @@ method("event")
       */
      _evtactivate(void *sdata, void* thread)
 {
+  kStatus ok=FAIL;
   kThread* it=thread;
   enter(DBSCHED,"scheduler::event");
    
@@ -120,7 +121,7 @@ method("event")
   if ((it->stat&KT_EVENTMASK)!=KT_NOEVENT) {
     log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
 	it->pnfo->pid,it->id);
-    return intleave(FAIL);
+    goto fail;
   }
 
   it->e_next=NULL;
@@ -138,13 +139,15 @@ method("event")
     sysDispatcher.urg=it;
     sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
   }
-#ifdef __PARANOIA__
+  //#ifdef __PARANOIA__
   log(KLOG_DEBUG,0,"enqueued event thread Q[%4x] %4x<%4x>%4x",
       (sysDispatcher.urg?sysDispatcher.urg->id:0),
       ((it && it->e_prev)?it->e_prev->id:0),
       (it?it->id:0),
       ((it && it->e_next)?it->e_next->id:0));
-#endif
+  //#endif
+  ok=SUCCESS;
+ fail:
   kSysUnlock(&schedulerLock);
   return intleave(KDSE_OK);
 }

@@ -363,7 +363,7 @@ eId eWait(eId from, eId to,dword *data)
   if (sge->blocklist) {
     sign("kicking blocked events...");
     eKickBlocked(sge);
-    eDoEventsProcessing();
+    eDoEventsProcessing(E_NO_PREPROCESS);
     sign("all kicked.\n");
   }
   if (sge->waitNotified) 
