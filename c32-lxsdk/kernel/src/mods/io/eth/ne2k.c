@@ -5,7 +5,7 @@
  **---------------------------------------------------------**
  ** Initial Release: Whyme_t @ 08.02.05                     **
  *************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","driver.pl"
 
 using "dev.net":packet as net;
 using "dev.net":nic as nic ;
@@ -22,6 +22,11 @@ ioPolicyInfo *policy_ptr;
 kdsImplement *server_ptr;
 
 kdsService *netService;
+
+@driver eth={
+  bus:"pci";
+  support: "pci-vendor-10EC","pci-device-8029";
+}
 
 server "dev.net" {
 

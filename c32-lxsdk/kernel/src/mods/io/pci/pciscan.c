@@ -9,8 +9,7 @@
  **  pype - 12.10.04  fix multi-function devices.             **
  ** Last change:                                              **
  ***************************************************************/
-@plugin "client.pl"
-@plugin "symbols.pl"
+@plugin "client.pl","symbols.pl","driver.pl"
 client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
 
@@ -23,6 +22,12 @@ client "sys.iobroker":manager as io;
 ioBusNfo *pciBus ;
 kdsNamer *ioFeatures;
 ioOwner ioPciModule;
+
+@driver pciscan = {
+  bus: "bus";
+  request: "BOOTLOAD"(0x10);
+  support: "pciscan";
+}
 
 group "system.io.port" {
     ioResource objexp("PCIConfig1Addr") pciConfig1Addr=

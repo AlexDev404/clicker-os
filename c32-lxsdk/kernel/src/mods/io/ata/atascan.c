@@ -8,7 +8,7 @@
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","driver.pl"
 client "timing":wakeup as tiw;
 client "sys.iobroker":manager as io;
 using "dev.disk":block as hdd;
@@ -33,6 +33,12 @@ extern int fastClock;
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
 ioBusNfo *ataBus;
+
+@driver atascan={
+  bus: "bus"; int x;
+  request: "BOOTLOAD"(0x10); int y;
+  support: "atascan"; int z;
+}
 
 
 group "system.io" {

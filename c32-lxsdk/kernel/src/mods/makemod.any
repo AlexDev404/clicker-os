@@ -5,6 +5,9 @@ export module
 export CMSYMBOLS_EXPORT_FILE=./.exports
 unexport CMSYMBOLS_OPTIONS
 
+%.bin: %.asm
+	$(asm) -fbin $< -o $@
+
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
 	@ echo 'converting $< with $(modmaker)'
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\

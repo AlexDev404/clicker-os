@@ -10,7 +10,7 @@
  ** Last Change: Pype @ 29.06.03 : asynchronous calls need  **
  **    a pre-generated IO buffer.                           **
  *************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","driver.pl"
 
 using "dev.disk":block as io;
 client "dev.disk":schedule as ioq;
@@ -23,6 +23,14 @@ client "dev.disk":schedule as ioq;
 #include <buffer.h>
 #include <sys/naming.h>
 #include <ata.h>
+
+@driver idelba={
+  bus: "ata";
+  request: "ataLBA";
+  provide: "devDISK";
+}
+
+
 
 int buffer_unlock_event;
 

@@ -48,7 +48,7 @@ sub new {
 
 sub show {
   my $self=shift;
-  my $name="path @{$self->{PATH}} leads to [";
+  my $name="path @{$self->{PATH}} leads to ($self->{THIS}) [";
 
   foreach (@{$self->{HERE}}) {
     if ($_->{type} eq 'LIST') {
@@ -152,6 +152,17 @@ sub scan {
     $found = $self->match(0,@pat);
   }
   return $found;
+}
+
+sub clear {
+  my $self=shift;
+  my $i=0;
+  foreach (@{$self->{HERE}}) {
+#    print STDERR "<clear $_->{type}:$_->{content}>";
+    $_->{content}='';
+    $_->{type}='----';
+    $i++;
+  }
 }
 
 
