@@ -5,6 +5,7 @@ asm=nasm -d__NO_UNDERSCORE__
 
 srcpath=$(CLICKER)/kernel
 toolpath=$(CLICKER)/tools
+apipath=$(CLICKER)/kernel/src/head/api
 
 filter=$(toolpath)/misc/depfiltr
 filter2=$(toolpath)/misc/dpfiltr2

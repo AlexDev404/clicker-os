@@ -43,7 +43,7 @@ ioPagesList* //#!type
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 ioBufferLock(dword absolute, dword size)
 {
-  ioPagesList *pl;
+  ioPagesList *pl=NULL;
   int nbpages=size/PG_SIZE;
   dword lo,hi,i,n;
   pgSpace *space=pgCurrSpace();

@@ -13,6 +13,7 @@
  ** Last changes: pype - 09.07.01 - kdsInvoque queueing support         **
  **     currently, the caller of async service is not suspended at all. **
  ** pype -- 07.02.03 - using kdsDomain for allocation.                  **
+ ** Last debug : pype - 26.06.03 - deny invokes with null client        **
  *************************************************************************/
 
 //#define __NO_DEBUG__
@@ -130,6 +131,8 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   kdsError err=KDSE_OK;
   enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
+  if (!me || !me->itf) 
+    errsign(KERR_PARAM,"cowardly refusing to operate on %x", me);
   sign("interface = %x\n",me->itf);
   kAccessRead(&(me->itf->sharer));
   sign("access granted %x\n",me->stat);
@@ -163,7 +166,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   return intleave(err);
 }
 
-//! verouille une interface pour une dur,Ai(Be ind,Ai(Btermin,Ai(Be.
+//! lock the interface.
 kdsError kdsLock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::lock");
@@ -180,7 +183,7 @@ kdsError kdsLock(kdsClient *me)
   leave();
 }
 
-//! d,Ai(Bverouille une interface
+//! unlocks the interface.
 void kdsUnlock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::unlock");
@@ -195,7 +198,7 @@ void kdsUnlock(kdsClient *me)
  *  This function looks for an implementation that will meet the client's
  *  needs (using policy::select()) and builds the local method table for it
  *  the client also get registered at the new implementation.
- * --- NOTE
+ * --- NOTE ---
  *  it is unclear of where the server's instance (a.k.a. method[0]) will
  *  be stored, especially in the case of a client ordered function table!
  *///----------------------------------------------------------------------
@@ -206,6 +209,12 @@ kStatus kdsClientRefresh(kdsClient *me)
   sign("selecting an implementation...\n");
 //  anykey();
   me->imp=me->itf->svc->policy->select(me->itf,me);
+  if(me->imp==KDS_DEFER_LINK) {
+    sign("deferred linkage\n");
+    me->imp=NULL;
+    me->stat=KDSC_DEFERRED;
+    return intleave(FAIL);
+  }
   if(me->imp) {
     sign("got implementation %x from server %s\n",
 	 me->imp,me->imp->server->name);
@@ -215,7 +224,7 @@ kStatus kdsClientRefresh(kdsClient *me)
 	sign(".");
 	m=kdsGetMethod(me->itf,me->names[i]);
 	if (m) me->methods[i]=me->imp->methods[m];
-	else err(KDSE_BADMETHOD);   // une des m,Ai(Bthodes est invalide.
+	else err(KDSE_BADMETHOD);  
       }  
       sign("done\n");
     } else {
@@ -229,22 +238,26 @@ kStatus kdsClientRefresh(kdsClient *me)
     sign("registering...\n");
     me->stat=KDSC_OK;
     kdsRegisterClient(me->imp,me);
-  } else err(KDSE_NOIMP); // pas d'impl,Ai(Bmentation :(
+  } else err(KDSE_NOIMP);
   return intleave(SUCCESS);
 }
 
 #include <koLib/share.h>
 #include <sys/thread.h>
 
-//! boucle de traitement des messages pour un serveur asynchrone.
-/*! structure d'un message KDS:
-    code = n,A0(B du thread ,Ai(Bmetteur + indication de r,Ai(Bveil,
-    data[0] = proc,Ai(Bdure ,A`(B appeler,
-    data[1] = pointeur du message KDS,
-    data[2] = server private infos.
+//! message processing loop for asynchronous servers.
+/*! structure of a message for KDS-queue:
+    code = emitter thread identifier + info about wake-up
+    data[0] = server procedure to be called
+    data[1] = KDS message pointer
+    data[2] = server "private" information
 
-    La file de messages du serveur doit ,Aj(Btre plac,Ai(Be dans un environnement
-    s,Ai(Bcuris,Ai(B de mani,Ah(Bre ,A`(B garantir qu'on y placera que des messages valides.
+    The message queue of the server must be located in some 
+    safe environment so that one can guarantee only "valid"
+    messages are written to it.
+
+    exposing the queue to malicious progs. may lead to execution of
+    arbitrary code with kernel priviledges
 */
 void kdsAsyncServerLoop() 
 {

@@ -23,7 +23,9 @@ dis: $(module).mo
 exports.o: exports.c
 	$(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
 	  -fno-builtin $(C32TARGET)
-	@ perl $(toolpath)/misc/mkapi.pl ioman $(srcpath)/src/head/api/ioman.sym exports.c
+
+$(apipath)/ioman.sym: $(toolpath)/misc/mkapi.pl exports.c
+	perl $(toolpath)/misc/mkapi.pl ioman $(apipath)/ioman.sym exports.c
 
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__

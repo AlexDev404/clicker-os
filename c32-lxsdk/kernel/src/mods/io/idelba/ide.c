@@ -49,7 +49,8 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
        m->dev,m->id,m->id+m->sectors, m->target);
   
   if (!(pl=ioBufferLock(at, m->sectors*SECTOR_SIZE))) goto fail;
-  
+
+  sign("pages list@%x. initializing request@%x\n",pl,rq);
   *rq=(ioAtaDataRequest) {
     header: {
       block:m->id,
@@ -64,10 +65,11 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
     failed: m->done,
   };
   
+  sign("preparing queuer request\n");
   mm=(struct ioq_submit_msg){dev:m->id, rq:&rq->header};
-  kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm);
+  sign("submitting request\n");
+  return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
-  return intleave(KDSE_OK);
  fail:
   if (pl) ioBufferUnlock(pl,at,m->sectors*SECTOR_SIZE);
   if (rq) kfree(rq);
@@ -177,10 +179,11 @@ kStatus ataAddDevice(ioDeviceNfo *dev)
   d->nfo=(ioAtaDeviceNfo*)(dev->data);
   d->head.id=d->nfo->ID;
   d->queue=kdsAddClient(diskService,"schedule",NULL,NULL);
-  d->queue->preferences=(void*)d->head.id;
-
-  ioAddInstance(policy_ptr, d, server_ptr);
-  return intleave(SUCCESS);
+  if (d->queue) {
+    d->queue->preferences=(void*)d->head.id;
+    ioAddInstance(policy_ptr, d, server_ptr);
+    return intleave(SUCCESS);
+  } else errlog(KLOG_ERROR,KERR_NOENT,"cannot build client");
 }
 
 ioDriverControl driver={

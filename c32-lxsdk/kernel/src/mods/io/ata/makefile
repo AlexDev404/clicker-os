@@ -14,7 +14,7 @@ drvnfo=drvnfo.bin
 
 slang-extra=-dblevel 0
 
-all: drvnfo.bin $(targetdir)/$(module).drv
+all: drvnfo.bin $(targetdir)/$(module).drv $(apipath)/atacore.sym
 
 include ../../makemod.$(OSTYPE)
 
@@ -28,7 +28,8 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
 	  -fno-builtin
-	@ perl $(toolpath)/misc/mkapi.pl atacore $(srcpath)/src/head/api/atacore.sym exports.c
+$(apipath)/atacore.sym: $(toolpath)/misc/mkapi.pl exports.c
+	perl $(toolpath)/misc/mkapi.pl atacore $(srcpath)/src/head/api/atacore.sym exports.c
 
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__

@@ -9,7 +9,7 @@
  **   Service::addServer(Server, Definition)               kdsAddServer **
  **   Service::delServer(name)                          kdsRemoveServer **
  **--> Using the service <----------------------------------------------**
- **   Service::send(nom de m,Ai(Bthode, donnes)                     kdsSend **
+ **   Service::send(method name, data)                          kdsSend **
  **   Service::client(nom d'interface, ...)                kdsAddClient **
  **---------------------------------------------------------------------**
  ** Initial Release: Pype 03.12.00                                      **
@@ -18,6 +18,7 @@
  **              Pype 22.2.1: Removed the "open" function from ServerAdd**
  **                           Server memorize their services.           **
  ** pype 07.08.01 : added async support for SEND method                 **
+ ** pype 26.06.03 : added "KDS_DEFER_LINK" mechanism for clients        **
  *************************************************************************/
 
 //#define __NO_DEBUG__
@@ -191,8 +192,10 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       anykey();
       itf=kdsInterfaceCtor(def->nbmethods,NULL);
       newz=lCons(itf,newz); 
-      // on construit une liste des interface 
-      // pour pouvoir les retirer en cas d'erreur.
+
+      /** we build a list of interfaces
+       *  so that we can remove them in case of error.
+       */
       sign("adding methods");
       anykey();
       for (mth=def->methods,i=0;i<def->nbmethods;i++,mth++) {
@@ -225,9 +228,9 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
   }
  catch:
   //---------------------------------------------------------------------
-  // pour bien faire, les diff,Ai(Brentes actions ne devraient pas g,Ai(Bn,Ai(Brer
-  // "error(...), mais plut,At(Bt d,Ai(Bfinir un code d'erreur qui pourrait ,Aj(Btre
-  // r,Ai(Bcup,Ai(Br,Ai(B ici (retirer les interfaces aujout,Ai(Bes pour rien).
+  // the actions above should not generate an error(...) but rather set an
+  // error code that can be looked up here (in order to remove interfaces
+  // that have been added so far.
   //---------------------------------------------------------------------
   switch (errn) {
   case KDSE_METHODSCOUNT:
@@ -438,11 +441,11 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
     me=kdsClientCtor(svc->dom,itf,names,tbl);
 
     sign("registering...");
-    if (kdsClientRefresh(me))
+    if (kdsClientRefresh(me) || me->stat==KDSC_DEFERRED)
       sign("ok\n");
     else {
-        kdsClientDtor(svc->dom,me);
-        me=NULL;
+      kdsClientDtor(svc->dom,me);
+      me=NULL;
     }
     kReleaseRead(&(itf->sharer));
   }

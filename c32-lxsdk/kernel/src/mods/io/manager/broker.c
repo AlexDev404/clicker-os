@@ -50,14 +50,14 @@ import("koLib.cellProvider")
 end
 
 //! make sure the provider fits the requestor
-/*! this function will browse the two features list and decide whether
- *  the "provider" is valid regarding to the requestor exigences.
- *
+/*! this function will browse the two features list and decide 
+ *  whether the "provider" is valid regarding to the requestor 
+ *  exigences.
  *  if requestor has a "REQUEST x", then the provider must either
  *  "SUPPORT X" or "PROVIDE X".
  *
- *  XXX: could be made more performant if we had sorted and known-sized
- *       feature lists.
+ *  XXX: could be made more performant if we had sorted and 
+ *       known-sized feature lists.
  */
 kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
 {
@@ -79,7 +79,8 @@ kStatus checkFeatures(ioFeature *requestor, ioFeature *provider)
 
 //! compute the utility of "provider" for "requestor"
 /*! we assume provider and requestor are compatible, i.e. 
- *  checkFeatures(requestor,provider) && checkFeatures(provider,requestor) == #T
+ *  checkFeatures(requestor,provider) && 
+ *  checkFeatures(provider,requestor) == #T
  */
 int testUtility(ioFeature *requestor, ioFeature *provider)
 {
@@ -221,7 +222,8 @@ implements("ondemand")
       }
     }
 
-    if (!bestdrv) errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
+    if (!bestdrv) 
+      errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
 
     /******
      ** TODO : if not loaded, load it.
@@ -233,8 +235,9 @@ implements("ondemand")
       sign("adding device\n");
       if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
     } else errlog(KLOG_ERROR,0,"failed to load driver");
-  } else errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
-		m->device);
+  } else 
+    errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
+	   m->device);
   return intleave(KDSE_OK);
 }
 //#!!

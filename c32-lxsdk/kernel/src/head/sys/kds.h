@@ -178,15 +178,23 @@ struct kdsImplement {
    */
 };
 
+#define KDS_DEFER_LINK ((void*) 0xffffffff)
+
 //! client structure states
 typedef enum kdsClientStatus {
   KDSC_BUILDING,    //!< the client has not yet registered
-    KDSC_OK,          //!< the client is ready
-    KDSC_UPDATE,      //!< the client should update its infos
-    KDSC_SELF,        //!< special flag telling the server is in this module.
+  KDSC_OK,          //!< the client is ready
+  KDSC_UPDATE,      //!< the client should update its infos
   /*!< this state is set by the policer when the client's current 
    *   implementation is made unavailable (for instance, due to server
    *   removed) or simply changed by a new server incoming.
+   */
+  KDSC_SELF,        //!< special flag telling the server is in this module.
+  KDSC_DEFERRED,   //!< the link is deferred until the client sets prefs.
+  /*!< this state is set by the "clientRefresh" function which receives
+   *   a special KDS_DEFER_LINK result from a policy.select()
+   *   if we were attempting to invoke the client, it's an error condition,
+   *   but not if we were just building it :
    */
 } kdsClientStatus;
 

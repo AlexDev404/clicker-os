@@ -141,7 +141,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 
   kReleaseRead(&itf->sharer);
   log(KLOG_WARNING,KDSE_NOSERVER,
-	 "no driver to handle request to device %i",m->id);
+      "send: no driver to handle request to device %i",m->id);
   
   ok=brk_load(itf->svc->name,m->id);
   
@@ -153,6 +153,16 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   return xleave(kdsImplement*, NULL);
 }
 
+//! selects the implementation that will provide the service.
+/*! we must find a server that has added information for the 
+ *  requested device. 
+ * --- NOTE ---
+ *  devSelect is also called when the client is initially 
+ *  built. At this time, its "preferences" field is null, 
+ *  so we're not able to handle it. We therefore return 
+ *  KDS_DEFER_LINK to let the client built, and let it set
+ *  up preferences later.
+ */
 kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;  
@@ -160,6 +170,8 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   
   if (pol) {
     struct ioPolicyEntry* p;
+    if (!clnt->preferences) return xleave(kdsImplement*, KDS_DEFER_LINK);
+
     p=krtLookup(&(pol->tbl),(ioDevID)clnt->preferences);
     if (p) {
       sign("selected implementation %x",p->imp);
@@ -169,7 +181,7 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   }
   
   errlog(KLOG_WARNING,KDSE_NOSERVER,
-	 "no driver to handle request to device %i",(ioDevID)clnt->preferences
+	 "select: no driver to handle request to device %i",(ioDevID)clnt->preferences
 	 );
 }
 //#!!
