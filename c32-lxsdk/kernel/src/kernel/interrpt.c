@@ -413,6 +413,7 @@ int JumpToZeroHandler(int no, void *data)
   excCpuState *cpu=(excCpuState*)no;
   enter(DBMAIN,"irqJumpToZero");
   if (!cpu->eip) log(KLOG_PANIC,0,"trying to jump@null from %x",*(dword*)(cpu+1));
+  cpu->eip = *(dword*)cpu->esp;
   irqDumpState(cpu);
   logBackTrace(cpu->ebp);
   fatal("call <null> encountered");

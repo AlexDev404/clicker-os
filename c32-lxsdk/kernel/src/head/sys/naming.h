@@ -140,6 +140,7 @@ typedef enum kdsNamerFlags {
 
   KDS_HAS_REVERSE_INDEX=4, //!< do we have a reverse (value->key) index?
   KDS_COMMON_SERIALS=8,    //!< Single "SERIALS" manager for all subsets
+  KDS_MOUNTED=0x40,
   KDS_UNIFORM=0x80         //!< All objects have the same structure
   /*!< this is implied if you register an Objects Recognizer... */
 } kdsNamerFlags;

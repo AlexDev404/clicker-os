@@ -15,6 +15,7 @@ extern client "sys.scheduler":events as thread;
 #include <sys/domains.h>
 #include <mem/pgareas.h>
 #include <mem/blocman.h>
+#include "noexport.h"
 
 enum domain_protocol {
   REMOTE_LOOKUP, // ask for the execution of a 'lookup' command
@@ -55,6 +56,16 @@ struct moLocalObject {
     }
     return xleave(moLocalObject*,me);
   }
+
+  destroy() {
+    vaddr_t base=it->blocman->base;
+    vaddr_t limit=base+it->blocman->size;
+    bmDestroy(&bmCoreClass,it->blocman);
+    pgSetMap(base,limit, NULL,PGMAP_UNMAPPED);
+    pgaRelease(NULL,base, base+it->blocman->size, &it->obj, NULL);
+    kfree(it);
+    return SUCCESS;
+  }
 }
 
 
@@ -65,7 +76,8 @@ kStatus kdsCheckDomain(kdsNamer *namer)
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
 }
 
-kdsValue kdsRemoteLookup(kdsDomain *to, char *path, byte *type)
+kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
+			 char *path, byte *type)
 {
   char *kpath;
   kdsValue ret;
@@ -79,7 +91,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, char *path, byte *type)
   {
     struct _Msg query={
       code: REMOTE_LOOKUP,
-      data: {(unsigned)kpath},
+      data: {(unsigned)kpath,(unsigned)target},
     }, reply;
 
     kpSwap(to->xchg,&query, NIL_KPORT, &reply);
@@ -119,7 +131,8 @@ void kdsDomainThread(void)
     switch(query.code & 0xfff) {
     case REMOTE_LOOKUP: {
       byte type;
-      kdsValue v=kdsLookup(dom->root,(char*)query.data[0],&type);
+      kdsValue v=kdsLookup((kdsNamer*)query.data[1],
+			   (char*)query.data[0],&type);
       reply.code=(type==KDS_INVALID)?REMOTE_NO_VALUE:
 	((type&KDS_ATOMIC)?REMOTE_ATOMIC_VALUE:REMOTE_FLAT_VALUE);
       reply.data[0]=type;
@@ -137,7 +150,20 @@ void kdsDomainThread(void)
   
 }
 
+//! kds://system.domains, contains one object per registered domain.
+kdsNamer* domains;
+
+
 group "ksyms.kds" {
+
+  //! creates a new kdsDomain. 
+  /*! the domain can be given a dedicated set of storage rules or 
+   *  allocation pool. Default is to reuse storage rules from root domain
+   *  and to create a new allocation pool of given _size_.
+   *
+   *  Once created, the domain is registered into kds://system.domains.*
+   *  as an object.
+   */
   kdsDomain* public buildDomain(char *pname, enum kdsDomainPreferences pflags, kdsDomain* pdata, unsigned size)
 {
   kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
@@ -162,16 +188,71 @@ group "ksyms.kds" {
     if (pflags&KDOMAIN_CREATEHEAP) {
       moClass *cl=moFindClass("local");
       moLocalInit params={size/PG_SIZE};
-      cl->create(cl,&params);
+      moLocalObject *pool=cl->create(cl,&params);
+      me->pool=(kPool) {
+	alloc: pool->blocman->_class->new,
+	free:  pool->blocman->_class->free,
+	heap:  pool->blocman,
+      };
     } else me->pool=kdsMain.pool;
+  }
+
+  me->root=kdsNamerNew(me,0,0);
+  if (!kdsRegister(domains,pname,KOBJ(me))) {
+    log(KLOG_WARNING,0,"failed to register new domain '%s'",pname);
   }
 
   me->owner=threadCreate(NULL,kdsDomainThread,0,NULL);
   me->owner->waitItem=me;
   threadActivate(me->owner);
 
+
+
   return xleave(kdsDomain*,me);
 }
+
+  //! given a namer contained in the domain, export it as target:tname
+  /*! During the export, a new kdsNamer structure is built. The old one
+   *  should no longer be used. It is suggested that mount is performed
+   *  just after the subset is created.
+   *  If no tname is given, it->name is used instead.
+   *
+   *  Only namers under the domain's root can be altered this way.
+   */
+  kdsNamer* mountDomain(kdsDomain *dom,
+			char* lname, kdsNamer* target, char* tname) {
+    byte type;
+    kdsNamer *from=kdsLookup(dom->root,lname,&type).set;
+    kdsNamer *to;
+
+    enter(DBKDS,"domain::mount");
+    sign("mount %s://%s as %s://...%s.%s\n",
+	 dom->name, lname, target->dom->name, target->name, tname);
+    if (type!=KDS_SET) errsign(KDSE_BADTYPE,"local item is not a subset");
+    to=kdsAlloc(target->dom,sizeof(*to));
+    if (!to) errsign(KERR_NOMEM,"cannot allocate new subset");
+    *to=*from;
+
+    {
+      kdsBinding b;
+      tname=kdsIntern(target->dom,tname);
+      sign("register the clone as %s.%s",target->name,tname);
+      kdsMakeBinding(tname,(dword)to,KDS_SET,&b);
+      if (vsetAdd(target->store,&b)) {
+	to->parent=target;
+	kdsValidate(target->dom,tname);
+      } else {
+	kdsDiscard(target->dom, tname);
+	kdsFree(target->dom, to);
+	errsign(KDSE_SYMDUP,"target already exists");
+      }
+    }
+    from->flags|=KDS_MOUNTED;
+    from->parent=to;
+    
+    return xleave(kdsNamer*,to);
+  }
+
 
 }
 
@@ -182,5 +263,6 @@ group "ksyms.kds" {
 /**** modinit_h ****/
 kStatus moLocalSetup()
 {
-  return moRegisterClass(&moLocalCoreClass);
+  domains=(kdsNamer*)kdsRegister(NULL,"system.domains",KMKSET(0,0));
+  return moRegisterClass(&moLocalCoreClass) && domains;
 }

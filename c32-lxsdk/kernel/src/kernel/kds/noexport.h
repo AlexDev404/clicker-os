@@ -71,7 +71,11 @@ char *_nextToken(char *c);
 extern kdsRecognizer kModRecognizer;
 
 kStatus kdsCheckDomain(kdsNamer *namer);
-kdsValue kdsRemoteLookup(kdsDomain *to, char *path, byte *type);
+kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target, char *path, byte *type);
 void* _kds_alloc_tree(unsigned size);
+
+kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
+			   kdsBinding *tgt);
+
 #endif
 
