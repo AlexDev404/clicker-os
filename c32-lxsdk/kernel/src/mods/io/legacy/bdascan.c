@@ -13,6 +13,7 @@ client "sys.iobroker":manager as io;
 
 #include <sys/io.h>
 #include <sys/naming.h>
+#include <sys/display.h>
 
 @driver legacy={
   bus:     "bus";
@@ -39,16 +40,34 @@ struct BiosDataArea {
   byte misc[5];
   byte hddisks;
 };
-  
-  
+
+ioFeature _ps2mouse={
+  mode:IOF_SUPPORT,
+  description: "PS/2 pointing device"
+};
+
+ioFeature _haswheel={
+  mode:IOF_SUPPORT,
+  description: "wheel-capable device"
+};
   
 
 kStatus init() 
 {
   struct BiosDataArea *bda=a2l(0x400);
+  kdsNamer *ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set;
+
   ps2=ioCreateBus("ps2");
-  
-  if (bda->hardware&4) kprint("[BIOS] PS/2 pointing device avl.\n");
+
+  _ps2mouse.serial=kdsRegister(ioFeatures,"input-ps2mouse",KDS_REUSE|KSERIAL());
+  _haswheel.serial=kdsRegister(ioFeatures,"input-wheelmouse",KDS_REUSE|KSERIAL());
+
+  if (bda->hardware&4) {
+    kprint("[BIOS] PS/2 pointing device avl.\n");
+    /* insert code for wheel detection */
+
+    /* insert code for device registration */
+  }
   kprint("[BIOS] %i floppy disk units\n",1+((bda->hardware>>6)&3));
   kprint("[BIOS] %i serial comm units\n",(bda->hardware>>9)&7);
   kprint("[BIOS] %i parallel    units\n",(bda->hardware>>14)&3);
