@@ -40,9 +40,14 @@
  */
 void eDefer(eMsg** q,eMsg *m)
 {
-  ePriority p=m->info.def->priority;
+  ePriority p;
   enter(DBESTORE,"event::defer");
 
+  sign("deferring event %x using definition %x",m,m->info.def);
+  p=m->info.def->priority;
+  sign("queues starting at %x, current priority is %i",q,p);
+  if (p>=EVENTS_PRIORITY_NCLASSES)
+    errlog(KLOG_SEVERE,0,"dropped event %x: invalid priority %i",m->id,p);
   m->next=NULL;
   if (q[p*2+1]) {
     sign("%x queued in class[%i]\n",m->id,p);
@@ -95,7 +100,7 @@ int ePreprocess(glocalEvents* events)
   }
 
   sign("decoding events");
-  for (q=th->events.queues; q; th->events.queues) {
+  for (q=th->events.queues; q; q=q->next) {
     eMsg *m;
     eDefinition* def;
     kSysLock(&(q->lock));
@@ -153,6 +158,8 @@ kStatus eDoEventsProcessing()
   ePreprocess(events);
   sign("done\n");
 
+  sign("current priority=%i, %i events pending\n",
+	events->curr_priority, events->pending_count);
   for (;i<EVENTS_PRIORITY_CLASSES && i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
     sign("dispatching events from class %i:",i);
@@ -368,6 +375,8 @@ kStatus eTest()
   if (!(w=_newDefinition(welcome,welcome))) return intleave(FAIL);
     
   w->handler=(eHandler){type:EVT_KERNEL,code:eHandlerIgnore};
+  w->priority=EVENTS_PRIORITY_KERNEL;
+
   sign("creating an events store\n");
   anykey();
   if (!(st=_newStore(&sysProcess,NULL,0))) return intleave(FAIL);

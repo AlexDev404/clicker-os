@@ -110,7 +110,8 @@ private eQueue* _newQueue(kThread *owner)
   enter(DBEALLOC,"eventQueue::eventQueue");
   if (queue=queues->new(queues)) {
     *queue=(eQueue){
-      owner: owner,
+      owner: owner,next:NULL,
+      tail:NULL,messages:NULL,
     };
     sign("created event@%x = {%x(%x,%x)}");
   } else seterrno(KTE_EVENT_NOMEM);
@@ -153,6 +154,8 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
       queue->tail->next=m;
     } else queue->messages=m;
     queue->tail=m;
+
+    m->next=NULL;
 
     sign("message queued in normal mode\n");
     ok=SUCCESS;
@@ -219,9 +222,11 @@ eMsg* eDequeue(eQueue *queue)
   
   if (queue->messages) {
     msg=queue->messages;
+    sign("read message %x --",msg);
     if (queue->tail == msg) {
       queue->tail=NULL;
       queue->state=EQUEUE_EMPTY;
+      sign("queue is now empty\n");
     }
     queue->messages=msg->next;
   }
