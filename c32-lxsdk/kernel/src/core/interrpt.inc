@@ -9,18 +9,6 @@ Cglobal irqHandlers
 Cglobal excHandlers
 
 ;---------------------------------------------------------------------------
-; should be obsolete - see interrpt.c
-;---------------------------------------------------------------------------
-bitfield IRQ,_ACTIVE,_BLOCK
-
-struc irq_handler
-.code:	resd 1
-.data:	resd 1
-.flags:	resd 1
-.next:	resd 1
-endstruc
-
-;---------------------------------------------------------------------------
 ; macro for IRQ-type interrupt.
 ; The _processIrqList() function may assume that all GENERAL registers are 
 ; saved as well as the data segment DS and GS.
