@@ -272,16 +272,19 @@ kStatus pgMoreInit()
   
   if (min<0x00400) min=0x00400;
   if (max<=0x01000) {
-    sign("system is short on RAM. 1MB reserved for buffers\n");
-    kPagedRegion.base=min+0x00100;
-    kPagedRegion.limit=max;
+    if (max <= 0x00500) {
+      log(KLOG_WARNING,0,"system *really* short on RAM. 0MB reserved for buffers\n");
+      kPagedRegion.base=min;
+    } else {
+      log(KLOG_LOG,0,"system is short on RAM. 1MB reserved for buffers\n");
+      kPagedRegion.base=min+0x00100;
+    }
   } else {
-    sign("system has plenty of RAM. %iMB reserved for buffers\n",
+    log(KLOG_LOG,0,"system has plenty of RAM. %iMB reserved for buffers\n",
 	 (0x01000-min)/0x00100);
     kPagedRegion.base=0x01000;
-    kPagedRegion.limit=max;
   }
-
+  kPagedRegion.limit=max;
   mmRegionRegister(&kPagedRegion,&bitMemMan);
   sign("adding area\n");
   anykey();
