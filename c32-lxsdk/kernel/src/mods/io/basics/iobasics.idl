@@ -1,0 +1,29 @@
+/* -*- C -*- */
+/**********************
+ ** Describes access to IO subsystem services.
+ */
+declare {
+#include <sys/time.h>
+} end
+
+service timing {
+  interface wakeup {
+    /** ask the system to be waken up after a given time offset.
+     *  The delay will be expressed in system ticks.
+     */
+    void setAfter(delay_t delay, eId event);
+    /** ask the system to be waken at a given moment
+     *  if the moment is already gone, then we will send the event immediately
+     */
+    void setAt(time_t when, eId event);
+  }
+  interface clock {
+    /** how long has the system been up and running ?
+     */
+    delay_t getUptime():ret;
+    
+    /** how far are we from Epoch ?
+     */
+    time_t getSystime():ret;
+  }
+}
