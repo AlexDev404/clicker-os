@@ -25,7 +25,13 @@
 struct ppoEntry ppoTable[PPO_ENTRIES];
 int ppoLast;
 
+
+//! the 'bmObject' parameter for ppoNew
+bmObject *ppoCtrl;
+
+
 typedef void* (newfct)(bmObject *,int);
+//! this is the function PPO will use to allocate memory
 newfct *ppoNew;
 kMutex ppoMutex;
 
@@ -51,12 +57,13 @@ kStatus ppoRegister(struct ppoEntry *me)
   kStatus ok=FAIL;
 //  enter(DBMISC,"ppo::register");
   kSysLock(&ppoMutex);
-  if (ppoLast<PPOS_ENTRIES) {
-    if (me->size && ! me->reference) {
-	  if (!(me->reference=ppoNew(ppoCtrl,me->size))) goto fail;
+  if (ppoLast<PPO_ENTRIES) {
+    if (me->osize && !me->reference) {
+      if (!(me->reference=ppoNew(ppoCtrl,me->osize))) goto fail;
       log(KLOG_LOG,0,"allocated %i bytes of private memory for slot %i @%x",
-	   me->size,ppoLast,me->reference);
-      if (me->temp==(void*)-1) me->size=0;
+	  me->osize,ppoLast,me->reference);
+      // ???
+      if (me->temp==PPO_FAILURE) me->osize=0;
     }
     ppoTable[ppoLast]=*me;
 
@@ -117,12 +124,12 @@ kStatus ppoPreClone()
     sign("[%s]",pe->pname);
     if (pe->backup) {
       sign("using backup@%x",pe->backup);
-      pe->tmp=pe->backup(pe->reference, pe);
-      if (pe->tmp==PPO_FAILURE) break;
+      pe->temp=pe->backup(pe->reference, pe);
+      if (pe->temp==PPO_FAILURE) break;
     } else {
       if (pe->tsize) {
 	sign("using plain copy #%i",pe->tsize);
-	ppoTable[i].temp=kalloc(KMEM_KERNEL,ppoTable[i].size);
+	pe->temp=kalloc(KMEM_KERNEL,pe->tsize);
 	sign("assigned temporary location %x to reference %x\n",pe->temp,
 	     pe->reference);
 	memcpy(pe->temp,pe->reference,pe->tsize);
@@ -136,18 +143,28 @@ kStatus ppoPreClone()
 }
 
 
-  //! restores objects from the last clone.
+//! restores objects from the last clone.
 kStatus ppoCloneAll()
 {
   int i;
   struct ppoEntry *pe=NULL;
   enter(DBMEM,"ppo::clone");
-  for (i=0;i<ppoLast;i++) {
-    
-    if (pe->restore);
+  for (i=0,pe=ppoTable;i<ppoLast;i++,pe++) {
+    void *ptr=ppoAlloc(pe->osize);
+    if (ptr!=pe->reference) 
+      errlog(KLOG_SEVERE,KERR_NOMEM,
+	     "ppo allocation for %s failed. got %x instead of %x\n",
+	     pe->pname, ptr, pe->reference);
 
-    sign("applying cloner %x\n",ppoTable[i].clone);
-    if (ppoTable[i].clone) ppoTable[i].clone(ppoTable+i);
+    if (pe->restore) {
+      sign("restoring %s@%x",pe->pname, pe->reference);
+      if (pe->restore(pe->temp, pe)==PPO_FAILURE) 
+	errlog(KLOG_SEVERE,0,"custom cloner %s@%x failed to restore object",
+	       pe->pname, pe->restore);
+    } else {
+      sign("copying %s@%x",pe->pname, pe->reference);
+      memcpy(pe->reference, pe->temp, pe->tsize);
+    }
   }
   leave();
 }

@@ -46,9 +46,6 @@ extern bmClass bmCoreClass;
  */
 kStatus pvHandler(moClass* class, moObject *it, moMessage msg);
 
-// XXX : what's this object's role ?
-bmObject *ppoCtrl;
-
 
 //==================================================================
 // Bootstrap allocator (4Kb) for the private heap.
@@ -62,7 +59,7 @@ static void _nope(bmObject *me,void *pos){}
 /*! As we'd like the PHP descriptor to be located at the same logical
  *  address in every address space (to be supported by kalloc easily)
  *///----------------------------------------------------------------
-static void* _fakenew(bmObject *me,int size){
+static void* _btupnew(bmObject *me,int size){
   void *allocated=me->lost;
   me->lost=(lzObject*)(allocated+size);
   if (me && allocated > a2l(me->base+PG_SIZE)) {
@@ -74,39 +71,18 @@ static void* _fakenew(bmObject *me,int size){
 
 /** ?? 
  *  Only the "processManager" thread has the ability to call pvHeapCTOR,
- *  so we needn't a share policy for this fake allocator ;)
+ *  so we needn't a share policy for this btup allocator ;)
  */
-bmClass fakeClass={
+bmClass btupClass={
   _:{pname:"bootstrap bottom-up allocator"},
   size:NULL,
-  new:_fakenew,
+  new:_btupnew,
   free:_nope,
   alnew:NULL,
 };
 
 
-bmObject fake={
-  _class:&fakeClass,
-  base: PVHEAP_ADDR,
-  size: PG_SIZE,
-  up:NULL,
-};
-
-//! make sure the fake allocator is preserved when cloning address space.
-void _doCloneFakeController(struct ppoEntry *p)
-{
-  void *x;
-
-  ppoCtrl=&fake;
-  x=ppoAlloc(sizeof(bmObject));
-  if (x!=p->reference) 
-    log(KLOG_SEVERE,0,"cannot retrieve PPo position\n"
-	"got address %x instead of %x",x,p->reference);
-  else {
-	memcpy(x,&fake,sizeof(bmObject));
-	ppoCtrl=p->reference;
-  }
-}
+bmObject *btup=NULL;
 
 
 /** Persistent Private Objects storage (PPO) **/
@@ -146,11 +122,10 @@ static
  *  \param blocmanclass: is the memory class to use in order to build
  *           that object.
  * pvHeapCtor performs the page table preparation andthe blocman
- * construxion with help of the FAKE allocator.
+ * construxion with help of the BTUP allocator.
  *///------------------------------------------------------------------
-kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
+bmObject* pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
 {
-
   bmInit params;
   bmObject *bm;
 
@@ -178,7 +153,7 @@ kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
   anykey();
   params.base=a2l(PVHEAP_ADDR + PG_SIZE);
   params.size=0x3ff000;
-  params.bm=&fake;
+  params.bm=bootstrapper;
   params.import=NULL;
 
   sign("building...");
@@ -187,76 +162,8 @@ kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
   if (!(bm=bmCreate(blocmanclass,&params)))
     errlog(KLOG_SEVERE,0,"Cannot create blocman for PVHEAP");
   sign("%s@%x created\n",bm->_class->_.pname,bm);
-  *blocman=bm;
-  return intleave(SUCCESS);
+  return xleave(bmObject*,bm);
 }
-
-
-
-static
-//---------------------------------------------------------------------
-/*! performs the data-flush needed by the private heap when creating a 
- *  new address space. An update of the memory class BLOCMAN is needed.
- *  It will requires some clone-game with classes descriptors while it
- *  must exist BEFORE we have the KMEM_USER class back :)
- *///------------------------------------------------------------------
-kStatus phpFlush(moClass *class,struct moImportMessage *cmsg)
-{
-  moObject *newObj;
-  dword frm;
-
-  enter(DBMEM,"pheap::flush");
-  sign("pre-cloning private objects:\n");
-  ppoPreClone();
-#ifdef __OBSOLETE__
-  sign("get a new page for PHP table...");
-  anykey();
-  frm=pgGetFrame();
-  sign("got %x\n",frm);
-  if (!frm)
-    errlog(KLOG_SEVERE,KERR_NOMEM,"no more memory for php cloning");
-
-  sign("setting direntry %x frame to %x\n",cmsg->direntry,frm);
-  anykey();
-  cmsg->direntry->ia.frame_addr=frm;
-  pgFlushTlbs();
-  cmsg->nfoentry->free=0;
-  cmsg->nfoentry->single=PG_NIL;
-  
-  sign("initialising it ...\n");
-  anykey();
-  _init_table(pgCurrSpace()->FirstTable+PG_TBL_ENTRIES);
-  
-  {
-    moClass* newBmClass,*temp;
-    
-    newBmClass=_cloneMemoryClass(&bmClass,KMEM_KERNEL);
-    
-    sign("creating the new user heap...\n");
-    if (!(pvHeapCtor(1,&newObj,newBmClass)))
-      errsign(KERR_NOMEM,"cannot create a new privateHeap :(");
-    
-    sign("adaptating blocman memory class...\n");
-    temp=newBmClass;
-    moCreateClassTree();
-    newBmClass=_cloneMemoryClass(newBmClass,KMEM_USER);
-    anykey();
-    kfree(temp);
-    moAddObject(newBmClass,_clone(&shMO));
-    moAddObject(newBmClass,_clone(uhMO));
-    cmsg->nfoentry->moClass=moCloneClassDescriptor(class);
-  }
-#else
-  fatal("phpFlush not yet reimplemented :(");
-#endif
-  sign("cloning private objects:\n");
-  ppoCloneAll();
-  sign("all done\n");
-  anykey();
-  return intleave(SUCCESS);
-}
-
-
 
 
 
@@ -285,10 +192,18 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     return intleave(SUCCESS);
   }
   case MOMSG_COMMAND|MOCMD_WELCOMESPACE: {
+
     /** make a fresh new private heap and then restore
-     *  PPO objects in it
+     *  PPO objects in it.
      */
     bmObject *bm=NULL;
+    bmObject fake=(bmObject) {
+      _class:&btupClass,
+      base: PVHEAP_ADDR,
+      size: PG_SIZE,
+      up:NULL,
+      lost: a2l(PVHEAP_ADDR)+sizeof(bmObject),
+    };
     
     sign("> clearing the current page table [1]=%x",pgCurrSpace()->directory[1].raw);
     anykey();
@@ -298,9 +213,15 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     pgCurrSpace()->directory[1].raw=0;
     
     sign("done\n> re-creating a pvheap instance...");
-    if (!pvHeapCtor(&bm,&bmCoreClass))
+    anykey();
+    if (!(bm=pvHeapCtor(&bmCoreClass,&fake)))
       errlog(KLOG_SEVERE,0,"PVHEAP building aborted");
-        
+    
+    /* the address of btup didn't change, but we need to move the bootstrap
+     * allocator state at that address so that ppo can work again ;)
+     */
+    *btup=fake;
+
     sign("<welcome>");
     ppoCloneAll();
     sign("</welcome>");
@@ -315,28 +236,40 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
 kStatus pvHeapInit()
 {
   bmObject *bm;
+
+  /* this is a temporary location for the bottom-up
+   * bootstrap allocator. Once init is performed, 
+   * it will be at a2l(PVHEAP_ADDR)
+   */
+  bmObject fake;
   int i;
 
   enter(DBINIT,"privateHeap::init");
 
-  /*#ifdef __OBSOLETE__
-    sign("allocating page table #1...");
-    idx=pgNewTable(NULL,&phpClass);
-    if (idx==-1)
-    errlog(KLOG_SEVERE,0,"Cannot request page table #1 for PVHEAP");
-    #endif
-  */
-
-  fake.lost=a2l(PVHEAP_ADDR);
-
   if (!pgaSetup(NULL,PVHEAP_ADDR,PVHEAP_ADDR+PVHEAP_SIZE,&pvHeap))
     errlog(KLOG_SEVERE,0,"page area initialisation failure for PVHEAP");
 
-  if (!pvHeapCtor(&bm,&bmCoreClass))
+  fake=(bmObject) {
+    _class:&btupClass,
+    base: PVHEAP_ADDR,
+    size: PG_SIZE,
+    up:NULL,
+    lost: a2l(PVHEAP_ADDR)+sizeof(bmObject),
+  };
+
+  if (!(bm=pvHeapCtor(&bmCoreClass,&fake)))
     errlog(KLOG_SEVERE,0,"PVHEAP building aborted");
+
+  // now the initial page is created. we can move the fake to btup :)
+  btup=a2l(PVHEAP_ADDR);
+  *btup=fake;
 
   sign("registering in kalloc system...");
   anykey();
+
+  /* adjust KMEM so that it directs USER request to the newly created
+   * heap area.
+   */
   kmRegister("private heap",KMEM_USER|KMEM_ALIGNED,
 	     a2l(PVHEAP_ADDR),PVHEAP_SIZE,
 	     bm,
@@ -366,22 +299,18 @@ kStatus pvHeapInit()
   sign("changed!\n");
   anykey();
 
-  {
-     struct ppoEntry p={
-       reference:NULL,temp:(void*)-1,size:sizeof(bmObject),
-       clone:_doCloneFakeController};
-     sign("initializing private objects...");
-     anykey();
-     ppoInit(&fake,_fakenew);
-     ppoRegister(&p);
-     memcpy(p.reference,&fake,sizeof(bmObject));
-     ppoInit(p.reference,_fakenew);
-     sign("done\n");
-     anykey();
-  }
+  sign("initializing private objects...");
+  anykey();
+  
+  ppoInit(&btup,_btupnew);
+  /*     ppoRegister(&p);
+	 memcpy(p.reference,&btup,sizeof(bmObject));
+	 ppoInit(p.reference,_btupnew);
+  */
+  sign("done\n");
+  anykey();
 
   moRegisterClass(&phpClass);
-  /*  moRegisterClass(&envClass);*/
   sign("all done\n");
 
 

@@ -84,7 +84,7 @@ About Persistent Private Objects
 
 	As soon as the 'blocman' object has been inserted, the 'fake'
 	controller itself is moved within the PPO objects. It can be
-	rebuilt using =_fakenew()=
+	rebuilt using =_doCloneFakeController()=
 
 
 	&fake[.lost = PVHEAP_ADDR]
