@@ -116,11 +116,12 @@ typedef struct kThread {
   struct kDispatcher *dispatch; //!< processor running the thread
 
 #ifdef __USE_EVENTS__
+  struct eThreadVars* events;
   //--- events -------------
-  struct eRequest *e_incoming; //!< events waiting for decoding.
+  //  struct eRequest *e_incoming; //!< events waiting for decoding.
   struct kThread *e_prev, *e_next;
-  struct ePending *e_pending; //!< events waiting for processing
-  byte e_level; //!< current level of events handling (kind of priorities)
+  //  struct ePending *e_pending; //!< events waiting for processing
+  //  byte e_level; //!< current level of events handling (kind of priorities)
   kMutex e_lock; //!< synchronize access to the events list
 #endif
 } kThread;

@@ -125,7 +125,7 @@ eMsg* eDequeue(eQueue *q);
 
 typedef struct eStore {
   struct kProcess *owner;
-  avl_object *store;
+  struct avl_object *store;
   eId mask;
   /*!< the mask can be used to quickly discard some events, classes, etc.
    */
@@ -162,4 +162,10 @@ typedef struct eTask {
 //! events-related variables stored at thread level.
 typedef struct eThreadVars {
   eQueue *queues; //!< all the active queues for that thread are here.
-};
+} eThreadVars;
+
+typedef struct glocalEvents {
+  //!< the controller to allocate events definition in this address space.
+  struct cmControl* defs_allocator;
+  struct eStore* store;
+} glocalEvents;
