@@ -92,6 +92,7 @@ kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf,
   enter(DBKDS,"client::client");
   me=dom->alloc(sizeof(kdsClient));
   if(me) *me=(kdsClient){
+    preferences: NULL,
     stat:KDSC_BUILDING,
     itf:itf,names:names,
     methods:ptr
@@ -193,7 +194,7 @@ kStatus kdsClientRefresh(kdsClient *me)
   enter(DBKDS,"client::refresh");
   sign("selecting an implementation...\n");
 //  anykey();
-  me->imp=me->itf->svc->policy->select(me->itf->implist);
+  me->imp=me->itf->svc->policy->select(me->itf->implist,me);
   if(me->imp) {
     sign("got implementation %x from server %s\n",
 	 me->imp,me->imp->server->name);

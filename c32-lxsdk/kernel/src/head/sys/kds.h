@@ -115,14 +115,17 @@ struct kdsInterface {
   koList *implist;        //!< available implementations
 };
 
-//!< policy used to choose the receiver of a "kdsSEnd" message
+//!  policy used to choose the receiver of a "kdsSEnd" message
 typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb);
-//!< policy used for implementation add
+//!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
-//!< policy used when implementation removed.
+//!  policy used when implementation removed.
 typedef koList* (kdspRemove)(koList *ilist, kdsImplement *item);
-//!< policy used to gives a new client an interface
-typedef kdsImplement* (kdspSelect)(koList *ilist);
+//!  policy used to gives a new client an interface
+/*!  note that we might want the client pointer in order to 
+ *   apply special policies like device selection, etc.
+ */
+typedef kdsImplement* (kdspSelect)(koList *ilist, kdsClient *client);
 
 //! network policy
 struct kdsPolicy {
@@ -170,8 +173,12 @@ typedef enum kdsClientStatus {
 //! registered client structure
 /*! Clients are grouped in a linked list starting at their implementation.
  *  Each has a link to its implementation and interface
+ *  TODO : replace the "name table" by a "offset table", telling for
+ *  each client function which server function must be used, so that
+ *  we avoid the cost of repeating and comparing strings...
  *///-----------------------------------------------------------------
 struct kdsClient {
+  void *preferences; //!< key for server selection by the policy.
   kdsClient *next;   //!< next client in same implementation
   kdsClientStatus stat; //!< client state
   kdsImplement *imp; //!< implementation used by the client
