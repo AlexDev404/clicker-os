@@ -1,0 +1,60 @@
+
+:: Requesting Atomic Data from external domain ::
+
+ - the 'name' of the key should be transmitted to the hosting domain.
+ 	* either the name already comes from a 'KDS sharing area'
+	* either it comes from a 'protected area', in which case 
+	  it should first be copied in the 'sharing area'.
+
+ - the hosting domain needs a way to give back information to the requesting
+	domain. 
+
+	+-----+
+	| KDS |
+	+-----+
+	   |
+	   \/
+	+--------------+  lookup(key,ldk,rid) +----------------+
+	| local domain |  ------------> ====] | hosting domain |
+	| Kommunicator |  [==== <------------ |  Kommunicator  |
+	+--------------+  ldone(rid,hdk,val)  +----------------+	
+		||					||
+	+--------------+		      +----------------+
+	| local share  |		      | remote share   |
+	+--------------+		      +----------------+
+
+	
+  	The koLib 'message queues' should be enough to store 
+	requests and responses. pointers within 'shares' work
+	the same way as buffers in I/O subsytsem:
+	- a list of physical frames
+	- an offset within those frames,
+	- a length (?)
+	
+	The 'remote share' must provide a 'physical frame->share'
+	lookup, so that it is easy for its Kommunicator to see
+	if it's already mapped or if the mapping should be done.
+
+	That means we need hash tables in koLib...
+
+	
+:: Type of messages exchanged by Kommunicators ::
+
+	LOOKUP(shared_key, request_id, localKommId)
+	A-REGISTER(shared_key, RQID, LKID, atomic_value)
+	S-REGISTER(shared_key, RQID, LKID, shared_value)
+	RLOOKUP(shared_key, RQID, LKID, atomic_uid)
+
+	A-VALUE(RQID, LKID, atomic_value)
+	S-VALUE(RQID, LKID, shared_value)
+
+:: The 'share' areas ::
+
+	Each Kommunicator has 3 types of share-memory:
+	- the 'PERMANENT' share that is a heap of hosted keys
+	  and values
+	- the 'LOCAL' share that stores temporary objects 
+	  created for requests, etc. (user-passed keys, among
+	  other things)
+	- the 'REMOTE' share that hosts mappings from remote
+	  Kommunicators while a request is processed.
