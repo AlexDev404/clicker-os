@@ -12,6 +12,7 @@
  * Last Debug : 
  *   pype@15.07.03 - unlocking buffer after the MBR test is completed
  *   pype@15.07.03 - fixing stupid display bug.
+ *   pype@2.2.5 - something wrong with "move" code ...
  */
 @plugin "client.pl","symbols.pl"
 
@@ -281,7 +282,7 @@ char *errormsg[]={
 	NULL
 };
 
-int selected=0;
+unsigned selected=0;
 
 
 // these functions are the front-end, using SHOWINFO interface.
@@ -307,9 +308,13 @@ void justDisplay(console *con)
 
 void move(console *con, char k)
 {
-  if (k==sc(MVUP)) selected--;
-  else selected++;
-  selected=selected%TEST_CASES;
+  if (k==sc(MVUP)){
+    if (selected) selected--;
+    else selected=TEST_CASES-1;
+  } else {
+    selected++;
+    selected=selected%TEST_CASES;
+  }
   justDisplay(con);
 }
 
