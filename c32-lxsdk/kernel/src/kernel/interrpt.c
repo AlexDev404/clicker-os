@@ -159,7 +159,8 @@ void processExcList(excCpuState *state)
 
   if (nestedexc>NESTED_EXCEPTIONS_THRESHOLD) {
 	SOS_print("KERNEL PANIC: too much exceptions\n");
-	SOS_crash();
+	asm volatile("hlt");
+	//	SOS_crash();
   }
   nestedexc++;
   parano((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]) {
@@ -167,7 +168,8 @@ void processExcList(excCpuState *state)
     log(KLOG_PANIC,0,"exception handler %i = %x (should be %x)",
 	exc(state->number),irqListHead(exc(state->number)),
 	backup_list[exc(state->number)]);
-    SOS_crash();
+    asm volatile("hlt");
+    //    SOS_crash();
   }
 
   for(p=irqListHead(exc(state->number));p;p=p->next) {
