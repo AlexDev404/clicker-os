@@ -45,7 +45,8 @@ enum moMessageCommand {
   MOCMD_COPYPAGE,   //!< Virtual copy request
   MOCMD_CLONE,      //!< Class cloning request (when instanciating a reference)
   MOCMD_WELCOMESPACE, //!< Class importing request (when duplicating space)
-  MOCMD_PREPARESPACE, 
+  MOCMD_PREPARESPACE, //!< serializes an object and prepares for cloning
+  MOCMD_RESTORE,      //!< ask the class to recreate an object from a moSerialized
   MOCMD_CLEANUP,    //!< kill all objects of the memory class...
   /*!< the message will hold the address of the related pgEntry */
   MOCMD_TERMINATE,  //!< release all memory, including the class descriptor

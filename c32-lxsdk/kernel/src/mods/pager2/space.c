@@ -33,6 +33,8 @@
 #include <sys/thread.h>
 #include <api/process.h>
 #include <koLib/setavl.h>
+#include <koLib/cursor.h>
+#include <mem/pgareas.h>
 #include <slang.h>
 
 /*! \addtogroup modpager2
@@ -159,8 +161,19 @@ kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(moSerialized *,x) //#
+
+//! prepares the address space to be cloned.
+/*! an area of moSerialized structures is built by asking
+ *  each memory object bound to the current address space
+ *  to store informations required to re-build it using the
+ *  PREPARESPACE mocmd.
+ *  In addition, the memory object may perform other kind
+ *  of preparation like making pages read-only for COW
+ *  purposes.
+ *  The amount of entries is written in *count.
+ */
 moSerialized * //#!type
-_prepareAddressSpace(pgSpace *from, int copymode)
+_prepareAddressSpace(pgSpace *from, int copymode, int *count)
 {
   moSerialized *mos=NULL;
   struct pga_internal_ad *area=NULL;
@@ -171,7 +184,7 @@ _prepareAddressSpace(pgSpace *from, int copymode)
 
   enter(DBPAGING,"space::prepare");
 
-  if ((nbareas=from->areas->nbitems)) {
+  if ((nbareas=from->areas->byAddr->nbitems)) {
     avlCursor *cur=NULL;
     setcursor_move *move=NULL;
     int i;
@@ -180,9 +193,9 @@ _prepareAddressSpace(pgSpace *from, int copymode)
     if (!(mos=kalloc(KMEM_KERNEL,sizeof(moSerialized)*nbareas))) 
       errsign(0,"failed to create room for serialized moObjects");
     
-    if (!(cur=avlMap(from->areas)))
+    if (!(cur=(avlCursor*)avlMap(from->areas->byAddr)))
       errsign(0,"failed to create a cursor on pgAreas");
-    move=cur->move;
+    move=cur->_class->move;
 
     sign("sending 'prepare' messages ...\n");
     for (i=0, area=move(cur,SET_SEEKBOF);area;
@@ -194,8 +207,8 @@ _prepareAddressSpace(pgSpace *from, int copymode)
       mos[i]=(moSerialized){
 	owner->_class->pname,area->k.base,area->k.limit,
 	(void*)copymode,
-      }
-
+      };
+      
       sign("%s@%x[%x .. %x]",owner->_class->pname,owner,
 	   area->k.base,area->k.limit);
       anykey();
@@ -205,7 +218,7 @@ _prepareAddressSpace(pgSpace *from, int copymode)
       } else sign("discarded\n");
       
     }
-    cur->kill(cur);
+    cur->_class->kill(cur);
 
   }    
   return xleave(moSerialized*,mos);    
@@ -226,24 +239,25 @@ _prepareAddressSpace(pgSpace *from, int copymode)
  */
 kStatus newProcessJob(struct kMsg *job)
 {
-  pgTableNfo* temp=NULL,*old_infos;
-  int *moClasses=NULL;
-  int *moFlags=NULL;
+  //  pgTableNfo* temp=NULL,*old_infos;
+  //  int *moClasses=NULL;
+  //  int *moFlags=NULL;
+
+  moSerialized *mos=NULL;
+  int nbmos,i;
 
   pgSpace *newSpace=(pgSpace*)job->data[0];
   kProcess *parent=(kProcess*)job->data[1];
-  processInitType* init=(processInitType*)job->data[2];
+  pgSpaceInitFct* init=(pgSpaceInitFct*)job->data[2];
   enum pgSpaceCopyMode copyMode=job->code>>16;
 
 
   enter(DBPAGING,"pager2::newprocess(job)");
 
-
-
-
+  sign("preparing the address space cloning\n");
   anykey();
 
-#ifdef __PORTED__
+  mos=_prepareAddressSpace(pgCurrSpace(),copyMode,&nbmos);
 
   /**
    * now, let's switch to our new address space
@@ -259,6 +273,53 @@ kStatus newProcessJob(struct kMsg *job)
 	pgAddress(pgCurrSpace()->directory[PG_TBL_ENTRIES-2]));
 
   anykey();
+
+  sign("creating new area set for the new address space");
+  if (!(newSpace->areas=pgAreaSetCreate()))
+    errlog(KLOG_ERROR,0,"failed to build another area set");
+
+  for (i=0;i<nbmos;i++) {
+    moClass *moc=NULL;
+    moObject *moo=NULL;
+    sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
+    anykey();
+
+    /* first we need to make sure the memory class is in the new
+     * address space too, possibly creating another CLONED from 
+     * the REFERENCE structure.
+     */
+    if (!(moc=moFindClass(mos[i].classname)))
+      errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
+    sign("- class structure @%x",moc);
+
+    /* we then need the memory object to be reconstructed from the
+     * arguments stored in the moSerialized structure. no 'args'
+     * means no object restored.
+     */
+    if (mos[i].args) moo=moClassSend(moc,MOCMD(RESTORE,mos+i));
+    if (!moo && mos[i].args) 
+      errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
+	     mos[i].base);
+    
+    sign("[%i ]adding mo@%x of class@%x [%x#%x]",
+	 i,moo,moc,mos[i].base,mos[i].size);
+    anykey();
+    /* finally, the object is added to the new pgAreas tree and greeted.
+     */
+    if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
+      errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
+	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
+
+    if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
+      errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
+
+    sign("done\n");
+
+
+  }
+    
+
+#ifdef __PORTED__
 
   /**
    * and now the funny part: let's clone all these memory classes
