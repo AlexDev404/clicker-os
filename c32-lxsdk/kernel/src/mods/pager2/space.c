@@ -137,7 +137,7 @@ end
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-kError spaceCtor(void* s, register struct pgSNMsg* m)
+kdsError spaceCtor(void* s, register struct pgSNMsg* m)
 {
   pgEntry* newtbl=NULL;
   struct pgFVMsg mapping={nb:1,logical:0,pages:{first:0}};
@@ -179,11 +179,11 @@ kError spaceCtor(void* s, register struct pgSNMsg* m)
   avlAdd(addressSpaces,me,NULL);
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
      log(KLOG_ERROR,0,"failed to register address space %x",me->pdbr_copy);
-  return intleave(SUCCESS);
+  return intleave(KDSE_OK);
  fail:
   log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
   if (mapping.pages.first) pgReleaseFrame(mapping.pages.first);
-  return intleave(FAIL);
+  return intleave(errno);
 }
 
 
@@ -200,7 +200,7 @@ kError spaceCtor(void* s, register struct pgSNMsg* m)
  *  If some threads are "shielded" at the moment of LastChance, then
  *  the killing should be re-triggered when the last one finally dies.
  */
-spaceDtor(void *s, struct pgSKMsg *m)
+kdsError spaceDtor(void *s, struct pgSKMsg *m)
 {
   kProcess *tokill=m->process;
   void *lastchance=m->lastchance;
@@ -212,8 +212,8 @@ spaceDtor(void *s, struct pgSKMsg *m)
   }
   m->process->stat=KPROC_KILLED;
   procPostJob(PROC_KILLPROCESS,tokill,lastchance,(void*)m->pid);
-  leave();
-
+  return intleave(KDSE_OK);
+  
 }
 
 //! recursive mapper of the memory classes' tree.

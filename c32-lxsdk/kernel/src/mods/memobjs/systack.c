@@ -219,7 +219,7 @@ kStatus systkMan(moClass *class,moObject *it, moMessage msg)
     } else if (cmsg->copymode==PG_CLEANSPACE) {
     /* ? */
       pgDiscardTable(cmsg->direntry,cmsg->nfoentry);
-      log(KLOG_LOG,0,"discarded entry %x for SSTK",cmsg->nfoentry);
+      sign("discarded entry %x for SSTK",cmsg->nfoentry);
       systkDoInit(class);
 
     /* ? */
@@ -229,7 +229,7 @@ kStatus systkMan(moClass *class,moObject *it, moMessage msg)
       sign("getting a new frame ...");
 #ifndef __KEEP_ENTRY__
       frm=pgGetFrame();
-      log(KLOG_LOG,0,"page frame %x allocated for SSTK",frm);
+      sign("page frame %x allocated for SSTK",frm);
       sign("%x",frm);
       cmsg->direntry->ia.frame_addr=frm;
       pgFlushTlbs();
@@ -266,7 +266,7 @@ kStatus systkDoInit(moClass *clss)
   sign("registering the class...\n");
   anykey();
   moRegisterClass(clss);
-  log(KLOG_LOG,0,"class SSTK registered, got cluster %x",stkCluster(clss));
+  sign("class SSTK registered, got cluster %x",stkCluster(clss));
   sign("all done!\n");
   leave();
 }

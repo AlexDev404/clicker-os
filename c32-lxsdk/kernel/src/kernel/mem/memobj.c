@@ -162,8 +162,8 @@ moClass *moFindClass(int id)
   if (!mc) {
     moClass* ref=moFindSystemClass(id);
     if (ref) {
-      log(KLOG_LOG,0,"importing memory class %s into address space %x",
-	  ref->id.name,pgCurrSpace());
+      sign("importing memory class %s into address space %x",
+	   ref->id.name,pgCurrSpace());
       sign("cloning class descriptor...\n");
       anykey();
       mc=moCloneClassDescriptor(ref);

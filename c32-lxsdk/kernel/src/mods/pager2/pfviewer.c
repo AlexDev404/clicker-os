@@ -23,7 +23,6 @@ enum mappingMode {MAP_ONE,MAP_GROUP,MAP_LIST};
 
 kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
 {
-  log(KLOG_LOG,0,"Page Frame Handler called");
   enter(DBMEM,"pfv::handler");
   switch(MOMSG_TYPE(msg)) {
   case MOMSG_COMMAND:
@@ -176,9 +175,6 @@ kStatus pageFrameViewerInit()
   sign("got table mapping @ %x",FrameViewer.datas);
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
   moRegisterClass(&pgFrameViewer);
-/*  frameViewerClient=
-	kdsAddClient(_kds("services.sys.paging").ptr,"frameViewer",
-			NULL,(kdsProcPtr**)&(frameMethods[0]));*/
   return intleave(SUCCESS);
 }
 
