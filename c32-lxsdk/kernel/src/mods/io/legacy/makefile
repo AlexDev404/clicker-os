@@ -1,5 +1,5 @@
 include ../../../makefile.$(OSTYPE)
-modsources=$(RECODE)bdascan.c
+modsources=$(RECODE)bdascan.c $(RECODE)bdacore.c
 module=biosscan
 modcflags = -O3 -fno-builtin -ffreestanding -I../include
 targetdir=$(disk)
@@ -11,7 +11,7 @@ modtype=kernal
 drvnfo=.drvnfo.bin
 
 
-all: $(targetdir)/$(module).drv
+all: $(targetdir)/$(module).drv $(apipath)/bdacore.sym
 
 include ../../makemod.$(OSTYPE)
 
