@@ -550,6 +550,7 @@ kStatus killSpaceJob(struct kMsg *job)
     int i;
     
     sign("cleaning up address space:\n");
+    anykey();
     
     if (!(cur=(avlCursor*)avlMap(space->areas->byAddr)))
       errsign(0,"failed to create a cursor on pgAreas");
@@ -576,6 +577,7 @@ kStatus killSpaceJob(struct kMsg *job)
     }
     
     sign("releasing page tables\n");
+    anykey();
     for (i=0; i<PG_TBL_ENTRIES; i++) {
       if (bitGet(tables,i)) {
 	mmAddr_t frame;
