@@ -47,6 +47,17 @@ kdsNamer *kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
   sign("allocating a new namer\n");
   me=dom->alloc(sizeof(kdsNamer));
   if (me) {
+    sign("initializing private members\n");
+    *me=(kdsNamer) {
+      serial:1, // la valeur 0 est exclue de SERIAL.
+      max_serial:0xffffffff,
+      flags:rights,
+      oracle:NULL,
+      serializer:me,
+      dom:dom,
+    };
+
+
     sign("initializing the set used for naming\n");
     me->store=vsetNew(dom->vset,hintsize,dom->sizeup,
 		       sizeof(kdsBinding),sizeof(kdsKey),
@@ -57,13 +68,6 @@ kdsNamer *kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
 			   (set_compareFct*)kdsCompareValues);
     else me->reverse=NULL;
     
-    sign("initializing private members\n");
-    me->serial=1; // la valeur 0 est exclue de SERIAL.
-    me->max_serial=0xffffffff;
-    me->flags=rights;
-    me->oracle=NULL;
-    me->serializer=me;
-    me->dom=dom;
   }
   return xleave(kdsNamer *,me);
 }

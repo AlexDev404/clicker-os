@@ -2119,3 +2119,16 @@ wow.	Back. Fixed the problem with linux bootools. There's something bad
       	'current pointer' used as 'pgListNext()' modifies it. One option
 	would be to insert a 'this was the pointer to be freed' in the
 	list so that things may be resumed...
+
+19.1.4
+hmm	i have difficulties designing the space clone call. i'd need copy-
+	on-write at system level (for the system heap), but i'm not sure
+	it's available ... i wrote a small test module to check it, which
+	runs fine in BOCHS, but i cannot run it on the laptop (which shows
+	bizarre behaviours with many other modules and also with the 'sleep'
+	thread ... 
+
+	i wonder if i don't have something wrong with structures initializing
+	somewhere (i did have something strange with kdsNamer) ...
+	maybe i should check all my kalloc()s ... but that will require a
+	l000t of time :(

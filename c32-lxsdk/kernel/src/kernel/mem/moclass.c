@@ -114,7 +114,9 @@ kStatus moRegisterClass(moClass *me)
 		 kdsIntern(where->dom,me->pname),
 		 KOBJ(me));
 
-  log(KLOG_DEBUG,0,"registered %s.%s: %x",where->name,me->pname,ok);
+  log(KLOG_DEBUG,0,"registered in [%s] as [%s]: %i",
+      (where && where->name)?where->name:"<unknown>",me->pname,ok);
+  
   
   return intleave(ok);
 }
