@@ -9,7 +9,7 @@ moddir=../..
 
 modname=userlevel-test
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-auto
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

@@ -8,7 +8,7 @@ moddir=..
 
 modname=DebugPannels
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
