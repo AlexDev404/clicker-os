@@ -21,6 +21,10 @@
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
+#include <einstein.h>
+#include <x86/descrtbl.h>
+
+ia32TblReg gdtr;
 
 //! find the lowest level that is above THR
 static int _minLevel(int thr)
@@ -46,6 +50,7 @@ void kinit()
   int i;
 
   (getSysGlocals()->dsp_buffer)=dsp_buffer;
+  (getSysGlocals()->dsp_ptr)=1;
 
   while (initLevel<INIT_STAGE1) {
     for (i=0;modinitTab[i].modname;i++) {
@@ -63,7 +68,7 @@ void kinit()
   // WARNING: do NOT use kprint or any of its childs  (log, enter ...)
   // before this point is met.
 
-  DbMsk=~(/*DBINT|*/DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC/*|DBKDS*/|DBALLOC);
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
 
@@ -74,6 +79,9 @@ void kinit()
 #ifdef __DEBUG__
   kprint("kernel in debug-mode press [SHIFT+SPACE] to bypass anykey()\n");
 #endif
+  asm volatile("sgdt %0"::"m"(gdtr));
+  kprint("GDTR: limit = %4x - base %x \n",gdtr.limit,gdtr.base);
+
   anykey();
   stage=0;
 

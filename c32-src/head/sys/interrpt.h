@@ -71,7 +71,7 @@ void irqSetHandler(int intno, irqHandler *toset,
 void irqRemoveHandler(int intno, irqHandler *toset);
 /*! attach a task to an interrupt handler */
 void irqInstallTask(int no, word tss);
-
+void irqInstallHandler(int no, void (*hndlr)(), int dpl);
 #endif
 /*! process a handlerslist and call each that needs it. */
 void processIrqList(int no);

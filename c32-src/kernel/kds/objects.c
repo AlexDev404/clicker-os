@@ -130,7 +130,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   kdsError err=KDSE_OK;
   enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
-  sign("interface = %x\n",me->itf);
+  sign("interface = %x(%s)\n",me->itf,me->itf->name);
   kAccessRead(&(me->itf->sharer));
   sign("access granted %x\n",me->stat);
   switch(me->stat) {

@@ -121,10 +121,12 @@ client("sys.error","log") logClient=&initialLogClient;
 kMutex logLock;
 
 // the client stub...
-
-
+symbols
+export("ksyms.log")
 //! writes an error message in the kernel's log (stellar date ... :)
 /*! \ingroup KPI
+ *  This is just a wrapper function to the log service, but though there
+ *  is no reason to re-implement it everywhere :)
  */
 void log(kErrlevel lvl, kError code,char *format,...)
 {
@@ -137,6 +139,7 @@ void log(kErrlevel lvl, kError code,char *format,...)
   kdsInvoque(logClient,1,&m);
   kSysUnlock(&logLock);
 }
+end
 
 void logBackTrace(dword *ebp)
 {

@@ -297,6 +297,29 @@ void kprint(char *msg, ...)
   register sysGlocals *sg=getSysGlocals();
   int start=sg->dsp_ptr++;
 
+#ifdef __PARANOIA__
+  {
+    char *d=sg->dsp_buffer;
+    int i=sg->dsp_ptr;
+
+    // let's check the buffer has been allocated properly ..
+    if (sg->dsp_buffer!=dsp_buffer) {
+      sg->dsp_buffer=dsp_buffer;
+      sg->dsp_ptr=1;
+      kprint("DSP: !%x + %x (%s)",d,i,msg);
+      SOS_exit();
+      fatal("invalid display buffer");
+    }
+
+    if (sg->dsp_ptr<0 || sg->dsp_ptr>256) {
+      sg->dsp_ptr=1;
+      kprint("kprint DSP: %x + !%x (%s)",d,i,msg);
+      SOS_exit();
+      fatal("display buffer overflow");
+    }
+  }
+#endif
+
   va_start(args,msg);
   if (!sg->dsp_buffer){
     sg->dsp_buffer=(char *)kalloc(KMEM_USER,257);
@@ -306,6 +329,19 @@ void kprint(char *msg, ...)
   __kprint_internal(args,msg,NULL);
   sg->dsp_buffer[(sg->dsp_ptr)++]=0;
   SOS_print(sg->dsp_buffer+start+1);
+#ifdef __PARANOIA__
+  {
+    char *d=sg->dsp_buffer;
+    int i=sg->dsp_ptr;
+
+    if (i<start) {
+      sg->dsp_buffer=dsp_buffer;
+      sg->dsp_ptr=1;
+      kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
+      SOS_exit();
+    }
+  }
+#endif
   sg->dsp_ptr=start;
 
 }
@@ -321,7 +357,37 @@ void kprintc(console *con,char *msg,...)
   register sysGlocals *sg=getSysGlocals();
   register int* p=&(sg->dsp_ptr);
   int start=sg->dsp_ptr++;
+#ifdef __PARANOIA__
+  {
+    char *d=sg->dsp_buffer;
+    int i=sg->dsp_ptr;
 
+  // let's check the buffer has been allocated properly ..
+  if (sg->dsp_buffer!=dsp_buffer) {
+    sg->dsp_buffer=dsp_buffer;
+    sg->dsp_ptr=1;
+    kprint("kprintc DSP: !%x + %x (%s)",d,i,msg);
+    SOS_exit();
+    fatal("invalid display buffer");
+  }
+
+  if ((sg->dsp_ptr<0) || (sg->dsp_ptr>256)) {
+    sg->dsp_ptr=1;
+    kprint("kprintc DSP: %x + !%x (%s)",d,i,msg);
+    SOS_exit();
+    fatal("display buffer overflow");
+  }
+
+
+  // let's check the console is some valid one ...
+  if (con->base<a2l((void*)0xb0000) || con->base>a2l((void*)0xc0000)) {
+    kprint("kprintc console @ %x [%x..%x] (%s)\n",
+	   con,con->base,con->limit,msg);
+    SOS_exit();
+     fatal("invalid target console");
+   }
+  }
+#endif
   va_start(args,msg);
 
   if (!sg->dsp_buffer) {
@@ -336,6 +402,19 @@ void kprintc(console *con,char *msg,...)
   __kprint_internal(args,msg,NULL);
   sg->dsp_buffer[(*p)++]=0;
   SOS_print(sg->dsp_buffer+start+1);
+#ifdef __PARANOIA__
+  {
+    char *d=sg->dsp_buffer;
+    int i=sg->dsp_ptr;
+
+    if (*p<start) {
+      sg->dsp_buffer=dsp_buffer;
+      sg->dsp_ptr=1;
+      kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
+      SOS_exit();
+    }
+  }
+#endif
   *p=start;
 }
 

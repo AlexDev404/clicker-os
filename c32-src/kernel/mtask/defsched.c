@@ -6,6 +6,7 @@
  ** (etc) a thread                                           **
  **----------------------------------------------------------**
  ** Initial release : Pype - 17.04.01                        **
+ ** Pype - 10.06.02 - updated for XLR8 architecture.         **
  *************************************************************/
 
 #include <sys/global.h>
@@ -31,7 +32,6 @@ void _defaultPushBack(kThread *it)
   kSysLock(&schedulerLock);
 
   /** XLR8: select the TSS for that thread 
-   *  EIP setting just in case the TSS had never been used before...
    **/
   if (!(it->stat & KT_TSSOWNER)) {
     it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;

@@ -11,36 +11,32 @@
  ** Initial Release : pype - 11.2.2 - took it out of microkernel       **
  ** Last Change :                                                      **
  ***********************************************************************/
-#define __MODULE__
+
+#include <api/kernel.api>
+
 #define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
-
+#include <sys/kvars.h>
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <mem/paging.h>
 #include <mem/stack.h>
 #include <sys/display.h>
 #include <koLib/cursor.h>
-#include <usemod.h>
+#include <sys/resource.h>
 #include <api/process.h>
 #include <slang.h>
 
 typedef void (postjobType)(int,void*,void*,void*);
 
+#define avlCtor setAvlClass.ctor
+#define avlMap setAvlClass.map
+
 
 int lastpid=1;
 
 kProcess* procTable[MAXPID];
-symbols
-import("ksyms.sysProcess") kProcess *sysProcess=NULL;
-import("koLib.compare.word") comparer* setWordCompare=NULL;
-import("ksyms.procPostJob") postjobType *procPostJob;
-import("services-var.sys.scheduler.cpuCount") int* cpuCount;
-end
 
-/*! \addtogroup modprocess
- * @{
- */
 
 server("silly-pid-provider","sys.process")
 implements("pidTable")
@@ -104,7 +100,7 @@ method("lookup") _lookupPid(void *s, struct pidmsg *m)
 end
 _open_ _pidOpen()
 {
-  procTable[1]=sysProcess;
+  procTable[1]=&sysProcess;
   lastpid++;
 
 }
@@ -121,7 +117,8 @@ end
  *  No resource segment is allocated yet, and we copy the LDT, data
  *  and code segments from the parent process.
  */
-symbols group("ksyms") export("procCreate")
+symbols group("ksyms.proc")
+export("create")
 kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
 {
   kProcess *newProc;
@@ -156,14 +153,11 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   newProc->defCode=newProc->parent->defCode;
   newProc->defData=newProc->parent->defData;
 #ifdef __XLR8__
-  /**
-   * Actually, we'll leave the job of TSS creation to the thread (it'll
-   * see that there's no TSS bound to the process and allocate one :)
-   */
-  newProc->cpuState=kalloc(KMEM_KERNEL,*(*cpuCount));
-  { 
+  newProc->cpuState=kalloc(KMEM_KERNEL,sizeof(arch_CpuState)*(cpuCount));
+  {
     int cpu;
-    for (cpu=0;cpu<*cpuCount;cpu++) {
+    for (cpu=0;cpu<cpuCount;cpu++) {
+//      threadContext(newProc,newProc->cpuState+cpu,0);
       newProc->cpuState[cpu]=(arch_CpuState){NULL,0};
     }
   }
@@ -178,7 +172,45 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   return xleave(kProcess*,newProc);
 }
 
-export("procLastChance")
+export("setClass")
+//! Defines the credits given by the system to the process
+/*! such credits include
+ *  - how much slots are allocated in the new LDT
+ *  - how much slots will be present in the kResource
+ *  - how much CPUs can be used by the process simultaneously
+ *  etc.
+ */
+
+kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss)
+{
+  kresSegment *segres=NULL;
+  enter(DBPROC,"process::setclass");
+
+  sign("preparing process structure.\n");
+  if (clss->ldt_size)
+    pnfo->ldt=createLdt(clss->ldt_size);
+  pnfo->flags=clss->flags;
+
+  if (clss->kres_size) {
+    sign("creating resources segment");
+    anykey();
+    segres=kresSegmentCtor(clss->kres_size);
+    pnfo->resources=segres;
+  }
+
+  {
+    int cpu;
+    for (cpu=0;cpu<cpuCount &&
+	(!clss->max_threads || (cpu<clss->max_threads));cpu++) {
+      threadContext(pnfo,pnfo->cpuState+cpu,clss->tss_extension);
+    }
+  }
+  return intleave(SUCCESS);
+}
+
+
+
+export("lastChance")
 //! do the default cleanup for a process.
 /*! we let it in ksyms.* so that custom lastchance() function can
  *  call it as a default case.
@@ -215,9 +247,9 @@ kStatus procLastChance(kProcess *tokill)
 
   for(i=0;i<tokill->nbthreads;i++) {
 
-     sign("[%x",t[i]->tss);
+     sign("[%x",t[i]->TSS_ID);
      anykey();
-     threadKill(t[i]->tss);
+     threadKill(t[i]->TSS_ID);
      sign("]");
 
   }
@@ -243,7 +275,7 @@ kStatus procLastChance(kProcess *tokill)
 
 }
 
-export("procKill")
+export("kill")
 //! destroys a given process.
 void procKill(kProcess* proc, procKillLastChanceFct *lc)
 {
@@ -260,10 +292,5 @@ void procKill(kProcess* proc, procKillLastChanceFct *lc)
 
 end
 end
-
-/*! @} */
-
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
-
-//client("sys.process","pidTable") pidClient;

@@ -1,10 +1,11 @@
 #ifndef __USEMOD_H
 #define __USEMOD_H
 
+/*
 #ifndef __MODULE__
 #define __MODULE__
 #endif
-
+*/
 #include <sys/svcstruc.h>
 #include <sys/error.h>
 

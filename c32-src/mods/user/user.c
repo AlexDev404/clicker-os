@@ -8,11 +8,13 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
+
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <slang.h>
@@ -22,7 +24,6 @@ typedef enum syscodes{
 } syscodes;
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
-
 
 void processSyscall();
 
@@ -34,7 +35,6 @@ init()
   int f;
 
   enter(DBINIT,"userlevel::init");
-  _init();
   ok=progDoInit() && binDoInit();
 
   return intleave(ok);
@@ -42,7 +42,10 @@ init()
 }
     
 
+client("sys.scheduler","default") SchedulerClient;
+client("sys.paging","zone") pgZoneClient;
 client("sys.paging","cluster") clusterClient;
+
 kdsClient* pidClient;
 
 // note: we should define another policy than "default" for this service!

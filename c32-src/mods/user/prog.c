@@ -8,16 +8,21 @@
  ** Last debug: none							    **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
+
 #include <sys/global.h>
+#include <sys/kds.h>
+#include <api/paging.h>
 #include <mem/memobj.h>
 #include <mem/prog.h>
 #include <einstein.h>
-#define __MOD_USE_SEGMENTS__
-#include <usemod.h>
+//#define __MOD_USE_SEGMENTS__
+//#include <usemod.h>
 #include <x86/descrtbl.h>
 #include <mem/pager2.h>
-#include <api/paging.h>
+
+
 
 /*********************************************************************
  ** CLASS RESOURCES                                                 **
@@ -207,7 +212,7 @@ kStatus progMan(moClass *class,moObject *it, moMessage msg)
 	log(KLOG_DEBUG,0,"allocating a code page");
 	pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER);
       } else {
-	sign(KLOG_DEBUG,0,"allocating a data page");
+	log(KLOG_DEBUG,0,"allocating a data page");
 	pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER|PG_WRITABLE);
       }
 
@@ -224,7 +229,7 @@ kStatus progDoInit()
 
   sign("creating an objects tree...\n");
   anykey();
-  progClass.objects=(avlTree)setEmptySet(setAvlClass,sizeof(moObject),
+  progClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
 					2*sizeof(dword),moCompare);
   sign("registering the class...\n");
   anykey();

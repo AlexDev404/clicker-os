@@ -17,22 +17,24 @@
  ** Initial release : pype - a long time ago.                             **
  ** LAst changes : no more dependent on PAGER2.                           **
  ***************************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <sys/showinfo.h>
+#include <api/shower.h>
+//#include <sys/showinfo.h>
 #include <sys/display.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <x86/descrtbl.h>
 #include <einstein.h>
 #include <slang.h>
 #include "dbtbl.h"
 //#include <mem/pager2.h>
-
+/*
 symbols group("ksyms.seg")
 import("getBase") sgb_fct *segGetBase=NULL;
 end
 end
-
+*/
 //client("sys.paging","spaces") spaceClient;
 
 ia32TblReg gdtr;
@@ -45,7 +47,7 @@ word entry_selected;
 word entry_viewed;
 byte firsttime=1;
 word tss=0;
-extern int *DbPid;
+//extern int *DbPid;
 //extern struct pgSpace *space;
 
 dspBoxPattern gridBoxes[]={
@@ -232,6 +234,7 @@ void dbTblSide(console *con)
   kprintc(con,"%CGDTR:",CON_GOTO(66,4));
   kprintc(con,"%Climit = %4x",CON_GOTO(66,5),gdtr.limit);
   kprintc(con,"%Cbase %x",CON_GOTO(66,6),gdtr.base);
+  kprintc(con,"%Cref %x",CON_GOTO(66,12),a2l(NULL));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   asm volatile("sldt %0"::"m"(ldt_copy));
   kprintc(con,"%Cldtr = %4x",CON_GOTO(66,7),ldt_copy);
@@ -333,7 +336,7 @@ void _goto(console *con,char k)
     struct ia32Tss *tss_struct;
 
     tss=entry_selected;
-    *DbPid=entry_selected;
+    DbPid=entry_selected;
     /* recovers the CR3 field of the designated TSS then search the
        corresponding address space descriptor from the database.
        Once found, change "space" variable to this value
@@ -372,7 +375,7 @@ void dbTbl(console *con)
 {
   enter(DBMISC|DBNFO,"dbTbl::display");
   kprintc(con,"%C",CON_CLEAR);
-  printbox(con,0,3,80,20,*pSmallBox);
+  printbox(con,0,3,80,20,smallBox);
   if (firsttime) {
     _refresh(con,0);
     _refresh(con,0);

@@ -273,7 +273,10 @@ void vsetUninit(vset_object *me)
    if key1 is greater than key2 and negative if key1<key2
 */
 
-
+comparer setWordCompare;
+comparer setIntCompare;
+comparer setStrCompare;
+comparer setByteCompare;
 
 
 #endif

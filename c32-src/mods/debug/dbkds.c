@@ -14,23 +14,29 @@
 ** Last Debug : -nope-						       **
 ** Last Change: -nope-						       **
 ************************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
+
+
 #include <sys/global.h>
+#include <api/shower.h>
 #include <sys/showinfo.h>
 #include <sys/display.h>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
 #include <koLib/strbuff.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <slang.h>
 
+/*
 // Some external declarations needed  to manipulate structures
 symbols group("services-var")
 import("sys.kds.root") kdsNamer **_Main=NULL;
 end
 end
-
-#define kdsMain (*_Main)
+*/
+//#define kdsMain (*_Main)
+extern kdsNamer* kdsMain;
 
 #ifdef __KALLOC_BUFFERS__
 char *path=NULL;		// current full path
@@ -369,7 +375,7 @@ void dbKdsNaming(console *con)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::kdsNamer");
   anykey();
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,20,80,199,182,196);
   printvline(con,66,2,18,209,193,179);
   kprintc(con,"%CKDS Naming%CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));

@@ -49,11 +49,20 @@ void _PushBack(kThread *it)
 {
   enter(DBSCHED,"scheduler::PushBack");
   kSysLock(&schedulerLock);
+
+
+  /** XLR8: select the TSS for that thread 
+   **/
+  if (!(it->stat & KT_TSSOWNER)) {
+    it->TSS_ID=it->pnfo->cpuState[sysDispatcher->cpuId].sel;
+    it->ptrTss=it->pnfo->cpuState[sysDispatcher->cpuId].ptr;
+  }
+
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
   if (sysDispatcher->queue) {
     kThread *tail=sysDispatcher->queue->prev;
-    sign("queuing %x after %x",it->tss,tail->tss);
+    sign("queuing %x after %x",it->id,tail->id);
     tail->next=it;
     it->prev=tail;
     sysDispatcher->queue->prev=it;
@@ -74,7 +83,7 @@ int queueLength()
   sign("queue status:");
   for (t=sysDispatcher->queue,i=0;
 	t;
-	t=t->next,i++) sign("(%x)",t->tss);
+	t=t->next,i++) sign("(%x)",t->id);
   sign("\n");
   anykey();
   return i;
@@ -100,9 +109,9 @@ _activate(void *sdata, void *thread)
 
   enter(DBSCHED,"newsched::Activate");
   if ((it->stat&KT_STATEMASK)==KT_READY)
-	errlog(KLOG_ERROR,0,"reactivating ready thread %4x: ignored",it->tss);
+	errlog(KLOG_ERROR,0,"reactivating ready thread %4x: ignored",it->id);
   if ((it->stat&KT_STATEMASK)==KT_ZOMBIE)
-	errlog(KLOG_ERROR,0,"reactivating zombie thread %4x: ignored",it->tss);
+	errlog(KLOG_ERROR,0,"reactivating zombie thread %4x: ignored",it->id);
 
   kSysLock(&schedulerLock);
   {
@@ -138,7 +147,7 @@ _suspend(void* Sdata,kThread* t)
       kSysLock(&schedulerLock);
       log(KLOG_LOG,0,"unlinking remote thread %4x(%x) (n=%x,p=%x)\n"
 	  "sysDispatcher->queue=%x",
-	  t->tss,t,t->next,t->prev,sysDispatcher->queue);
+	  t->id,t,t->next,t->prev,sysDispatcher->queue);
       if (t->prev==t) sysDispatcher->queue=t->next;
       else {
 	if (t->next) t->next->prev=t->prev;
@@ -164,7 +173,7 @@ _suspend(void* Sdata,kThread* t)
 
       kSysUnlock(&schedulerLock);
     } else log(KLOG_WARNING,0,"attempt to suspend a non-active thread (%x)\n"
-		"this might be due to a bug in a previous resume :(",t->tss);
+		"this might be due to a bug in a previous resume :(",t->id);
   } else {
     sign("suspending self");
     dispatchNext(sysDispatcher,0);

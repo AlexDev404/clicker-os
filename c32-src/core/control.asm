@@ -102,8 +102,8 @@ processIrq:
 	push eax
 	call _processIrqList	; call list processing
 	add esp,4
-_processIrqEnd:
 	marker BLACK
+_processIrqEnd:
 	pop gs
 	pop es
 	pop ds

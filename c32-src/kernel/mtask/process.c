@@ -16,6 +16,7 @@
  ** pype - 14.11.01 - added a service for managing PIDtable.           **
  ** pype - 11.02.02 - PID management and process operations moved to   **
  **         the "user" module.                                         **
+ ** pype - 14.06.02 - keep KT_OWNERTSS flags when killing.             **
  ***********************************************************************/
 
 #include <sys/global.h>

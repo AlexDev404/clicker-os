@@ -5,6 +5,7 @@
  ** initial release: pype - xx.10.00                                **
  ** last debug:                                                     **
  ** last changes: pype - 18.10.00 : "mapper" added                  **
+ **   pype - 22.06.02 - added kernel.api support                    **
  *********************************************************************/
 
 #ifndef __SETAVL_H
@@ -57,6 +58,7 @@ typedef avlcursor_object avlCursor;
 typedef kStatus(avl_delMethod)(avl_object*,void*);
 typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
 
+#ifndef __KERNEL_API
 #ifndef __MODULE__
 avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
 void avlDtor(avlTree *me);
@@ -72,6 +74,15 @@ extern avlNode* (*avlDel)(avlTree *me,void *key);
 extern void* (*avlFind)(avlTree *me,void *key);
 extern avlcursor_object* (*avlMap)(avlTree *me);
 #endif
+#else
+#define avlCtor setAvlClass.ctor
+#define avlDtor setAvlClass.dtor
+#define avlAdd setAvlClass.add
+#define avlDel setAvlClass.del
+#define avlFind setAvlClass.find
+#define avlMap setAvlClass.map
+#endif
+
 
 #define avl_init set_init
 #endif

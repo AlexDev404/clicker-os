@@ -14,18 +14,20 @@
  *****************************************************************************/
 
 
-#define __MODULE__
+#include <api/kernel.api>
+#include <api/koshare.api>
 #include <sys/global.h>
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
 #include <glocals.h>
-#include <usemod.h>
 #include <slang.h>
 #include <koLib/monitor.h>
 
 
+
 symbols group("ksyms")
+
      group("demo")
      group("rw")
      import("status") struct rwStatus *rw=NULL;
@@ -87,7 +89,7 @@ kStatus init()
   log(KLOG_ERROR,0,"Rw-demo: Something went wrong (%i threads ready)",i);
   sign("killing existing threads");
   for (;i>=0;i--) {
-    threadKill(threads[i]->tss);
+    threadKill(threads[i]->id);
     sign(".");
   }
   return intleave(FAIL);
@@ -97,6 +99,8 @@ reset()
 {
   int i;
   log(KLOG_LOG,0,"Rw-demo: closing...");
-  for (i=0;i<nb;i++) threadKill(threads[i]->tss);
+  for (i=0;i<nb;i++) threadKill(threads[i]->id);
   log(KLOG_LOG,0,"Rw-demo: all done.");
 }
+
+client("sys.scheduler","default") SchedulerClient;

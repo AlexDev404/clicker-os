@@ -115,12 +115,14 @@ void seterrno(kError x)
 
 //! same as err(x), but combined with a message output
 #define errsign(x,fmt,args...) { sign(fmt, ## args); err(x);}
+
+#ifndef __EXPORTS_C
 //! invoques sys.error:log.log
 /*! Adds a message in kernel's log if 'code' is not 0, it will 
  *  set errno as a side effect.
  */
 void log(kErrlevel lvl, kError code,char *format,...);
-
+#endif
 
 //! changes "errno", and add record in kernel log, then fail the function
 #define errlog(l,c,f, args...) { log(l,c,f, ## args); err(c);}

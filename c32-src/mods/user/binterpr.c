@@ -8,13 +8,20 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
+#include <api/process.api>
+
+#define avlAdd setAvlClass.add
+#define avlFind setAvlClass.find
+
+
 #include <sys/global.h>
 #include <glocals.h>
 #include <sys/resource.h>
 #include <sys/kds.h>
 #include <sys/thread.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <api/process.h>
 #include <file/program.h>
 #include <einstein.h>
@@ -27,7 +34,6 @@
  *  adds support for clicker native programs (user-level).
  */
 
-
 extern moClass progClass;
 
 #define __START_THREADS__
@@ -38,7 +44,7 @@ extern moClass progClass;
 #define _read(_o,_s,_t,_str) if(sread(img,_o,_s,_t)==-1) {errsign(KERR_FORMAT,"cannot read %s",_str);}
 
 #define usrCheck(x,s) (x>=0 && x<s)
-
+/*
 typedef int (karfct)(kresSegment *, kResource *);
 typedef kresSegment* (kscfct)(int);
 typedef kStatus (kcrfct)(char*, kresClass*);
@@ -47,67 +53,33 @@ symbols group("ksyms")
 
        import("kresAddResource") karfct* kresAddResource;
        import("kresSegmentCtor") kscfct* kresSegmentCtor;
-       import("kresClassRegister") kcrfct* kresClassRegister;	
+       import("kresClassRegister") kcrfct* kresClassRegister;
 
 import("seg.ldt") cldfct* createLdt;
 end
-
-import("koLib.cellProvider") struct cmControl *kolistCellProvider=NULL;
-
+*/
+symbols
+import("ksyms.koLib.cellProvider")
+struct cmControl *kolistCellProvider=NULL;
 end
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kThread*, x);
-
-#ifdef __DEBUG__
-#include <mem/memobj.h>
-_showClasses(moClass *cl)
-{
-  if (cl) {
-    sign("%x: [%ac]\n",
-	cl,4,cl->id.name);
-    _showClasses((moClass*)cl->ptrs.son[0]);
-    _showClasses((moClass*)cl->ptrs.son[1]);
-  }
-}
-
-_showObjects(moObject *obj)
-{
-   if(obj) {
-     sign("%x: (%x .. %x) ctrl=%x\n",
-	obj,obj->base,obj->base+obj->size, obj->controller
-     );
-
-     _showObjects((moObject*)obj->ptrs.son[0]);
-     _showObjects((moObject*)obj->ptrs.son[1]);
-   }
-}
-
-
-void _showPnfo(kProcess *pnfo)
-{
-  anykey();
-
-  sign("--- process structure ---\n");
-  sign("pnfo @ %x",pnfo);
-  sign("pid  =%x, flags=%x\n",pnfo->pid,pnfo->flags);
-  sign("space=%x, ldt  =%x\n",pnfo->ldt);
-  sign("data =%x, code =%x\n",pnfo->space,pnfo->defData,pnfo->defCode);
-  sign("resources @ %x\n",pnfo->resources);
-  sign("-------------------------\n");
-  anykey();
-}
-#else
-#define _showClasses(cl)
-#define _showPnfo(pnfo)
-#endif
+#include "helpers.c"
 
 /*! \addtogroup moduser
  * @{
  */
 
+struct kProcessClass userProgramClass = {
+    flags:	KPROC_USER,
+    ldt_size:	PROG_MAX_SELECTORS,
+    kres_size:	PROG_MAX_RESOURCES,
+    max_threads:1,
+};
+
+
 symbols group("system.templates.thread")
-     export("program") kThread* _userlevelThreadCtor(void (*entry)()) {
+     export("program")
+kThread* _userlevelThreadCtor(void (*entry)()) {
   kProcess *pnfo=getSysGlocals()->thread->pnfo;
 
   stkInit sp={
@@ -142,7 +114,7 @@ symbols group("system.templates.thread")
 
   sign("creating thread ...");
   th=threadCreate(pnfo,entry,KT_LEVEL|KT_STACK,&params);
-  sign(th?"%x\n":"<failed>",th->tss);
+  sign(th?"%x\n":"<failed>",th->id);
   return xleave(kThread*, th);
 }
 end
@@ -259,7 +231,6 @@ int progDoProg(moObject *mo, kProcess *pnfo,int* limit)
   if (*limit != -1)
     errlog(KLOG_WARNING,KERR_FORMAT,"program has two PROG entries !!");
   *limit=pc->limit;
-  sign("kds-all = %x ",kds_all_functions);
   res=(kResource) {
     _class: kdsLookup(NULL,"system.resource-class.prog",NULL).ptr,
     descr: mo,
@@ -323,25 +294,17 @@ method("init") progBuild(void *s,sfsFileImage *img)
   int limit=-1;
   int num=0;
   int progRes;
-  kresSegment *segres=NULL;
   koList *threads=NULL;
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
 
   enter(DBFILE|DBPROC,"services.system.binterpreter(prog).program:init");
 
-
-
-
-    sign("preparing process structure.\n");
-    pnfo->ldt=createLdt(PROG_MAX_SELECTORS);
-    pnfo->flags=KPROC_USER;
-    setCurrTable(pnfo->ldt);
-    getSysGlocals()->thread->ptrTss->ldt.raw=pnfo->ldt;
-
-    sign("creating resources segment");
-    anykey();
-    segres=kresSegmentCtor(PROG_MAX_RESOURCES);
-    pnfo->resources=segres;
+  sign("defining process class\n");
+  procSetClass(pnfo,&userProgramClass);
+  _showPnfo(pnfo);
+  anykey();
+  getSysGlocals()->thread->ptrTss->ldt.raw=pnfo->ldt;
+  setCurrTable(pnfo->ldt);
 
   sign("file@%x : { class=(@%x){r=%x},size=%i, buffer=%x }\n",
 	img,img->_class,img->_class->read, img->filesize, img->buffer);
@@ -389,7 +352,6 @@ method("init") progBuild(void *s,sfsFileImage *img)
   }
   sign("%i threads found.\n",lLength(threads));
   anykey();
-#ifdef __START_THREADS__
 #define KOLIST_ITEM_TYPE kThread*
   sign("activating threads");
   for(;threads;threads=lCdr(threads)) {
@@ -401,7 +363,6 @@ method("init") progBuild(void *s,sfsFileImage *img)
 	lLength(threads));
   lDiscard(threads);
 #undef KOLIST_ITEM_TYPE
-#endif
 
   pnfo->stat=KPROC_RUNNING;
 

@@ -14,12 +14,18 @@
  ** Initial release : pype - 16.08.01                                   **
  ** Last debug : pype - 26.10.01 - lot of debugs                        **
  *************************************************************************/
+#ifdef __OLD_MODSTYLE__
 #define __MODULE__
+#else
+#include <api/kernel.api>
+#endif
 #include <sys/global.h>
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
+#ifdef __OLD_MODSTYLE__
 #include <usemod.h>
+#endif
 #include <slang.h>
 
 kdsNamer *kresClasses=NULL;

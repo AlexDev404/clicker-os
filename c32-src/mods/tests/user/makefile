@@ -44,6 +44,9 @@ program.bin: program.o
 %.o: %.asm
 	$(asm) -f$(objformat) $< -o $@
 
+%.e: %.c
+	$(cc) -E $< -I ../../../head -I ../../../core/head >$@
+
 %.prg: %.o $(progmk)
 	$(progmk) -i $< -o $@
 

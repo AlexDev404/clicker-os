@@ -237,7 +237,7 @@ displayThreadsPannel(console *con)
 	     athread && max<10;
 	     athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),max++){
 	     kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
-		athread->tss,athread->ptrTss->eip,athread->stack,
+		athread->TSS_ID,athread->ptrTss->eip,athread->stack,
 		threadStatus[athread->stat&KT_STATEMASK],
 		(athread->stat&KT_PROCESSINGEVENT)?'E':(
 		  (athread->stat&KT_PENDINGEVENT)?'e':'-'

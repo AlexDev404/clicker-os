@@ -177,6 +177,11 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
     sign("reloc = %x+%x -- ",relocs,mod->base);
     anykey();
     relocs=(dword*)(((void*)relocs)+(dword)mod->base);
+    if (relocs<mod->base || relocs>mod->base+mod->size) {
+	errlog(KLOG_SEVERE,KERR_SYMMISS,
+		"invalid relocation %x out of %x..%x",
+		relocs,mod->base,mod->base+mod->size);
+    }
     xr.raw=*relocs;
     sign("read value %x\n",xr.raw);
     anykey();

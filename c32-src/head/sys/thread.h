@@ -47,6 +47,7 @@ typedef enum kThreadState {
   KT_TSSOWNER=256, //!< the thread owns its TSS.
 } kThreadState;
 
+//! the thread identifier within a process.
 typedef word threadID_t;
 
 //! structure of the thread "lastchance" function.
@@ -184,7 +185,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
 void threadShield();
 void threadUnshield();
-kStatus threadKill(word tss);
+kStatus threadKill(threadID_t id);
 #endif
 #endif
 enum scheduler_methods{

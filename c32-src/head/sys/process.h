@@ -34,7 +34,7 @@ typedef enum kProcState {
   KPROC_RUNNING='R',   //!< normal process, threads may be activated
   KPROC_SUSPENDED='s', //!< frozen process, threads may not be activated
   KPROC_KILLED='x',    //!< "dying" process (actually being destroyed)
-  /* no new threads can be created when the process is dying. Moreover,
+  /*! no new threads can be created when the process is dying. Moreover,
    * if a thread unshields itself and detects its the last one of a dying
    * process, it should re-trigger the process death.
    */
@@ -51,38 +51,62 @@ typedef struct arch_CpuState {
   word sel;
 } arch_CpuState;
 
+
+//! Here comes the process structure!
+/*! The process is an descriptor of the execution context for the threads.
+ *  it will also handle resources accounting when needed.
+ *  If additionnal management is required, the wise developer should
+ *  consider first to store it as kResources rather than in the process
+ *  structure, especially when the additionnal informations is box-dependent
+ */
 struct kProcess {
-  int pid;          //!< process identifier
-  char progname[16];//!< the program that started that process.
-  kMutex lock;      //!< exclusive access to the process structure.
-  kProcFlags flags;     //!< privilege level, etc.
-  kProcState stat;      //!< the process status.
-  struct pgSpace *space; //!< address space descriptor for this process
-  word defData,defCode; //!< default code & data segments
-  word ldt;             //!< selector for related local descriptor table
+  int pid;                  //!< process identifier
+  char progname[16];        //!< the program that started that process.
+  kMutex lock;              //!< exclusive access to the process structure.
+  kProcFlags flags;         //!< privilege level, etc.
+  kProcState stat;          //!< the process status.
+  struct pgSpace *space;    //!< address space descriptor for this process
+  word defData,defCode;     //!< default code & data segments
+  word ldt;                 //!< selector for related local descriptor table
 #ifdef __XLR8__
-  word tid_counter; //!< serial number generator for threads.
+  word tid_counter;         //!< serial number generator for threads.
   struct arch_CpuState* cpuState; //!< cpu states array.
   /*! in order to reduce the cost for cross-process switching, we will use
    *  one TSS for each CPUxProcess. How such TSS are allocated is left to
-   *  process implementation. 
+   *  process implementation.
    */
 #endif
-  int nbthreads; //!< how much threads in this process?
-  
+  int nbthreads;            //!< how much threads in this process?
+
   struct avl_object *threads; //!< threads set of this process
   /*!< WARNING, even if the threads objects are lying in the microkernel
    *   area, the tree itself is allocated in KMEM_USER memory !
    */
-  struct kProcess *parent; //!< the parent process which started it
+  struct kProcess *parent;       //!< the parent process which started it
   struct kresSegment *resources; //!< the resources segment.
-  struct kThread *zombies;  //!< list of "defunc" threads.
-  struct pgCluster *userSpace; //!< memory-level pages allocator
+  struct kThread *zombies;       //!< list of "defunc" threads.
+  struct pgCluster *userSpace;   //!< memory-level pages allocator
 #ifdef __USE_EVENTS__
-  struct avl_object *events; //!< known events
+  struct avl_object *events;     //!< known events
 #endif
   procKillLastChanceFct *lastchance;
 };
+
+
+//! process class descriptor
+/*! the process class gives credits information about the process and
+ *  allow the system to distinguish process according to the kind of
+ *  program they are running ...
+ */
+struct kProcessClass {
+  kProcFlags flags;
+  int ldt_size;      //!< how much memory slots are available in the LDT
+  int kres_size;     //!< amount of resources handlers the process can allocate
+  int max_threads;   //!< how much cpu states are maintained ?
+  int tss_extension; //!< amount of extra memory allocated in each TSS.
+};
+
+
 
 void procNewThread(kProcess *proc,struct kThread *thread);
 kStatus procRemoveThread(kProcess *proc, word tss, byte self);
@@ -118,5 +142,7 @@ struct pcontext {
   kProcess *pnfoptr;
   kProcess pnfo;
 };
+
+extern struct kProcess sysProcess;
 
 #endif

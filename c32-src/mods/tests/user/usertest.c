@@ -79,11 +79,14 @@ void st1init(struct kMsg *m)
   kThread *t;
   enter(DBMISC,"newspace test init");
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
-
+  sign("creating new process ...");
+  anykey();
   newProc=procCreate(NULL,"userlevel demo",KPROC_USER);
   if (newProc) {
     getSysGlocals()->thread->pnfo=newProc;
-
+    sign("got pid=%i",newProc->pid);
+    sign("loading user program ...\n");
+    anykey();
     kdsInvoque(programClient,2,&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");

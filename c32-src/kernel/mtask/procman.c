@@ -26,9 +26,7 @@ kQueue *procManagerJobList;
 kdsNamer *procManagerJobs;
 
 pmJob* procManagerDynamicRegistered[PROC_MAXDYNJOBS];
-/*! \addtogroup threads
- * @{
- */
+
 symbols group("ksyms")
      export("procRegisterJob")
 int procRegisterJob(char *name,pmJob *job)
@@ -67,8 +65,6 @@ procUnregisterJob(char *name)
 }
 end
 end
-
-/*! @} */
 
 procSaveContext(struct pcontext *pctx)
 {

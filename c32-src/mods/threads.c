@@ -18,6 +18,7 @@ group("thread")
      import("unshield") kdsProcPtr* threadUnshield;
      import("kill") kdsProcPtr* threadKill;
      import("terminate") kdsProcPtr* threadTerminate;
+     import("context") kdsProcPtr* threadContext;
 end
 end
 group("koLib.share") group("kQueue")

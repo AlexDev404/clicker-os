@@ -51,7 +51,9 @@ typedef void (nfoDisplayCallback)(struct console*);
 typedef void (nfoActionCallback)(struct console*,char);
 
 #ifndef __MODULE__
+#ifndef __API_SHOWER_H
 kStatus nfoRegister(char *name, nfoDisplayCallback *print);
 void nfoSetAction(char k,nfoActionCallback *action);
+#endif
 #endif
 #endif

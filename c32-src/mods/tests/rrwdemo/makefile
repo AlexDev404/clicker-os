@@ -1,14 +1,14 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=rrwdemo.c ../../default.c ../../threads.c 
+modsources=./rrwdemo.c
 module=rrwdemo
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
 moddir=../..
 
-modname=READ/write-demo
+modname=READ-write-demo
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-dos --x-auto
 
 slang-extra=-dblevel 0
 

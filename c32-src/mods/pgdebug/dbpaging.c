@@ -233,6 +233,7 @@ void map_draw(console *con)
   /**/
   pdbr_copy=space->pdbr_copy;
   /**/
+  kprintc(con,"@%x",CON_GOTO(67,4),space);
   kprintc(con,"%CCR3=%x",CON_GOTO(67,5),pdbr_copy);
   dbpgShowTable(con,space->directory,pde_selected);
   kprintc(con,"%Clo: %x",CON_GOTO(67,6),

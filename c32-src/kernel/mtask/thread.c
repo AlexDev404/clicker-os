@@ -38,12 +38,19 @@
 #define DBTSS DBPROC
 
 int setWordCompare(void* key1, void* key2);
-kStatus threadKill(word tss);
+kStatus threadKill(threadID_t id);
 
 //! default stack size for the different priviledge levels.
 int defStackSize[]={8192,16384,65536,65536};
 
+//! this is the initialisation thread. Has pid=1 and tid=1.
 kThread sysThread;
+
+//! this is the microkernel's own process.
+/*! threads like module manager, log or swap daemon will run in this process
+ *  (pid=1). It doesn't stand zombies, though. 
+ * \kds: ksyms.sysProcess
+ */
 extern kProcess sysProcess;
 void processIrqEnd();
 
@@ -123,17 +130,20 @@ void _freeTss(word sel, void* ptr)
   leave();
 }
 
+//! free the stack object (delegated to the memory class).
 void _freeStack(moObject *stack)
 {  
   enter(DBTSS|DBMISC,"thread::_freeStack");
   if (stack) {
     moClass *c=moWhichClass(stack);
     sign("killing stack %x (class %x)\n",stack,c);
-    log(KLOG_WARNING,0,"destruction of %x",stack->alist->selector);
     if (c) c->kill(c,stack);
   }
   leave();
 }
+
+
+
 
 /**********************************************************************
  **  STACK MANAGEMENT
@@ -329,47 +339,77 @@ static int _threadLevel(kProcess *pnfo, ktFlags present, ktInit *params)
   return intleave(ok?((ar>>13)&3):-1);
 }
 
-/***************************************************************************
- ** Sets up entry point for regular thread. Warning, this relies on the
- ** structure of control.asm:stack_switch code.
- ***************************************************************************/
-static _threadSetupEntry(kThread *me, void* entry, int tpl,
+//---------------------------------------------------------------------------
+//! Sets up entry point for regular thread. 
+/*! Warning, this relies on the structure of control.asm:stack_switch code.
+ *  We create a stack frame that fakes the calling of a system call, so that
+ *  the first thing the thread will do is leaving the switch interrupt and 
+ *  go back to its entry point ...
+ *///------------------------------------------------------------------------
+static void _threadSetupEntry(kThread *me, void* entry, int tpl,
 			 kProcess *pnfo, int present, ktInit *params)
 {
   dword* sp=(dword*) me->cpuState.esp;
   int i;
+  enter(DBTSS|DBMISC,"thread::setupEntry");
   if (tpl) {
     word ds=(present & KT_DATA)?params->datasel:pnfo->defData;
+    sign("preparing kernel->user mode return\n");
     sp=(dword*)me->cpuState.esp0;
 
     *(--sp)=me->cpuState.ss.raw;
     *(--sp)=me->cpuState.esp;
     *(--sp)=IA32_INITFLAGS|IA32_INTERRUPT;
     *(--sp)=(present & KT_CODE)?params->codesel:pnfo->defCode;
-    *(--sp)=(dword)entry; // iretd
-    *(--sp)=0; // pop ebp
-    sp=sp-8; // popad
+    *(--sp)=(dword)entry;     // iretd
+    *(--sp)=0;                // pop ebp
+    sp=sp-8;                  // popad
     for (i=0;i<3;i++) *(--sp)=ds;    // pop ds,es,gs
     entry=processIrqEnd;
     me->cpuState.ss=me->cpuState.ss0;
-    //    fatal("XLR8 can't handle user-level thread already :'(");
   }
   /* we assume we have a kernel stack aligned on the datasegment. */
-
-  *(--sp)=(dword)entry; /* sets up the return address to the entry point */
-  *(--sp)=0; /* starts with a nul %ebp value */
+  sign("preparing core->kernel return\n");
+  *(--sp)=(dword)entry;   /* sets up the return address to the entry point */
+  *(--sp)=0;              /* starts with a nul %ebp value */
   *(--sp)=IA32_INITFLAGS|IA32_INTERRUPT; /* stores the flags */
-  *(--sp)=0; /* FS selector will be null */
-  sp=sp-8; /* skip 8 values for generic registers (should be null). */
+  *(--sp)=0;              /* FS selector will be null */
+  sp=sp-8;        /* skip 8 values for generic registers (should be null). */
   me->cpuState.esp=(dword) sp;
+  sign("final esp value = %x\n",me->cpuState.esp);
+  anykey();
+  leave();
 }
+
+
+
 
 /****************************************************************************
  ** SPI THREADS
  ****************************************************************************/
 symbols group("ksyms.thread")
-     export("create")
 
+     //-----------------------------------------------------------------------
+     //! allows a process to request a new execution context (TSS)
+     /*! \param pnfo: the informations about the process
+      *  \param to: where to store informations about the allocated process
+      *  \param extra: ask for extra space in TSS ?
+      *///--------------------------------------------------------------------
+     export("context")
+
+kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra)
+{
+  enter(DBTSS,"thread::context");
+  if (!(to->sel=_getTss(&(to->ptr),extra))) {
+    errsign(KTE_TSS,"cannot allocate TSS selector");
+  } else {
+    sign("got %x\n",to->sel);
+    _prepareTss(to->ptr,pnfo,0,NULL);
+  }
+  return intleave(SUCCESS);
+}
+
+     export("create")
 //---------------------------------------------------------------------------
 //! Builds a new thread
 /*! \param pnfo: informations structure from the host process.
@@ -534,7 +574,7 @@ export("kill")
       *  the process' thread set to retrieve the kThread from tssid (so if
       *  we're in the bad process, we just won't find the thread :)
       *///--------------------------------------------------------------------
-kStatus threadKill(word id)
+kStatus threadKill(threadID_t id)
 {
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
@@ -623,7 +663,6 @@ void threadTerminate(kThread *me)
 
   // THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS
   if (me->TSS_ID && (me->stat & KT_TSSOWNER)) {
-    log(KLOG_WARNING,0,"removing TSS descriptor %4x",me->TSS_ID);
     sign("killing selector %x\n",me->TSS_ID);
     segFree(0,me->TSS_ID);
     kfree(me->ptrTss);
@@ -664,7 +703,7 @@ extern int nestedexc;
  */
 threadCrashRecovery()
 {
-  word id = getSysGlocals()->thread->id;
+  threadID_t id = getSysGlocals()->thread->id;
   int pid = getSysGlocals()->thread->pid;
 //  if uncommented, the system will allow any threadRecoveries. Else
 //  it will stop after NESTED_EXCEPTION_THRESHOLD.
@@ -673,7 +712,6 @@ threadCrashRecovery()
   if(pid) {
 	log(KLOG_PANIC,0,"crash-recovery: killing thread %4x (pid %i)",
 		id,pid);
-//	threadKill(0);
 	threadSuspend();
   } else {
 	SOS_crash();
@@ -757,8 +795,6 @@ kStatus threadInit()
   crashThread->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
   crashThread->ptrTss->eflags&=(~IA32_INTERRUPT);
   irqInstallTask(STACK_FAULT,crashThread->TSS_ID);
-/*  irqInstallTask(exc(8),crashThread->tss); /*double fault*/
-/*  irqInstallTask(exc(10),crashThread->tss); /*invalid TSS*/
 
   log(KLOG_LOG,0,"Kernel-Supervising task %4x activated!",crashThread->TSS_ID);
   return intleave(SUCCESS);

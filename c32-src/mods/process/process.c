@@ -8,11 +8,18 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
+#ifdef __OLD_MODSTYLE__
 #define __MODULE__
+#else
+#include <api/kernel.api>
+#endif
 #include <sys/global.h>
+#include <sys/args.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
+#ifdef __OLD_MODSTYLE__
 #include <usemod.h>
+#endif
 #include <mem/pager2.h>
 #include <syscall.h>
 #include <slang.h>
@@ -34,7 +41,9 @@ init()
   int f;
 
   enter(DBINIT,"userlevel::init");
+#ifdef __OLD_MODSTYLE__
   _init();
+#endif
   ok=kresInit() && execDoInit();
 
   pidClient=kdsAddClient((kdsService*)_kds("services.sys.process").ptr,
@@ -53,8 +62,8 @@ init()
   return intleave(FAIL);
 
 }
-    
 
+client("sys.error","log") logClient;
 client("sys.paging","cluster") clusterClient;
 kdsClient* pidClient;
 
@@ -62,4 +71,16 @@ kdsClient* pidClient;
 service("sys.binterpreter","default")
 	interface("program",{"check","init"});
 end
+
+#include <sys/svcstruc.h>
+// the client stub...
+void log(kErrlevel lvl, kError code,char *format,...)
+{
+  va_list args;
+  logLogMsg m;
+  va_start(args,format);
+  m=(logLogMsg){lvl,code,format,args};
+  kdsInvoque(logClient,1,&m);
+}
+
 

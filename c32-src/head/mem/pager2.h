@@ -4,6 +4,10 @@
  ** WARNING: you should load PAGER-II module if you want to use **
  **   these services                                            **
  *****************************************************************/
+#ifndef __KDS_H
+#include <sys/kds.h>
+#endif
+
 
 #include <koLib/list.h>
 #include <koLib/share.h>

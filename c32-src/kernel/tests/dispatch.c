@@ -12,7 +12,7 @@
  ** car il n'y a pas encore de scheduler disponible.                         **
  *****************************************************************************/
 
-#define __INLINE_TESTS__
+//#define __INLINE_TESTS__
 
 #include <sys/display.h>
 #include <sys/thread.h>
@@ -291,9 +291,6 @@ kStatus dispatchTest()
 	threads[i]=threadCreate(NULL,test3,KT_MAKECPUSTATE,NULL);
 	anykey();
 	sign("(%x)",threads[i]->id);
-//	threadActivate(threads[i]);
-//	anykey();
-
   }
   sign("building writers...\n");
   for (i=15;i<20;i++) {

@@ -16,16 +16,15 @@
  ** Initial release : pype - 18.06.01                                        **
  *****************************************************************************/
 
+#include <api/kernel.api>
+#include <api/koshare.api>
 
-#define __MODULE__
 #include <sys/global.h>
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
 #include <glocals.h>
-//#include <koLib/monitor.h>
 
-#include <usemod.h>
 #include <slang.h>
 
 
@@ -94,7 +93,7 @@ kStatus init()
   log(KLOG_ERROR,0,"rW-demo: Something went wrong (%i threads ready)",i);
   sign("killing existing threads");
   for (;i>=0;i--) {
-    threadKill(threads[i]->tss);
+    threadKill(threads[i]->id);
     sign(".");
   }
   return intleave(FAIL);
@@ -104,6 +103,8 @@ reset()
 {
   int i;
   log(KLOG_LOG,0,"rW-demo: closing...");
-  for (i=0;i<nb;i++) threadKill(threads[i]->tss);
+  for (i=0;i<nb;i++) threadKill(threads[i]->id);
   log(KLOG_LOG,0,"rW-demo: all done.");
 }
+
+client("sys.scheduler","default") SchedulerClient;

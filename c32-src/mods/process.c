@@ -14,8 +14,11 @@ symbols
 group("ksyms")
 import("procPostJob") kdsProcPtr *procPostJob;
 import("procRegisterJob") kdsProcPtr* procRegisterJob;
-import("procCreate") kdsProcPtr* procCreate;
-import("procKill") kdsProcPtr* procKill;
+group("proc")
+import("create") kdsProcPtr* procCreate;
+import("kill") kdsProcPtr* procKill;
+import("setClass") kdsProcPtr* procSetClass;
+end
 
 import("kresClassRegister") kdsProcPtr* kresClassRegister;
 import("kresSegmentCtor") kdsProcPtr* kresSegmentCtor;

@@ -8,7 +8,8 @@
  ** or from a clock interrupt.                                   **
  **--------------------------------------------------------------**
  ** Initial release: Pype -- somewhere about april 2001          **
- ** Last change: XLR8 extension.                                 **
+ ** Last change: 
+ ** pype - 14.06.02 - XLR8 extension.                            **
  ******************************************************************/
 
 #include <sys/global.h>
@@ -81,38 +82,12 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 #endif
 	switching++;
 
-#ifdef __VERBOSE__
-	log(KLOG_WARNING,0,"switch %4x.%4x -> %4x.%4x \n"
-	"          (%4x:%x)@%x %4x->%4x(%x)",
-		from->pid,from->id,to->pid,to->id,
-		to->cpuState.ss.raw, to->cpuState.esp, &(to->cpuState),
-		from->TSS_ID,to->TSS_ID,to->ptrTss->eip);
-#endif
-#ifdef __PARANOIA__
-	if (to->cpuState.ss.raw!=to->cpuState.ss0.raw) {
-	   log(KLOG_SEVERE,0,"early %4x != %4x",
-		to->cpuState.ss.raw,to->cpuState.ss0.raw);
-	   fatal("early:stacks don't match");
-	}
-#endif
 	kSaveCpuCtx(&(from->cpuState),from->ptrTss);
 	kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
 
 	if (!(to->stat & KT_TSSOWNER))
 	    to->ptrTss->eip=(dword)resume_switch;
 
-#ifdef __PARANOIA__
-	if (from->cpuState.ss.raw!=from->cpuState.ss0.raw) {
-	   log(KLOG_SEVERE,0,"early from %4x != %4x",
-		from->cpuState.ss.raw,from->cpuState.ss0.raw);
-	   fatal("stacks don't match");
-	}
-	if (to->cpuState.ss.raw!=to->cpuState.ss0.raw) {
-	   log(KLOG_SEVERE,0,"%4x != %4x",
-		to->cpuState.ss.raw,to->cpuState.ss0.raw);
-	   fatal("stacks don't match");
-	}
-#endif
 
       if (from->TSS_ID != to->TSS_ID) {
 	sign("task-switch to %x.%x\n",to->pid,to->id);
@@ -124,13 +99,7 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 	stack_switch(&(from->cpuState),&(to->cpuState));
       }
       switching--;
-#ifdef __PARANOIA__
-      if (checkme->cpuState.ss.raw!=checkme->cpuState.ss0.raw) {
-	   log(KLOG_SEVERE,0,"from: %4x != %4x",
-		checkme->cpuState.ss.raw,checkme->cpuState.ss0.raw);
-	   fatal("stacks don't match");
-      }
-#endif
+
   }
 }
 
@@ -322,5 +291,5 @@ kStatus dispatchInit()
 client("sys.scheduler","default") SchedulerClient;
 
 /**** modinit ****
-	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit,dispatchTest},
+	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},
 *****************/

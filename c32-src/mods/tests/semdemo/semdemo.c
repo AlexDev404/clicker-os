@@ -9,16 +9,16 @@
  **--------------------------------------------------------------------------**
  *****************************************************************************/
 
-#define __MODULE__
+#include <api/kernel.api>
+#include <sys/kvars.h>
 #include <sys/global.h>
 #include <sys/display.h>
 #include <koLib/share.h>
-//#include <koLib/setavl.h>
-//#include <koLib/cursor.h>
+
 #include <sys/interrpt.h>
 #include <sys/sched.h>
 #include <glocals.h>
-#include <usemod.h>
+
 #include <slang.h>
 
 //extern dword last_eip;
@@ -26,10 +26,6 @@
 char activity[]="|/-\\|/-\\";
 char activity2[]="]|[|";
 
-symbols group("system")
-     import("uptime") int* uptime;
-end
-end
 //extern console logCon;
 kSemaphore *sem;
 
@@ -76,10 +72,10 @@ start:
 		getSysGlocals()->dsp_ptr);
     ksemSignal(sem);
     //    last_eip=0;
-    for (i=*uptime;i==*uptime;)
+    for (i=uptime;i==uptime;)
 	kprint("%C%c",CON_GOTO(20,10),activity2[j%4]);
     j++;
-    for (i=*uptime;i==*uptime;)
+    for (i=uptime;i==uptime;)
 	kprint("%C%c",CON_GOTO(20,10),activity2[j%4]);
 #ifdef __TEST_STACK_OVERFLOW__
     recursive();
@@ -111,7 +107,7 @@ kStatus dispatchDebugHandler(int no,void* d)
   kDispatcher *disp=(kDispatcher*) d;
   dword *ebp;
 
-  logBackTrace((dword*)stat->ebp);
+  //  logBackTrace((dword*)stat->ebp);
   //  kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
   return FAIL;
 }
@@ -134,7 +130,7 @@ kStatus init()
 
   if (!t1 || !t2) goto fail;
 
-  sign("got threads %x and %x",t1->tss,t2->tss);
+  sign("got threads %x and %x",t1->id,t2->id);
   if (sysDispatcher) {
     irqSetHandler(exc(0x0e),&dispatchDebug_handler,
 		  dispatchDebugHandler,sysDispatcher,
@@ -153,8 +149,8 @@ kStatus init()
  fail:
   log(KLOG_ERROR,0,"Cannot initialise semaphore demo module.\n "
       "Releasing resources (threads %x & %x, semaphore %x)",t1,t2,sem);
-  if (t1) threadKill(t1->tss);
-  if (t2) threadKill(t2->tss);
+  if (t1) threadKill(t1->id);
+  if (t2) threadKill(t2->id);
   if (sem) ksemKill(sem);
   return intleave(FAIL);
   
@@ -163,8 +159,11 @@ kStatus init()
 reset() 
 {
   log(KLOG_LOG,0,"stopping demonstration");
-  if (!threadKill(t1->tss) ||
-      !threadKill(t2->tss)) 
+  if (!threadKill(t1->id) ||
+      !threadKill(t2->id)) 
     log(KLOG_WARNING,0,"error occured while releasing resources!");
   ksemKill(sem);
 }
+
+
+client("sys.scheduler","default") SchedulerClient;

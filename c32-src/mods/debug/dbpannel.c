@@ -14,17 +14,21 @@
  ** Last Debug      : pype - 5.3.1 - stack highlight corrected         **
  ** Last Change     : pype -16.4.1 - Became a module                   **
  ************************************************************************/
-#define __MODULE__
+//#define __MODULE_HELPER__
+#include <api/kernel.api>
 #include <sys/global.h>
+#include <api/shower.h>
+#include <sys/kvars.h>
 #include <sys/showinfo.h>
 #include <sys/display.h>
-#include <usemod.h>
+#include <sys/svcstruc.h>
+//#include <usemod.h>
 #include <slang.h>
 
 int logLevel;
 
 #define DbTop getSysGlocals()->_DbTop
-
+/*
 //extern dspBoxPattern *pSmallBox,*pBigBox;
 symbols group("ksyms.debug")
 //import("top")   int *DbTop;
@@ -35,10 +39,10 @@ import("names") void **_DbNam;
 import("pid") int *DbPid;
 end
 end
-
 #define DbNam ((char**)(_DbNam))
+*/
 
-//! symbolic print names for debug classes 
+//! symbolic print names for debug classes
 char * debugClasses[DEBUG_NBCLASSES]={
   "DBINIT","DBSUB","DBFILE","DBMISC",
   "DBINT","DBMEM","DBKDS","DBSTORE",
@@ -71,7 +75,7 @@ void dbSidePannel(console *con) {
       kprintc(con,"%C%C%s%C",CON_GOTO(67,5+i),CON_COLOR(WHITE,BLACK),
 	      debugClasses[i],CON_COLOR(LGREY,BLACK));
     else kprintc(con,"%C%s",CON_GOTO(67,5+i),debugClasses[i]);
-    kprintc(con,"%C%s",CON_GOTO(75,5+i),(*DbMsk & (1<<i))?" ON":"OFF");
+    kprintc(con,"%C%s",CON_GOTO(75,5+i),(DbMsk & (1<<i))?" ON":"OFF");
   }
 }
 
@@ -80,10 +84,10 @@ void dbStack(console *con)
 {
   int i;
   kprintc(con,"%C names @ %x[0]=%x",CON_GOTO(3,22),DbNam,DbNam[0]);
-  for (i=0;i<20;i++) 
+  for (i=0;i<20;i++)
     if (i<DbTop)
       kprintc(con,"%C%C%s (%4x)",CON_GOTO(3,4+i),
-	      ((DbStk[i] & *DbMsk)==DbStk[i])?CON_COLOR(LGREY,BLACK):
+	      ((DbStk[i] & DbMsk)==DbStk[i])?CON_COLOR(LGREY,BLACK):
 	      CON_COLOR(GREY,BLACK),
 	      DbNam[i],DbStk[i]);
   kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
@@ -126,7 +130,7 @@ static void _change(console *con, char k)
   int i;
   enter(DBMISC|DBSUB|DBNFO,"db::change");
   i=1<<selected;
-  *DbMsk^=i;
+  DbMsk^=i;
   dbSidePannel(con);
   leave();
 }
@@ -135,9 +139,9 @@ static void _change(console *con, char k)
 static void _levelUp(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::lvlup");
-  if (*DbLvl<DEBUGMAXDEPTH-1) (*DbLvl)++;
+  if (DbLvl<DEBUGMAXDEPTH-1) (DbLvl)++;
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
-	  CON_GOTO(2,3), DbTop, *DbLvl, logClasses[logLevel] );
+	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
 }
 
@@ -145,9 +149,9 @@ static void _levelUp(console *con, char k)
 static void _levelDn(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::lvldn");
-  if (*DbLvl>1) (*DbLvl)--;
+  if (DbLvl>1) (DbLvl)--;
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
-	  CON_GOTO(2,3), DbTop, *DbLvl, logClasses[logLevel] );
+	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
 }
 
@@ -161,7 +165,7 @@ static void _lesslog(console *con,char k)
   m.lvl=logLevel;
   kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
-	  CON_GOTO(2,3), DbTop, *DbLvl, logClasses[logLevel] );
+	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
 }
 
@@ -175,7 +179,7 @@ static void _morelog(console *con,char k)
   m.lvl=logLevel;
   kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
-	  CON_GOTO(2,3), DbTop, *DbLvl, logClasses[logLevel] );
+	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
 }
 
@@ -188,22 +192,20 @@ void dbDebug(console *con)
 
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,20,80,199,182,196);
   printvline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
-
   kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
   logLevel=m.lvl;
 
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
-	  CON_GOTO(2,3), DbTop, *DbLvl, 
+	  CON_GOTO(2,3), DbTop, DbLvl,
 	  logClasses[logLevel]
 	  );
 
   dbSidePannel(con);
   dbStack(con);
-
   sign("registering actions\n");
     nfoSetAction(MVUP_SCANCODE,_moveUp);
     nfoSetAction(MVDN_SCANCODE,_moveDn);

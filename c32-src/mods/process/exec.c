@@ -7,18 +7,26 @@
  **---------------------------------------------------------------------**
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
  *************************************************************************/
+#ifdef __OLD_MODSTYLE__
 #define __MODULE__
+#else
+#include <api/kernel.api>
+#endif
 #define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
+#ifdef __OLD_MODSTYLE__
 #include <usemod.h>
+#endif
+#include <sys/kds.h>
+#include <api/paging.h>
 #include <mem/pager2.h>
 #include <api/process.h>
 #include <api/sfs.h>
 #include <koLib/share.h>
-#include <api/paging.h>
+
 #include <slang.h>
 
 kProcess* procCreate(struct pgSpace*,char *name,kProcFlags flgs);
@@ -35,11 +43,11 @@ void procKill(struct kProcess*, procKillLastChanceFct *lc);
  */
 
 typedef void* (userAddressFct)(word selector, dword target, int size, int writable);
-
+/*
 symbols
 import("ksyms.userAddress") userAddressFct* userAddress;
 end
-
+*/
 client("sys.paging","spaces") spaceClient;
 client("sys.files","map") sys_filesClient;
 

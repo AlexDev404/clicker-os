@@ -11,6 +11,7 @@
 #include <sys/args.h>
 
 #include <sys/display.h>
+#ifndef __API_SHOWER_H
 //! for printbox
 typedef struct dspPrintBoxMsg {
   console* con; //!< console identifier
@@ -35,11 +36,6 @@ typedef struct dspPrintMsg {
   char txt[0];
 } dspPrintMsg;
 
-//! for modLoad(name)
-typedef struct kdsModLoadMsg {
-  char name[0];
-} kdsModLoadMsg;
-
 //! info system - register action (k,action)
 typedef struct nfoActionMsg {
   char key;
@@ -52,6 +48,7 @@ typedef struct nfoRegisterMsg {
   void (*print)(console*);
   int nb;
 } nfoRegisterMsg;
+#endif 
 
 //! log system  - log entry (lvl,code,format,...)
 typedef struct logLogMsg {
@@ -59,5 +56,12 @@ typedef struct logLogMsg {
   char *format;
   va_list args;
 } logLogMsg;
+
+
+
+//! for modLoad(name)
+typedef struct kdsModLoadMsg {
+  char name[0];
+} kdsModLoadMsg;
 
 #endif

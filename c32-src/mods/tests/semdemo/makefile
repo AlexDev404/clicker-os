@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=semdemo.c ../../threads.c ../../hardware.c ../../default.c
+modsources=./semdemo.c 
 module=semdemo
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -8,7 +8,7 @@ moddir=../..
 
 modname=SemaphoreDemo
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-dos --x-auto
 
 slang-extra=-dblevel 0
 
