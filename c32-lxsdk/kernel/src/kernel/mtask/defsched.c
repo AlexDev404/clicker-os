@@ -96,9 +96,10 @@ method("event")
     it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
+  if (it->stat&KT_EVENTMASK!=KT_NOEVENT) return intleave(FAIL);
 
   it->e_next=NULL;
-  it->stat=(it->stat&~KT_EVENTMASK)|KT_PENDINGEVENT;
+  it->stat=(it->stat&(~KT_EVENTMASK))|KT_PENDINGEVENT;
   if (sysDispatcher.urg) {
     kThread *tail=sysDispatcher.urg->e_prev;
     log(KLOG_DEBUG,0,"queuing %x after %x",it->TSS_ID,tail->TSS_ID);

@@ -236,7 +236,7 @@ eMsg* eDequeue(eQueue *queue)
   if (queue->messages) {
     msg=queue->messages;
     sign("read message %x --",msg);
-    if (queue->tail == msg) {
+    if (!msg->next) {
       queue->tail=NULL;
       queue->state=EQUEUE_EMPTY;
       sign("queue is now empty\n");

@@ -30,7 +30,7 @@ typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FA
 ** GENERAL MODULE DEFINITIONS
 ****************/
 
-#define TEST_CASES 1
+#define TEST_CASES 2
 
 server("iotest","showers")
 _thread_("self-owned") myThread;
@@ -39,6 +39,7 @@ _queue_("default") myQueue;
 // this is our test-server. Functions will be called to start tests.
 implements("io-check")
 method("timeout") timeTest(void*,void*);
+method("timeburst") timeBurstTest(void*,void*);
 end
 end
 
@@ -75,16 +76,20 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "timeout",
+  "timeout","timeburst"
 };
 
 char *testsInfos[]={
   /* timeout */
-	"Connects to the \"sys.time\" service and issue a request\0"
-	"to receive an event after 10 seconds. The value of uptime:\0"
-	"will be compared so that we can ensure the proper amount of\0"
-	"time has elapsed.\0\n"
-
+  "Connects to the \"sys.time\" service and issue a request\0"
+  "to receive an event after 10 seconds. The value of uptime:\0"
+  "will be compared so that we can ensure the proper amount of\0"
+  "time has elapsed. The sender process will enter the WAIT state\0"
+  "until the event is received. A log entry will confirm the timeout\0\n",
+  /* timeburst */
+  "Connects to \"sys.time\" service and request for N timeout in a row\0"
+  "This should stress the Events processing engine and see if it can deal\0"
+  "with class-based prioritized events, etc.\0\n"
 };
 
 
@@ -99,28 +104,57 @@ kSemaphore *s;
 void timeUnlock(eId id, dword d1, dword d2)
 {
   log(KLOG_LOG,0,"timing test event %x received.",id);
-  //  ksemSignal(s);
+  ksemSignal(s);
 }
 
-eHandler handler={ 
-  type:EVT_KERNEL,
-  code:timeUnlock 
-};
 
 kError timeTest(void*s, void*m)
 {
+  /* we can safely declare the handler locally: it will be 
+   * copied to the definition during eRegister
+   */
+  struct eHandler handler={ 
+    type:EVT_KERNEL,
+    code:timeUnlock 
+  };
+
   eId id=eCUSTOM(getSysGlocals()->thread->id,
 		 ++getSysGlocals()->thread->events.UID);
   s=ksemNew(0);
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
       && ti_setAfter(100,id)) {
     log(KLOG_LOG,0,"timing test event %x sent",id);
-    //    ksemWait(s);
+    ksemWait(s);
     ksemKill(s);
     return KERR_OK;
   }
   
   return errno?errno:KERR_UNKNOWN;
+}
+
+
+void timeBurstUnlock(eId id, dword d1, dword d2)
+{
+  log(KLOG_LOG,0,"timing burst test event %x(%x,%x) received.",id,d1,d2);
+  ksemSignal(s);
+}
+
+kError timeBurstTest(void *s, void *m)
+{
+  struct eHandler handler={ 
+    type:EVT_KERNEL,
+    code:timeBurstUnlock 
+  };
+
+  eId id=eCUSTOM(getSysGlocals()->thread->id,
+		 ++getSysGlocals()->thread->events.UID);
+
+  if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
+    int i;
+    for (i=0;i<10;i++)
+      if (!ti_setAfter(100,id)) break;
+    log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
+  }
 }
 
 /*********************
@@ -220,5 +254,5 @@ void display(console *con)
 }
 
 service("showers","default")
-     interface("io-check",{"timeout"});
+     interface("io-check",{"timeout","timeburst"});
 end
