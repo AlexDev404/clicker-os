@@ -172,7 +172,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     anykey();
     if ( (itf=kdsGetInterface(svc,def->interface.name,KDSS_GETWRITE)) ) {
       int i;
-      sign("interface exists, checking methods");
+      sign("interface exists, checking methods (%i), ",itf->nbmethods);
       anykey();
       def->interface.ptr=itf;
       if (itf->nbmethods!=def->nbmethods)
@@ -191,12 +191,13 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       sign("defining new interface %s\n",def->interface.name);
       anykey();
       itf=kdsInterfaceCtor(def->nbmethods,NULL);
+      itf->pname=def->interface.name;
       newz=lCons(itf,newz); 
 
       /** we build a list of interfaces
        *  so that we can remove them in case of error.
        */
-      sign("adding methods");
+      sign("adding methods, ");
       anykey();
       for (mth=def->methods,i=0;i<def->nbmethods;i++,mth++) {
 	interned=kdsIntern(svc->dom,mth->id.name);
@@ -213,7 +214,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       if (!kdsAddInterface(svc,interned,itf))
 	throw(KDSE_BUILD);
       def->interface.ptr=itf;
-      sign("validating all symbols up to here");
+      sign("validating all symbols up to here, ");
       anykey();
       kdsValidate(svc->dom,interned);
       for (work=names;work;work=lCdr(work)) {
@@ -234,15 +235,15 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
   //---------------------------------------------------------------------
   switch (errn) {
   case KDSE_METHODSCOUNT:
-    sign("invalid methods count");
+    sign("invalid methods count! ");
     anykey();
     break;
   case KDSE_BUILD:        
-    sign("cannot build interface");
+    sign("cannot build interface! ");
     anykey();
     break;
   case KDSE_BADMETHOD:    
-    sign("unknown method");
+    sign("unknown method! ");
     anykey();
     break;
   case KDSE_OK: {
@@ -271,7 +272,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     return intleave(SUCCESS);
   }
   default:
-    sign("unexpected error");
+    sign("unexpected error! ");
     break;
   }
   {
@@ -282,7 +283,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       kReleaseWrite(&(k->interface.ptr->sharer));
     sign("no way to delete interfaces :(\n");
     lDiscard(newz);
-    sign("discarding all symbols up to here");
+    sign("discarding all symbols up to here ");
     if (interned) kdsDiscard(svc->dom,interned);
     for (work=names;work;work=lCdr(work)) {
       if (lCar(work)) kdsDiscard(svc->dom,lCar(work));

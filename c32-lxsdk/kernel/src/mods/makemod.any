@@ -2,8 +2,8 @@
 # include this file to be able to fast-compile kernel modules
 
 export module
-export CMSYMBOS_EXPORT_FILE=./.exports
-
+export CMSYMBOLS_EXPORT_FILE=./.exports
+unexport CMSYMBOLS_OPTIONS
 
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
 	@ echo 'converting $< with $(modmaker)'

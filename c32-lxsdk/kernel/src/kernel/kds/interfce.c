@@ -95,7 +95,8 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
     stat:KDS_IEMPTY,
     nbmethods:extends?extends->nbmethods:0,
     extends:extends,
-    implist:NULL
+    implist:NULL,
+    pname: "unknown",
   };
   vsetInit(&(me->methods),kdsItfVsetClass,nbMethods,kdsNextSize,
 	   sizeof(kdsMethod),sizeof(kdsMethod),(set_compareFct*)kdsCompareKeys);

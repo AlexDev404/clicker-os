@@ -118,6 +118,7 @@ struct kdsInterface {
   kdsInterface *extends;  //!< base interface (if extension is used)
   vset_object methods;    //!< methods name-to-id mapper
   koList *implist;        //!< available implementations
+  char *pname;            //!< for debug purpose, interface name.
 };
 
 

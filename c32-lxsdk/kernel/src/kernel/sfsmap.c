@@ -134,7 +134,7 @@ server "sys.files" {
       sign("%x\n",mapped);
       if (mapped) {
 	m->mapped=mapped;
-	m->size=fullsize;
+	if (m->size) *m->size=fullsize;
       } else return intleave(KERR_NOENT);
       return intleave(KDSE_OK);
     }

@@ -139,9 +139,12 @@ void modmanEventLoop()
     enter(DBSUB,"modman::eventLoop");
     switch(m.code) {
     case MM_NONE:
+      sign("-none- message received\n");
       break;
     case MM_LOAD: {
       char *name=(char*)m.data[0];
+      sign("-load-%s- message received\n",name);
+      anykey();
       modmanStatus("loading ",name);
       anykey();
       threadShield();

@@ -20,7 +20,7 @@
 
 extern struct kdsClient initialLogClient;
 client "sys.error":log as log=&initialLogClient;
-client "sys.error":logcontrol as log;
+client "sys.error":logcontrol as logctl;
 
 #include <sys/mutex.h>
 #include <sys/thread.h>
@@ -52,11 +52,15 @@ extern int nestedexc;
 
 server "sys.error" {
   on open() { 
+    enter(DBMAIN,"sys.error::open()");
+
     kprintc(&logCon,"Starting Log ...\n"); 
+    anykey();
+    DbMsk|=DBKDS;
     log(KLOG_LOG,KERR_OK,"Kernel Log self-testing %i %i %i ...",1,2,3);
     log(KLOG_LOG,KERR_OK,"test successful.");
     kprint("\nLog system ready: use SHIFT+F3 to view the system log\n");
-    return SUCCESS;
+    return intleave(SUCCESS);
   }
   
   implements log {

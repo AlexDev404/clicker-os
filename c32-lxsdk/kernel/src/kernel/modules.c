@@ -190,8 +190,10 @@ modServiceLoad(kdefService *def)
   
   sign("now checking interfaces:");
   for (i=0,iname=&(def->interfaces->name); i<def->nbitf; i++) {
+    sign("[%x]",iname);
+    anykey();
     if(!(iname=modCheckInterfaces(svc,iname))) {
-      errsign(0,"trouble with interface %x",*iname);
+      errsign(0,"trouble with interface #%i",i);
     } else sign(".");
     anykey();
   }
@@ -334,12 +336,14 @@ kStatus modInit()
     errsign(0,"cannot export symbols");
 
   sign("processing services definitions...\n");
+  anykey();
   kprint("\nservices: ");
   anykey();
   for (svc=define_services;ok && svc->name;) {
-    kprint("[%s",svc->name);
+    char *sname=svc->name;
+    kprint("[%s",sname);
     if (!(svc=modServiceLoad(svc)))
-      errsign(0,"failed to create service %s",svc->name);
+      errsign(0,"failed to create service %s",sname);
     anykey();
     kprint("%c",ok?']':'!');
   }
@@ -647,6 +651,7 @@ kStatus modLoadList(char* listfile)
 
   list=sfsMap(listfile,&filesize);
 
+  kprint("%i modules in '%s'\n",filesize/8,listfile);
   if (list) {
 #ifdef __PARANOIA__
     /** just to force a check of ALLOCATOR coherency */

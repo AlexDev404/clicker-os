@@ -8,16 +8,10 @@ cflags=-I head/ -I core/head/ -fno-builtin -O2 -g
 subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
 	kernel/mtask kernel/display
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
-# slangsources=$(shell $(slangfilter) $(fullsources))
 pppsources=$(shell $(pppfilter) $(fullsources))
 
 cmsources=$(shell grep -l "^@plugin" * -r | grep -v "mods")
-
-# components=$(patsubst %.c,-i %.c,$(slangsources))
-
-#slangflags=-dblevel 15 -dbmask 255 
-#-dbfile debug.out -dbnokey
-
+export CMSYMBOLS_OPTIONS=recursive
 
 all:
 	@$(MAKE) -C idl

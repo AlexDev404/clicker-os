@@ -154,8 +154,31 @@ kdsProcPtr* memmapInitMethods[]={
   (kdsProcPtr*) temp_memmap_take
 };
 
+void fakeaccess(struct rwStatus *rws) 
+{
+  /** this is just a function doing nothing to allow operation
+   *  on the fake interface ;)
+   */
+}
+
+struct rwshare_class fakeclass={
+  readProlog: fakeaccess,
+  readEpilog: fakeaccess,
+  writeProlog: fakeaccess,
+  writeEpilog: fakeaccess,
+};
+
+kdsInterface fakeInterface={
+  sharer: (kRWshare) {
+    _class:&fakeclass,
+  },
+  pname:"fake",
+
+};
+
+
 kdsClient InitialBlocmanClient={
-  stat:KDSC_OK,methods:memmapInitMethods
+  stat:KDSC_OK,methods:memmapInitMethods,
 };
 
 int _log_log(void *s, register struct log_log_msg *m);
@@ -171,7 +194,8 @@ kdsProcPtr* logMethods[]={
 //----------------------------------------------------------------
 
 kdsClient initialLogClient={
-  stat:KDSC_OK,methods:logMethods
+  stat:KDSC_OK,methods:logMethods,
+  itf: &fakeInterface,
 };
 
 console* AllConsoles[4];

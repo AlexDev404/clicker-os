@@ -2471,3 +2471,13 @@ Hmm.	Fixed, but now the binterpreter cannot find "program" thread template...
 
 Yeah.	Works, added the "objexp" in *very* little seconds ;)
 	iobasic now uses the @plugin style aswel ;)
+
+10.01.05
+Yeeks.	Seems that there's something wrong with the "module" interface: only the
+	extended "modulex" interface seems to be present in .exports.c for the 
+	kernel :(
+	
+12.01.05
+Gosh!	Client/servers seems to be no longer connected ?? The "logopen"
+	method shows some "cowardly refusing to use sys.error:log"
+	messages (note that connections may not be completed by that time)

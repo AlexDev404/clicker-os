@@ -129,7 +129,7 @@ void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 kdsError kdsInvoque(kdsClient *me, int no, void *msg)
 {
   kdsError err=KDSE_OK;
-  enter(DBKDS|DBSYNC,"client::invoque");
+  enter(DBKDS,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
   if (!me || !me->itf) 
     errsign(KERR_PARAM,"cowardly refusing to operate on %x", me);
@@ -144,24 +144,32 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
       kReleaseRead(&(me->itf->sharer));
       errlog(KLOG_ERROR,KDSE_NOSERVER,
 	  "ERROR:cannot use the client %x anymore!\n",me);
-      //      return intleave(KDSE_NOSERVER);
     }
   case KDSC_OK:
     sign("invoking : %x[%i] = ",me->methods,no);
     sign("%x",me->methods[no]);
-    if (!(me->imp) || !(me->imp->messages))
-      //       err=me->methods[no](me->imp->methods[0],msg);
-      err=me->methods[no](me->selected,msg);
-    else {
-      struct kMsg m={0, {
-	me->methods[no],
-	msg,
-	me->selected,//	me->imp->methods[0]
+
+    if (me->methods[no]) {
+      if (!(me->imp) || !(me->imp->messages))
+	err=me->methods[no](me->selected,msg);
+      else {
+	struct kMsg m={0, {
+	  me->methods[no],
+	  msg,
+	  me->selected,
+	}
+	};
+	sign("queuing call for method %x into %x",me->methods[no],
+	     me->imp->messages);
+	kmsgPut(me->imp->messages,&m,NULL);
       }
-      };
-      sign("queuing call for method %x into %x",me->methods[no],
-	   me->imp->messages);
-      kmsgPut(me->imp->messages,&m,NULL);
+    } else {
+      sign("missing implementation of method %i(%s) on %s:%s",
+	     no, me->names[no], me->itf->svc->name, me->itf->pname);
+      anykey();
+      errlog(KLOG_SEVERE,KDSE_NOSERVER,
+	     "missing implementation of method %i(%s) on %s:%s",
+	     no, me->names[no], me->itf->svc->name, me->itf->pname);
     }
     break;
   default:
