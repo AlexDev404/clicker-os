@@ -207,6 +207,7 @@ char *ataToString(kdsRecognizer* oracle, kdsObject obj)
   enter(DBKDS|DBSUB,"ioAtaDeviceNfo::toString()");
   log(KLOG_DEBUG,0,"called atadevice$ on %x (%s)",dev, dev->model);
   buf=sb->cbuffer + sb->used;
+  log(KLOG_DEBUG,0,"applying toString on %s (mode %i)",dev->model,dev->mode);
   if (dev->mode>=ATA_INVALID_MODE)
     sAppend(sb,"<invalid mode>");
   else {

@@ -171,13 +171,13 @@ struct ataIdentify
 };
 
 
-
+//-------------------------------------------------------------------------
 /*!
  *  imported from mobius::ata_drive_t
  *  Note: it seems to make sense to distinguish logical cylinders (used
  *   in LBA addressing) and physical cylinders, so that we can efficiently
  *   schedule IO accesses and group close requests.
- */
+ *///----------------------------------------------------------------------
 typedef struct ioAtaGeometry {
   unsigned lcylinders;  // logical cylinders (to be used for translation)
   unsigned lsectors;
@@ -188,12 +188,14 @@ typedef struct ioAtaGeometry {
   byte ldhprefs; //!< preferences for LDH flags.
 } ioAtaGeometry;
 
+
+//-------------------------------------------------------------------------
 /*! the different drives from the same controller seems
  *  to share some informations like the base port.
  *  As we don't want to mess between commands issued to 
  *  the master and those sent to the slave, its natural
  *  to have a lock at this place.
- */
+ *///----------------------------------------------------------------------
 typedef struct ioAtaController {
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
@@ -213,7 +215,52 @@ typedef struct ioAtaController {
   struct kThread* requestor; //!< which thread has required the command ?
   enum eId event; //!< what event should be raised when command completes ?
   irqHandler *handler;
+  struct ioAtaRequest *request; //!< request being processed.
+
+  kSemaphore *rqlistlock;       //!< control access to "pending".
+  struct ioAtaRequest *pending; //!< the other requests.
 } ioAtaController;
+
+//! starts an IO operation.
+/*! should return FALSE if the operation cannot be handled. In that case, 
+ *  the request is dropped by the controller.
+ */
+typedef kStatus (ioAtaIssueRequestFct)(ioAtaController*, struct ioAtaRequest*);
+
+//! completes an IO operation.
+/*! should return FALSE if the operation isn't complete. In that case, the
+ *  request remains active and further IRQ will be handled by the request
+ *  again. Instead, returning TRUE means that the request completed and that
+ *  the controller should move to the next request in the queue.
+ */
+typedef kStatus (ioAtaProcessIrqFct)(ioAtaController*, struct ioAtaRequest*,
+				     byte);
+
+typedef dword ioAtaBlock;
+
+typedef struct ioAtaRequest {
+  struct ioAtaRequest *next; //!< the requests chain.
+  ioAtaIssueRequestFct *issue; //!< to be called to perform the request
+  ioAtaProcessIrqFct  *handle; //!< to be called when the request completes.
+
+  struct kThread* requestor; //!< which thread has required the command ?
+
+} ioAtaRequest;
+
+typedef struct ioAtaDataRequest {  
+  ioAtaRequest header;
+  ioAtaBlock block; //!< disk address where we should start 
+  struct ioPagesList pages; //!< memory location where we should start.
+  ioAtaCount count; //!< how many blocks left to process.
+
+  eId completed; //!< event to be sent when the command completes
+  eId failed;    //!< event to be sent if the command fails.
+} ioAtaDataRequest;
+
+typedef struct ioAtaNoticeRequest {
+  eId event;
+  byte command;
+} ioAtaNoticeRequest;
 
 typedef enum ioAtaMode {
   ATA_DEAD_DEVICE,

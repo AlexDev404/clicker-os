@@ -119,7 +119,7 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
 {
   timeID notifier;
   byte status;
-  volatile byte *timeout=&(ctrl->timeout);
+  volatile byte *timeout=&ctrl->timeout;
 
   enter(DBIO,"ata::waitfor");
   *timeout=0;
@@ -127,7 +127,7 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
 
   sign("programming the time-out (store value @%x): ",timeout);
   anykey();
-  notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
+  notifier=timing_notify_setAfter(5000,&ctrl->timeout);
   sign("5000 ticks to go for %x",notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
@@ -201,7 +201,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("sending the command byte.\n");
   anykey();
-  kSysLock(&(ctrl->lock));
+  kSysLock(&ctrl->lock);
   ctrl->command=ATA_IDENTIFY;
   ctrl->status=STATUS_BSY;
   ctrl->requestor=tthis;
@@ -215,7 +215,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
-  kSysUnlock(&(ctrl->lock));
+  kSysUnlock(&ctrl->lock);
   ti_cancel(notifier);
 
   if (e==TimeOut) {
@@ -228,8 +228,6 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
     sign("extracting data from disk ...");
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
-    /*    log(KLOG_LOG,0,"found model[%s] - firmware[%s] - serial[%s]",
-	  info->model, info->firmware, info->serial);*/
     sign("done\n");
     anykey();
     return intleave(SUCCESS);
@@ -332,6 +330,10 @@ kStatus _controllerISR(int no, void *c)
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
+  if (ctrl->request && ctrl->request->handle) {
+    ctrl->request->handle(
+
+
   if (ctrl->requestor) 
     eSend(ctrl->requestor->pnfo, ctrl->event, ctrl->command, ctrl->status);
   return intleave(SUCCESS);
