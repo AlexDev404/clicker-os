@@ -30,6 +30,16 @@ print "#include <sys/kds.h>";
 while (<>) {
   chop;
 
+  while (m:/\*: and ! m:\*/:) {
+    $_.=<>;
+    chop;
+  }
+  s:/\*([^/]|/[^\*])*\*/::g; 
+  #eatup comments on the same line
+
+ s://(.*)$::g;
+
+
   # makes sure we'll have the whole definition of a function on the same line.
   while (/\(/ && ! /\)/) {
     $_.=<>;

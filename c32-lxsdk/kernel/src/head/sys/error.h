@@ -51,6 +51,7 @@ typedef enum kError {
   KERR_FORMAT, //!< (8) some external file has not the appropriated format.
   KERR_HARDWARE, //!< (9) hardware command went bad
   KERR_INUSE,  //!< (10) attempt to allocate something already in use.
+  KERR_NOTYET,  //!< (11) the function has not been implemented yet.
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure

@@ -2226,3 +2226,16 @@ okay	the 'cow' server now has share/map/take but it still looks like
 	i have no implementation of the 'frame viewer' service ...
 	...err pay no attention. It was there ... just missing the proper
 	server() implements() ... thingy.
+
+12.04.04
+hmmm	barely coded the last week ;) i now almost have a testbed for the
+	new pagespace creation framework, but it doesn't seems to respond
+	it looks to have problems with the page frame viewer, too since	
+	part of the 'free chain' is kept in the new frame and this looks
+	like disturbing the proper work of page tables (comparing a page
+	with itself seems to give different results ??)
+
+	and the module generates a GPF when loaded (when trying to set the
+	module's type, the mod pointer looks like being NULL %-|)
+
+	sounds like i have another coding week ahead :-p

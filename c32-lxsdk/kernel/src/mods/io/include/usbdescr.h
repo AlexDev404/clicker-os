@@ -1,8 +1,9 @@
-/****************************************************************
- ** Structures for USB descriptors
- **------------------------------------------------------------**
- **
- ** Initial release: pype@12.04.04, from http://www.beyondlogic.org/usbnutshell/usb5.htm
+/***************************************************************
+ ** Structures for USB descriptors                            **
+ **-----------------------------------------------------------**
+ **                                                           **
+ ** Initial release: pype@12.04.04, info source at            **
+ **      http://www.beyondlogic.org/usbnutshell/usb5.htm      **
  ***************************************************************/
 
 typedef enum {

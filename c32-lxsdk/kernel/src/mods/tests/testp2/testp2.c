@@ -12,19 +12,29 @@
  *  25.06.02 - pype - we now need a call to procSetClass().
  */
 
-#define __OWN_CELL_PROVIDER__
+//#define __OWN_CELL_PROVIDER__
+
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __SYS__PAGING_SPACE_PREFIX(x) pgs##x
+#define __DISPLAY_BOX_PREFIX(x) d##x
+
 #include <api/kernel.api>
-#include <api/process.api>
+//#include <api/process.api>
 
 #include <sys/global.h>
-#include <api/shower.h>
+//#include <api/shower.h>
 
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
-#include <api/paging.h>
-#include <api/process.h>
-#include <mem/pager2.h>
+//#include <api/paging.h>
+//#include <api/process.h>
+
+#include <api/display.api>
+#include <api/kpaging.api>
+
+//#include <mem/pager2.h>
 #include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
@@ -44,19 +54,23 @@ implements("p2-check")
 method("pageFrameViewer") pfvTest(void *,void*);
 method("virtualCopyTable") cowTest(void*, void*);
 method("spaceCTOR") spaceTest(void*,void*);
-method("spaceCLONE") spaceTest3(void*,void*);
+//method("spaceCLONE") spaceTest3(void*,void*);
 method("spaceDTOR") spaceTest2(void*,void*);
 end
 end
 
+client("display","box") dClient;
+client("sys.showinfo","basic") nfoClient;
+client("sys.scheduler","default") SchedulerClient;
+
 typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
 
 // get back the symbols we need out of the kernel
-symbols
+// symbols
 //     import("koLib.string.strcpy") scpyfct* strcpy;
-     import("ksyms.pgVirtualCopyTable") pgtblfct* pgVirtualCopyTable;
-     import("koLib.misc.listCellProvider") struct cmControl* kolistCellProvider;
-end
+//     import("ksyms.pgVirtualCopyTable") pgtblfct* pgVirtualCopyTable;
+//     import("koLib.misc.listCellProvider") struct cmControl* kolistCellProvider;
+// end
 
 int pannel;
 
@@ -77,17 +91,17 @@ kStatus init()
 {
   enter(DBINIT,"pager2::test");
   readyToKill=ksemNew(0);
-  if (!(pannel=nfoRegister("pager2test",display)))
+  if (!(pannel=nfo_register("pager2test",display)))
     return intleave(FAIL);
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
-    errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve pager service");
+    errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
   return intleave(SUCCESS);
 }
 
 void reset()
 {
   enter(DBINIT,"pager2::~test");
-  nfoUnregister("pager2test",pannel);
+  nfo_unregister("pager2test",pannel);
   leave();
 }
 
@@ -132,39 +146,41 @@ char *testsInfos[]={
 ** these are all the "true" tests.
 *************/
 
-client("sys.paging","frameViewer") frameViewerClient;
+client("sys.paging","frameViewer") pfvClient;
 
 kError pfvTest(void*s, void*m)
 {
-  koList *params;
-  int i;
+  //  koList *params;
+  //  int i;
 
   enter(DBMISC,"pageFrameViewer::test");
   sign("single page:\n");
-  if (!pgMap(1,0)) return intleave(PFV_FAIL);
+  if (!pfv_map(0)) return intleave(PFV_FAIL);
+#ifdef __NOT_YET_SUPPORTED__
   sign("multi pages\n");
   if (!pgMap(65536/PG_SIZE,((dword)l2a(0)/PG_SIZE))) 
     return intleave(PFV_FAIL);
-  
   for (i=0;i<64;i+=4)
     params=lCons((void*)i,params);
   sign("list of pages\n");
   if (!pgMapList(params)) return intleave(PFV_FAIL);
   lDiscard(params);
-  return intleave(KERR_OK);
+#endif  
+  return intleave(KDSE_OK);
 }
-
-struct moClass fakeMoClass={
+/*
+  struct moClass fakeMoClass={
   id:{name:"COW-"},
   flags:MO_KERNEL|MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_NEVER
-};
+  };
+*/
 
 
 kError cowTest(void*s,void*m)
 {
+#ifdef __NOT_YET_SUPPORTED__  
   pgSpace *curr;
   int idx;
-  
   enter(DBMISC,"copy-on-write::test");
   curr=pgCurrSpace();
   sign("retrieving current address space... %x\n",curr);
@@ -178,40 +194,16 @@ kError cowTest(void*s,void*m)
   pgVirtualCopyTable(curr->directory+idx,curr->infos+idx);
   sign("done.\n");
   anykey();
-/*
-  sign("writing test to the new table");
-  {
-    char* target;
-    dword target_addr=idx<<22;
-    int i,j;
-    target=(char*)a2l((void*)target_addr);
-
-    for (j=0;j<16;j++) {
-      for (i=0;i<128;i++)
-	target[i]='P';
-      target+=4096;
-      sign(".");
-    }
-    sign("done\n");
-  }
-  sign("kallocating a new bloc");
-  {
-    char *target=(char*)kalloc(KMEM_USER,65536);
-    int i;
-    for (i=0;i<65536;i++,target++) {
-      *target=i%256;
-    }
-  }
-  sign("all done\n");
-*/
   return intleave(KERR_OK);
+#endif
+  return KERR_NOTYET;
 }
 
 
 /*/ if the address space creation succeeded, the "nope" function will run
  * in a new thread, scrolling the "new space demonstration" on the screen.
  */
-client("sys.paging","spaces") spaceClient;
+client("sys.paging","spaces") pgsClient;
 int row=0;
 void nope()
 {
@@ -243,11 +235,11 @@ struct kProcessClass testProgramClass = {
 
 kStatus st1init(struct kMsg *m)
 {
-  kProcess *newProc;
-  kThread *t;
+  //  kProcess *newProc;
+  //  kThread *t;
   enter(DBMISC,"newspace test init");
   log(KLOG_LOG,0,"new address space ready, descriptor=%x",pgCurrSpace());
-
+#ifdef __NOT_YET_SUPPORTED__
   newProc=procCreate(NULL,"spaceCtor demo",KPROC_SERVER);
   procSetClass(newProc,&testProgramClass);
   sign("new process descriptor created\n");
@@ -255,22 +247,24 @@ kStatus st1init(struct kMsg *m)
   sign("default thread created\n");
   anykey();
   if (t) threadActivate(t);
+#endif
   return intleave(SUCCESS);
 }
 
 
-spaceTest(void*s,void*m)
+kStatus spaceTest(void*s,void*m)
 {
-  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
+  //  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
 
   enter(DBMISC,"space::testCleanCTOR");
 
-  kdsInvoque(spaceClient,1,&mm);
+  //  kdsInvoque(spaceClient,1,&mm);
+  pgs_create(PG_CLEANSPACE,st1init);
 
   return intleave(KERR_OK);
 }
 
-
+#ifdef __NOT_YET_SUPPORTED__
 /**
  * the init function for space killing. We will create a new process
  * and then store it's address in a global (microkernel) var so that
@@ -282,6 +276,7 @@ kStatus st2init(struct kMsg *m)
   tokill=procCreate(NULL,"spaceDTOR demo",KPROC_SERVER);
   log(KLOG_LOG,0,"process creation completed. kProcess @ %x",tokill);
   ksemSignal(readyToKill);
+  return SUCCESS;
 }
 
 kStatus st2killer(kProcess *proc)
@@ -290,13 +285,14 @@ kStatus st2killer(kProcess *proc)
 	proc);
   return SUCCESS;
 }
+#endif
 
-spaceTest2(void*s,void*m)
+kStatus spaceTest2(void*s,void*m)
 {
-  struct pgSNMsg mn={PG_CLEANSPACE,st2init};
-  struct pgSKMsg mk={lastchance:st2killer};
+  //  struct pgSNMsg mn={PG_CLEANSPACE,st2init};
+  //  struct pgSKMsg mk={lastchance:st2killer};
   enter(DBMISC,"space::testDTOR");
-
+#ifdef __NOT_YET_SUPPORTED__
   sign("now creating the address space...\n");
   anykey();
   kdsInvoque(spaceClient,1,&mn);
@@ -310,14 +306,12 @@ spaceTest2(void*s,void*m)
   mk.process=tokill;
   mk.pid=tokill->pid;
   kdsInvoque(spaceClient,2,&mk);
-
+#endif
   sign("now return to sleep state\n");
   anykey();
   leave();
-
+  return KERR_NOTYET;
 }
-
-spaceTest3(void*s,void*m){}
 
 
 /*********************
@@ -343,8 +337,8 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,11,80,199,182,196);
+  d_printbox(con,0,2,80,22,bigBox);
+  d_printhline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),
 	    CON_COLOR((selected==i)?WHITE:LGREY,BLACK),
@@ -352,7 +346,7 @@ void justDisplay(console *con)
   for (text=testsInfos[selected],i=0;text && *text!='\n';
 	text+=strlen(text)+1,i++)
   kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
-  printhline(con,0,21,80,199,182,196);
+  d_printhline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 
 }
@@ -411,13 +405,13 @@ void display(console *con)
 {
 
   justDisplay(con);
-  nfoSetAction(sc(MVUP),move);
-  nfoSetAction(sc(MVDN),move);
-  nfoSetAction(sc(ENTER),launch);
+  nfo_setAction(sc(MVUP),move);
+  nfo_setAction(sc(MVDN),move);
+  nfo_setAction(sc(ENTER),launch);
 }
 
 service("showers","default")
 interface("p2-check",{"pageFrameViewer","virtualCopyTable",
-		      "spaceCTOR","spaceCLONE","spaceDTOR"});
+		      "spaceCTOR","spaceDTOR"});
 
 end

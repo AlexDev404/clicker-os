@@ -296,7 +296,7 @@ kStatus newProcessJob(struct kMsg *job)
      * arguments stored in the moSerialized structure. no 'args'
      * means no object restored.
      */
-    if (mos[i].args) moo=moClassSend(moc,MOCMD(RESTORE,mos+i));
+    if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
     if (!moo && mos[i].args) 
       errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
 	     mos[i].base);
@@ -314,10 +314,10 @@ kStatus newProcessJob(struct kMsg *job)
       errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
 
     sign("done\n");
-
-
   }
     
+  return intleave(SUCCESS);
+
 
 #ifdef __PORTED__
 
@@ -431,12 +431,13 @@ kStatus newProcessJob(struct kMsg *job)
     if (init) init(job);
   }
   return intleave(SUCCESS);
-
- fail:
-  if (moFlags) kfree(moFlags);
-  if (moClasses) kfree(moClasses);
-  if (temp) kfree(temp);
 #endif
+ fail:
+  if (mos) kfree(mos);
+  if (pgCurrSpace()==newSpace) pgSwitchSpace(parent->space);
+  if (newSpace->areas) 
+    log(KLOG_WARNING,0,"no function to delete the areas tree");
+  return FAIL;
 }
 
 #undef __FAIL_RETURN
