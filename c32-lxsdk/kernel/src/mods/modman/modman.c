@@ -12,17 +12,24 @@
  ** To ensure good responsiveness from the system, a backend**
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
+ **---------------------------------------------------------**
+ ** Last change :                                           **
+ ** pype @ 28.1.4: kill threads with NOWAIT for self-kill ..**
  *************************************************************/
-#define __MODULE__
+
+#include <api/kernel.api>
 #include <sys/global.h>
+
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
+
 #include <koLib/share.h>
-#include <sys/thread.h>
-#include <sys/display.h>
-#include <sys/showinfo.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 #include <sys/kds.h>
-#include <koLib/cursor.h>
-#include <usemod.h>
 #include <api/sfs.h>
+#include <koLib/cursor.h>
 #include <slang.h>
 #include "modman.h"
 
@@ -44,16 +51,42 @@ char *status[2];
 int dirsize; //!< amount of entries in the system "directory"
 SFSdirentry *directory=NULL;
 
-
+void modmanRefreshList();
 extern char *loadfailmsg[];
 
 client("sys.kds","module",{"load","remove"}) ModulesClient;
 client("sys.files","map",{"map"}) kFilesClient;
 
-symbols group("ksyms.debug")
-import("pid") int *DbPid;
+symbols
+export("services-var.sys.kds.kext.WARN")
+     kStatus kextWarnings(struct kmodExtension* kext, 
+			  kdefModule* def, kdsModule* mod)
+{
+  char row[41], *txt=kext->data, rowno;
+  int len;
+
+  printBox(PannelConsole,19,5,42,10,bigBox);
+  kprintc(PannelConsole,"%C%C WARNING %C",
+	  CON_GOTO(36,5), CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
+  for (len=kext->size,rowno=6;len>40 && rowno<13;
+       len-=40, rowno++, txt+=40) {
+    memcpy(row,txt,40);
+    row[40]=0;
+    kprintc(PannelConsole,"%C%s",CON_GOTO(20,rowno),row);
+  }
+  if (rowno<13 && len>0) {
+    kprintc(PannelConsole,"%C%s",CON_GOTO(20,rowno),txt);
+  } else kprintc(PannelConsole,"%C%C<truncated>%C",
+		 CON_COLOR(BLACK,LGREY), CON_GOTO(50,13),
+		 CON_COLOR(LGREY,BLACK));
+  kprintc(PannelConsole,"%C<no interactive cancel in this version>",
+	  CON_GOTO(20,14));
+
+  return SUCCESS;
+}
 end
-end
+
+extern int DbPid;
 
 int strcmp(char *s1, char* s2)
 {
@@ -69,7 +102,7 @@ int strcmp(char *s1, char* s2)
 void modmanStatus(char *message,char *extra)
 {
   if (nfoTest(pannel) && PannelConsole) {
-    printhline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
+    printHline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
     kprintc(PannelConsole,(extra)?"%C%s%s":"%C%s",
 	    CON_GOTO(2,22),message,extra);
   }
@@ -102,12 +135,13 @@ inline kStatus modmanRemove(char *n)
 void modmanEventLoop()
 {
   struct kMsg m;
-  log(KLOG_LOG,0,"event loop for Module Manager ready");
+  log(KLOG_LOG,0,"event loop for Module Manager ready on thread %x",
+      kCurrentTask());
   for(;;) {
     sign("waiting for a new message...\n");
     anykey();
     kmsgGet(messages,&m,NULL);
-
+    log(KLOG_LOG,0,"modman:> received one message with code %i\n",m.code);
     enter(DBSUB,"modman::eventLoop");
     switch(m.code) {
     case MM_NONE:
@@ -139,7 +173,7 @@ void modmanEventLoop()
         else modmanStatus("Module remove failed: ",
 			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
         if (strcmp(name,"ModuleManager")==0) {
-          printhline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
+          printHline(PannelConsole,2,22,76,' ',' ',' '); //fast wipe ;)
           kprintc(PannelConsole,"%CModule Manager removed.",CON_GOTO(2,22));
         }
 
@@ -171,7 +205,7 @@ char *namestank;
  *  Opening and checking each file is meanless in a map-file-system like
  *  SOS file system.
  */
-modmanCheckDirectory()
+void modmanCheckDirectory()
 {
   SFSdirentry *d=NULL;
   char *n=NULL;
@@ -179,10 +213,10 @@ modmanCheckDirectory()
 
   enter(DBINIT|DBSUB,"modman::checkDirectory");
   sign("counting modules... ");
-  for (d=directory;d->_class!=WORD('N','O','N','E');d++) {
+  for (d=directory;d->_class!=SFS_MAGIC('N','O','N','E');d++) {
     sign("[%ac]\n",12,d);
     anykey();
-    if (d->_class==WORD('K','M','O','D')) nbAvailableMods++;
+    if (d->_class==SFS_MAGIC('K','M','O','D')) nbAvailableMods++;
   }
   sign("%i KMOD files detected\n");
   sign("allocating memory...");
@@ -191,8 +225,8 @@ modmanCheckDirectory()
   filenames=kalloc(KMEM_KERNEL,nbAvailableMods*sizeof(char*));
   sign("done\n");
   sign("collecting filenames");
-  for (d=directory,i=0,n=namestank;d->_class!=WORD('N','O','N','E');d++)
-    if (d->_class==WORD('K','M','O','D')) {
+  for (d=directory,i=0,n=namestank;d->_class!=SFS_MAGIC('N','O','N','E');d++)
+    if (d->_class==SFS_MAGIC('K','M','O','D')) {
       sign(".");
       memcpy(n,d->name,8);
       filenames[i]=n;
@@ -207,7 +241,7 @@ int modSelected;
 char *modnames[20];
 
 //! updates the number and names of installed modules from KDS.
-modmanRefreshList()
+void modmanRefreshList()
 {
     int i=0;
     struct xsetcursor_object *c;
@@ -227,7 +261,7 @@ modmanRefreshList()
 	sign(".");
 	}
     sign("releasing cursor\n");
-    c->_class->dtor(c);
+    c->_class->kill(c);
     nbInstalledMods=i;
     if (modSelected>=nbInstalledMods) modSelected=nbInstalledMods-1;
     leave();
@@ -244,11 +278,11 @@ char *failmessages[]={
  *  so it creates communication structures itself. Compare with the 
  *  userlevel tests pannel and you'll see what we won with _thread :)
  */ 
-init()
+kStatus init()
 {
   int level=0;
   enter(DBINIT,"modulemanager::init");
-  *DbPid=getSysGlocals()->thread->id;
+  //  DbPid=getSysGlocals()->thread->id;
   if (!(pannel=nfoRegister("module Manager",modmanDisplay))) goto failed;
   level++;
   sign("got pannel %i\n",pannel);
@@ -279,6 +313,7 @@ init()
   }
   sign("refreshing active modules list...\n");
   modmanRefreshList();
+  
 
   return intleave(SUCCESS);
 
@@ -286,20 +321,21 @@ init()
   log(KLOG_ERROR,0,"Unable to initialize Module Manager: %s",
       failmessages[level]);
   if (messages) kmsgKill(messages);
-  if (backEnd) threadKill(backEnd->id);
+  if (backEnd) threadKill(backEnd->id,HYDE_SYNC);
   return intleave(FAIL);
 }
 
 //! removes all resources before leaving.
-reset()
+kStatus reset()
 {
   if (namestank) kfree(namestank);
   if (filenames) kfree(filenames);
   if (modnames) kfree(modnames);
-  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id);
+  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id,HYDE_SYNC);
   if (pannel) nfoUnregister("module Manager",pannel);
   log(KLOG_LOG,0,"module manager successfully removed\n");
-  if (getSysGlocals()->thread==backEnd) threadKill(0);
+  if (getSysGlocals()->thread==backEnd) threadKill(0,HYDE_NOWAIT);
+  return SUCCESS;
 }
 
 int fileSelected;
@@ -337,10 +373,10 @@ void modmanMove(console *con, char k)
 void modmanSend(console *con, char k)
 {
   if (filevsmod) {
-    struct kMsg m={MM_REMOVE,modnames[modSelected]};
+    struct kMsg m={MM_REMOVE,{modnames[modSelected]}};
     kmsgPut(messages,&m,NULL);
   } else {
-    struct kMsg m={MM_LOAD,filenames[fileSelected]};
+    struct kMsg m={MM_LOAD,{filenames[fileSelected]}};
     kmsgPut(messages,&m,NULL);
   }
 }
@@ -352,9 +388,9 @@ void modmanDisplay(console* con)
 
   enter(DBNFO,"modman::display");
   PannelConsole=con;
-  printbox(con,0,2,80,22,*pBigBox);
-  printhline(con,0,21,80,199,182,196);
-  printvline(con,40,2,19,209,193,179);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,21,80,199,182,196);
+  printVline(con,40,2,19,209,193,179);
   kprintc(con,"%C Available %C Installed ",CON_GOTO(3,2),CON_GOTO(43,2));
   for (i=0;i<20;i++)
     if (i<nbAvailableMods) 
@@ -382,3 +418,8 @@ void modmanDisplay(console* con)
 }
 
 /*! @} */
+
+client("display","box") printClient;
+client("sys.showinfo","basic") nfoClient;
+client("sys.error","log") logClient;
+client("sys.scheduler","default") threadClient;

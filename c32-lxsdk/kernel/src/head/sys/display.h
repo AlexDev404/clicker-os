@@ -83,10 +83,10 @@ typedef struct dspBoxPattern {
 #ifndef __API_SHOWER_H
 void printbox(console *con,char x, char y, char w, char h, dspBoxPattern *ptrn);
 void printarea(console *con,dspArea *a);
-void printhline(console *con,char x,char y,char len,
+void printhline(console *con,char x,char y,byte len,
 		char stx,char etx,char txt);
 
-void printvline(console *con,char x,char y,char len,
+void printvline(console *con,char x,char y,byte len,
 		char stx,char etx,char txt);
 #endif
 extern dspBoxPattern bigBox,smallBox;
@@ -94,8 +94,11 @@ extern dspBoxPattern bigBox,smallBox;
 #endif
 
 #ifndef __MODULE__
+int dspTestKey(int k);
 void kprint(char *msg, ...);
 void kprintc(console *con, char *msg,...);
+int kprints(char *buffer,int size,char *msg,...);
+
 extern console banners[];
 #endif
 

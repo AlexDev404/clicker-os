@@ -18,11 +18,11 @@ int strncmp(char *s1,char *s2, int n)
 }
 
 export("strcpy")
-int strcpy(char *s1, char *s2)
+char* strcpy(char *s1, char *s2)
 {
   int l=strlen(s2);
   memcpy(s1,s2,l+1);
-
+  return s1;
 }
 
 end

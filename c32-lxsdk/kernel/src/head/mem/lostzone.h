@@ -39,6 +39,7 @@ typedef struct lzObject {
   word selector; //!< data selector where allocation takes place 
   word nbBoxes; //!< number of entries in box[]
   void *base; //!< address of the lowest zone managed (defines box[0])
+  word nbget, nbadd; //!< for accounting ...
   lzBox box[0];
 } lzObject;
 

@@ -3,10 +3,17 @@
 /*****************************************************************
  ** WARNING: you should load PAGER-II module if you want to use **
  **   these services                                            **
+ **-------------------------------------------------------------**
+ ** modifiers:                                                  **
+ ** __DONT_USE_CLUSTERS__ : avoid sys.paging:clusters interface **
+ ** __DONT_USE_SPACES : avoid :space interface                  **
+ ** __DONT_USE_FRAMEVIEWER__ : avoid :frameviewer interface     **
  *****************************************************************/
 #ifndef __KDS_H
 #include <sys/kds.h>
 #endif
+
+#error "this is an obsolete interface. Please use <api/kpaging.api> instead"
 
 
 #include <koLib/list.h>
@@ -45,28 +52,14 @@ struct pgCRMsg {
   dword size;
 };
 
-#ifdef __MODULE__
-#ifndef __EINSTEIN_H
-// macros de conversion d'adresse logique/absolue.
-extern void *code32a;
-static inline void *l2a(void *p)
-{
-  return p+(int)code32a;
-}
 
-static inline void *a2l(void *p)
-{
-  return (void *)((int)p - (int)code32a);
-}
-#endif // EINSTEIN.H
-#endif // MODULE
-
-#ifndef __DONT_USE_ADDRESS_SPACES__
+#ifndef __DONT_USE_SPACES__
 
 enum pgSpaceCopyMode {
-  PG_CLEANSPACE,
-  PG_CLONESPACE,
-  PG_SERVERSPACE,
+  PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
+  PG_CLONESPACE, //!< create a duplicata of the current space
+  PG_CLONEENVSPACE, //!< create a clone of the current environment
+  /*!< the process-specific area will be cleaned. */
 };
 
 typedef kStatus (processInitType)(struct kMsg*);
@@ -86,7 +79,7 @@ struct pgSNMsg {
 struct pgSKMsg {
   struct kProcess *process;
   procKillLastChanceFct *lastchance;
-  int pid;
+  kPid pid;
 };
 
 //! message for AddressSpaces::search()

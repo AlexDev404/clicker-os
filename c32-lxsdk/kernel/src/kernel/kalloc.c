@@ -14,7 +14,8 @@
 #include <sys/global.h>
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
-#include "../core/head/einstein.h"
+//#include "../core/head/einstein.h"
+#include <mem/paging.h>
 #include <slang.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
@@ -90,7 +91,7 @@ void* kalloc(kmemProp p,int size)
 
   for(i=0;t && !ret;i++,t=t>>1) {
     if (t%2)
-      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PAGEGRAN);
+      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PG_SIZE);
   }
   sign("got %x\n",ret);
 
@@ -156,7 +157,7 @@ kStatus kfree(void *ptr)
 {
   kmemManInfo *man;
   enter(DBMEM|DBALLOC,"kmem::free");
-  if (man=kmFindA(ptr)) {
+  if ( (man=kmFindA(ptr)) ) {
     KLOCK();
 
     sign("%s will free %x\n",man->name,ptr);
@@ -201,9 +202,6 @@ kStatus kmRegister(char *name, kmemProp p,
   for (i=0; i<KMEM_NBALLOC && t%2; i++,t=t>>1)    
     sign(".");
 
-
-  /*  if (i==KMEM_NBALLOC) 
-      return intleave(FAIL);*/
   if (i<KMEM_NBALLOC) {
     sign("found empty slot %i\n",i);
     for (j=0,t=1;j<KMEM_NBPROPS;j++,t=t<<1)

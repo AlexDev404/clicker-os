@@ -12,6 +12,7 @@
 
 #include <sys/display.h>
 #ifndef __API_SHOWER_H
+#ifdef __OBSOLETE__
 //! for printbox
 typedef struct dspPrintBoxMsg {
   console* con; //!< console identifier
@@ -48,6 +49,7 @@ typedef struct nfoRegisterMsg {
   void (*print)(console*);
   int nb;
 } nfoRegisterMsg;
+#endif
 #endif 
 
 //! log system  - log entry (lvl,code,format,...)
@@ -63,5 +65,11 @@ typedef struct logLogMsg {
 typedef struct kdsModLoadMsg {
   char name[0];
 } kdsModLoadMsg;
+
+typedef struct kdsMoadLoadXMsg {
+  char *name;
+  kStatus result;
+  struct kdsModule **target;
+} kdsModLoadXMsg;
 
 #endif

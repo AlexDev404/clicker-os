@@ -9,10 +9,12 @@
  **  pype - 20.05.02 - updated for modules dependencies.
  ** Last debug :
  **  pype - 21.04.02 - enforcing GROUP command use group names :)
+ **  pype - 07.05.04 - allow automagic linking to objects.
  *****************************************************************************/
 
 #include <koLib/strbuff.h>
 #include <sys/kvars.h>
+#include "noexport.h"
 //#define __PARANOIA__
 
 //======[ Utility functions ]==================================================
@@ -28,18 +30,20 @@
  *///--------------------------------------------------------------------------
 kStatus modExportOneSymbol(kdefSyms *def)
 {
-  char *interned;
+  //  char *interned;
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("interning ...");
-  interned=kdsIntern(def->name);
+  /** register handles internment
+      interned=kdsIntern(lCar(modNamers)->dom,def->name);
+  */
   sign("registering ...");
   anykey();
-  if(!kdsRegister(lCar(modNamers),interned,kdsExportType(def->type),
+  if(!kdsRegister(lCar(modNamers),def->name,kdsExportType(def->type),
 		  (kdsValue){ptr:def->value})) {
     sign("discarding ...");
     anykey();
-    kdsDiscard(interned);
+    //    kdsDiscard(lCar(modNamers)->dom,interned);
     kdsLookup(lCar(modNamers),def->name,&type);
     if (type!=KDS_INVALID)
       log(KLOG_WARNING,KERR_SYMDUP,"symbol %s already registered\n",def->name);
@@ -47,7 +51,7 @@ kStatus modExportOneSymbol(kdefSyms *def)
   } else {
     sign("validating ...");
     anykey();
-    kdsValidate(interned);
+    //    kdsValidate(lCar(modNamers)->dom,interned);
   }
   sign("all done\n");
   return intleave(SUCCESS);
@@ -66,7 +70,7 @@ kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer)
   enter(DBINIT|DBKDS|DBSUB,"mod::removeOneSymbol");
   
   ptr=kdsLookup(lCar(modNamers),def->name,&type).ptr;
-  if (type==KDS_ATOMIC|KDSA_POINTER && ptr>=referrer->base &&
+  if (type==(KDS_ATOMIC|KDSA_POINTER) && ptr>=referrer->base &&
       ptr<referrer->base+referrer->size) {
     sign("symbol is about to be unregistered");
     return intleave(kdsUnregister(lCar(modNamers),def->name));
@@ -88,12 +92,15 @@ kStatus modCreateGroup(kdefSyms *def)
   case  KDS_INVALID:
     sign("creating...\n");
     if(!(n=(kdsNamer*)kdsRegister(lCar(modNamers),
-				  c=kdsIntern(def->name),
+				  /** register handles internment
+				   *  c=kdsIntern(lCar(modNamers)->dom,def->name),
+				   */
+				  def->name,
 				  KDS_SET,(kdsValue){i:0}))) {
-      kdsDiscard(c);
-      fail("cannot create group\n");
+      //      kdsDiscard(lCar(modNamers)->dom,c);
+      fail("cannot create group [%s]\n",def->name);
     }
-    kdsValidate(c);
+    //    kdsValidate(lCar(modNamers)->dom,c);
     type=KDS_SET;
     /* continues as a KDS_SET */
  case  KDS_SET:
@@ -123,7 +130,7 @@ kStatus modImportOneSymbol(kdsModule *mod,kdefSyms *def)
   enter(DBKDS|DBINIT|DBSUB,"mod::importOne");
 
   v=kdsLookup(lCar(modNamers),def->name,&type);
-  if (type==KDS_ATOMIC|KDSA_POINTER)
+  if (type==(KDS_ATOMIC|KDSA_POINTER))
      rmodFindOwner(v.ptr,mod);
 
   if (type!=KDS_INVALID) {
@@ -161,15 +168,15 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
 
   enter(DBKDS|DBINIT|DBSUB,"mod::auto-importOne");
   v=kdsLookup(lCar(modNamers),def->name,&type);
-  if (!(type&KDS_ATOMIC)) {
+  if (type==KDS_INVALID||type==KDS_SET) {
     errlog(KLOG_ERROR,KERR_SYMMISS,
-	   "missing/bad-typed mandatory symbol %s",def->name);
+	   "missing/bad-typed mandatory symbol '%s'",def->name);
   }
   sign("returned value %x",v.ptr);
-  if (type==KDS_ATOMIC|KDSA_POINTER)
+  if (type==(KDS_ATOMIC|KDSA_POINTER))
 	rmodFindOwner(v.ptr,mod);
-/*    errlog(KLOG_ERROR,KERR_SYMMISS,
-	   "symbol %s belongs to no module!",def->name);
+  /*    errlog(KLOG_ERROR,KERR_SYMMISS,
+	"symbol %s belongs to no module!",def->name);
   */
   sign("linking to %s",def->name);
   for (relocs=(dword*)def->value; relocs!=KMOD_RELOC_ENDOFLIST ;
@@ -177,10 +184,10 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
     sign("reloc = %x+%x -- ",relocs,mod->base);
     anykey();
     relocs=(dword*)(((void*)relocs)+(dword)mod->base);
-    if (relocs<mod->base || relocs>mod->base+mod->size) {
-	errlog(KLOG_SEVERE,KERR_SYMMISS,
-		"invalid relocation %x out of %x..%x",
-		relocs,mod->base,mod->base+mod->size);
+    if ((void*)relocs<mod->base || (void*)relocs>mod->base+mod->size) {
+      errlog(KLOG_SEVERE,KERR_SYMMISS,
+	     "invalid relocation %x out of %x..%x",
+	     relocs,mod->base,mod->base+mod->size);
     }
     xr.raw=*relocs;
     sign("read value %x\n",xr.raw);
@@ -208,15 +215,14 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
  */
 kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 {
-  byte type;
-  char* interned;
-
   enter(DBINIT|DBKDS,"modExportSymbols");
+
+  modNamers=lCons(kdsMain.root,NULL);
 
   while (def->type!=KDSX_END) {
     if (stg==KMOD_STAGE_AUTO) anykey();
     else sign("processing (%x)\"%s\" ",def->name,def->name);
-    switch(def->type) {
+    switch(def->type&KDSX_COMMANDMASK) {
     case KDSX_SYMBOL:
       sign("regular symbol for exports\n");
       if (stg!=KMOD_STAGE_UNLOAD) {
@@ -240,7 +246,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       anykey();
       if (lCar(modNamers)==(void*)-1) {
 	sign("wrapper destruction");
-	kdsNamerDtor(previous);
+	kdsNamerKill(previous);
 	if (!(modNamers=lCdr(modNamers)))
 	  log(KLOG_SEVERE,KERR_MODSTRUCT,
 	      "unbalanced group lines after wrapper deletion");
@@ -267,6 +273,9 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
     def++;
     sign("done\n");
   }
+
+  lDiscard(modNamers);
+
   return intleave(SUCCESS);
 }
 
@@ -290,7 +299,7 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
   enter(DBKDS|DBINIT,"modCheckInterfaces");
   sign("[");
-  if (itf=kdsGetInterface(svc,*iname,KDSS_NONE)) {
+  if ( (itf=kdsGetInterface(svc,*iname,KDSS_NONE)) ) {
     // Already defined interface. Checks definitions match
     sign("%s present\n",*iname);
     anykey();
@@ -323,18 +332,20 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
     sign("interface created: adding methods");
     for(mname=iname+2,j=0;*mname;mname++) {
-      kdsAddMethod(itf,interned=kdsIntern(*mname));
-      kdsValidate(interned);
+      interned=kdsIntern(svc->dom,*mname);
+      kdsAddMethod(itf,interned);
+      kdsValidate(svc->dom,interned);
       sign("%s.",interned);
       anykey();
     }
 
     // then add it to the service.
     sign("\nadding to service\n");
-    if (!kdsAddInterface(svc,kdsIntern(*iname),itf)) 
+    interned=kdsIntern(svc->dom,*iname);
+    if (!kdsAddInterface(svc,interned,itf)) 
       errsign(KERR_MODUNKNOWN,"something wrong :(\n");
 
-    kdsValidate(interned);
+    kdsValidate(svc->dom,interned);
   }
   sign("all done\n");
   leave();
@@ -364,7 +375,7 @@ kStatus modRegisterOneClient(kdefClient *c)
   if (!svc) errsign(KERR_MODSVC,"service [%s] not found\n",c->service);
   
   itf=kdsGetInterface(svc,c->interface,KDSS_NONE);
-  if (!itf) fail("unknown interface\n");
+  if (!itf) errsign(KDSE_NOENT,"unknown interface\n");
   sign("computing interfaces size...\n"); anykey();
   if (c->names[0]==NULL) nbmth=itf->nbmethods;
   else for(nbmth=0;c->names[nbmth];nbmth++);
@@ -372,8 +383,11 @@ kStatus modRegisterOneClient(kdefClient *c)
   mthtbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
   sign("got %x",mthtbl);
   sign("adding client..."); anykey();
-  if (!(*(c->target)=kdsAddClient(svc,c->interface,
-				  c->names,(kdsProcPtr**)mthtbl)))
+  if (*(c->target) == KDS_DEFER_LINK &&
+      (*(c->target)=kdsLazyClient(svc,c->interface,c->names,
+				  (kdsProcPtr**)mthtbl)));
+  else if (!(*(c->target)=kdsAddClient(svc,c->interface,
+				       c->names,(kdsProcPtr**)mthtbl)))
     fail("cannot register client\n");
   sign("ok\n");
   anykey();
@@ -384,8 +398,11 @@ kStatus modRegisterOneClient(kdefClient *c)
  **  system.modules recognizer
  ********************************************************************/
 
-char *modToString(kdsRecognizer*, kdsModule* mod);
-
+//! system.modules.* recognizer.
+/*! this recognizer will give modules a 'toString' function. Future
+ *  extensions should allow it to read base, limit, dependencies, etc.
+ *  as well ...
+ */
 kdsRecognizer kModRecognizer={
    _class:"system.modules.?",
    tostring:(kdsToStringFct*)modToString,
@@ -394,6 +411,7 @@ kdsRecognizer kModRecognizer={
 
 char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
 {
+
 #ifdef __NO_STRING_BUFFERS__
    static char buffer[80];
    enter(DBKDS|DBMISC,"system.modules.?");
@@ -401,6 +419,7 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
 	   mod->base,mod->base+mod->size-1,mod->type);
    return xleave(char *,buffer);
 #else
+
    char *m;
    kStringBuffer *sb=sCurrent();
    if (!sb || !sb->cbuffer) return "<string buffer needed>";
@@ -412,13 +431,15 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
    return xleave(char*, m);
 #endif
 }
+
+
 #ifdef __MOD_DEPENDENCIES__
 #include <koLib/setavl.h>
 
-typedef struct rmod_object {
-  avlNode pointers;
-  kdsModule *mod;
-} rmod_object;
+/*! modules dependencies support. 
+ *  the rmod_object is stored in allMods.
+ *  comparison is made based on a keypair (just like memory objects :(
+ */
 
 
 avlTree *allMods=NULL;
@@ -520,7 +541,7 @@ kStatus rmodFindOwner(void *sym, kdsModule *requester)
 
 kStatus rmodInit()
 {
-  allMods=avlCtor(sizeof(rmod_object),
+  allMods=avlNew(sizeof(rmod_object),
 		  sizeof(kdsModule*),
 		  rmodCompare);
   return allMods!=NULL;

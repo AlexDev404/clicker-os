@@ -1,7 +1,6 @@
 include ../config.$(OSTYPE)
 include ../makefile.$(OSTYPE)
 # tools/slang/
-CC=gcc
 CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 
 # make file for the whole GuIDL project
@@ -9,8 +8,12 @@ CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 # making the whole project
 all:
 	@ echo 'Building compiler ...'
+	@ $(MAKE) -C comp all
 	@ $(MAKE) -C comp test
 
+syntax:
+	@ $(MAKE) -C tools all
+	@ $(MAKE) -C tools data
 
 
 
@@ -40,7 +43,7 @@ exports.c: test.c slang$(EXE_SUFFIX)
 
 %.o: %.c $(srcpath)/src/head/*
 	@ echo 'compiling $< ... '
-	@ gcc $< -c -I $(srcpath)/src/head
+	@ $(cc) $< -c -I $(srcpath)/src/head
 
 
 clean:
@@ -48,6 +51,9 @@ clean:
 	@ $(MAKE) -C comp clean
 	@ -$(CLEANUP) $(NOERROR)
 	@ -$(RM) slang$(EXE_SUFFIX) $(NOERROR)
+
+cleaner: clean
+	@ $(MAKE) -C tools clean
 
 tarball:
 	@ echo 'Making archive ...'

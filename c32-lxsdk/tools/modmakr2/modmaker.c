@@ -1,47 +1,25 @@
 /************************************************************************
  ** the ModMaker                                                       **
  **--------------------------------------------------------------------**
- ** Produces a Clicker module out of a "special" DjGpp COFF file       **
+ ** Produces a Clicker module out of a "special" DjGpp  file           **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
+ ** Last Debug : pype - 27.04.03 - using "rb" for reading  KEXTs       **
  ***********************************************************************/
 
 #include "global.h"
 #define AUTOSIZE 0
-#include "coff.h"
+
+#include <sys/kdsdef.h>
+#include <file/kmod.h>
 #include "modmaker.h"
-#include "kdsdef.h"
 
-#ifndef __KDSDEF_H
 
-typedef struct kdefServer {
-    char *server_name;
-    char *service_name;
-  void *private;        //!< private datas
-  int (*open)();
-  int (*close)();
-  int (*respawn)();
-  void *wk;
-  void *slp;
-  void *imps; //!< all the implementations
-  /*!< it must be ended by a "empty implementation" (one with the
-   *   symbolic name being NULL and having 0 methods)
-   */
-  char *queue_name;
-  void **queue_target;
-  char *thread_name;
-  void **thread_target;
-} kdefServer;
-
-#endif
-
-#define writeError() error("error writing output file")
-
-mod_check_servers(coffSectionInfo *link,int synchronous)
+mod_check_servers(SectionInfo *link,int synchronous)
 {
   kdefModule *mod;
   kdefServer *srv;
   enter(DBSUB,"mod::check_servers");
-/*
+#ifdef __CHECK_ASYNCHRNONOUS__
   mod=(kdefModule*)link->data;
   sign("retrieving server from link datas @%x\n",link->data);
   srv=(kdefServer*)(link->data+(int)(mod->srv));
@@ -50,8 +28,8 @@ mod_check_servers(coffSectionInfo *link,int synchronous)
     sign("server=[%ax]\n",sizeof(kdefServer)>>2,srv);
     anykey();
     sign("%s:",srv->server_name+(int)(link->data));
-    anykey();
-    if (synchronous && (srv->queue_name || srv->thread_name)) {
+     anykey();
+     if (synchronous && (srv->queue_name || srv->thread_name)) {
       fprintf(stderr,"asynchronous server %s in synchronous module.\n",
 	      srv->server_name);
       error("module inconsistency");
@@ -61,12 +39,13 @@ mod_check_servers(coffSectionInfo *link,int synchronous)
       App.errors++;
     }
   }
-*/
+#endif
   leave();
 }
 
-void mod_check(coffsummary *info)
+void mod_check(summary *info)
 {
+  int i;
   enter(DBSUB,"mod::check");
   if (!info->text || !info->data || !info->link || !info->bss) 
     error("section missing!");
@@ -81,17 +60,42 @@ void mod_check(coffsummary *info)
     break;
   default:
     error("unknown type: impossible to check!\n");
-
   }
+  for (i=0;i<App.xheaders_cnt;i++) {
+    FILE* f;
+    if (App.xheaders[i].mandatory&2) {
+      int size=strlen(App.xheaders[i].file)+1;
+      App.xheaders[i].size=size;
+      App.xheaders_size+=8+size;
+    } else {
+      if (f=fopen(App.xheaders[i].file,"rb")) {
+	int size;
+	fseek(f,0,SEEK_END);
+	size=(int)ftell(f);
+	App.xheaders[i].size=size;
+	App.xheaders_size+=8+size;
+	sign("successfully identified %s (%i bytes) as data file for KEXT %i\n",
+	     App.xheaders[i].file,App.xheaders[i].size, i);
+	fclose(f);
+      } else {
+    	sign("bad KEXT %i (%s)\n",i,App.xheaders[i].file);
+    	App.xheaders[i].size=-1; // mark as a bad kext.
+      }
+      anykey();
+    }
+  }
+  sign("detected %i bytes in %i extra headers",App.xheaders_size,App.xheaders_cnt);
   leave();
 }
 
-void mod_writeheaders(FILE *f,coffsummary *info,modType type)
+void mod_writeheaders(FILE *f,summary *info,modType type)
 {
   sfsHeader h={magic:SFS_MODULE_MAGIC};
-  modHeader h2={vermaj:KMOD_VERSION_MAJOR,
-		vermin:KMOD_VERSION_MINOR,
+  modHeader h2={vermaj:App.autoImported?KMOD_VERSION2_MAJOR:KMOD_VERSION_MAJOR,
+		vermin:App.autoImported?KMOD_VERSION2_MINOR:KMOD_VERSION_MINOR,
 		type:type};
+  int i;
+
   enter(DBFILE,"mod::writeheaders");
   
 
@@ -112,8 +116,8 @@ void mod_writeheaders(FILE *f,coffsummary *info,modType type)
   sign("name copied\n");
   h2.target=App.target;
   h2.runsize=info->text->size+info->data->size+info->bss->size;
-  h2.body=SFSHSZ+MODHSZ;
-  h2.reloc=SFSHSZ+MODHSZ+h.lsize;
+  h2.body=SFSHSZ+MODHSZ+App.xheaders_size;
+  h2.reloc=SFSHSZ+MODHSZ+h.lsize+App.xheaders_size;
   h2.bodysz=h.lsize-info->link->size;
   h2.nbrelocs=(info->data->nbreloc + info->text->nbreloc +
 	       info->link->nbreloc);
@@ -121,10 +125,39 @@ void mod_writeheaders(FILE *f,coffsummary *info,modType type)
   sign("writing...");
   if (fwrite(&h2,MODHSZ,1,f)!=1) writeError();
   sign("ok\n");
+  
+  for (i=0;i<App.xheaders_cnt;i++) {
+    struct kmodExtension kext={0,0,{}};
+    int ksize=App.xheaders[i].size;
+
+    memcpy(&(kext.magic),App.xheaders[i].tag,4);
+    kext.size=ksize|(App.xheaders[i].mandatory&1?KMOD_MANDATORY_EXTENSION:0);
+    if (ksize==0) fprintf(stderr,"WARNING: extension %s has null size\n",
+			      App.xheaders[i].tag);
+    // there is no point opening the file if the extension's size is 0.
+    sign("writing KEXT#%i (%s, %i bytes)\n",
+    	i, App.xheaders[i].file, App.xheaders[i].size);
+    if (ksize!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && ksize!=0) {
+      char data[ksize];
+      int rbytes;
+
+      if (!(App.xheaders[i].mandatory&2)) {
+	FILE* source=fopen(App.xheaders[i].file,"rb");
+	if (!source || (rbytes=fread(data,1,ksize,source))!=ksize) {
+	  sign("only %i bytes can be read!\n",rbytes);
+	  readError();    	
+	} 
+	if (fwrite(data,1,ksize,f)!=ksize) writeError();
+	fclose(source);
+      } else {
+	if (fwrite(App.xheaders[i].file,1,ksize,f)!=ksize) writeError();
+      }
+    }
+  }
   leave();
 }
 
-void mod_writeraw(FILE *f,coffSectionInfo* info)
+void mod_writeraw(FILE *f,SectionInfo* info)
 {
   int wrote;
   enter(DBSUB,"mod::writeRaw");
@@ -134,7 +167,7 @@ void mod_writeraw(FILE *f,coffSectionInfo* info)
   leave();
 }
 
-void mod_writereloc(FILE *f,coffSectionInfo* info)
+void mod_writereloc(FILE *f,SectionInfo* info)
 {
   int i=0;
   ulong temp;
@@ -153,33 +186,33 @@ void mod_writereloc(FILE *f,coffSectionInfo* info)
 
 //--------------------------------------------------------------------
 // Main routine
-// usage: mkcoff <input file> <output file> <initial position>
+// usage: mk <input file> <output file> <initial position>
 //--------------------------------------------------------------------
 main(int argc, char *argv[])
 {
-  coffsummary *infos;
+  summary *infos;
 
   unsigned int location;
   clpProcess(App.options,(clpArg){argc,argv});
   enter(DBMAIN,"main");
   init();
-  App.inFile=coff_open(App.inName);
+  App.inFile=(FILE*)_open(App.inName);
   if (location) sign("the program will be relocated at %x\n",location);
   else sign("no relocation needed\n");
-  infos=coff_analyse(App.inFile);
+  infos=(summary*)_analyse(App.inFile);
 
   mod_check(infos);
 
   sign("relocating...\n");
-  coff_relocate(App.inFile,infos,infos->text,App.target);
-  coff_relocate(App.inFile,infos,infos->data,App.target);
+  _relocate(App.inFile,infos,infos->text,App.target);
+  _relocate(App.inFile,infos,infos->data,App.target);
 
   //! let's do everything magical :)
   if (App.autoImported) 
     infos->autoimport=nsProcess(infos->link,infos)+infos->link->base;
 
 
-  coff_relocate(App.inFile,infos,infos->link,App.target);
+  _relocate(App.inFile,infos,infos->link,App.target);
 
   if (App.errors){
 	fclose(App.outFile);
@@ -194,7 +227,9 @@ main(int argc, char *argv[])
   mod_writeraw(App.outFile,infos->text);
   mod_writeraw(App.outFile,infos->data);
   mod_writeraw(App.outFile,infos->link);
- 
+#ifdef __ENFORCE_RELOCS_ALIGNMENT__ 
+  mod_align(App.outFile);
+#endif
   mod_writereloc(App.outFile,infos->text);
   mod_writereloc(App.outFile,infos->data);
   mod_writereloc(App.outFile,infos->link);

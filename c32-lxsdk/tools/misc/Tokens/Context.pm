@@ -1,0 +1,101 @@
+package Tokens::Context;
+use strict;
+
+use vars qw ($VERSION @ISA);
+
+$VERSION = '0.1';
+
+sub import {
+  $ENV{C32QUIET} or print STDERR "[Tokens::Tokens]";
+}
+
+# we just receive the name of the caller ...
+sub new {
+  my $class=shift;
+  my $caller=shift;
+
+  my $self = {};
+  bless $self;
+
+  # PATH is the complete path (as a list) within the CODE
+  $self->{CALLER}=$caller;
+  return $self;
+}
+
+sub setxhook {
+  my $self=shift;
+  my $keyword=shift;
+  my $extra=shift;
+  my $code=shift;
+
+  exists $main::context->{hooks}->{$keyword} and 
+    die "$self->{CALLER}: keyword $keyword already registered";
+  $main::context->{hooks}->{$keyword}=[$extra, $code];
+
+  return;
+}
+
+sub whendone {
+  my $self=shift;
+  my $code=shift;
+  exists $main::context->{whendone} and
+    die "block terminator function already set up";
+  $main::context->{whendone}=$code;
+  return;
+}
+
+sub sethook {
+  my $self=shift;
+  my $code=shift;
+  my @keywords=@_;
+
+  foreach my $keyword(@keywords) {
+    exists $main::context->{hooks}->{$keyword} and 
+      die "$self->{CALLER}: keyword $keyword already registered";
+    $main::context->{hooks}->{$keyword}=["$self->{CALLER}.$keyword", $code];
+  }
+  return;
+}
+
+sub terminator {
+  my $self=shift;
+  my $code=shift;
+  push @{$main::context->{terminators}},[$self->{CALLER}, $code];
+}
+# returns the content of the tagged item.
+sub toString {
+  my $self=shift;
+  return $self->{CALLER};
+}
+
+
+# write stuffs to the 'init' section
+sub wrinit {
+  my $self=shift;
+  my $depth=shift;
+  my $href=$main::context;
+  my @values=@_;
+
+  while ($depth) {
+    exists $href->{upper} or
+      die "excessive depth $depth in wrinit @_ on $main::context->{name}";
+    $href=$href->{upper};
+    $depth--;
+  }
+  push @{$href->{init}},@values;
+}
+# write stuffs to the 'init' section
+sub wrfini {
+  my $self=shift;
+  my $depth=shift;
+  my $href=$main::context;
+  my @values=@_;
+
+  while ($depth) {
+    exists $href->{upper} or
+      die "excessive depth $depth in wrfini @_ on $main::context->{name}";
+    $href=$href->{upper};
+    $depth--;
+  }
+  push @{$href->{cleanup}},@values;
+}

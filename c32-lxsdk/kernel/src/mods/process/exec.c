@@ -8,16 +8,19 @@
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
  *************************************************************************/
 #include <api/kernel.api>
-
-#define __IMPLEMENTS_PROCESS
+//#define __IMPLEMENTS_PROCESS
 #include <sys/global.h>
+
+#define __SYS__PAGING_SPACE_PREFIX(x) space##x
+#include <api/kpaging.api>
+
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
 #include <sys/kds.h>
-#include <api/paging.h>
-#include <mem/pager2.h>
-#include <api/process.h>
+#define __NO_SYMBOLS__
+#include <api/process.api>
+#undef __NO_SYMBOLS__
 #include <api/sfs.h>
 #include <koLib/share.h>
 
@@ -42,7 +45,7 @@ symbols
 import("ksyms.userAddress") userAddressFct* userAddress;
 end
 */
-client("sys.paging","spaces") spaceClient;
+client("sys.paging","space") spaceClient;
 client("sys.files","map") sys_filesClient;
 
 
@@ -58,10 +61,10 @@ kdsService *binterpreterSvc=NULL;
 
 
 
-void execHelper(struct kMsg *m)
+kStatus execHelper(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  kThread *t;
+  //  kThread *t;
   struct kMsg msg;
 
   enter(DBSCALL,"process::exec::helper");
@@ -90,7 +93,7 @@ void execHelper(struct kMsg *m)
   }
 
   sign("all done\n");
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -105,8 +108,9 @@ void execHelper(struct kMsg *m)
  */
 int _execCall(kResource *res, kresParams *p)
 {
+  kStatus ok;
   sfsFileImage *img,*kimg;
-  struct pgSNMsg mm={PG_CLEANSPACE,execHelper};
+  //  struct pgSNMsg mm={PG_CLEANSPACE,execHelper};
   struct kMsg msg;
   char* name=(char*)userAddress(0,KPARAM1(p),KPARAM2(p),0);
   int size;
@@ -126,12 +130,12 @@ int _execCall(kResource *res, kresParams *p)
 
   sign("looking for a binterpreter service...\n");
   if (!binterpreterSvc)
-	binterpreterSvc=(kdsService*)(kdsLookup(NULL,
-		"services.sys.binterpreter",NULL).ptr);
+    binterpreterSvc=(kdsService*)
+      (kdsLookup(NULL,"services.sys.binterpreter",NULL).ptr);
   if (!binterpreterSvc)
-	errlog(KLOG_ERROR,KERR_NOENT,
-		"No binary interpreter service provider");
-
+    errlog(KLOG_ERROR,KERR_NOENT,
+	   "No binary interpreter service provider");
+  
   sign("preparing EXECUTOR message");
   msg.data[0]=kalloc(KMEM_KERNEL,KPARAM2(p));
   memcpy(msg.data[0],name,KPARAM2(p));
@@ -141,13 +145,15 @@ int _execCall(kResource *res, kresParams *p)
   kmsgPut(execQueue,&msg,NULL);
   sign("ready to create new process...\n");
   anykey();
-  return intleave(kdsInvoque(spaceClient,1,&mm));
+  ok=spaceCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,execHelper);
+  return intleave(ok);
 }
 
 /**
  * prepare usage of EXEC system call.
  */
-execDoInit() {
+kStatus execDoInit() {
   execQueue=kmsgNew(1,NULL,0);
+  return (execQueue!=NULL);
 }
 

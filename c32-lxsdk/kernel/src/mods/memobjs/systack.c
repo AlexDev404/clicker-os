@@ -10,30 +10,41 @@
  **-------------------------------------------------------------------------**
  ** Initial Release: Pype - 15.4.1 - special protection for Kernel          **
  ** Last change: Pype - 10.8.1 - installing the CLONE handler.              **
+ **   Pype - 9.10.3 - moving to KDS2                                        **
  ** Last debug: none							    **
  ****************************************************************************/
-#define __MODULE__
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <mem/memobj.h>
 #include <mem/stack.h>
-#include <einstein.h>
+#include <mem/momsg.h>
 #include <mem/paging.h>
-#define __MOD_USE_SEGMENTS__
-#include <usemod.h>
-#include <mem/pager2.h>
-#include <api/paging.h>
+#include <mem/memmap.h>
+#include <api/kpaging.api>
+
 #include <x86/descrtbl.h>
 #include <slang.h>
 
 
-typedef int (pgtblfct)(union pgEntry *,struct pgTableNfo*);
-typedef dword (pggffct)();
 
-symbols
-     import("ksyms.pgCopyTable") pgtblfct* pgCopyTable=NULL;
-     import("ksyms.pgDiscardTable") pgtblfct* pgDiscardTable=NULL;
-     import("services-var.sys.paging.pgGetFrame") pggffct* pgGetFrame;
-end
+stkObject *systkCreate(stkClass* class,systkInit *params);
+kStatus systkDestroy(stkClass* class,stkObject *myMo);
+kStatus systkHandler(stkClass* class,stkObject *it, moMessage msg);
+
+
+stkClass systkClass=(stkClass) {
+  _: {
+    pname: "systack",
+    size: sizeof(stkClass),
+    ipsize:sizeof(systkInit),
+    mode:MOCLASS_KREFERENCE,
+    super:&moDefaultClass,
+    handler:(moHandler*)systkHandler,
+    create:(moCreate*)systkCreate,
+    destroy:(moDestroy*)systkDestroy,
+    implements: {
+    },
+  }
+};
 
 
 /*********************************************************************
@@ -42,115 +53,89 @@ end
  ** Descriptions and methods of the memory class "SYSTACK"          **
  *********************************************************************/
 
-moObject *systkNew(moClass* class,systkInit *params);
-kStatus systkKill(moClass* class,moObject *myMo);
-kStatus systkFind(moClass* class,void *addr, moObject **res);
-kStatus systkMan(moClass* class,moObject *it, moMessage msg);
 
-//! class variables.
-#ifdef __STATIC_VTABLE__
-struct stkVtable sysVtable;
-#endif
-
-/*! \addtogroup modmemobjs 
- *  @{
- */
-
-//! memory class descriptor, blah blah ...
-moClass systkClass=(moClass){
-	id:{name:"SSTK"},
-	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_CUSTOM,
-	new:(moNew*)systkNew,
-	kill:systkKill,
-	find:systkFind,
-	handler:(moHandler*)systkMan,
-	ipsize:sizeof(systkInit),
-#ifdef __STATIC_VTABLE__
-	vtable:&sysVtable
-#endif
-};
-
-
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(stkObject *,x) //#
+stkObject * //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 //======================================================================
 //! system stack builder.
 // ---------------------------------------------------------------------
 /*! Note that we cannot use zero pages to have a virtually larger stack
  *  as this stack will be the one that handles page fault :)
  *///===================================================================
-moObject *systkNew(moClass *class,systkInit *params)
+systkCreate(stkClass *class,systkInit *params)
 {
-  moObject *me=NULL;
-  moAlias *alias=NULL;
+  stkObject *me=NULL;
+
   word sel=0;
 
   enter(DBMISC,"systack::systack");
-
-  sign("o allocating memory for descriptor...");
-  me=(moObject*)kalloc(KMEM_USER,sizeof(moObject));
-  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
+  sign("- allocating memory for descriptor...");
+  me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
   sign("got %x\n",me);
 
-  if (me && alias) {
-    void *base;
-    dword stacklowest,truelowest;
-    int asize=(params->size>>12)+((params->size & 0xfff)?3:2);
+  if (me) {
+    vaddr_t base, stacklowest,truelowest;
+    mmPages_t asize=(params->size>>12)+((params->size & 0xfff)?3:2);
+    me->_class=class;
+
     sign("requested size was %x, alloc-size will be %x\n",params->size,asize);
-    sign("o acquiring a selector for the systack (ldt=%x)...",params->ldt);
-    if (!(sel=segSelect(params->ldt))) goto fail;
+    sign("- acquiring a selector for the systack (ldt=%x)...",params->ldt);
+    if (!(sel=segSelect(params->ldt))) 
+      errsign(0,"no selector found in specified table");
     sign("got %x\n",sel);
 
     base=l2a(NULL);
-    sign("o segment will start at %x\n",base);
-    if ((((dword)base)&0xfff) && 
-	(((dword)base)&0xfff)<sizeof(struct kGlocalsPointers)) {
+    sign("- segment will start at %x\n",base);
+    if ((base&0xfff) && (base&0xfff)<sizeof(struct kGlocalsPointers)) {
       asize++;
       sign("! Boring USS alignment: need %x pages...",asize);
-      if (params->flags & STAK_MICROKERNEL) {
-	log(KLOG_DEBUG,0,"microkernel stack(%1x) of %x bytes",
-		params->flags,asize<<12);
-	truelowest=(dword)l2a(kealloc(KMEM_KERNEL|KMEM_ALIGNED,asize<<12,4096));
-      }
-      else
-	if ((truelowest=pgClusterGet(stkCluster(class),asize))==-1)
-	  goto fail;
-      stacklowest=truelowest+0x1000;
+      stacklowest=0x1000;
     } else {
-      sign("o allocating %x pages...",asize);
-      if (params->flags & STAK_MICROKERNEL) {
-	log(KLOG_DEBUG,0,"microkernel stack(%1x) of %x bytes",
-		params->flags,asize<<12);
-	truelowest=(dword)l2a(kealloc(KMEM_KERNEL|KMEM_ALIGNED,asize<<12,4096));
-      }
-      else
-	if ((truelowest=pgClusterGet(stkCluster(class),asize))==-1)
-	  goto fail;
-      stacklowest=truelowest;
+      stacklowest=0;
     }
+    if (params->flags & STAK_MICROKERNEL) {
+      void *lo;
+      log(KLOG_DEBUG,0,"microkernel stack(%1x) of %x bytes",
+	  params->flags,asize<<12);
+      if (!(lo=kealloc(KMEM_KERNEL|KMEM_ALIGNED,asize<<12,4096)))
+	errlog(KLOG_SEVERE,KERR_NOMEM,"no microkernel memory for systack");
+      truelowest=l2a(lo);
+    }
+    else {
+      if (!(me->area=pgaAlloc(NULL,asize*PG_SIZE,NULL,(moObject*)me)))
+	errlog(KLOG_SEVERE,KERR_NOMEM,"cannot allocate vaddr for systack");
+      truelowest=pgaBase(me->area);
+    }
+    stacklowest+=truelowest;
+
     sign("got %x\n",stacklowest);
     anykey();
-    sign("o setting descrtbl entry...");
-    segSetSegment(params->ldt,sel,base,(dword)a2l((void*)stacklowest),
+    sign("- setting descrtbl entry...");
+    segSetSegment(params->ldt,sel,base,(dword)a2l(stacklowest),
 		  IATYPE_DATA|IADATA_RW|IADATA_EXPDOWN|IATYPE_DPL0,
 		  IAFLAG_GRAN4K|IAFLAG_BIG);
 
     sign("unlocking...");
     segUnlock(params->ldt,sel);
     sign("ok\n");
-    sign("pre-loading the pages...\n",params->size);
-    pgTake((void*)truelowest,asize,0);
+    sign("loading the pages...\n",params->size);
+    {
+      pgfList* frames=mmAllocMulti(MM_PAGED,asize);
+      pgLockMap();
+      pgSetMap(truelowest,truelowest+(asize<<12),frames,PGMAP_SYSTEM);
+      pgUnlockMap();
+      pgListDrop(frames);
+    }
 
-    sign("storing results in moObject...\n");
+    sign("storing results in stkObject...\n");
     anykey();
-    *me=(moObject){
-      base:(void*)truelowest,
-      size:(asize<<12),
-      alist:alias
-    };
-    *alias=(moAlias){selector:sel,table:params->ldt,next:NULL};
-    sign("adding memory object into class'instaces.\n");
-    if (!moAddObject(class,me))
-	log(KLOG_WARNING,0,"SSTK: troubles registering memobj %x",me);
+    me->base=truelowest;
+    me->size=asize<<12;
+    me->selector=sel;
+    me->ldt=params->ldt;
   }
   leave();
   return me;
@@ -162,6 +147,11 @@ moObject *systkNew(moClass *class,systkInit *params)
   leave();
   return NULL;
 }
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 //===============================================================
 //! Kills-a-system-stack
@@ -169,46 +159,41 @@ moObject *systkNew(moClass *class,systkInit *params)
 /*! Please do NOT call this for the current stack or you're going
  *  to face a hardware reboot
  *///============================================================
-kStatus systkKill(moClass *class,moObject *myMo)
+kStatus systkDestroy(stkClass *class,stkObject *me)
 {
-
+  pgfList* frames=NULL;
   enter(DBMEM,"systack::~systack");
-  sign("killing systack @ %x",myMo);
-  sign("o removing from Blocman class instances set...");
-  {
-    if (!moDelObject(class,myMo))
-      errlog(KLOG_ERROR,KERR_NOENT,
-	"SSTK cannot remove memory object %x (%4x).",myMo,myMo->alist->selector);
-    sign("ok.\n");
-  }
-  sign("o deleting selector(s)...\n");
-  {
-    moAlias *a;
-    for (a=myMo->alist;a;a=a->next) {
-      sign("table=%x, selector=%x\n",a->table,a->selector);
-      segFree(a->table,a->selector);
-    }
-  }
-  sign("o freeing pages...\n");
-  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
-  leave();
-  return SUCCESS;
+  sign("killing systack @ %x",me);
+  sign("- deleting selector(s)...\n");
+  segFree(me->ldt,me->selector);
+
+  pgLockMap();
+  sign("- freeing pages...\n");
+  frames=pgListPushTbl(NULL,
+		       pgGetMap(me->base,me->base+me->size,NULL),
+		       me->size>>12
+		       );
+  mmList(frames,MM_FREE,MM_PAGED);
+  pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
+  pgUnlockMap();
+
+  pgListDrop(frames);
+  sign("- releasing vaddr range...\n");
+  pgaRelease(NULL,me->base, me->base+me->size -1 , (moObject*)me, NULL);
+
+
+  //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
+  return intleave(SUCCESS);
 }
 
-//! see memory objects interface specs.
-kStatus systkFind(moClass *class,void *addr, moObject **res)
-{
-  moKey k={addr,0};
-  enter(DBMEM|DBMISC,"systack::find");
-  *res=(moObject*)moFindObject(&systkClass,&k);
-  return intleave(res!=NULL);
-}
+
 
 //! see memory objects interface specs.
-kStatus systkMan(moClass *class,moObject *it, moMessage msg)
+kStatus systkHandler(stkClass *class,stkObject *it, moMessage msg)
 {
   enter(DBMEM|DBMISC,"sysStack::handler");
   switch(msg.code) {
+#ifdef __HAVE_MULTI_SPACE__
   case MOMSG_COMMAND|MOCMD_CLONE: {
     struct moCloneMessage *cmsg=(struct moCloneMessage*)msg.io;
     sign("cloning command received: entry %x, info %x, space %x\n",
@@ -219,7 +204,7 @@ kStatus systkMan(moClass *class,moObject *it, moMessage msg)
     } else if (cmsg->copymode==PG_CLEANSPACE) {
     /* ? */
       pgDiscardTable(cmsg->direntry,cmsg->nfoentry);
-      log(KLOG_LOG,0,"discarded entry %x for SSTK",cmsg->nfoentry);
+      sign("discarded entry %x for SSTK",cmsg->nfoentry);
       systkDoInit(class);
 
     /* ? */
@@ -229,7 +214,7 @@ kStatus systkMan(moClass *class,moObject *it, moMessage msg)
       sign("getting a new frame ...");
 #ifndef __KEEP_ENTRY__
       frm=pgGetFrame();
-      log(KLOG_LOG,0,"page frame %x allocated for SSTK",frm);
+      sign("page frame %x allocated for SSTK",frm);
       sign("%x",frm);
       cmsg->direntry->ia.frame_addr=frm;
       pgFlushTlbs();
@@ -245,36 +230,29 @@ kStatus systkMan(moClass *class,moObject *it, moMessage msg)
     }
     return intleave(SUCCESS);
   }
+#endif
+  default:
+    return intleave(FAIL);
   }
-  return intleave(FAIL);
+
 }
 /*! @} */
 
-kStatus systkDoInit(moClass *clss)
+kStatus systkDoInit(stkClass *clss)
 {
+  kStatus ok;
   enter(DBINIT,"SSTK::init");
-  sign("creating an objects tree...\n");
-  anykey();
-  clss->objects=(avlTree)setEmptySet(setAvlClass,sizeof(moObject),
-					2*sizeof(dword),moCompare);
-  sign("creating a cluster for SSTK moClass...\n");
-  anykey();
-#ifndef __STATIC_VTABLE__
-  clss->vtable=(struct stkVtable*)kalloc(KMEM_USER,sizeof(struct stkVtable));
-#endif
-  ((struct stkVtable*)(clss->vtable))->cluster=pgClusterNew(clss);
   sign("registering the class...\n");
   anykey();
-  moRegisterClass(clss);
-  log(KLOG_LOG,0,"class SSTK registered, got cluster %x",stkCluster(clss));
+  ok=moRegisterClass((moClass*)clss);
+
   sign("all done!\n");
-  leave();
+  return intleave(ok);
 }
 
 kStatus systkTest()
 {
   moClass *class;
-  kid32 id={name:"SSTK"};
   /* we'll request a 64K systack, min 16K present, aligned on USS
   */
   systkInit params={
@@ -283,21 +261,30 @@ kStatus systkTest()
 	dataseg:currsegment(),
 	ldt:currtable()
   };
-  moObject *ret;
+  stkObject *ret;
 
   enter(DBINIT,"SSTK::test");
-  sign("retreiving moClass...");
-  class=moFindClass(id.id);
+  sign("retreiving stkClass...");
+  class=moFindClass("systack");
   sign("%x\n",class);
   sign("allocating a systack...");
-  if(ret=class->new(class,&params)) {
-	sign("ok (%x)\n",ret);
-	sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
-		ret->base,ret->size,ret->alist->table,ret->alist->selector);
-	class->kill(class,ret);
+  if(( ret=(stkObject*)class->create(class,&params) )) {
+    sign("ok (%x)\n",ret);
+    anykey();
+    sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
+    anykey();
+    sign("area=<size=%x, base=%x, limit=%x>\n",
+	 ret->area->sz.k.size, ret->area->ad.k.base, ret->area->ad.k.limit);
+    anykey();
+    sign("removing object...\n");
+    anykey();
+
+    /*	sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
+	ret->base,ret->size,ret->alist->table,ret->alist->selector);*/
+    class->destroy(class,(moObject*)ret);
   } else sign("fail :(");
-  class->new(class,&params);
-  class->new(class,&params);
-  class->new(class,&params);
+  class->create(class,&params);
+  class->create(class,&params);
+  class->create(class,&params);
   return intleave((ret!=NULL));
 }

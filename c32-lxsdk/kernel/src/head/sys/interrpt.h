@@ -29,6 +29,15 @@ typedef struct irqInfo
   unsigned int tss:16;    //!< receiver task if IRQ_USER is set
 } irqInfo;
 
+typedef enum irqPriority {
+  IRQ_PUSER=0,
+  IRQ_PDEFAULT=1,
+  IRQ_PLOW=4,
+  IRQ_PNORMAL=8,
+  IRQ_PHIGH=12,
+  IRQ_PMAX=15,
+} irqPriority;
+
 //! the priority level at which IRQ will be listened again (if sti)
 #define IRQ_UNLOCK_PRIORITY 8
 
@@ -38,6 +47,7 @@ typedef struct irqInfo
 */
 typedef struct irqHandler
 {
+  char *pname;
   int (*code)(int no,void *data); //!< function to call
   void *data;                     //!< function environment
   irqInfo info;                   //!< management infors
@@ -59,7 +69,7 @@ extern irqHandler *irqHandlers[16];
    (y >= 0 && y < 0x20)?excHandlers[y]:\
    ((y < 0x30)?irqHandlers[y-0x20]:NULL)
 
-#ifndef __MODULE__
+
 /*! initialize a irqHandler structure and insert it at it's
    right place in the list.
 */
@@ -72,10 +82,13 @@ void irqRemoveHandler(int intno, irqHandler *toset);
 /*! attach a task to an interrupt handler */
 void irqInstallTask(int no, word tss);
 void irqInstallHandler(int no, void (*hndlr)(), int dpl);
-#endif
+
 /*! process a handlerslist and call each that needs it. */
 void processIrqList(int no);
 
+//! describes the stack structure in case of an exception.
+/*! shouldn't this be in x86/cpu.h ??
+ */
 typedef struct excCpuState{
   dword es,ds,fs,gs,ss;
   dword edi,esi,ebp,esp,ebx,edx,ecx,eax;

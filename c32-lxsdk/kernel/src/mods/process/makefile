@@ -9,10 +9,10 @@ moddir=..
 
 modname=C32-process
 modtarget=0x200000
-modtype=kernal --x-auto --x-dos
+modtype=kernal --x-auto --x-mihdr MDEP pager2
 
-moddebug=-dblevel 0
-slang-extra=-dblevel 0
+#moddebug=-dblevel 15
+#slang-extra=-dblevel 0
 
 include ../makemod.$(OSTYPE)
 
@@ -28,7 +28,7 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__ \
 	  -fno-builtin
-	@ perl $(toolpath)/misc/mkapi.pl process exports.c >../../head/api/process.api
+	@ perl $(toolpath)/misc/mkapi.pl process $(srcpath)/src/head/api/process.sym exports.c
 %.s: %.c
 	@ $(cc) -S -o $@ $< -I ../../core/head/ -I ../../head/ -O3
 %.e: %.c

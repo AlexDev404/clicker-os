@@ -1,0 +1,190 @@
+# Memory, allocation, KMEM_, address space, ppo, cloning
+
+
+-------------------
+ What is pvheap ?
+-------------------
+
+	The private heap memory class is a derivate of the blocman
+	kernel-heap that provides per-process storage. Each Clicker
+	process will have one and can store/release dynamic memory
+	through the KMEM_USER option passed to kalloc() (ok, this
+	one is poorly named ... sue me)
+
+	The initial core process will build a private heap during
+	the microkernel initialisation stage (and will usually try
+	to locate it in the 4MB-8MB range). Everytime you create
+	a new address space, a new private heap (flushed of any
+	data the old one has) is created for that process.
+
+	The private heap may be handy to store system variables that
+	need not to be known by other processes like Local Descriptor
+	Tables, resources lists, event handlers descriptors, etc.
+
+--------------------------------
+About Persistent Private Objects
+--------------------------------
+
+	Sometimes, it's necessary to have objects that are located at
+	the same virtual address in every process, but which content
+	may be different in each process (if not, KMEM_KERNEL memory
+	would have been enough). 
+
+	For such objects, the pvheap framework provides the abstraction
+	of Persistent Private storage. Through ksyms.ppoAlloc and
+	ksyms.ppoRegister, the kernel programmer has the option of 
+	registering objects which address will be preserved during
+	private heap flush. Each of this objects is described by an 
+	entry in the ppoTable[] that tells:
+	- the object's location in the private heap,
+	- the object's size,
+	- the object's "clone()" method,
+
+	# TODO:
+	# replace the single 'clone()' method with a 'backup()' & 
+	# 'restore()' pair, so that non-flat objects still can be
+	# kept in PPO storage (only the root of that compound is PPO,
+	# the rest is reallocated freely in reallocated in the private
+	# heap by restore().
+
+	When the process is duplicated, all the objects are moved in the
+	KMEM_KERNEL storage before the flush occurs. We then sweep the
+	ppoTable[i], reallocating ppo storage, checking the new address
+	is the same as the former reference address and calling clone()
+	on the new object.
+
+	# NOTE:
+	# it's conceptually possible to store the temporary instance of
+	# the cloned item somewhere else than in KMEM_KERNEL, but at the
+	# time the object is cloned, nothing guarantees an allocator will
+	# be available for KMEM_USER.
+
+
+--------------------------------------
+ Re-implementation considerations ...
+--------------------------------------
+
+	1. Private objects may need a snapshot information to be collected
+	   in the 'preclone' and restored through the 'backup'.
+	2. As snapshots are different from one system to another, the
+	   table of snapshots needs to be local to the current cloning job
+	3. PPO objects exists *everywhere* by design. there's no such thing
+	   like PPO that could exist in P but not in Q. 
+
+
+	In order to 'allocate' PPO objects in the address space, the
+	PPO manager needs to be passed a memory allocator that will
+	be able to give the very same address pattern if given the
+	same ordered list of requests.
+
+	That memory manager (=fake=) uses the lowest part (4KB) of the
+	private heap. As one can see, that makes little space for PPO
+	objects. The 'fake' controller is used to provide memory for
+	blocman internals aswell (e.g. the bmObject of the pvheap).
+
+	As soon as the 'blocman' object has been inserted, the 'fake'
+	controller itself is moved within the PPO objects. It can be
+	rebuilt using =_doCloneFakeController()=
+
+
+	&fake[.lost = PVHEAP_ADDR]
+
+
+PVHEAP
+	+------------------------------------------------------------+
+	|_<bmObj>_|_<fake>_
+	|
+	|
+	|____________________________________________________________|
++PG_SIZE|## here comes the 'freely allocatable' region of pvheap ####|
+	|############################################################|
+	=                                                            =
+	|############################################################|
+	+------------------------------------------------------------+
+
+
+
+
+
+	
+
+
+---------------------------------------------------------------
+ What objects provide generic storage in Clicker microkernel ?
+---------------------------------------------------------------
+
+	The 'low' memory (below 640Kb) is controlled by =sysHeap=, which
+	is manually initialized by =sysHeapInit()= using memory regions
+	reported by =Sptr=. This object is registered as =KMEM_KERNEL= into
+	=kalloc()= system and directly uses blocman's new&delete operations.
+
+	=sysHeap= is a =bmObject= using =bmCoreClass= as memory class.
+
+	The former name of sysHeap's memory object (memobj framework) is
+	=shMO=, which is now obsolete.
+
+
+	The 'upper' memory (1-4MB) is controlled by =esysHeap=, the extended
+	system heap, which is created as a regular instance of =bmCoreClass=.
+	the extended heap offers =KMEM_KERNEL=, =KMEM_KDS= and =KMEM_USER= 
+	storage classes with alignment facilities.
+
+	The former name for esysHeap's memory object (memobj framework) is
+	=uhMO=, which is now obsolete.
+
+---------------------------------------------------------------------
+ What are kalloc / blocman / xxxHeap role in the memory management ?
+---------------------------------------------------------------------
+
+	Kalloc is an interface and a call dispatcher. Given some preferences,
+	it will locate the appropriate service provider and transfer the 
+	call to that provider. 
+
+	Blocman is a high-level memory allocator that provides alloc/free
+	reference checking, aligned-block allocation and automatic size 
+	conservation on top of the low-level allocator "lostzone".
+	
+	xxxHeap are specific instances of the blocMan class that provide
+	memory through the kalloc() interface for given memory area. They
+	are basically constructors.
+
+
+
+-------------------------------
+What's so special with pvheap ?
+-------------------------------
+	
+	When an address space will be duplicated, the address space manager
+	will issue moFindClass() to get a local copy of the memory classes
+	of the active objects, in order to send those objects the appropriate
+	MOCMD_IMPORT message and have them adapt to their new environment.
+
+	moFindClass() may only found a REFERENCE memory class in system.moclass
+	because in the new address space, the kds://local.* set is empty...
+	The reference will then be cloned, but such a clone require KMEM_USER
+	memory allocator. So the private heap *must* be handled _before_ any
+	non-singleton class is processed.
+
+	
+
+
+
+---------------------
+ What's in pvheap ?
+-* old *-------------
+
+	* pvheapCtor creates the master instance of the private heap, 
+	  locking page areas and provinding a 'fake' memory manager
+	  for self-allocation of the control structures for the new
+       	  heap.
+
+	* phpFlush() is the interface to PPO cloning mechanism that 
+	  was used to keep a running per-process heap while cloning
+   	  the address space ...
+ 	  phpFlush() also includes calls to create the new 'moClass'
+	  tree which is now deprecated.
+	 
+	* phpClass() is the old moClass structure for the private heap.
+
+	* phpHandler() makes sure the custom actions are taken when 
+	  the address space is cloned.

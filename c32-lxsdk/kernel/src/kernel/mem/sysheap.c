@@ -5,15 +5,14 @@
  ** Initial Release : pype - 10.10.00                             **
  ** Last Change: pype - 20.10.00 : auto-init                      **
  **   pype - 19.03.02 - Adapted to C version of lostzone          **
+ **   pype - 27.11.03 : porting to the new moclass framework.     **
  *******************************************************************/
 #include <sys/sos.h>
 #include <sys/display.h>
 
-moObject shMO;
-bmControl sysHeap;
+bmObject sysHeap;
 
-moObject *uhMO;
-bmControl *esysHeap;
+bmObject *esysHeap;
 
 /**** modinit ****
       {"system heap",INIT_STAGE1|INIT_MEM,sysHeapInit,sysHeapTest},
@@ -38,11 +37,11 @@ int esysHeapInit()
   enter(DBINIT,"esysHeap::init");
 
   sign("esys heap begins @%x and is #%x",init.base,init.size);
-  uhMO=bmNew(&bmClass,&init);
-  if (!uhMO) { errlog(KLOG_ERROR,KERR_NOENT,"void memory object");
-  }
-  sign("uhMO = %x\n",uhMO);
-  esysHeap=(bmControl*)uhMO->controller;
+  esysHeap=bmCreate(&bmCoreClass,&init);
+  if (!esysHeap) errlog(KLOG_ERROR,KERR_NOENT,"void memory object");
+
+/*   sign("uhMO = %x\n",uhMO); */
+/*   esysHeap=(bmObject*)uhMO->controller; */
   sign("o adding into kalloc system...\n");
   anykey();
 
@@ -71,20 +70,30 @@ int sysHeapInit()
     Sptr.lomemtop-=((dword)Sptr.lomemtop)%sizeof(lzZone);
 
   sign("o initializing sysHeap memory object\n");
-  shMO.base=l2a(Sptr.lomembase);
-  shMO.size=(dword)Sptr.lomemtop-(dword)Sptr.lomembase;
-  shMO.alist=NULL;
-  shMO.controller = &sysHeap;
-  moAddObject(&bmClass,&shMO);
+  /*  shMO.base=l2a(Sptr.lomembase);
+      shMO.size=(dword)Sptr.lomemtop-(dword)Sptr.lomembase;
+      shMO.alist=NULL;
+      shMO.controller = &sysHeap;
+      moAddObject(&bmClass,&shMO);
+  */
+  sysHeap=(bmObject) {
+    _class:&bmCoreClass,
+    lost:&lzSystem,
+    base:l2a(Sptr.lomembase),
+    size:(vaddr_t)Sptr.lomemtop - (vaddr_t)Sptr.lomembase,
+    import:_kernelImports,
+    up:NULL,
+  };
 
-  sign("o initializing sysHeap controler...\n");
-  sysHeap.lost=&lzSystem;
-  sysHeap.import=_kernelImports;
-  sysHeap.size=_size;
-  sysHeap.new=_new;
-  sysHeap.free=_free;
-  sysHeap.mo=&shMO;
-  sysHeap.up=NULL;
+    /*  sign("o initializing sysHeap controler...\n");
+	sysHeap.lost=&lzSystem;
+	sysHeap.import=_kernelImports;
+	sysHeap.size=_size;
+	sysHeap.new=_new;
+	sysHeap.free=_free;
+	sysHeap.mo=&shMO;
+	sysHeap.up=NULL;
+    */
 
 
   sign("o declaring [%x..%x] as free",Sptr.lomembase,Sptr.lomemtop);

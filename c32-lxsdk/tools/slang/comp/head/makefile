@@ -1,5 +1,4 @@
 include ../../../config.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I ../head $(envcflags) -I ../head/shared
 
 # make file for header files.

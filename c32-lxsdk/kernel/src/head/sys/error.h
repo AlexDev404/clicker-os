@@ -12,7 +12,9 @@
  **--------------------------------------------------------------**
  ** Initial release : pype, about april '01                      **
  ** Last change: pype - 19.09.01 - english comments              **
+ ** pype - 21.01.03 - don't change "errno" with err(0).          **
  ** pype - 21.04.02 - support for C++ inclusion                  **
+ ** pype - 01.10.03 - introduce KERR_INUSE                       **
  ******************************************************************/
 
 
@@ -39,14 +41,18 @@ typedef enum kError {
   //--- generic errors  --------
   KERR_UNKNOWN=-1,
   KERR_OK=0,   //!< no error
-  KERR_NOMEM,  //!< not enough memory to perform requested operation
-  KERR_NOENT,  //!< unknown object
-  KERR_PARAM,  //!< invalid parameter
-  KERR_NOBLOCK,//!< access denied (buffers full in non-blocking mode)
-  KERR_DENIED, //!< access denied (for security reasons)
-  KERR_MCODE,  //!< invalid resource method id.
-  KERR_STARVE, //!< some resources are exhausted
-  KERR_FORMAT, //!< some external file has not the appropriated format.
+  KERR_NOMEM,  //!< (1) not enough memory to perform requested operation
+  KERR_NOENT,  //!< (2) unknown object
+  KERR_PARAM,  //!< (3) invalid parameter
+  KERR_NOBLOCK,//!< (4) access denied (buffers full in non-blocking mode)
+  KERR_DENIED, //!< (5) access denied (for security reasons)
+  KERR_MCODE,  //!< (6) invalid resource method id.
+  KERR_STARVE, //!< (7) some resources are exhausted
+  KERR_FORMAT, //!< (8) some external file has not the appropriated format.
+  KERR_HARDWARE, //!< (9) hardware command went bad
+  KERR_INUSE,  //!< (10) attempt to allocate something already in use.
+  KERR_NOTYET,  //!< (11) the function has not been implemented yet.
+  KERR_INTERNAL,//!< (12) some internal structure entered an invalid state.
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure
@@ -54,12 +60,15 @@ typedef enum kError {
   //--- modules errors  -----------
   KERR_MODUNKNOWN=32, //!<                      (see sys/module.h)
   //---- erreurs KDS (cf KDSE_...). ----
-  KERR_KDS=48, // (see sys/kds.h)
+  KERR_KDS=48, //!< (see sys/kds.h)
   //---- memory management errors ----
   KERR_GDTREQ=64, //!< attempt to build a GDT resource in local table
   KERR_LOCK,
   //---- multitasking errors (0x60..0x7f) ----
-  KERR_PROC=96,
+  KERR_PROC=96, //!< (see sys/process.h and sys/thread.h)
+  //---- i/o subsystem errors (0x80 .. 0xff) ----
+  KERR_IOERROR=128, //!< (see sys/io.h)
+  KERR_IOLASTERROR=255,
 } kError;
 
 
@@ -104,6 +113,15 @@ void seterrno(kError x)
 } 
 #endif
 
+/********************************************************************
+ ** err(x), errsign(x) and errlog(x) pseudo-instruction must be
+ ** usable as a single-instruction, even as the component of an 
+ ** if-then-else instruction (which does not tolerate empty instruction
+ ** ';' between the "if" part and the "else" part. 
+ ** therefore the do { operations } while(0) structure.
+ ********************************************************************/
+
+
 //! changes "errno" then exit the function returning 'FAIL'
 /*! __FAIL_LEAVE allows type override by redefining it in a function;
  *  still need a more handsome way to do this.
@@ -111,10 +129,10 @@ void seterrno(kError x)
  *  {status_variable = x ; goto fail_label} to add fail recovery code
  *  (exception-like, but more awful ;)
  */
-#define err(x) { seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
+#define err(x) do { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));} while(0)
 
 //! same as err(x), but combined with a message output
-#define errsign(x,fmt,args...) { sign(fmt, ## args); err(x);}
+#define errsign(x,fmt,args...) do { sign(fmt, ## args); err(x);} while(0)
 
 #ifndef __EXPORTS_C
 //! invoques sys.error:log.log
@@ -122,8 +140,13 @@ void seterrno(kError x)
  *  set errno as a side effect.
  */
 void log(kErrlevel lvl, kError code,char *format,...);
+//! starts a backtrace. 1st argument is entry point (either void* or dword)
+void logBackTrace();
 #endif
 
 //! changes "errno", and add record in kernel log, then fail the function
-#define errlog(l,c,f, args...) { log(l,c,f, ## args); err(c);}
+#define errlog(l,c,f, args...) do { log(l,c,f, ## args); err(c);} while(0)
+
+#define __ERRVAR
+
 #endif

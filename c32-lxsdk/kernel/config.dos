@@ -38,4 +38,4 @@ lib-path=$(DJDIR)/lib
 objformat=coff
 objextension=cof
 
-include makefile.sos
+EXE_SUFFIX=.exe

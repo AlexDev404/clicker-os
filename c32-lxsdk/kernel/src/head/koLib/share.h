@@ -24,6 +24,28 @@ typedef struct kSemaphore{
 
 #define ksemInit(cnt) {count: cnt, waiters: NULL}
 
+//! owned reentrant semaphore
+/*! this is a custom synchronization tool that allow us to have
+ *  a resource to be 'taken' multiple time by a single thread.
+ *  when another thread tries to take it, it is blocked just as
+ *  a normal semaphore would do.
+ */
+typedef struct kOnwedSem {
+#ifdef __DEBUG__
+  char *pname, *holder; //!< pretty-names for the semaphore (builder & holder)
+  int dbmask;           //!< semaphore's own debugging mask
+#endif
+  struct kThread *owner; //!< who has the resource
+  int deep;       //!< how much reentrant lock did we take
+  struct kThread *waiters; //!< wait queue for other threads.
+} kOwnedSem;
+
+kOwnedSem *kownNew(void);
+void kownKill(kOwnedSem* me);
+void kownWait(kOwnedSem* me);
+void kownSignal(kOwnedSem* me);
+
+
 // cheat with exports.c
 #ifndef __SEM_H
 #define __SEM_H

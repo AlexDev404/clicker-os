@@ -4,7 +4,7 @@
  ** Produces a Clicker module out of a "special" DjGpp COFF file       **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
  ***********************************************************************/
-
+#define __TOOLS__
 #include "global.h"
 #include "coff.h"
 #include "coffinfo.h"
@@ -12,27 +12,26 @@
 #include <file/program.h>
 
 struct prog_entry init_table[]={
-   {PROG_MEMOBJ,{mo:{
-	_class:{name:"PROG"},
-	params: PRGHSZ + 8, /* don't forget to add init_tab_size * PRGESZ */
-	target:-1,
-     }}
-   },
-   {PROG_LOAD,{load:{ // this is for code
-	target: 0
-     }}
-   },
-   {PROG_LOAD,{load:{ // and this is for datas
-	target: 0
-
-     }}
-   },
-   {PROG_THREAD,{thread:{
-	template_name: PRGHSZ, /* don't forget to add init_tab_size * PRGESZ */
-	namelen:8,
-     }}
-   },
-   {PROG_END},
+  { PROG_MEMOBJ, {mo:{
+    classname: PRGHSZ + 8,
+    params: PRGHSZ + 16, /* don't forget to add init_tab_size * PRGESZ */
+    target:-1,
+  }}
+  },
+  { PROG_LOAD, {load:{ // this is for code
+    target: 0
+  }}
+  },
+  { PROG_LOAD,{load:{ // and this is for datas
+    target: 0
+  }}
+  },
+  { PROG_THREAD,{thread:{
+    template_name: PRGHSZ, /* don't forget to add init_tab_size * PRGESZ */
+    namelen:8,
+  }}
+  },
+  {PROG_END},
 };
 
 int init_table_size=5;
@@ -110,7 +109,7 @@ prgFindEntryPoint(coffsummary* sum)
 
 void prgBuildList(coffsummary* sum)
 {
-  int offset = PRGHSZ+8+sizeof(progInit);
+  int offset = PRGHSZ+16+sizeof(progInit);
 
   enter(DBSUB,"prg::buildIlist");
 
@@ -129,6 +128,7 @@ void prgBuildList(coffsummary* sum)
 	init_table[3] = init_table[4];
   }
   init_table[0].data.mo.params+=init_table_size*PRGESZ;
+  init_table[0].data.mo.classname+=init_table_size*PRGESZ;
   init_table[init_table_size-2].data.thread.template_name+=
 	init_table_size*PRGESZ;
   leave();
@@ -139,7 +139,9 @@ void prgWriteHeader(FILE *f)
   fwrite(&hdr,PRGHSZ,1,f);
   fwrite(&init_table,PRGESZ,init_table_size,f);
   fwrite("program",1,8,f);
+  fwrite("\x4prog---",1,8,f);
   fwrite(&pip,sizeof(progInit),1,f);
+
 }
 
 

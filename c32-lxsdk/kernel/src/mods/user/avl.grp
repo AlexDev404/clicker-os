@@ -1,0 +1,99 @@
+binterpr.c:#define avlAdd setAvlClass.add
+binterpr.c:#define avlFind setAvlClass.find
+binterpr.d:$(bin)/binterpr.o: binterpr.c                                          ../../head/api/kernel.api ../../head/api/process.api    ../../head/sys/global.h ../../head/sys/memops.h    ../../head/sys/ktypes.h ../../head/sys/debug.h ../../head/sys/error.h    ../../head/glocals.h ../../head/sys/resource.h ../../head/sys/mutex.h    ../../head/sys/kds.h ../../head/koLib/rwshare.h    ../../head/koLib/share.h ../../head/koLib/sets.h    ../../head/sys/naming.h ../../head/koLib/list.h    ../../head/mem/cellman.h ../../head/mem/memobj.h    ../../head/koLib/setavl.h ../../head/koLib/avlnode.h    ../../head/mem/momsg.h ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/sys/thread.h ../../head/x86/tss.h    ../../head/sys/process.h ../../head/api/process.h    ../../head/file/program.h ../../head/file/sfs.h    ../../core/head/einstein.h ../../head/mem/prog.h    ../../head/mem/stack.h ../../head/x86/descrtbl.h    ../../head/mem/paging.h ../../head/x86/paging.h    ../../head/koLib/avlNode.h ../../head/slang.h helpers.c 
+binterpr.d:binterpr.d: binterpr.c                                          ../../head/api/kernel.api ../../head/api/process.api    ../../head/sys/global.h ../../head/sys/memops.h    ../../head/sys/ktypes.h ../../head/sys/debug.h ../../head/sys/error.h    ../../head/glocals.h ../../head/sys/resource.h ../../head/sys/mutex.h    ../../head/sys/kds.h ../../head/koLib/rwshare.h    ../../head/koLib/share.h ../../head/koLib/sets.h    ../../head/sys/naming.h ../../head/koLib/list.h    ../../head/mem/cellman.h ../../head/mem/memobj.h    ../../head/koLib/setavl.h ../../head/koLib/avlnode.h    ../../head/mem/momsg.h ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/sys/thread.h ../../head/x86/tss.h    ../../head/sys/process.h ../../head/api/process.h    ../../head/file/program.h ../../head/file/sfs.h    ../../core/head/einstein.h ../../head/mem/prog.h    ../../head/mem/stack.h ../../head/x86/descrtbl.h    ../../head/mem/paging.h ../../head/x86/paging.h    ../../head/koLib/avlNode.h ../../head/slang.h helpers.c 
+binterpr.e:  int avl;  
+binterpr.e:# 1 "../../head/koLib/setavl.h" 1
+binterpr.e:extern struct avl_class avl__Q25koLib3set ;
+binterpr.e:typedef struct avlNode avlNode;
+binterpr.e:typedef struct avl_object avl_object;
+binterpr.e:typedef struct setcursor_object avlcursor_object;
+binterpr.e:typedef struct avl_class {
+binterpr.e:  int id;  avl_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); void (*dtor)(struct  avl_object *me); setFlags flag; kStatus (*add)( avl_object *me,void *item,void *key); kStatus (*del)( avl_object *me,void *key); void * (*find)( avl_object *me,void *key); struct  avlcursor_object*  (*map)( avl_object *me) ;
+binterpr.e:} avl_class;
+binterpr.e:struct avl_object {
+binterpr.e:   avl_class *_class; word itemsize; word keysize; int (*compare)(void *key1, void *key2);  avlcursor_object *cursors ;
+binterpr.e:  avlNode *root;      
+binterpr.e:  avlNode *lastSeek;  
+binterpr.e:# 1 "../../head/koLib/avlnode.h" 1
+binterpr.e:struct avlNode{
+binterpr.e:  struct avlNode *son[2];   
+binterpr.e:  struct avlNode *up;       
+binterpr.e:# 51 "../../head/koLib/setavl.h" 2
+binterpr.e:typedef avl_object avlTree;
+binterpr.e:typedef avlcursor_object avlCursor;
+binterpr.e:typedef kStatus(avl_delMethod)(avl_object*,void*);
+binterpr.e:typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
+binterpr.e:avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+binterpr.e:void avlDtor(avlTree *me);
+binterpr.e:kStatus avlAdd(avlTree *me,void *item,void *key);
+binterpr.e:avlNode* avlDel(avlTree *me,void *key);
+binterpr.e:void* avlFind(avlTree *me,void *key);
+binterpr.e:avlcursor_object* avlMap (avlTree *me);
+binterpr.e:  avlNode ptrs;       
+binterpr.e:  avlNode ptrs;          
+binterpr.e:  avlTree objects;       
+binterpr.e:  ok=avlAdd(&(_class->objects),object,(void*)0L );
+binterpr.e:  ret=(moObject *)avlDel(&(_class->objects),k);
+binterpr.e:  m=(moObject*)avlFind(&(_class->objects),key);
+binterpr.e:  struct avl_object *threads;  
+binterpr.e:  struct avl_object *events;      
+binterpr.e:  struct avlNode _avl_pointers; 
+binterpr.e:  int avl:3;
+binterpr.e:# 1 "../../head/koLib/avlNode.h" 1
+binterpr.e:# 14 "../../head/koLib/avlNode.h"
+binterpr.e:  struct avlNode pointers;
+binterpr.e:  struct avl_object *moClasses;
+prog.c:#define avlAdd setAvlClass.add
+prog.c:#define avlFind setAvlClass.find
+prog.c:  progClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
+prog.d:$(bin)/prog.o: prog.c                                          ../../head/api/kernel.api ../../head/sys/global.h    ../../head/sys/memops.h ../../head/sys/ktypes.h    ../../head/sys/debug.h ../../head/sys/error.h ../../head/glocals.h    ../../head/sys/kds.h ../../head/koLib/rwshare.h    ../../head/koLib/share.h ../../head/sys/mutex.h    ../../head/koLib/sets.h ../../head/sys/naming.h    ../../head/koLib/list.h ../../head/mem/cellman.h    ../../head/mem/memobj.h ../../head/koLib/setavl.h    ../../head/koLib/avlnode.h ../../head/mem/momsg.h    ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/api/paging.h    ../../head/mem/paging.h ../../head/x86/paging.h    ../../head/sys/thread.h ../../head/x86/tss.h ../../head/sys/process.h    ../../head/koLib/avlNode.h ../../head/mem/memmap.h    ../../head/mem/prog.h ../../core/head/einstein.h    ../../head/x86/descrtbl.h ../../head/mem/pager2.h 
+prog.d:prog.d: prog.c                                          ../../head/api/kernel.api ../../head/sys/global.h    ../../head/sys/memops.h ../../head/sys/ktypes.h    ../../head/sys/debug.h ../../head/sys/error.h ../../head/glocals.h    ../../head/sys/kds.h ../../head/koLib/rwshare.h    ../../head/koLib/share.h ../../head/sys/mutex.h    ../../head/koLib/sets.h ../../head/sys/naming.h    ../../head/koLib/list.h ../../head/mem/cellman.h    ../../head/mem/memobj.h ../../head/koLib/setavl.h    ../../head/koLib/avlnode.h ../../head/mem/momsg.h    ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/api/paging.h    ../../head/mem/paging.h ../../head/x86/paging.h    ../../head/sys/thread.h ../../head/x86/tss.h ../../head/sys/process.h    ../../head/koLib/avlNode.h ../../head/mem/memmap.h    ../../head/mem/prog.h ../../core/head/einstein.h    ../../head/x86/descrtbl.h ../../head/mem/pager2.h 
+prog.e:# 1 "../../head/koLib/setavl.h" 1
+prog.e:extern struct avl_class avl__Q25koLib3set ;
+prog.e:typedef struct avlNode avlNode;
+prog.e:typedef struct avl_object avl_object;
+prog.e:typedef struct setcursor_object avlcursor_object;
+prog.e:typedef struct avl_class {
+prog.e:  int id;  avl_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); void (*dtor)(struct  avl_object *me); setFlags flag; kStatus (*add)( avl_object *me,void *item,void *key); kStatus (*del)( avl_object *me,void *key); void * (*find)( avl_object *me,void *key); struct  avlcursor_object*  (*map)( avl_object *me) ;
+prog.e:} avl_class;
+prog.e:struct avl_object {
+prog.e:   avl_class *_class; word itemsize; word keysize; int (*compare)(void *key1, void *key2);  avlcursor_object *cursors ;
+prog.e:  avlNode *root;      
+prog.e:  avlNode *lastSeek;  
+prog.e:# 1 "../../head/koLib/avlnode.h" 1
+prog.e:struct avlNode{
+prog.e:  struct avlNode *son[2];   
+prog.e:  struct avlNode *up;       
+prog.e:# 51 "../../head/koLib/setavl.h" 2
+prog.e:typedef avl_object avlTree;
+prog.e:typedef avlcursor_object avlCursor;
+prog.e:typedef kStatus(avl_delMethod)(avl_object*,void*);
+prog.e:typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
+prog.e:avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+prog.e:void avlDtor(avlTree *me);
+prog.e:kStatus avlAdd(avlTree *me,void *item,void *key);
+prog.e:avlNode* avlDel(avlTree *me,void *key);
+prog.e:void* avlFind(avlTree *me,void *key);
+prog.e:avlcursor_object* avlMap (avlTree *me);
+prog.e:  avlNode ptrs;       
+prog.e:  avlNode ptrs;          
+prog.e:  avlTree objects;       
+prog.e:  ok=avlAdd(&(_class->objects),object,(void*)0L );
+prog.e:  ret=(moObject *)avlDel(&(_class->objects),k);
+prog.e:  m=(moObject*)avlFind(&(_class->objects),key);
+prog.e:  int avl:3;
+prog.e:  struct avl_object *threads;  
+prog.e:  struct avl_object *events;      
+prog.e:  struct avlNode _avl_pointers; 
+prog.e:# 1 "../../head/koLib/avlNode.h" 1
+prog.e:# 14 "../../head/koLib/avlNode.h"
+prog.e:  struct avlNode pointers;
+prog.e:  struct avl_object *moClasses;
+prog.e:  progClass.objects=(avlTree){  avl__Q25koLib3set  ,  sizeof(moObject) ,  
+Binary file prog.o matches
+user.c:#define avlAdd setAvlClass.add
+user.c:#define avlFind setAvlClass.find
+user.d:$(bin)/user.o: user.c                                          ../../head/api/kernel.api ../../head/sys/global.h    ../../head/sys/memops.h ../../head/sys/ktypes.h    ../../head/sys/debug.h ../../head/sys/error.h ../../head/glocals.h    ../../head/sys/interrpt.h ../../head/sys/io.h    ../../head/sys/process.h ../../head/sys/mutex.h    ../../head/koLib/share.h ../../head/mem/pager2.h ../../head/sys/kds.h    ../../head/koLib/rwshare.h ../../head/koLib/sets.h    ../../head/sys/naming.h ../../head/koLib/list.h    ../../head/mem/cellman.h ../../head/mem/memobj.h    ../../head/koLib/setavl.h ../../head/koLib/avlnode.h    ../../head/mem/momsg.h ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/mem/paging.h    ../../head/x86/paging.h ../../head/sys/thread.h ../../head/x86/tss.h    ../../head/koLib/avlNode.h ../../head/syscall.h ../../head/slang.h 
+user.d:user.d: user.c                                          ../../head/api/kernel.api ../../head/sys/global.h    ../../head/sys/memops.h ../../head/sys/ktypes.h    ../../head/sys/debug.h ../../head/sys/error.h ../../head/glocals.h    ../../head/sys/interrpt.h ../../head/sys/io.h    ../../head/sys/process.h ../../head/sys/mutex.h    ../../head/koLib/share.h ../../head/mem/pager2.h ../../head/sys/kds.h    ../../head/koLib/rwshare.h ../../head/koLib/sets.h    ../../head/sys/naming.h ../../head/koLib/list.h    ../../head/mem/cellman.h ../../head/mem/memobj.h    ../../head/koLib/setavl.h ../../head/koLib/avlnode.h    ../../head/mem/momsg.h ../../head/sys/kalloc.h ../../head/sys/krefs.h    ../../head/sys/kdsdef.h ../../head/mem/paging.h    ../../head/x86/paging.h ../../head/sys/thread.h ../../head/x86/tss.h    ../../head/koLib/avlNode.h ../../head/syscall.h ../../head/slang.h 
+Binary file user.mo matches

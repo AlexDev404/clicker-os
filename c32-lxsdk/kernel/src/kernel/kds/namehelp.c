@@ -51,7 +51,7 @@ kdsKey kdsMinkey={full:"", hash:0};
 int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2)
 {
   int r;
-kdsAllCompare++;
+  kdsAllCompare++;
   sign("cmp: %x(%s) vs %x(%s)",
 	k1->key.full,k1->key.full,k2->key.full,k2->key.full);
   if ((r=k1->key.hash-k2->key.hash)) {
@@ -73,7 +73,7 @@ kdsAllCompare++;
   }
 }
 
-kdsShow(kdsBinding *b)
+void kdsShow(kdsBinding *b)
 {
   sign("%i#%s",b->key.hash,b->key.full);
 }
@@ -118,7 +118,7 @@ setBtInfos kdsDefaultNodeNfo={
   max:16,
   size:sizeof(kdsKey)+sizeof(void*),
   keypos:0,
-  cmp:(comparer*)kdsCompareKeys,
+  cmp:(set_compareFct*)kdsCompareKeys,
   newnode:_kds_alloc,
   minkey:&kdsMinkey,
 };
@@ -126,7 +126,7 @@ setBtInfos kdsDefaultLeafNfo={
   max:8,
   size:sizeof(kdsBinding),
   keypos:0,
-  cmp:(comparer*)kdsCompareKeys,
+  cmp:(set_compareFct*)kdsCompareKeys,
   newnode:_kds_alloc,
   minkey:&kdsMinkey,
 };
@@ -138,7 +138,7 @@ struct btXinit kdsBtInit={
 	_kds_alloc
 };
 
-vset_class kdsDefaultClass={
+vset_class _kdsDefaultClass={
   (xset_class*) &setBtreeClass,
   &kdsBtInit,
   0xffffffff
@@ -150,10 +150,10 @@ vset_class kdsDefaultClass={
  */
 
 setBtInfos kdsReverseNodeNfo={
-  16,sizeof(dword)+sizeof(void*),0,(comparer*)kdsCompareValues,_kds_alloc
+  16,sizeof(dword)+sizeof(void*),0,(set_compareFct*)kdsCompareValues,_kds_alloc
 };
 setBtInfos kdsReverseLeafNfo={
-  8,sizeof(kdsReverseBinding),0,(comparer*)kdsCompareValues,_kds_alloc
+  8,sizeof(kdsReverseBinding),0,(set_compareFct*)kdsCompareValues,_kds_alloc
 };
 
 //! initialisation parameters for sets.
@@ -163,7 +163,7 @@ struct btXinit kdsBtRevInit={
 	_kds_alloc
 };
 
-vset_class kdsReverseClass={
+vset_class _kdsReverseClass={
   (xset_class*) &setBtreeClass,
   &kdsBtRevInit,
   0xffffffff
@@ -171,9 +171,17 @@ vset_class kdsReverseClass={
 
 #endif
 
-
-vset_class *kdsVsetClass=NULL;
-vset_class *kdsVsetReverseClass=NULL;
+kdsDomain kdsMain = {
+  name:"kds://",
+  root: NULL,
+  vset: NULL,
+  reverse: NULL,
+  sizeup: kdsNextSize,
+  alloc: _kds_alloc,
+  free: kfree,
+  interner: NULL,
+};  
+  
 
 
 /********************************************************************
@@ -197,7 +205,12 @@ dword kdsHash(char *name) {
 }
 
 //--------------------------------------------------------------------
-//! construit dans tgt une liaison (name,value)
+//! creates a binding between a name and a value.
+/*! watch out: this is *MAKE* binding and not *NEW* binding, so
+ *  do *not* excpect any memory allocation from this function: it
+ *  just initialize the structure located at TGT and returns it
+ * (for convenience)
+ */
 kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
 			 kdsBinding *tgt)
 {
@@ -208,7 +221,7 @@ kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f,
   tgt->key.hash=kdsHash(name);
   tgt->key.kdsFlags=f;
   sign("flags are %x\n",tgt->key);
-  leave();
+  return xleave(kdsBinding*,tgt);
 }
 
 //------------------------------------------------------------------
@@ -247,9 +260,9 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
     serializer=(target->flags&KDS_COMMON_SERIALS)?target->serializer:target;
     sign("getting new UID (target=%x, serializer=%x, flags=%x):",
 	  target,serializer,target->flags);
-    if (serializer->serial)
+    if (serializer->serial!=serializer->max_serial)
 	v=serializer->serial++;
-    else errlog(KLOG_WARNING,0,"serial: counter overflow on <%x>",target);
+    else errlog(KLOG_WARNING,0,"KDSserial: counter overflow on <%x>",target);
 
     sign("UID=%x\n",v);
   } else {
@@ -257,7 +270,11 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
       errlog(KLOG_WARNING,0,"invalid existing value %x (type %x) for %s",
 		v,b,key);
     }
-    else errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");
+    else {
+      if(f!=(KDS_SERIAL|KDS_REUSE))
+	{errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");}
+      else return intleave(v);
+    }
   }
   log(KLOG_LOG,0,"<%x>.%s received UID %i",target,key,v);
 
@@ -267,13 +284,19 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
   else
     kdsMakeBinding(key,v,KDS_SERIAL,&b);
 
-  sign("try to add it...");
-  if (!vsetAdd(target->store,&b)) errsign(KDSE_SYMDUP,"cannot add");
 
   if  (f==(KDS_SERIAL_REQUEST|KDS_OBJECT)) {
-      if (target->oracle && target->oracle->setid)
-	target->oracle->setid(target->oracle, val.ptr, v);
+    if (target->oracle && target->oracle->setid) {
+      sign("checking object validity with %s",target->oracle->_class);
+      if (!target->oracle->setid(target->oracle, val.ptr, v)) 
+	errlog(KLOG_WARNING,0,"KDSserial: registration of %x rejected by %s",
+	       v,target->oracle->_class);
+    }
   }
+
+
+  sign("try to add it...");
+  if (!vsetAdd(target->store,&b)) errsign(KDSE_SYMDUP,"cannot add");
 
 
   if (serializer->reverse) {
@@ -311,7 +334,7 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   if (target->flags & KDS_COMMON_SERIALS)
     ctorflags&=(~KDS_HAS_REVERSE_INDEX);
 
-  built=kdsNamerCtor(ctorflags,val.i>>8);
+  built=kdsNamerNew(target->dom,ctorflags,val.i>>8);
   if (!built) return intleave(FAIL);
 
   else if (target->flags & KDS_COMMON_SERIALS) {
@@ -326,13 +349,14 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   sign("try to add it...");
   if (vsetAdd(target->store,&b)) {
     sign("built subset %x\n");
+    built->parent=target;
   } else {
     sign("killing namer %x\n",built);
-    kdsNamerDtor(built);
+    kdsNamerKill(built);
     seterrno(KDSE_SYMDUP);
     built=NULL;
   }
-
+  
   return intleave((dword)built);
 }
  
@@ -355,7 +379,7 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     return (dword) obj;
   case '$':
     sign("calling toString()\n");
-    if (oracle->tostring) {
+    if (oracle && oracle->tostring) {
       *type=KDS_ATOMIC|KDSA_ALPHA;
       return (dword) oracle->tostring(oracle,obj);
     } else {
@@ -368,18 +392,24 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     break;
   case '.':
     sign("calling lookup()\n");
-    if (oracle->lookup) 
+    if (oracle && oracle->lookup) 
       return oracle->lookup(oracle, obj, action+1, type);
-    log(KLOG_WARNING,0,"kds lookup (.) operator not yet supported");
+    else 
+      log(KLOG_DEBUG, KERR_NOENT, "missing oracle to handle lookup %x:%s",obj,action);
     break;
   }
   *type=KDS_INVALID;
   return 0;
-
 }
 
 #define KOLIST_ITEM_TYPE char*
 //! builds the path between 'from' and 'to' by following parent links.
+/*! This function is used when a COMMON_SERIAL is reverse-looked up. 
+ *  \todo : find out who's calling it :)
+ *  The long name is created in the glocal string buffer (see kdsObjects
+ *  and koLib.string), which should be long enough (or the returned name
+ *  will be truncated).
+ */
 static void _createLongName(kdsNamer *from, kdsNamer *to)
 {
   kdsNamer *n;

@@ -17,6 +17,8 @@
 #define __VIRTUAL_SETS__
 #include <koLib/sets.h>
 
+extern struct kdsDomain kdsMain;
+
 #define KDS_BINDINGS_NUMBER 20
 #define KDS_BINDINGS_BITS 2
 #define __KDS_COMMON_SERIALIZER__
@@ -31,6 +33,11 @@ typedef enum kdsBindingFlag {
   KDS_SET=2,                //!< the value is a subset
   KDS_SERIAL=3,             //!< the value is some serial number ...
   KDS_SERIAL_REQUEST=16,    //!< generate a serial number for an object.
+  KDS_REUSE=32,             //!< don't fail if the object already exist
+  /*!< when KDS_SERIAL|KDS_REUSE is given to kdsRegister(), the call
+   *   will not fail in case of an existent key: it will return the 
+   *   already-registered value.
+   */
 } kdsBindingFlag;
 
 //! tells sub-types for ATOMIC values
@@ -38,6 +45,7 @@ typedef enum kdsAtomsTags {
   KDSA_POINTER=0,           //!< pointer to unknown-structured
   KDSA_INT=1,               //!< integer (32 bits)
   KDSA_ALPHA=2,             //!< pointer to a characters string
+  KDSA_RAW=3,               //!< pointer to a raw datastructure
 } kdsAtomsTags;
 
 //! possible types for a value in KDS.
@@ -53,11 +61,16 @@ typedef union {
 ** shortcuts for fast types definitions when registering **
 **********************************************************/
 
+#define KRAW_MAGIC_TAG id('K','R','A','W')
+
+#define KRAW(x) KDS_ATOMIC|KDSA_RAW,(kdsValue){ptr:(void*)x-8}
 #define KINT(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){i:x}
 #define KSTR(x) KDS_ATOMIC|KDSA_ALPHA,(kdsValue){str:x}
 #define KPTR(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:x}
 #define KSET(x) KDS_SET,(kdsValue){set:x}
+#define KMKSET(flags, sizehint) KDS_SET,(kdsValue){i:(sizehint<<8)|((flags)&0xff)}
 #define KOBJ(x) KDS_OBJECT,(kdsValue){ptr:x}
+#define KSERIAL() KDS_SERIAL,(kdsValue){}
 #define kdsNil (kdsValue){i:0}
 
 //! define a key for a binding (the symbolic name)
@@ -80,6 +93,7 @@ typedef struct kdsBinding{
 } kdsBinding;
 
 
+//! structure for an entry in the reverse index (for rLookup).
 typedef struct kdsReverseBinding{
   dword value;
 #ifdef __OLD_REVERSED_BINDING__
@@ -117,16 +131,37 @@ typedef enum kdsNamerFlags {
   /*!< this is implied if you register an Objects Recognizer... */
 } kdsNamerFlags;
 
+typedef unsigned kdsSerial;
+
 #define kdsGetGlobalType(pnamer) ((pnamer->flags & 0x70)>>4)
+
+
+//! rules for a namespace domain.
+typedef struct kdsDomain {
+  char *name; //!< a symbolic name for identification purposes.
+  
+  struct kdsNamer* root; //!< the root namer for this domain.
+  vset_class *vset; //!< the preference for storage classes
+  vset_class *reverse; //!< the preference for reverse index 
+  
+  int (*sizeup)(int); //!< the size-increaser to be given to VSETs.
+  void* (*alloc)(int size); //!< memory allocation function (for namers, etc.)
+  kStatus (*free)(void*); //!< memory free function (for namers, etc.)
+
+  struct kdsNamer *interner; //!< place where strings are interned.
+} kdsDomain;
+
 
 //! structure of the bindings-registerer (the Namer)
 typedef struct kdsNamer {
   char *name; //!< identifier of this namer in 
   struct kdsNamer *parent; //!< namer we're attached to.
+  struct kdsDomain *dom;  //!< the domain this namer belongs to.
   kdsNamerFlags flags;    //!< namer options and access rights
   vset_object *store;          //!< which is the main (name->value) set
   vset_object *reverse;        //!< the reverse (serial->name) set if any
-  int serial;             //!< highest SERIAL registered
+  kdsSerial serial;             //!< highest SERIAL registered
+  kdsSerial max_serial;         //!< the high-bound for serials.
   struct kdsNamer* serializer; //!< which namer does handle serial numbers?
   /*!< If you build a subset from a namer that has KDS_COMMON_SERIALS flag,
    *   then this field is set to the first set that defined COMMON_SERIALS
@@ -177,9 +212,9 @@ char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
 kStatus kdsUnregister(kdsNamer *n, char *path);
 
-char *kdsIntern(char *ext);
-char* kdsValidate(char *i);
-void kdsDiscard(char*i);
+char *kdsIntern(kdsDomain*, char *ext);
+char* kdsValidate(kdsDomain*, char *i);
+void kdsDiscard(kdsDomain*, char* i);
 #endif
 #endif
 
@@ -188,4 +223,3 @@ void *kdsDoCheck(char *path);
 #endif
 
 #define kdsCheck(_ptr,place) if (!_ptr) _ptr=kdsDoCheck(place)
-

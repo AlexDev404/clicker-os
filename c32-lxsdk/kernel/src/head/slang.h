@@ -10,11 +10,14 @@
 #ifdef __NO_SLANG__
 
 #undef symbols
-#undef export(x)
+#undef export
+//(x)
 #undef end
-#undef server(x,y)
+#undef server
+//(x,y)
 #undef endserver
-#undef group(x)
+#undef group
+//(x)
 #undef endgroup
 #undef _open_
 #undef _close_
@@ -22,15 +25,23 @@
 #undef _sleep_
 #undef _wakeup_
 #undef _private_
-#undef const(x,y)
-#undef service(x,y)
-#undef interface(x,a...)
+#undef const
+//(x,y)
+#undef service
+//(x,y)
+#undef interface
+//(x,a...)
 #undef clean
-#undef extends(x)
-#undef implements(x)
-#undef method(x)
-#undef import(x)
-#undef client(x,y...)
+#undef extends
+//(x)
+#undef implements
+//(x)
+#undef method
+//(x)
+#undef import
+//(x)
+#undef client
+//(x,y...)
 #undef __NO_SLANG__
 
 #else
@@ -46,8 +57,12 @@
 #define _close_ kStatus
 #define _respawn_ kStatus
 #define _sleep_ void 
-#define _wakeup_ void
+#define _wake_ void
+#ifdef __KDS_SERVER_INSTANCE__
+#define _private_ the_use_of_private_is_obsolete_in_kds_2
+#else
 #define _private_
+#endif
 #define _thread_(x) struct kThread*
 #define _queue_(x) struct kQueue*
 #define const(x,y)
@@ -58,5 +73,10 @@
 #define implements(x)
 #define method(x) int
 #define import(x)
+#define objexp(x)
 #define client(x,y...) kdsClient*
+
+#endif
+#ifndef LOCAL
+#define LOCAL (void*)0x5e1f5e1f
 #endif

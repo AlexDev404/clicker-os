@@ -14,12 +14,16 @@
  ** KDS naming system for sharing datas                                      **
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 18.06.01                                        **
+ ** Last Change : pype - 28.01.04 : notified of thread operations by mrHyde()**
  *****************************************************************************/
 
 #include <api/kernel.api>
 #include <api/koshare.api>
-
 #include <sys/global.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
@@ -93,18 +97,24 @@ kStatus init()
   log(KLOG_ERROR,0,"rW-demo: Something went wrong (%i threads ready)",i);
   sign("killing existing threads");
   for (;i>=0;i--) {
-    threadKill(threads[i]->id);
+    threadKill(threads[i]->id,HYDE_SYNC);
     sign(".");
   }
   return intleave(FAIL);
 }
 
-reset()
+kStatus reset()
 {
   int i;
-  log(KLOG_LOG,0,"rW-demo: closing...");
-  for (i=0;i<nb;i++) threadKill(threads[i]->id);
-  log(KLOG_LOG,0,"rW-demo: all done.");
+  hydeContext hc=hydeContextInit();
+
+  log(KLOG_LOG,0,"Rw-demo: closing...");
+  for (i=0;i<nb;i++) threadKill(threads[i]->id,&hc);
+  log(KLOG_LOG,0,"Rw-demo: wait for threads to die...");
+  hydeWaitJobs(&hc);
+  log(KLOG_LOG,0,"Rw-demo: all done.");
+  hydeContextRelease(&hc);
+  return SUCCESS;
 }
 
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","default") threadClient;

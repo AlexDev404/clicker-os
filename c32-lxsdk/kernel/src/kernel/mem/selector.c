@@ -11,6 +11,9 @@
  **                  added createLdt in this file                      **
  **  pype - 06.05.01 : multithread support.                            **
  ** Last Debug : pype - 23.3.2 : bad operators priority in _segGet     **
+ ** pype - 13.1.4 : prevent you from freeing core system segments.     **
+ ** pype@01.07.03 : thou shalt not follow the NULL pointer             **
+ **     (because chaos and madness awaits thee at its end)             **
  ************************************************************************/
 //#define __NO_DEBUG__
 
@@ -20,16 +23,26 @@
 #error "this file cannot be used with this architecture"
 #endif
 
-#include <einstein.h>
+
 #include <x86/descrtbl.h>
 #include <sys/args.h>
 #include <sys/mutex.h>
 
+#include "noexport.h"
+
 //! logical pointer to the GDT.
 ia32_descriptor *gdt=NULL;
 
-//! extra informations (unused)
-segInfo *gdtInfos=NULL;
+extern ia32TblReg gdtr;
+
+//! mask for keeping "Requested privilege level" field of a selector
+#define IA_RPLMASK 0x0003
+//! mask for extracting "table indicator" bit of a selector
+#define IA_TIMASK  0x0004
+//! mask for keeping "index" field of a selector
+#define IA_SELECTORMASK 0xFFF8
+
+
 //! if set, allocate all LDT in kernel memory.
 #define __DEBUG_LDT__
 
@@ -37,22 +50,27 @@ segInfo *gdtInfos=NULL;
 
 #ifdef GENERAL_PROTECTION_FAILURE
 #include <sys/interrpt.h>
+#include <sys/sos.h>
 //! Handler descriptor for segmentation faults.
-irqHandler gpfHandler;
+irqHandler gpfHandler={pname:"default GPF"};
+
 
 //! Segmentation faults handler.
 int irqGpfHandler (int no, void *data)
 {
+  excCpuState *cpu=(excCpuState*)no;
+  log(KLOG_PANIC,0,"General Protection Failure (%x)",cpu->errcode);
+
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);
-  log(KLOG_PANIC,0,"General Protection Failure");
-  irqDumpState((struct excCpuState*) no);
+
+  irqDumpState(cpu);
+  logBackTrace(cpu->ebp);
   fatal("GPF");
+
   return intleave(FAIL);
 }
 #endif
-
-word createLdt(int nbentries);
 
 //-------------------------------------------------------------------
 //! Descriptor management initialisation
@@ -66,7 +84,7 @@ kStatus descrTblInit()
   word last=0;
   word ldt;
   int free,i;
-  enter(DBMEM|DBINIT,"descriptorTables::init");
+  enter(DBINIT,"descriptorTables::init");
   asm volatile("sgdt %0"::"m"(gdtr));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   sign("gdtr @ %x | gdtr.size = %x \n",&gdtr,gdtr.limit);
@@ -76,7 +94,6 @@ kStatus descrTblInit()
   if (sizeof(ia32_descriptor)>8) fatal("Bad descriptor size!");
 
   segTblInit(gdt,(gdtr.limit+1)>>3);
-  gdtInfos=(segInfo*)kalloc(KMEM_KERNEL,sizeof(segInfo)*gdt[0].free.size);
 #ifdef GENERAL_PROTECTION_FAILURE
   sign("installing GPF handler\n");
   irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&gpfHandler,
@@ -84,12 +101,41 @@ kStatus descrTblInit()
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,7);
   log(KLOG_LOG,0,"GPF handler installed");
 #endif
+
+#ifndef __FOLLOW_NULL_POINTER__
+  {
+    short i=gdt[0].free.next;
+    
+    sign("activating microkernel NULL pointer protection\n");
+    kprint(" microkernel protection against NULL pointer : activated\n");
+    
+    gdt[0].free.next=gdt[i].free.next;
+
+    gdt[i]=gdt[2];
+
+  /****
+   * protects kernel from using null pointers by making DS being a 
+   * segment that only allows [0x00001000 .. 0xffffffff].
+   * This is implemented by an expand-down big segment with limit=1.
+   * Because we need unmoved sysglocals, we want SS.limit to remain
+   * the same, so we copy the previous descriptor in a new place and
+   * reload SS aswell.
+   ***/
+    gdt[2].seg.type|=IADATA_EXPDOWN;
+    gdt[2].seg.limit_lo=1;
+    gdt[2].seg.limit_hi=0;
+    
+    asm volatile("mov %ds, %ax; mov %ax, %ds");
+    asm volatile("mov %0, %%ss"::"g"(i*8));
+    anykey();
+  }
+#endif
   sign("creating a LDT.\n");
   if (ldt=createLdt(KERNEL_LDT_ENTRIES)) {
     setCurrTable(ldt);
     return intleave(SUCCESS);
-
   }
+
   errlog(KLOG_SEVERE,0,"Cannot create system LDT :(");
 }
 
@@ -111,10 +157,10 @@ kStatus descrTblInit()
 *///=================================================================
 ia32_descriptor *_segGet(word sel, word ldt)
 {
-  void *base=NULL;
+  vaddr_t base=0;
   int limit;
 
-  enter(DBMEM,"segment::getDescriptor");
+  enter(DBMEM|DBALLOC,"segment::getDescriptor");
   sign("looking for descriptor %4x",sel);
 
   if (sel & IA_TIMASK) {
@@ -134,7 +180,7 @@ ia32_descriptor *_segGet(word sel, word ldt)
     }
     sign("ok\n");
     limit=iaSeg_limit(ldtDesc); // ! tables can't be bigger than 64K
-    base=(void*)iaSeg_base(ldtDesc);
+    base=iaSeg_base(ldtDesc);
   }
   else {
     base=gdtr.base;
@@ -163,14 +209,14 @@ ia32_descriptor *_segGet(word sel, word ldt)
 static ia32_descriptor *_segTable(word ldt)
 {
   ia32_descriptor *table=NULL;
-  enter(DBMEM|DBMISC,"seg::getTable");
+  enter(DBMEM|DBALLOC|DBMISC,"seg::getTable");
   if (ldt) {
     sign("searching ldt %x",ldt);
     kSysLock(&(gdt[0].free.lock));
     table=_segGet(ldt & ~IA_TIMASK,0);
     if (!table || table->any.type!=IATYPE_LDT) {
       log(KLOG_ERROR,KERR_PARAM,"not a valid LDT %x",ldt);
-    } else table=(ia32_descriptor*)a2l((void*)iaSeg_base(table));
+    } else table=(ia32_descriptor*)a2l(iaSeg_base(table));
     kSysUnlock(&(gdt[0].free.lock));
   } else table=gdt;
   sign("table found @ %x\n",table);
@@ -192,7 +238,7 @@ word createLdt(int nbentries)
 {
   void *mem;
   word selector;
-  enter(DBMEM,"memtest::createLdt");
+  enter(DBMEM|DBALLOC,"memtest::createLdt");
   sign("kallocating memory (%x bytes)\n",nbentries*8);
 #ifdef __DEBUG_LDT__
   mem=kalloc(KMEM_KERNEL,nbentries*8);
@@ -224,7 +270,7 @@ void segTblInit(ia32_descriptor *tbl,int nbentries)
   word last=0;
   int free,i;
 
-  enter(DBMEM,"seg::tblInit");
+  enter(DBMEM|DBALLOC,"seg::tblInit");
   tbl[0].free.size=nbentries;
   sign("reverse-looking for free entries");
   for (i=tbl[0].free.size-1;i>=0;i--) {
@@ -246,7 +292,7 @@ export("getType")
 int segGetType(word sel)
 {
   ia32_descriptor *d=NULL;
-  enter(DBMEM,"segment::gettype");
+  enter(DBMEM|DBALLOC,"segment::gettype");
 
   d=_segGet(sel,0);
   return intleave(d?d->any.type:0);
@@ -256,17 +302,17 @@ export("getBase")
      //=================================================================
      //! returns the base address of the selector-given segment
      //=================================================================
-void *segGetBase(word sel)
+vaddr_t segGetBase(word sel)
 {
   ia32_descriptor *d=NULL;
-  void *p;
-  enter(DBMEM,"segment::getbase");
+  vaddr_t p;
+  enter(DBMEM|DBALLOC,"segment::getbase");
   sign("selector = %x",sel);
   d=_segGet(sel,0);
-  if (!d) return xleave(void*,NULL);
-  p=(void*)iaSeg_base(d);
+  if (!d) return intleave(INV_VADDR);
+  p=iaSeg_base(d);
   sign("base = %x",p);
-  return xleave(void*,p);
+  return intleave(p);
 }
 
 export("getSize")
@@ -279,7 +325,7 @@ int segGetSize(word sel)
 {
   ia32_descriptor *d;
   int l;
-  enter(DBMEM,"segment::getlimit");
+  enter(DBMEM|DBALLOC,"segment::getlimit");
 
   d=_segGet(sel,0);
   if (!d) return intleave(0);
@@ -305,7 +351,7 @@ word segSelect(word ldt)
 {
   ia32_descriptor *table;
   word i=0;
-  enter(DBMEM,"seg::select");
+  enter(DBMEM|DBALLOC,"seg::select");
   if (table=_segTable(ldt)) {
     kSysLock(&(table[0].free.lock));
     if (i=table[0].free.next) {
@@ -333,7 +379,11 @@ kStatus segFree(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::free");
+  enter(DBMEM|DBALLOC,"seg::free");
+  if (!ldt && sel<0x30) 
+    errlog(KLOG_ERROR,KERR_PARAM,
+	   "cowardly refusing to free selector %4x from %4x",sel,ldt);
+
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...",table);
@@ -360,7 +410,7 @@ kStatus segLock(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::lock");
+  enter(DBMEM|DBALLOC,"seg::lock");
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...",table);
@@ -381,7 +431,7 @@ kStatus segUnlock(word ldt, word sel)
   ia32_descriptor *table;
   kStatus ok=FAIL;
   word idx=sel>>3;
-  enter(DBMEM,"seg::unlock");
+  enter(DBMEM|DBALLOC,"seg::unlock");
   sign("retrieving table...");
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
     sign("%x \n testing type...(%x)",table,table[idx].any.type);
@@ -414,7 +464,12 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
   va_list args;
   word idx=sel>>3;
 
-  enter(DBMEM,"seg::set");
+  enter(DBMEM|DBALLOC,"seg::set");
+
+  if (!ldt && sel<0x20) 
+    errlog(KLOG_ERROR,KERR_PARAM,
+	   "cowardly refusing to set selector %4x from %4x",sel,ldt);
+
   sign("retrieving table...");
 
   if ((table=_segTable(ldt)) && idx < table[0].free.size) {
@@ -426,9 +481,9 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
       va_start(args,type);
       switch(type) {
       case IATYPE_LDT: {
-	dword base=va_arg(args,dword);
-	dword limit=va_arg(args,dword);
-	pgSpace *extra=(pgSpace*)va_arg(args,pgSpace*);
+	vaddr_t base=va_arg(args,dword);
+	vaddr_t limit=va_arg(args,dword);
+	//	pgSpace *extra=(pgSpace*)va_arg(args,pgSpace*);
 	sign("making a LDT entry");
 	if (ldt) throw(KLOG_ERROR,KERR_GDTREQ,
 			"attempt to create a LDT in another LDT!");

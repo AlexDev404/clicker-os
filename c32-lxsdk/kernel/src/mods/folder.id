@@ -1,0 +1,275 @@
+<html>
+<title> files in Clicker 32 /src/mods directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="debug/FOLDER.ID"><b>debug/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="default.c">default.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+client(), 
+log(), 
+logBackTrace(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="default.d">default.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="folder.id">folder.id</a></td>
+<td> .id fichier </td>
+</tr>
+<tr valign="top"><td><a href="hardware.c">hardware.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="hardware.d">hardware.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="makemod.cpp">makemod.cpp</a></td>
+<td> .cpp fichier </td>
+</tr>
+<tr valign="top"><td><a href="makemod.dos">makemod.dos</a></td>
+<td> .dos fichier </td>
+</tr>
+<tr valign="top"><td><a href="makemod.linux">makemod.linux</a></td>
+<td> .linux fichier </td>
+</tr>
+<tr valign="top"><td><a href="makemod.vp">makemod.vp</a></td>
+<td> .vp fichier </td>
+</tr>
+<tr valign="top"><td><a href="mdebug/FOLDER.ID"><b>mdebug/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="meminit.c">meminit.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>avlTree(), 
+void(), 
+kStatus(), 
+avlNode(), 
+void(), 
+avlcursor_object(), 
+typedef, 
+typedef(), 
+kStatus, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="memobjs/FOLDER.ID"><b>memobjs/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="memory.c">memory.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+symbols, 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+group(), 
+import(), 
+end, 
+client(), 
+client(), 
+client(), 
+void, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="memory.d">memory.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="modman/FOLDER.ID"><b>modman/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="module.ld">module.ld</a></td>
+<td> .ld fichier </td>
+</tr>
+<tr valign="top"><td><a href="pager2/FOLDER.ID"><b>pager2/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="pgdebug/FOLDER.ID"><b>pgdebug/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="process/FOLDER.ID"><b>process/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="process.c">process.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+group(), 
+import(), 
+import(), 
+end, 
+client(), 
+client(), 
+client(), 
+client(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="process.d">process.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="procman/FOLDER.ID"><b>procman/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="rule.dep">rule.dep</a></td>
+<td> .dep fichier </td>
+</tr>
+<tr valign="top"><td><a href="rule.mak">rule.mak</a></td>
+<td> .mak fichier </td>
+</tr>
+<tr valign="top"><td><a href="shower.c">shower.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+fctArray, 
+symbols, 
+group(), 
+import(), 
+import(), 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+client(), 
+client(), 
+client(), 
+, 
+log(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="shower.d">shower.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="shwr.c">shwr.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>fctArray, 
+group(), 
+import(), 
+import(), 
+end, 
+client(), 
+client(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="shwr.d">shwr.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="tests/FOLDER.ID"><b>tests/</b></a></td>
+<td>directory</td></tr>
+<tr valign="top"><td><a href="threads.c">threads.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>group(), 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+group(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+import(), 
+end, 
+client(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="threads.d">threads.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="user/FOLDER.ID"><b>user/</b></a></td>
+<td>directory</td></tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

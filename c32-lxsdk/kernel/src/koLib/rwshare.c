@@ -14,6 +14,7 @@
  **-------------------------------------------------------------**
  ** Initial release: Kris&Pype (Chiffres2000)                   **
  ** Last change : Pype (about april 2001): resume on kill attemp**
+ ** Last Debug  : pype 21.6.3 : inconsitency in semresume.      **
  ****************************************************************/
 //#define __NO_DEBUG__
 #include <sys/global.h>
@@ -24,18 +25,20 @@
 
 
 void readEpilog(struct rwStatus *rws);
+kStatus ksemResume(kSemaphore *s,kThread *t);
+
 //! what should we do if an waiting reader is killed ?
 /*! If we want the reader thread to be killable, then we should
  *  put this function as the "resume method" for the thread".
  *  Another possible way doing things is to declare the thread 
  *  as "shielded" during the read (kill will be deferred)
  */
-rwReadResume(struct rwStatus *rws, struct kThread *th)
+kStatus rwReadResume(struct rwStatus *rws, struct kThread *th)
 {
   kStatus ok=FAIL;
   enter(DBSYNC,"readwait suspended!");
   monEnter(rws->mon);
-  if (ksemResume(&(rws->okread.sem),th)) {
+  if (ksemResume(rws->okread.sem,th)) {
 	log(KLOG_LOG,0,"a reader (%4x) has been killed!",th->TSS_ID);
 	rws->okread.cnt--;
 	ok=SUCCESS;
@@ -49,11 +52,11 @@ rwReadResume(struct rwStatus *rws, struct kThread *th)
 /*! same problem if the thread has entered the read mode.
  *  see rwReadResume comments for enlightenments.
  */
-rwActiveReaderResume(struct rwStatus *rws, struct kThread *th)
+kStatus rwActiveReaderResume(struct rwStatus *rws, struct kThread *th)
 {
   kStatus ok=FAIL;
   enter(DBSYNC,"readwait suspended!");
-  if (ksemResume(&(rws->okread.sem),th)) {
+  if (ksemResume(rws->okread.sem,th)) {
 	log(KLOG_LOG,0,"an active reader (%4x) has been killed!",th->TSS_ID);
   readEpilog(rws);
 
@@ -64,12 +67,12 @@ rwActiveReaderResume(struct rwStatus *rws, struct kThread *th)
 }
 
 //! What should be do if a waiting writer is killed ?
-rwWriteResume(struct rwStatus *rws, struct kThread *th)
+kStatus rwWriteResume(struct rwStatus *rws, struct kThread *th)
 {
   kStatus ok=FAIL;
   enter(DBSYNC,"writewait suspended!");
   monEnter(rws->mon);
-  if (ksemResume(&(rws->okwrite.sem),th)) {
+  if (ksemResume(rws->okwrite.sem,th)) {
 	log(KLOG_LOG,0,"a writer (%4x) has been killed!",th->TSS_ID);
 	rws->okwrite.cnt--;
 	ok=SUCCESS;
@@ -181,7 +184,7 @@ end
  * to performs its inline kdsInvoque :)
  * Also note that you shouldn't use an uninitialised sharer !!
  *///================================================================
-void rwsInit(struct rwStatus *rws)
+void rwsCtor(struct rwStatus *rws)
 {
   enter(DBSYNC,"reader-writer status init");
   if (rws) {
@@ -201,6 +204,6 @@ void rwsInit(struct rwStatus *rws)
 }
 
 struct rwshare_class rwclass={
-       readProlog,readEpilog,writeProlog,writeEpilog,rwsInit
+       readProlog,readEpilog,writeProlog,writeEpilog,rwsCtor
 };
 

@@ -37,13 +37,13 @@ static __inline__ void condSignalAndLeave(kMonitor *mon, kmonCondition *cond)
 }
 
 //! test if threads are waiting for the condition
-static __inline__ condPending(kmonCondition *cond)
+static __inline__ int condPending(kmonCondition *cond)
 {
   return cond->cnt;
 }
 
 //! initialise a condition
-static __inline__ condInit(kmonCondition *cond)
+static __inline__ void condInit(kmonCondition *cond)
 {
   cond->sem=ksemNew(0);
   cond->cnt=0;

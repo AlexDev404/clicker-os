@@ -1,0 +1,82 @@
+/* -*- C -*- */
+declare {
+#include <sys/events.h>
+#include <drivers.h>
+#include <buffer.h>
+#include <disk.h>
+#include <ioerror.h>
+} end 
+
+
+/**
+ * Identified disks informations are stored under
+ * "kds://system.device.disk.<bus>.<device>". The module that
+ * creates a new <bus> is responsible for scanning the hardware
+ * and creating device info for existing drives. 
+ * It is also responsible to build a recognizer for its devices
+ * which should at least support for serial number assignment
+ * (the serial number of a device can be read through
+ * "kds://<path-to-device>.ID"), a toString() function and
+ * have "lcylinders", "lheads" and "lsectors" integers.
+ *
+ * "kds://system.device.disk.*" will collect identifiers for all
+ * the existing sub-classes (i.e. busses) with the "KDS_COMMONSERIAL"
+ * flag, thus reverse-lookup should take place at system.device.disk
+ * rather than at some sub-class.
+ */
+
+
+
+
+/* this describes the service for block devices. This service
+ * *must* support a device-policy so that client may express
+ * the block device they want to use an be connected to it.
+ *
+ */
+service dev.disk {
+
+  /**
+   * the Block itf is roughly what one could expect 
+   * from the block device: reading and writing to blocks 
+   * identified by a (dev,id) couple.
+   *
+   * it also has a "synchronize" request which actually 
+   * doens't transfer anything, but guarantees that any
+   * requests issued by the calling thread will be completed
+   * before the event is emitted.
+   */
+  interface block {
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  
+		 ioPagesList* target; dword offset; eId done) status; 
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		  ioPagesList* target; dword offset; eId done) status; 
+    ioError sync(ioDevID dev; eId done) status;
+  }
+
+  /**
+   * the S(ynchronous) Block itf looks much like the 
+   * regular (asynchronous) block itf, but it will 
+   * wait until a request is completed before it return,
+   * hiding the event handling from the client.
+   */
+  interface sblock {
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; ioMemory target) status;
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; ioMemory target) status;
+    ioError sync(ioDevID dev) status;
+  }
+
+  /**
+   * the schedule itf allows queueing of requests for a device.
+   * the implementor may perform any kind of request reordering provided
+   * that :
+   *   - any request issued before a SYNC request will be completed before
+   *     a later request from the same thread is started
+   *   - requests that concern the same block from a given thread are 
+   *     *not* reordered.
+   */
+  interface schedule {
+    kStatus submit(ioDevID dev; ioDiskRequest* rq) status;
+    kStatus cancel(ioDevID dev; ioDiskRequest* rq) status;
+  }
+
+}

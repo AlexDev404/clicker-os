@@ -1,77 +1,97 @@
 #ifndef __PAGING_H
 #define __PAGING_H
-
+/**********************************************************************
+ ** Part of the paging system definition that should be generic      **
+ **------------------------------------------------------------------**
+ ** Defines the structures used to represent an address space, a map **
+ ** -ped page table, to create clusters, etc.                        **
+ **------------------------------------------------------------------**
+ ** Initial release : pype - 4.3.1                                   **
+ ** Last change:                                                     **
+ ** pype - 1.10.3 : pgSpace.lock for consistent table allocation.    **
+ ** pype - 18.11.3: new paging system.                               **
+ ********************************************************************/
 
 #ifndef __IA32__
 #error "unable to use Paging in this architecture"
 #else
 #include <x86/paging.h>
 #endif
-#include <mem/memobj.h>
+
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <glocals.h>
 #include <sys/thread.h>
-#ifndef __SINGLE_SPACE__
 #include <koLib/avlnode.h>
-#endif
 
 typedef struct pgSpace pgSpace;
-//! force "copy on write" mode for a page
-#define PG_MIRROR PG_AVL0
 
-//! auxiliary information held about page tables
-typedef struct pgTableNfo {
-  moClass *moClass; //!< memory class that owns the table
-  ushort free;      //!< entry point for free zone linked-lists
-  ushort single;    //!< entry point to single free pages list
-} pgTableNfo;
-  
-//! work-copy of a page table (returned by pgMapTable).
-typedef struct pgTable {
-  pgSpace *space; //!< corresponding address space
-  ushort idx;     //!< page directory index for that table
-  ushort free;    //!< entry point for free zone linked-lists
-  ushort single;  //!< entry point to single free pages list
-  pgEntry *datas; //!< mapping of the page table's datas
-} pgTable;
-  
+//! available basic 'modes' for pages.
+typedef enum pgAttributes {
 
-//!< informations about an address space.
+  PGMAP_UNMAPPED,        //!< unmapped addresses. Any access (both k&u) is illegal
+  PGMAP_UNCHANGED,       //!< keep the current attributes.
+  PGMAP_SYSTEM,          //!< system pages. Any user access is illegal.
+  PGMAP_READONLY,        //!<  Write and execution are prohibited from user.
+  PGMAP_READWRITE,       //!< Read and writes are granted. Execution is not.
+  PGMAP_EXECUTE,         //!< Read and executes are granted, writing denied.
+  PGMAP_AUTOZERO,        //!< virtual pages. Any access will call MOCMD_ZERO.
+  PGMAP_COPYONWRITE,     //!< shared pages. User writes lead to page duplication.
+  PGMAP_SYSCOPYONWRITE,  //!< system readonly page.
+  PGMAP_ALLOWRITES,      //!< allow writes, keeping other bits untouched.
+  
+  PGMAP_IOLOCK,          //!< lock for IO operations
+  PGMAP_IOUNLOCK,        //!< resume to normal operations.
+
+  PGMAP_ATTRIBUTES_COUNTER,
+} pgAttributes;
+
+
+
+//! informations about an address space.
+/*! the current space is a glocal that can be obtained with pgCurrSpace macro.
+ *
+ *  *** WARNING*** do not change the place where 'pdbr_copy' stands without
+ *                 changing core/head/einstein.ash aswell. This should be 
+ *                 updated for cleaner design ASAP.
+ */
 struct pgSpace {
-#ifndef __SINGLE_SPACE__
   struct avlNode pointers;
-#endif
   ulong pdbr_copy;  //!< copy of Page Directory Base Register
-  pgEntry *directory; //!< a logical mapping of Page Directory
-  pgEntry *FirstTable; //!< a logical mapping of lowest 4 Mo
-  pgEntry *LastTable; //!< a logical mapping of highest 4 Mo
-  ushort nextFree;    //!< index of the next potentially free PDE.
-  ushort ltNextFree;  //!< index of the next potentially free PTE of LastTable.
-  pgTableNfo *infos;  //!< informations sur chaque table.
-  struct avl_object *moClasses;
+  /*! used for identification purposes, but also useful when trying to access
+   *  a process's address space from another process.
+   */
+  kOwnedSem *lock;   //!< just to make sure allocation is consistent.
+   /*!< the pgSpace.lock must be acquired before modifying the directory or
+    *   creating new virtual regions.
+    */
+
+  pgEntry *directory; //!< just for convenience ... 
+  /*!< or in case of a unusual space structure. 
+   */
+ 
+  struct kProcess *owner; //!< which process is responsible for this address spce.
+  struct pgAreaSet *areas; //!< lists virtual regions.
 };
 
-typedef struct pgSwapNfo {
-  word from,to;
-  dword inmask,inflags,outmask,outflags;
-} pgSwapNfo;
 
-#ifndef __MODULE__
-#ifndef __API_PAGING_H
-kStatus pgFreeTable(pgSpace *s,int entry);
-int pgNewTable(pgSpace *s,moClass *clss);
-kStatus pgMapTable(pgSpace *s, int idx, pgTable *t);
-void pgUnmapTable(pgTable *p);
-dword pgGetZone(pgTable* tbl, int size);
-kStatus pgFreeZone(pgTable *tbl, dword idx, int size);
-#endif
-#endif
-
+//! returns the pointer to the current pgSpace instance
+/*! it just relies on what has been stored in the sysGlocals pointer
+ */
 static __inline__ pgSpace *pgCurrSpace()
 {
   sysGlocals *sg=getSysGlocals();
   return sg->space;
 }
 
+//! move to a new address space.
+/*! the PDBR register is loaded with the copy in news->pdbr
+ *  and the sysGlocals pointer is modified so that future call
+ *  to pgCurrSpace() return news. The old value is lost.
+ *
+ *  note that this is not a part of the 'normal' task switch:
+ *  it is used by weird threads that move accross address spaces.
+ */
 static __inline__ void pgSwitchSpace(pgSpace* news)
 {
   sysGlocals *sg=getSysGlocals();
@@ -80,73 +100,56 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
   sg->thread->ptrTss->cr3=news->pdbr_copy;
 }
 
+#include <mem/memmap.h>
+#include <mem/pglist.h>
 
-static __inline__ 
-void pgCopyZone(pgTable *dst, int didx, pgTable *src, int sidx, int nb)
-{
-  memcpy(&(dst->datas[didx]),&(src->datas[sidx]),nb*sizeof(pgEntry));
-}
-
-static __inline__
-void pgSwapFlags(pgTable *tbl, pgSwapNfo *nfo)
-{
-  int i;
-  for (i=nfo->from;i<nfo->to;i++) {
-    if ((tbl->datas[i].raw & nfo->inmask)==nfo->inflags)
-      tbl->datas[i].raw=(tbl->datas[i].raw & nfo->outmask) | nfo->outflags;
-  }
-}
-
-static __inline__
-struct moClass* pgGetMoClass(dword x)
-{
-  pgSpace *s=pgCurrSpace();
-  return s->infos[x>>22].moClass;
-}
-
-static __inline__ moClass* moWhichClass(moObject *me)
-{
-  return pgGetMoClass((dword)me->base);
-}
-
-
-//! cluster compound
-struct pgClusterEntry {
-  struct pgClusterEntry *next; //!< next compound in circular-linked-list
-  word index;  //!< table index in directory
-  word big;   //!< biggest zone in this table
-};
-
-enum pgClusterMode{
-  PGC_AUTOEXPAND=0, //!< cluster will allocate new tables if needed
-  PGC_FIXEDREGION=1,//!< cluster is given a fixed set of tables
-  PGCLUSTER_PREFS=6,  //!< defines caller's allocations preferences
-  PGCLUSTER_NORMAL=0, //!< legacy cluster allocation
-  PGCLUSTER_BOTTOM=2, //!< bottom-up allocation (NYS)
-  PGCLUSTER_TOP=4, //!< top-down allocation (NYS)
-  PGCLUSTER_USERLEVEL=16, //!< force user-accessible region
-};
-//! Manager for page tables sets
-/*! A cluster groups many page tables, occasionnally scattered, in a single
- *  logical entity which can be used for virtual memory allocation/dellocation
- *  There are two work-mode for a cluster
- *  - mode "auto-expand" : the cluster gets a new table when he runs out of
- *    memory to grant a request.
- *  - mode "fixed region": available addresses are definitively set up 
- *    at cluster creation.
+//! sets page mapping.
+/*! from & to should be both page-aligned
+ *  if frames are used (depends on attr), the amount of frames provided
+ *  in the list should at least be (to-from)/PG_SIZE
  */
-typedef struct pgCluster {
-  enum pgClusterMode mode;  //!< cluster working mode
-  struct pgClusterEntry *first; //!< used tables list
-  struct pgClusterEntry *pool;  //!< future-use tables list
-  struct moClass *_class; //!< host memory class
-  int nbtables; //!< amount of tables in used list
-} pgCluster;
+kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr);
+mmAddr_t* pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames);
+vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max);
+
+static __inline__ void pgLockMap()
+{
+  kownWait(pgCurrSpace()->lock);
+}
+
+static __inline__ void pgUnlockMap()
+{
+  kownSignal(pgCurrSpace()->lock);
+}
 
 
-typedef kStatus (pgExtraHandlerType)(struct moClass*, pgEntry *,void*);
-typedef void (pgReleaseFrameType)(dword);
-typedef dword (pgGetFrameType)();
-extern pgExtraHandlerType *pgExtrahandler;
+typedef struct pgTable {
+  //  pgSpace *space; -- no longer used
+  pgEntry *datas; // massively used.
+  ushort free;    // massively used
+  ushort idx;     // for printing purpose only
+  ushort single;  // mainly used in _*_single() helper functions.
+
+} pgTable;
+
+
+//--------------------------------------------------------------------
+//! allocates a zone of _size_ pages
+/*! returns the number of the zone's first page or -1 if no zone is 
+ *  available
+ *///-----------------------------------------------------------------
+dword pgGetZone(pgTable* tbl, mmPages_t size);
+
+//------------------------------------------------------------------
+//! frees a memory zone
+/*! physical pages are freed. If some page have been swapped, the 
+ *  memory object has to declare them free to the swapper before
+ *  calling this function.
+ *  If some pages have physical memory attached but marked as 
+ *  not-present, they'll be ignored by this funcion (and thus 
+ *  physical memory got lost :(
+ *///---------------------------------------------------------------
+kStatus pgFreeZone(pgTable *tbl, dword idx, mmPages_t size);
+
 
 #endif

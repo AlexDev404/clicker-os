@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=modman.c ../shower.c ../threads.c messages.c
+modsources=modman.c messages.c
 module=modman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -8,7 +8,7 @@ moddir=..
 
 modname=ModuleManager
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-auto
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

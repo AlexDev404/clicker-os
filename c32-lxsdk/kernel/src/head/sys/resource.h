@@ -48,4 +48,9 @@ typedef struct kresSegment {
   kResource handle[0]; //!< handles datas;
 } kresSegment;
 
+kresSegment* kresSegmentCtor(int size);
+kStatus kresSegmentDtor();
+kStatus kresClassRegister(char *shortid,kresClass* _class);
+int kresAddResource(kresSegment *seg, kResource *res);
+
 #endif

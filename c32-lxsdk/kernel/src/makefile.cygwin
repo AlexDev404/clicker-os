@@ -1,0 +1,37 @@
+# -*- makefile -*-
+# kernel/src/
+cc=$(CC)
+ld=$(LD)
+asm=nasm -d__NO_UNDERSCORE__
+
+srcpath=$(CLICKER)/kernel
+toolpath=$(CLICKER)/tools
+apipath=$(CLICKER)/kernel/src/head/api
+
+filter=$(toolpath)/misc/depfiltr
+filter2=$(toolpath)/misc/dpfiltr2
+
+depend=perl $(toolpath)/misc/depend.pl
+
+mkinit=$(toolpath)/misc/mkinit
+verfltr=$(toolpath)/misc/verfltr
+rm=$(RM)
+clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
+objformat=coff
+bin=$(CLICKER)/kernel/bin
+disk=$(CLICKER)/kernel/disk
+extracflags=$(C32TARGET) #-DOBJECT_FORMAT_COFF
+cat=cat
+slang=$(toolpath)/slang/slang
+#bin/slang
+slangfilter=$(toolpath)/misc/slangflt
+pppfilter=grep "^\#\!" --files-with-matches
+ppp=$(toolpath)/misc/ppp.pl
+modmaker=$(toolpath)/modmakr2/modmaker
+slangflags=
+modmaker=$(toolpath)/modmakr2/modmaker
+modlist=$(toolpath)/misc/modlist
+makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
+cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
+versionId=$(CLICKER)/kernel/version.id
+progmk=$(toolpath)/pmk/progmk

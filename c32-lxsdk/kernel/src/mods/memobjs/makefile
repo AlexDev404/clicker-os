@@ -1,14 +1,14 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=common.c stack.c ../memory.c systack.c system.c
+modsources=common.c stack.c systack.c
 module=memobjs
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -fstrict-aliasing
 targetdir=$(disk)
 moddir=..
 
 modname=CoreMemObjects
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
@@ -19,6 +19,9 @@ all: $(targetdir)/$(module).kmd
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
 	@ objdump -x $(module).mo >$(module).sym
+
+%.e: %.c
+	@ $(cc) -E $< -I ../../head/ -I ../../core/head >$@
 
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__ \

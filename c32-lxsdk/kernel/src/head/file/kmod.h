@@ -18,11 +18,13 @@
 
 //! types de modules
 typedef enum modType {
-  MOD_INVALID,       //!< invalid type.
+  MOD_LOADING=0,
+  MOD_INVALID=0,     //!< invalid type.
   MOD_KERNAL,        //!< extension du microkernel
-  MOD_SYSTEM,        //!< processus-système (swap, modloader...)
+  MOD_SYSTEM,        //!< processus-syst,Ah(Bme (swap, modloader...)
   MOD_INTERMEDIATE,  //!< device & communicators
-  MOD_ENDLEVEL,      //!< espace d'adressage séparé.
+  MOD_ENDLEVEL,      //!< espace d'adressage s,Ai(Bpar,Ai(B.
+
 } modType;
 
 typedef struct modHeader {
@@ -49,6 +51,7 @@ typedef struct modHeader {
 #define KMOD_RELOC_ENDOFLIST 0 
 #define KMOD_RELOC_RELATIVE 0x800
 #define PACKED __attribute__((packed))
+
 //! an relocation entry for automatic importation
 /*! watch out! this relocation information is *at the target address* and
  *  the offset is sharing a dword with the 'next' pointer.
@@ -59,6 +62,44 @@ struct kmodXReloc {
   int next: 32 - OFFSET_BITSIZE PACKED;
 } PACKED;
 
+#define MOD_INIT_OFFSET 20
+#define MOD_RESET_OFFSET 24
 
+/* -- the magic names depend on the ABI of the target system and 
+ *    are no part of the system itself !
+ 
+ #define MOD_INIT_MAGIC "_init"
+ #define MOD_RESET_MAGIC "_reset"
+ #define MOD_INIT_OFFSET 20
+ #define MOD_RESET_OFFSET 24
+*/
+
+//! extended information within the mod header.
+/*! such information are pasted after the modHeader structure.
+ *  the rest of the file will load from the modHeader.body offset, so
+ *  everything is just fine ;)
+ */
+struct kmodExtension {
+  ulong magic;
+  ulong size;
+  char data[0];
+};
+
+#define KMOD_MANDATORY_EXTENSION 0x80000000
+#define kmodExtensionMustSupport(kext) ((kext)->size & KMOD_MANDATORY_EXTENSION)
+
+/*! this extension holds plain text that is intended to help the human
+ *  user to use this module properly
+ */
+#define KEXT_HELP_MAGIC WORD('H','E','L','P')
+/*! this extension holds plain text that should be displayed on screen
+ *  when the module is loaded in memory
+ */
+#define KEXT_INFO_MAGIC WORD('I','N','F','O')
+/*! this extension holds a list of 0-terminated strings identifying the
+ *  other modules that should be loaded prior to the current one. This
+ *  should help building packages of modules.
+ */
+#define KEXT_MDEP_MAGIC WORD('M','D','E','P')
 
 #endif

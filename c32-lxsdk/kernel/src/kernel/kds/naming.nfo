@@ -1,0 +1,120 @@
+<!-- -*- html -*- -->
+<info cast="KDS" author="Pype" date="29.01.03">
+    <class name="kdsNamer">
+      <topic name="">
+      </topic>
+      <topic title="big diagram">
+	<gfx mode="v" alias="'|'='-|','+'='[]'">
+	  [kdsLookup]
+	  |
+	  +--+-- target=kdsFindPath(path) : "resolve the 'leaf' kdsNamer"
+	  | |-- "<path-to-subset>.*" : return vsetMap(target.store)
+	    | +-- b = target.find(key)
+	    | 
+	    < >-isObject?--> [_objectLookup]
+	    |                   |
+	    v 		      |-- "<object>$" : oracle.toString(obj)
+	      return	              +-- "<object>.key : oracle.lookup(obj,key)
+		
+	</gfx>
+	
+	<gfx mode="v" alias="'|'='-|','+'='[]'">	
+	  [kdsRegister]	
+	  |
+	  +-- path.to.subset?,kdsRecognizer* --> target->oracle=val
+	  +-- path.to.subset#,(vset_object*) --> target->reverse=val
+	  +-- SERIAL || SERIAL_REQUEST --> registerSerial
+	  +-- SET --> createSubset
+	  +-- vsetAdd(kdsMakeBinding)
+	</gfx>	
+      </topic>
+      
+      <use topic="objects" title="KDS Objects">
+	
+      </use>
+      
+      <use topic="common" title="sharing serial keys among a name hierarchy">
+	KDS can allocate automatically unique integer identifiers for some
+	registered strings. This is done by having each namer storing the 
+	last allocated ID in \field@serial{\struct@kdsNamer}.
+
+	Sometimes, it's useful to have the serial keys scattered among a
+	naming subtree (like koLib.* collects the registered IDs of both
+	koLib.share.*, koLib.set.*, etc.)
+	In order to have this feature working, the sub-namers will receive
+	the 'root' namer (the one which collects ID requests) address when
+	created using KDS_COMMON_SERIALS
+
+	This way, 
+	<codeline>
+	  kdsRegister("koLib.share.semaphore",KDS_OBJECT|KDS_SERIAL_REQUEST);
+	</codeline>
+	will just refer to "koLib.share"->serializer->serial++ and 
+	"koLib.share"->serializer == "koLib".
+
+	<note>
+	  We might also wish the root subset to split the keys it manage
+	  accross the subsets on a statical manner so that, for instance,
+	  "events.errors" receive identifiers ranging from 0xe0000000 to
+	  0xefffffff. This means that the we need a new 
+	  \field@max_serial{struct@kdsNamer} field.
+
+	  register ("events.errors["),0xe000000) would restrict events
+	  to [serial .. 0xdfffffff] and events.error to [e0000000 .. events.max_serial].
+	  register ("events.errors]"),0xeffffff) will further restrict
+	  events.errors to [e0000000 .. efffffff]. It should not be expected
+	  that [f000000 .. events.max_serial] is made free again, so using
+	  shared serials should be made with care.
+	</note>
+      </use>
+
+
+      <use topic="wrappers" title="wrapping KDS objects">
+	Wrappers intend to provide a common interface to both objects and
+	classic namers. The idea is to generate a temporary namer that will
+	use a special 'store' so that lookups made to 
+	kds://wrapper("object"), "subpath" will have similar result as 
+	kds://"object.subpath".
+	
+	Because the wrapper allocate some memory, it is necessary to make that
+	process visible to the user so that it can free memory when he's done
+	with the object. Therefore, kdsLookup("object") will not return a
+	wrapper automatically, but rather the kdsObject itself (the structure).
+	
+	In order to receive a wrapper, the client must know the namer that ownz
+	the object and do an explicit call to kdsWrapObject(owner, object).
+	
+	<todo> provide an extension so that kds://path.to.object@ returns a 
+	  wrapper for kds://path.to.object
+	</todo>
+      </use>
+    <use topic="enumeration" title="enumerating items under a given namespace">
+      KDS2 provides an interresting extension that allows to list the items
+      registered under a given namespace by using a special path 
+      kds://path.to.subspace.* . The result of such a lookup is a cursor from
+      the koLib set that actually holds the informations.
+
+      Note that in most cases, kdsLookup(subspace,"*",NULL) is similar to
+      subspace->store->class->map(). However, when the target is an object,
+      using kdsLookup("*") becomes mandatory.
+      Another situation where kdsLookup("*") is when the caller and the 
+      set are not in the same KDS domain.
+
+      The cursor can be used with the usual SET_SEEKBOF and SET_SEEKNEXT
+      commands. It will return \struct@kdsBinding, which can be the 
+      effective entries of the set or cursor-local copies of them, to the
+      discretion of the cursor implementation.
+
+      One can always assume that these binding will have the name of the
+      symbol in their \field@key.full{\struct@kdsBinding}. Depending on
+      whether the information in the set is stored as is or derived at
+      run time, the value may be present or not.
+      The absence of a value in the returned \struct@kdsBinding can be
+      detected by a KDS_INVALID tag as the binding type. In that case,
+      the client should re-invoke kdsLookup() on the symbol whose key
+      is in the binding in order to get the real value.
+    </use>
+  </class>
+</info>
+  
+      

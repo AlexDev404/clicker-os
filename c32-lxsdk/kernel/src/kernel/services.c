@@ -1,10 +1,10 @@
 /* -- slang -- */
 /********************************************************************
- ** Décrit les services fournis et utilisés par le micronoyau      **
+ ** Describes services provided by the microkernel.                **
  **----------------------------------------------------------------**
- ** - Display avancé (box)                                         **
- ** - Gestion de la mémoire (paging minimal)                       **
- ** - gestion des objets-mémoire                                   **
+ ** - Advanced display (box interface)                             **
+ ** - Memory management (minimal paging)                           **
+ ** - memory objects management.                                   **
  **----------------------------------------------------------------**
  ** Initial Release : pype 9.2.1                                   **
  ** Last Change : pype 7.3.1 : sys.showinfo server                 **
@@ -16,10 +16,17 @@
 #define __NO_METHODS_IMPORT__
 #include <sys/global.h>
 
-#include <sys/showinfo.h>
+
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo_##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
+#include <api/display.api>
 #include <sys/svcstruc.h>
 #include <sys/kds.h>
-#include <api/paging.h>
+
+#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
+#include <api/kpaging.api>
+
+
 
 #include <slang.h>
 #include <sys/error.h>
@@ -38,26 +45,30 @@ group("ksyms")
      export("SOSptr") extern struct SOSptr Sptr;
 group("core")
      export("lzSystem") extern struct lzObject lzSystem;
-end
-end
+     end // group ksyms.core
+     end // group ksyms
 end
 
 server("microKernel","sys.kds")
-     implements("module")
-
+     implements("module-x")
 method ("load") _modload(void *s,register kdsModLoadMsg *m) {
-  return modLoad(m->name)?KDSE_OK:errno;
+  return modLoad(m->name,NULL)?KDSE_OK:errno;
 }
 
 method ("remove") _modremove(void *s, register kdsModLoadMsg *m) {
   return modRemove(m->name)?KDSE_OK:errno;
+}
+
+method ("load-x") _modload_x(void *s, register kdsModLoadXMsg *m) {
+  if ( (m->result=modLoad(m->name,m->target)) ) return KDSE_OK;
+  else return errno;
 }
 end
 end
 
      
 //------------------------------------------------------------------
-//! Service D'affichage étendu
+//! Service D'affichage ,Ai(Btendu
 //------------------------------------------------------------------
 extern struct nfoStatus nfoState;
 extern console debugCon;
@@ -68,13 +79,15 @@ group("services-var")
      group("display")
      extern export("smallBox") dspBoxPattern smallBox;
      extern export("bigBox") dspBoxPattern bigBox;
-     end
-     group("sys")
-     group("kds")
-     extern export("root") kdsNamer *kdsMain;
-     end
-     end
-end
+     end // group dispplay
+
+     /*     group("sys")
+	    group("kds")
+	    //     extern export("root") kdsNamer *kdsMain;
+	    end
+	    end*/
+
+end // group services-var
 group("ksyms")
      export("kds-all") kdsProcPtr *kds_all_functions[]={
        (kdsProcPtr*)kdsSend,(kdsProcPtr*)kdsAddClient,
@@ -85,133 +98,65 @@ group("ksyms")
        (kdsProcPtr*)kdsUpdate,(kdsProcPtr*) kdsFindPath,
        (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard
      };
-     end
-end
-
-//==================================================================
-// Methods for default memmap service.
-//==================================================================
-
-temp_memmap_check(void *s, register pgCheckMessage *m)
-{
-  enter(DBMEM|DBPROC|DBMISC,"temp::check");
-  sign("checking %x",m->pos);
-  mmPage(m->pos,MM_USED,MM_UNKNOWN);
-  leave();
-}
-
-temp_memmap_give(void *s, register pgGiveMessage *m)
-{
-  enter(DBMEM|DBPROC|DBMISC,"temp::give");
-  if (m->size<=0) {
-    sign(KWARNING "ignored request for a 0 page area");
-    anykey(); leave(); return;
-  }
-  if (m->size>16) anykey();
-  mmArea(m->pos, m->size, MM_FREE,MM_UNKNOWN);
-
-  leave();
-}
-
-temp_memmap_take(void *s,register pgTakeMessage *m)
-{
-  enter(DBMEM|DBPROC|DBMISC,"temp::take");
-  sign("taking %i pages from %x\n",m->size,m->pos);
-  if (m->size>16) anykey();
-  if (m->size<=0) {
-    sign(KWARNING "ignored request for a 0 page area");
-    anykey();leave(); return;
-  }
-  mmArea(m->pos,m->size,MM_USED,MM_UNKNOWN);
-
-  leave();
-}
-
-
-/*-------------------------------------------------------------------
-  Gestion des services (politique "system.policy.defaults"
-  -------------------------------------------------------------------*/
-static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no)
-{
-  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
-  anykey();
-  return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
-}
-
-static koList* _defInsert(koList *ilist, kdsImplement *item)
-{
-  kdsClient *c;
-  enter(DBKDS|DBMISC,"DefaultPolicy::insert");
-  anykey();
-  if (ilist) {
-    kdsImplement *imp=(kdsImplement*)ilist->data;
-    sign("sleeping old server\n");
-    anykey();
-    imp->server->sleep(imp);
-    sign("sending update to clients");
-    for (c=imp->clients;c;c=c->next) {
-
-      c->stat=KDSC_UPDATE;
-      sign(".");
-    }
-    ((kdsImplement*)ilist->data)->clients=NULL;
-    sign("done\n");
-  }
-  return xleave(koList*,lCons(item,ilist));
-}
-
-static koList* _defRemove(koList *ilist, kdsImplement *item)
-{
-  koList *p, *q;
-  enter(DBKDS|DBMISC,"DefaultPolicy::remove");
-  sign("searching");
-  for (p=ilist,q=NULL;p && p->data!=item;q=p,p=p->next)
-    sign(".");
-  sign("done\n");
-  anykey();
-
-  if (p) {
-    kdsImplement *i=(kdsImplement*)p->data;
-    kdsClient *x;
-    sign("making server \"%s\"asleep\n",i->server->name);
-    anykey();
-    i->server->sleep(i);
-    sign("sending update message to clients");
-    for (x=i->clients; x; x=x->next) {
-      x->stat=KDSC_UPDATE;
-      sign(".");
-    }
-    if (q) q->next=p->next;
-    else {
-      ilist=p->next;
-      if (p->next) {
-	i=(kdsImplement*) p->next->data;
-	i->server->wakeup(i);
-      }
-    }
-  }
-  anykey();
-  return xleave(koList*,ilist);
-}
-
-static kdsImplement* _defSelect(koList *ilist)
-{
-  enter(DBMISC|DBKDS,"DefaultPolicy::select");
-  anykey();
-  return xleave(kdsImplement*,(ilist?ilist->data:NULL));
-}
+end // group ksyms
+end // symbols
 
 
 symbols
 group("system.policy")
-     export("default") kdsPolicy defaultPolicy={
-       _defSendMsg,_defInsert,_defRemove,_defSelect
-     };
+     export("default") extern kdsPolicy defaultPolicy;
+     export("update") extern kdsPolicy updatePolicy;
 end
 end
 
+
+#define meth(iprefix, sprefix, name) kdsError sprefix##_##name(void *server, register struct iprefix##_##name##_msg *msg)
+
+
 //==================================================================
-// client initial pour "services.sys.paging:blocman" (memmap)
+// Methods for default memmap service.
+//==================================================================
+meth(pgb,temp_memmap,check)
+     //kdsError temp_memmap_check(void *s, register pgCheckMessage *m)
+{
+  enter(DBMEM|DBPROC|DBMISC,"temp::check");
+  sign("checking %x",msg->pos);
+  mmPage(msg->pos,MM_USED,MM_UNKNOWN);
+  return intleave(KDSE_OK);
+}
+
+meth(pgb,temp_memmap,give)
+//kdsError temp_memmap_give(void *s, register pgGiveMessage *m)
+{
+  enter(DBMEM|DBPROC|DBMISC,"temp::give");
+  if (msg->size<=0) {
+    sign(KWARNING "ignored request for a 0 page area");
+    anykey(); leave(); return KDSE_OK;
+  }
+  if (msg->size>16) anykey();
+  mmArea(msg->pos, msg->size, MM_FREE,MM_UNKNOWN);
+
+  return intleave(KDSE_OK);
+}
+
+meth(pgb,temp_memmap,take)
+//kdsError temp_memmap_take(void *s,register pgTakeMessage *m)
+{
+  enter(DBMEM|DBPROC|DBMISC,"temp::take");
+  sign("taking %i pages from %x\n",msg->size,msg->pos);
+  if (msg->size>16) anykey();
+  if (msg->size<=0) {
+    sign(KWARNING "ignored request for a 0 page area");
+    anykey();leave(); return KDSE_OK;
+  }
+  mmArea(msg->pos,msg->size,MM_USED,MM_UNKNOWN);
+
+  return intleave(KDSE_OK);
+}
+
+
+//==================================================================
+// initial client for "services.sys.paging:blocman" (memmap)
 //==================================================================
 
 kdsProcPtr* memmapInitMethods[]={
@@ -224,7 +169,7 @@ kdsClient InitialBlocmanClient={
   stat:KDSC_OK,methods:memmapInitMethods
 };
 
-int _log(void *s, register logLogMsg *m);
+int _log(void *s, register struct log_log_msg *m);
 
 kdsProcPtr* logMethods[]={
   NULL,
@@ -240,52 +185,57 @@ kdsClient initialLogClient={
   stat:KDSC_OK,methods:logMethods
 };
 
-
+console* AllConsoles[4];
 server("microkernel","display")
-_private_ console* AllConsoles[4];
  _open_ _dspOpen() {
        AllConsoles[3]=&(nfoState.con);
        AllConsoles[1]=&debugCon;
+       return SUCCESS;
      }
 
 implements("box")
-     method("printbox")
-_printbox(void *s, dspPrintBoxMsg *msg)
+     method("box")
+_printbox(void *s, register struct print_box_msg *m)
 {
-  register dspPrintBoxMsg *m=msg;
   printbox(m->con,m->x,m->y,m->w,m->h,&(m->pattern));
+  return KDSE_OK;
 }
 
-method("printarea")
-_printarea(void *s, register dspAreaMsg *m)
+method("area")
+     _printarea(void *s, register struct print_area_msg *m)
 {
   printarea(m->con,&(m->area));
+  return KDSE_OK;
 }
 
-method("printhline")
-_printhline(void *s, register dspHlineMsg *m)
+method("hline")
+     _printhline(void *s, register struct print_hline_msg *m)
 {
   printhline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+  return KDSE_OK;
 }
 
-method("printvline")
-_printvline(void *s, register dspHlineMsg *m)
+method("vline")
+     _printvline(void *s, register struct print_vline_msg *m)
 {
   printvline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+  return KDSE_OK;
 }
 
-method("print")
-_print(void *s,register dspPrintMsg *m)
+method("str")
+     _print(void *s,register struct display_basic_str_msg *m)
 {
   kprintc(m->con,m->txt);
+  return KDSE_OK;
 }
 end
 
 implements("banner")
      method("set")
-_set_banner(void *s,register dspPrintMsg *m)
+_set_banner(void *s,register struct display_banner_set_msg *m)
 {
   kprintc(banners+(int)m->con,m->txt);
+  return KDSE_OK;
 }
 
 end // implements (box)
@@ -293,20 +243,24 @@ end // server (display)
 
 server("microKernel","sys.showinfo")
      implements("basic")
-method("register") _nfoReg(void* s, register nfoRegisterMsg *m) {
+method("register") _nfoReg(void* s, register struct nfo__register_msg *m) {
   m->nb=nfoRegister(m->name,m->print);
+  return KDSE_OK;
 }
 
-method("setAction") _nfoAction(void *s, register nfoActionMsg *m) {
+method("setAction") _nfoAction(void *s, register struct nfo__setAction_msg *m) {
   nfoSetAction(m->key,m->action);
+  return KDSE_OK;
 }
 
-method("unregister") _nfoUnregister(void *s, register nfoRegisterMsg *m) {
+method("unregister") _nfoUnregister(void *s, register struct nfo__unregister_msg *m) {
   nfoUnregister(m->name,m->nb);
+  return KDSE_OK;
 }
 
-method("test") _nfoTest(void *s, register nfoRegisterMsg *m) {
+method("test") _nfoTest(void *s, register struct nfo__test_msg *m) {
   m->nb=nfoTest(m->nb);
+  return KDSE_OK;
 }
 
 end //implements
@@ -314,12 +268,16 @@ end //server sys.showinfo
 
 
 client("sys.files","map") sys_filesClient;
+client("sys.paging","zero") pgZeroClient;
 
 
+service("sys.process","default")
+     interface("pidTable",{"newPid","storeProcess","enumerate","lookup"});
+end
 
 service("display","default")
-     interface("basic",{"print"});
-     interface("box",{"printbox","printarea","printhline","printvline"})
+     interface("basic",{"str"});
+     interface("box",{"box","area","hline","vline"})
      extends("basic");
 end
 
@@ -335,14 +293,17 @@ end
 
 service("sys.kds","default")
      interface("module",{"load","remove"});
+     interface("module-x",{"load-x"}) extends("module");
 end
 
 service("sys.error","default")
-     interface("log",{"log","backtrace","setLevel","getLevel"});
+     interface("log",{"log","backtrace","actionDiscarded","actionCancelled"});
+     interface("logcontrol",{"setLevel","getLevel"});
 end
 
 service("sys.scheduler","default")
-     interface("default",{"activate","suspend","resched"});
+     interface("default",{"activate","suspendAny","resched"});
+     interface("events",{"event"}) extends("default");
 end
 
 service("sys.files","default")

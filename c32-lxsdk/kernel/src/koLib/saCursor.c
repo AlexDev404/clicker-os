@@ -6,39 +6,41 @@
  **----------------------------------------------------------**
  ** Initial Release : pype -- 20.10.00                       **
  ** Last Change : pype -- 24.10.00 : support for cursors     **
+ ** Last Debug  : pype -- 1.7.3 : nullpointer in a sign.     **
  **************************************************************/
 
-//#define __NO_DEBUG__
 #include <sys/global.h>
 #include <mem/cellman.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
+#include <mem/ppos.h>
 #include <sys/error.h>
+#include "noexport.h"
 
 //! class parameters for AVL cursors (iterators)
 avlNode *avlcMove(avlCursor *me,setMove to);
-void avlcDtor(avlCursor *me);
-avlCursor* avlcCtor(avlTree *it);
+void avlcKill(avlCursor *me);
+avlCursor* avlcNew(avlTree *it);
 
 setcursor_class setcAvlClass={
-	ctor:(setcursor_ctor*)avlcCtor,
-	dtor:avlcDtor,
+	new:(setcursor_new*)avlcNew,
+	kill:avlcKill,
 	move:(setcursor_move*)avlcMove,
 };
-cmControl *cursorCellProvider;
+cmObject *cursorCellProvider;
 
 //! build a new cursor
 /*! initially, the cursor is set invalid, which means
  *  you'll have to give it a position before starting
  *  to advance in the set.
  */
-avlCursor* avlcCtor(avlTree *it)
+avlCursor* avlcNew(avlTree *it)
 {
   avlCursor *me;
-  cmControl *cl=cursorCellProvider;
+  cmObject *cl=cursorCellProvider;
   enter(DBSTORE,"avlcursor::avlcursor");
   sign("allocating...\n");
-  me=(avlCursor*)(cl->new(cl));
+  me=(avlCursor*)(cmNew(cl));
   if (me) {
     sign("initialising...\n");
     me->_class=&setcAvlClass;
@@ -62,7 +64,7 @@ avlCursor* avlcCtor(avlTree *it)
 
 
 //! destroys a cursor.
-void avlcDtor(avlCursor *me)
+void avlcKill(avlCursor *me)
 {
   enter(DBSTORE,"avlCursor::~avlCursor");
   if (me) {
@@ -76,7 +78,7 @@ void avlcDtor(avlCursor *me)
     if (me->next) me->next->prev=me->prev;
 
     sign("freeing\n");
-    cursorCellProvider->free(cursorCellProvider,me);
+    cmFree(cursorCellProvider,me);
   }
   leave();
 }
@@ -130,8 +132,9 @@ avlNode *avlcMove(avlCursor *me,setMove to)
 	}
 	else {
 	  sign("up");
-	  sign("curr=%x, up=%x, cmp=%x",it->data[0],it->up->data[0],
-		tr->compare(it->data,it->up->data));
+	  sign("curr=%x, up=%x, cmp=%x",it?it->data[0]:0,
+	       (it && it->up)?it->up->data[0]:0,
+	       (it && it->up)?tr->compare(it->data,it->up->data):0);
 	  for(it=me->curr; it->up &&
 		(tr->compare(it->data,it->up->data)>=0);
 	      it=it->up) sign(".");
@@ -213,13 +216,58 @@ kStatus avlcInit()
   cmInit init={KMEM_USER,KMEM_USER,sizeof(avlCursor),4096,
 	       4,NULL,NULL,NULL};
   enter(DBSTORE,"avl::INIT");
-  mo=cmClass.new(&cmClass,&init);
+  mo=cmCoreClass._.create(&(cmCoreClass._),&init);
   if (!mo) errlog(KLOG_SEVERE,0,"cannot create a map provider for AVLs");
-  cursorCellProvider=mo->controller;
+  cursorCellProvider=(cmObject*)mo;
   sign("map provider @%x",cursorCellProvider);
   leave();
   return (int)cursorCellProvider;
 }
+
+
+void* avlcppoClone(void *ref, struct ppoEntry *pe)
+{
+  return NULL;
+}
+
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(void*,x) //#
+void* //#!type
+avlcppoRestore(void *tmp, struct ppoEntry *pe)
+{
+  moObject *mo;
+  cmInit init={KMEM_USER,KMEM_USER,sizeof(avlCursor),4096,
+	       4,NULL,NULL,NULL};
+  enter(DBSTORE,"avlc::ppo(restore)");
+  mo=cmCoreClass._.create(&(cmCoreClass._),&init);
+  if (!mo) errlog(KLOG_SEVERE,0,"cannot create a map provider for AVLs");
+  memcpy(pe->reference,mo,sizeof(cmObject));
+  kfree(mo);
+  return xleave(void*,pe->reference);
+}
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
+/**** modinit_h ****/
+kStatus avlcPPoInit()
+{
+  cmObject *ppo=NULL;
+  struct ppoEntry pe = {
+    PPO_AUTOALLOC(sizeof(cmObject)),
+    PPO_SERIALIZE(avlcppoClone,avlcppoRestore),
+  };
+  enter(DBINIT,"avlCursor::ppoInit");
+  
+  if (ppoRegister(&pe)) {
+    ppo=pe.reference;
+    *ppo=*cursorCellProvider;
+    kfree(cursorCellProvider);
+    cursorCellProvider=ppo;
+  }
+  leave();
+}
+
 
 #ifdef __TEST_COMPONENTS__
 int intCompare(void *k1, void* k2)
@@ -240,20 +288,22 @@ typedef struct item {
 /**** modinit_h ****/
 kStatus avlcTest()
 {
-#ifdef __TEST_COMPONENTS__
 #define TESTSIZE 16
- 
+  item test[TESTSIZE];
+
+#ifdef __TEST_COMPONENTS__
   avlTree *tree;
   avlCursor *c;
-  item test[TESTSIZE]={};
   item *p;
   int i;
 
   enter(DBSTORE|DBMISC,"avlcTest");
 
+  memset(test,0,TESTSIZE*sizeof(item));
+
   anykey();
   anykey();
-  tree=avlCtor(sizeof(avlNode)+sizeof(int),sizeof(int),intCompare);
+  tree=avlNew(sizeof(avlNode)+sizeof(int),sizeof(int),intCompare);
 
   if (!tree) {kprint(KERROR "cannot create a new tree :(\n"); SOS_exit();}
   sign("avl set built @%x\n",tree);
@@ -295,7 +345,7 @@ kStatus avlcTest()
   sign("deleting cursor\n");
   anykey();
 
-  avlcDtor(c);
+  avlcKill(c);
   sign("delete test");
   anykey();
 
@@ -313,14 +363,16 @@ kStatus avlcTest()
   anykey();
 
   sign("deleting tree\n");
-  avlDtor(tree);
+  avlKill(tree);
   anykey();
 
   leave();
 #undef TESTSIZE
 #endif
+  return SUCCESS;
 };
 
 /**** modinit ****
       {"avlCursor",INIT_STAGE2|INIT_MISC,avlcInit,avlcTest},
+      {"avlCursor (ppo)",INIT_STAGE3|INIT_USES+2,avlcPPoInit,},
 *****************/

@@ -9,7 +9,7 @@ moddir=../..
 
 modname=systemcall-test
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-auto
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
@@ -19,8 +19,14 @@ include ../../makemod.$(OSTYPE)
 PRGSIZE=256
 
 
-all: $(targetdir)/$(module).kmd testprg.prg
+all: $(targetdir)/$(module).kmd copy-$(OSTYPE)
+
+
+copy-DOS: testprg.prg
 	copy testprg.prg ..\..\..\..\disk
+
+copy-linux: testprg.prg
+	cp testprg.prg ../../../../disk
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
@@ -43,13 +49,15 @@ program.bin: program.o
 #	copy program.bin +test.bin test.prg
 
 %.o: %.asm
-	$(asm) -f$(objformat) $< -o $@
+#	$(asm) -f$(objformat) $< -o $@
+	echo "will be translated with $(progmk)"
+	$(asm) -fcoff $< -o $@
 
 %.prg: %.o $(progmk)
 	$(progmk) -i $< -o $@
 
 embed.o: embed.asm load.prg
-	@ $(asm) -fcoff $< -o $@
+	@ $(asm) -f$(objformat) $< -o $@
 
 clean: modclean
 	@ $(clean_backup)

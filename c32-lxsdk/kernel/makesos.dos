@@ -1,0 +1,63 @@
+# assume we're included by kernel MAKEFILE if not, uncomment following lines
+# include config.$(OSTYPE)
+# dosflags=/v /d /c /3
+
+sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
+sosflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -fobj -g
+sosflopflags=-isrc/head -isrc/head/asm/ -isrc/sosflppy/ -fobj -g
+# soscomflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -g
+
+
+#just a trick: make without argument runs the first command. redirect that
+# command to "all"
+dos-kernel-all: all
+
+floppy: fos.exe
+	@echo "Floppy Operating System built"
+
+sos:  sos.exe
+	@echo "Small Operating System build"
+
+fos.exe: bin/floader.obj
+	@echo "cannot auto-build: use"
+	@echo `$(doslink) init/loader,sos $(dosflags)`
+	@echo "to finish building SOS"
+
+# building small operating system
+sos.exe: bin/loader.obj
+	@echo "cannot auto-build: use"
+	@echo `$(doslink) init/loader,sos $(dosflags)`
+	@echo "to finish building SOS"
+
+bin/floader.obj:src/sosflppy/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/sosflppy/loader.ash src/sosflppy/sosdata.asm \
+		src/sosflppy/gdt.inc src/sosflppy/sos32.asm \
+		src/head/asm/sosapi.ash src/sosflppy/hosts/flat.asm 
+	$(asm) -r
+	$(asm) $(sosflopflags) $< -o bin/floader.obj $(sosdebugflags)
+
+bin/loader.obj: src/init/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/init/loader.ash src/init/sosdata.asm \
+		src/init/gdt.inc src/init/sos32.asm \
+		src/head/asm/sosapi.ash src/init/hosts/flat.asm \
+		src/init/hosts/vcpi.asm
+	$(asm) -r
+	$(asm) $(sosflags) $< -o bin/loader.obj $(sosdebugflags)
+
+#sos.com: src/init/loader.asm src/head/asm/global.ash \
+#		src/head/asm/enhance.ash src/head/asm/debug.ash \
+#		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+#		src/head/asm/process.ash src/head/asm/sos.ash \
+#		src/init/loader.ash src/init/sosdata.asm \
+#		src/init/gdt.inc src/init/sos32.asm \
+#		src/head/asm/sosapi.ash src/init/hosts/flat.asm \
+#		src/init/hosts/vcpi.asm
+#	$(asm) -r
+#	$(asm) $(soscomflags) $< -o sos.com $(sosdebugflags)
+

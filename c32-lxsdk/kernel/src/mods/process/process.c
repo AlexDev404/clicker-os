@@ -15,9 +15,12 @@
 #include <sys/args.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-#include <mem/pager2.h>
-#include <syscall.h>
+#include <api/kpaging.api>
+#include <sys/syscall.h>
 #include <slang.h>
+
+#include "noexport.h"
+
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID
@@ -30,15 +33,12 @@ void processSyscall();
 
 kdsClient *pidClient;
 
-init()
+kStatus init()
 {
   kStatus ok=FAIL;
-  int f;
+  //  int f;
 
   enter(DBINIT,"userlevel::init");
-#ifdef __OLD_MODSTYLE__
-  _init();
-#endif
   sign("performing internal initialisations ...");
   anykey();
   ok=kresInit() && execDoInit();
@@ -54,12 +54,12 @@ init()
 	sign("installing SYSCALL handler...\n");
 	anykey();
 	irqInstallHandler(0x31,processSyscall,3);
-
-	sign("testing SYSCALL handler...\n");
-	syscall0(0,SC_PROC_FORK);
-	f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
-	if (f) syscall1(0,SC_PROC_CLOSE,f);
-
+	/*
+	  sign("testing SYSCALL handler...\n");
+	  syscall0(0,SC_PROC_FORK);
+	  f=syscall2(0,SC_PROC_OPEN,WORD('F','I','L','E'),(int)"Hello.World");
+	  if (f) syscall1(0,SC_PROC_CLOSE,f);
+	*/
 	return intleave(ok);
   }
   log(KLOG_ERROR,KERR_NOENT,"cannot find irqInstallHandler");
@@ -68,23 +68,10 @@ init()
 }
 
 client("sys.error","log") logClient;
-client("sys.paging","cluster") clusterClient;
 kdsClient* pidClient;
 
 // note: we should define another policy than "default" for this service!
 service("sys.binterpreter","default")
 	interface("program",{"check","init"});
 end
-
-#include <sys/svcstruc.h>
-// the client stub...
-void log(kErrlevel lvl, kError code,char *format,...)
-{
-  va_list args;
-  logLogMsg m;
-  va_start(args,format);
-  m=(logLogMsg){lvl,code,format,args};
-  kdsInvoque(logClient,1,&m);
-}
-
 

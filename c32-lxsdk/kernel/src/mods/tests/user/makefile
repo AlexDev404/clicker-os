@@ -1,15 +1,17 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=usertest.c #../../process.c ../../threads.c ../../memory.c
+HIDDEN=.
+
+modsources=./$(HIDDEN)usertest.c
 modothers=embed.o
 module=usertest
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin $(C32TARGET)
 targetdir=$(disk)
 moddir=../..
 
 modname=userlevel-test
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-auto --x-mihdr MDEP user
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
@@ -20,6 +22,14 @@ PRGSIZE=256
 
 
 all: $(targetdir)/$(module).kmd
+
+$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $<"
+	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
+
+exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
+
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
@@ -34,15 +44,18 @@ exports.s: exports.c
 program.o: program.c makefile
 	@ $(cc) -c -o $@ $< -I ../../../head -fno-builtin -DPROGRAM_SIZE=$(PRGSIZE) -DHEADERS_SIZE=0x78
 
+# obsolete: ProgramMaker does the job
 #test.bin: test.asm
 #	@ $(asm) -fbin $< -o $@
-program.bin: program.o
-	objcopy --strip-all --output-target=binary $< $@
+#program.bin: program.o
+#	objcopy --strip-all --output-target=binary $< $@
 #test.prg: test.bin program.bin
 #	copy program.bin +test.bin test.prg
 
 %.o: %.asm
-	$(asm) -f$(objformat) $< -o $@
+#	$(asm) -f$(objformat) $< -o $@
+# so far, ProgramMaker only deals with COFF files ...
+	$(asm) -fcoff $< -o $@
 
 %.e: %.c
 	$(cc) -E $< -I ../../../head -I ../../../core/head >$@
@@ -51,7 +64,7 @@ program.bin: program.o
 	$(progmk) -i $< -o $@
 
 embed.o: embed.asm test.prg
-	@ $(asm) -fcoff $< -o $@
+	@ $(asm) -f$(objformat) $< -o $@
 
 clean: modclean
 	@ $(clean_backup)

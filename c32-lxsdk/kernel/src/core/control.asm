@@ -39,6 +39,45 @@ Cglobal task_switch
 Cglobal resume_switch
 Cglobal processIrqEnd
 
+Cglobal user_callback
+Cextern eNested
+
+;;; C prototype : (*dword new_esp0, eip,cs,eflgs,esp,ss,ds)
+user_callback:
+	push ebp
+	mov ebp,esp
+	pushad
+	pushfd
+	push fs
+	mov edx,[ebp+8]		; get new_esp0_addr
+	mov [edx],esp
+	push dword [ebp+32]		; gs
+	push dword [ebp+32]		; fs
+	push dword [ebp+32]		; ds
+	push dword [ebp+32]		; es
+	push dword [ebp+28]		; ss
+	push dword [ebp+24]		; esp
+	push dword [ebp+20]		; flags
+	push dword [ebp+16]		; cs
+	push dword [ebp+12]		; eip
+	iretd
+
+event_resume:
+	call eNested
+	cmp eax,0
+	je .noNestedEvent
+	add esp,36
+	pop fs
+	popfd
+	popad
+	pop ebp
+	ret
+.noNestedEvent:	
+	iret
+
+	
+	
+
 ;;; C code for effective handling of interrupts/exceptions.
 Cextern processIrqList
 Cextern processExcList
@@ -99,7 +138,7 @@ processIrq:
         push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx, S_zeroos                ; by default, %GS has no value.
 	mov ds,cx
         mov es,cx
 	mov gs,bx
@@ -107,7 +146,7 @@ processIrq:
 	push eax
 	call _processIrqList	; call list processing
 	add esp,4
-	marker BLACK
+	marker D_BLACK
 _processIrqEnd:
 	pop gs
 	pop es
@@ -121,13 +160,13 @@ processIrqa0:
 	push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx, S_zeroos                ; %GS has no default value
 	mov ds,cx
 	mov es,cx
 	mov gs,bx
 	and eax,byte 0x7f
 	push eax
-	marker LBLUE
+	marker D_LBLUE
 	call _processIrqList	; call list processing
 	add esp,4
 	jmp _processIrqEnd
@@ -147,17 +186,17 @@ processException:
 .kernlevel:
 	mpush ss,gs,fs,ds,es
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx, S_zeroos
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker YELLOW
+	marker D_YELLOW
 	and edx,0xf
 	mov al,[HexTable+edx]
 	mov ah,0x09
 	mov [gs:158+0xb8000],ax
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 	mpop gs,fs,ds,es
 	add esp,4		; ss skipped!
 
@@ -177,14 +216,14 @@ processException:
 
 	mpush gs,fs,ds,es
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx, S_zeroos
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker LMAGENTA
+	marker D_LMAGENTA
 ;	SOS_crash _Sapi
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 	mpop gs,fs,ds,es
 .usernvirtual:
 	mov eax,[ebp+erShot._esp]
@@ -199,13 +238,13 @@ processException:
 	mpush dword[ebp+erVmShot._ds],dword[ebp+erVmShot._es]
 
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx, S_zeroos
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
-	marker LGREEN
+	marker D_LGREEN
 	fcall _processExcList,ebp
-	marker LBLUE
+	marker D_LBLUE
 
 	mpop dword[ebp+erVmShot._gs],dword[ebp+erVmShot._fs]
 	mpop dword[ebp+erVmShot._ds],dword[ebp+erVmShot._es]
@@ -224,7 +263,7 @@ _processSyscall:
 	push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx, S_zeroos
 	mov ds,cx
 	mov es,cx
 	mov gs,bx
@@ -339,9 +378,9 @@ Cextern irqSetDefaults
 
 
 
-;/±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+;/,A1111111111111111111111111111111111111111111111111111111111111111111111111111(B
 ;/ Some system-interruptions (most of 'm are just returns...)
-;/±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+;/,A1111111111111111111111111111111111111111111111111111111111111111111111111111(B
 
 irq TIMER,0
 irq KEYBOARD,1

@@ -14,18 +14,11 @@
  ** Initial release : pype - 16.08.01                                   **
  ** Last debug : pype - 26.10.01 - lot of debugs                        **
  *************************************************************************/
-#ifdef __OLD_MODSTYLE__
-#define __MODULE__
-#else
 #include <api/kernel.api>
-#endif
 #include <sys/global.h>
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
-#ifdef __OLD_MODSTYLE__
-#include <usemod.h>
-#endif
 #include <slang.h>
 
 kdsNamer *kresClasses=NULL;
@@ -105,7 +98,7 @@ kStatus kresRegister(char *shortid,kresParams *p)
 {
   kresClass *_class;
   struct kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
-  int no;
+  int no=0;
 
   enter(DBSCALL,"kResource::register");
   _class=(kresClass*)kdsLookup(kresClasses,shortid,NULL).ptr;
@@ -149,7 +142,7 @@ kStatus kresRelease(word rid)
     seg->handle[rid].state=KRES_FREE;
   }
   kSysUnlock(seg->lock);
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -160,9 +153,10 @@ kStatus kresSegmentDtor()
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
 
   enter(DBSCALL,"kresource::release all");
+  if (!seg) errsign(KERR_NOENT,"nothing to do");
   for (i=0;i<seg->avl;i++)
     kresRelease(i);
-  leave();
+  return intleave(SUCCESS);
 }
 
 export("kresAddResource")
@@ -216,8 +210,8 @@ kresSegment* kresSegmentCtor(int size)
   kresSegment* me=NULL;
   enter(DBPROC,"kresSegment::kresSegment");
   anykey();
-  if (me=(kresSegment*)kalloc(KMEM_USER, sizeof(kresSegment) +
-			      size * sizeof(kResource))) {
+  if (( me=(kresSegment*)kalloc(KMEM_USER, sizeof(kresSegment) +
+			      size * sizeof(kResource)) )) {
     *me=(kresSegment){
 	max:size,
 	avl:1,
@@ -275,6 +269,7 @@ kStatus kresInit()
 int _exitCall(kProcess *proc, kresParams *p)
 {
   // insert code to kill the current process
+  return FAIL;
 }
 
 
@@ -302,10 +297,12 @@ int _execCall(kResource *res, kresParams *p);
 
 int _forkCall(kResource *res, kresParams *p)
 {
+  return 0;
 }
 
 int _threadCall(kResource *res, kresParams *p)
 {
+  return 0;
 }
 
 int _getPidCall(kResource *res, kresParams *p)
@@ -325,8 +322,8 @@ int _getPidCall(kResource *res, kresParams *p)
  */
 kresClass processResourceClass={
   "process",7,NULL,NULL,{
-    _exitCall, //!< end a process
-    _openCall, //!< create a resource handle
+    (kresMethod*) _exitCall, //!< end a process
+    (kresMethod*) _openCall, //!< create a resource handle
     _closeCall,//!< remove a resource handle
     _forkCall, //!< duplicate this process
     _threadCall,//!< create a new thread in this process

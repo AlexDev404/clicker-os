@@ -1,0 +1,7 @@
+# -*- makefile -*-
+clean:
+	@echo Cleaning . . .
+	@- $(RM) $(bin)/*.o $(NOERROR)
+	@- $(RM) $(tools) $(NOERROR)
+	@- $(RM) misc/*.?~ $(NOERROR)
+	@- $(RM) head/*.?~ $(NOERROR)

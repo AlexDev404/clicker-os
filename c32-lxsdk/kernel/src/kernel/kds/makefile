@@ -3,7 +3,7 @@
 include ../../makefile.$(OSTYPE)
 
 aflags=-fcoff -i ../../head/
-cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
+cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
 objects=$(bin)/naming.o $(bin)/interfce.o $(bin)/service.o $(bin)/objects.o\
@@ -22,10 +22,11 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter2) "bin" $@ $(rulebody) >$@
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
 
 -include $(sources:.c=.d)
 

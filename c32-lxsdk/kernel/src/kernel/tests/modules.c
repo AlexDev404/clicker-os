@@ -23,7 +23,7 @@ kStatus modTest()
 	  kdsLookup(NULL,"system.modules.microKernel$",NULL).str);
 
   sign("module load test");
-  if (ok=modLoad("test\0\0\0\0")) {
+  if ( (ok=modLoad("test\0\0\0\0",NULL)) ) {
     sign("becoming client of hello...\n");
     anykey();
     c=kdsAddClient((kdsService*)_kds("services.hello").ptr,
@@ -31,14 +31,16 @@ kStatus modTest()
     if (c) {
       sign("invoquing hello...\n");
       anykey();
-      if (kdsInvoque(c,0,NULL)!=KDSE_OK) ok=FAIL;
-      else {
+      if (kdsInvoque(c,0,NULL)!=KDSE_OK) {
+	errlog(KLOG_ERROR,0,"modtest: cannot invoque test:hello");
+      } else {
 	sign("invocation sucessful\n");
 	sign("sending bye...\n");
 	anykey();
 	if (kdsSend((kdsService*)_kds("services.hello").ptr,
-		  "default:bye",NULL)!=KDSE_OK) ok=FAIL;
-	else {
+		    "default:bye",NULL)!=KDSE_OK) {
+	  errlog(KLOG_ERROR,0,"modtest: cannot send message hello");
+	} else {
 	  sign("successfully sent\n");
 	  sign("unregistering...\n");
 	  kdsUnregisterClient(c);
@@ -51,10 +53,10 @@ kStatus modTest()
 	  anykey();
 	}
       }
-    } else ok=FAIL;
+    } else errlog(KLOG_ERROR,0,"cannot add client");
 
   }
-  leave();
-  return ok;
+  sign("module test removed (ok=%i)",ok);
+  return intleave(ok);
 }
 

@@ -1,5 +1,3 @@
-/* -- slang -- */
-
 /***************************************************************************
  ** DEscriptor table debugger pannel                                      **
  **-----------------------------------------------------------------------**
@@ -16,17 +14,17 @@
  **-----------------------------------------------------------------------**
  ** Initial release : pype - a long time ago.                             **
  ** LAst changes : no more dependent on PAGER2.                           **
+ ** pype@1.7.3 : replaced ASCII codes by \xA5 \xC1 \x1 :)                 **
+ ** last debug : pype@1.7.3 : load GDT before using it :)                 **
  ***************************************************************************/
-//#define __MODULE__
-#include <api/kernel.api>
-#include <sys/global.h>
-#include <api/shower.h>
+@plugin "client.pl"
 
-#include <sys/display.h>
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+
 #include <x86/descrtbl.h>
-#include <einstein.h>
-#include <slang.h>
-#include "dbtbl.h"
+
+#include "noexport.h"
 
 ia32TblReg gdtr;
 ia32TblReg idtr;
@@ -70,7 +68,7 @@ char * regs_name[]={"eax","ecx","edx","ebx","esp","ebp","esi","edi"};
 #define grid_lf(i,j) (i==GRID_LF)
 #define grid_rg(i,j) (i==GRID_RG)
 
-static grid(i,j) 
+static int grid(i,j) 
 {
   return (grid_dn(i,j)+grid_up(i,j)*2+grid_rg(i,j)*4+grid_lf(i,j)*8);
 }
@@ -164,11 +162,11 @@ void dbTblMain(console *con,ia32_descriptor *view, int from)
 
   for (j=GRID_UP;j<=GRID_DN;j++)
     for (i=GRID_LF;i<=GRID_RG;i++) {
-      printbox(con,x(i),y(j),17,5,gridBoxes[grid(i,j)]);
+      printBox(con,x(i),y(j),17,5,gridBoxes[grid(i,j)]);
       if (from==entry_selected) kprintc(con,"%C",CON_COLOR(YELLOW,BLACK));
       if (from<size)
 	dbTblOne(con,view++,x(i),y(j));
-      if (from==entry_selected)
+      if (from==entry_selected) {
 	if (ldt==0xffff) {
 	  int intno=from/8;
 	  char *msg=(intno<0x20)?"EXC":
@@ -177,10 +175,11 @@ void dbTblMain(console *con,ia32_descriptor *view, int from)
 	kprintc(con,"%C%C %s %2x %C",CON_COLOR(WHITE,BLACK),
 		CON_GOTO(x(i)+2,y(j)),msg,intno,CON_COLOR(LGREY,BLACK));
 	}
-	else
+	else{
 	kprintc(con,"%C%C %4x %C",CON_COLOR(WHITE,BLACK),
 		CON_GOTO(x(i)+3,y(j)),from,CON_COLOR(LGREY,BLACK));
-
+	}
+      }
       from+=8;
     }
   leave();
@@ -192,18 +191,18 @@ void dbTssSide(console *con)
   dword* regs;
   int i;
   enter(DBNFO|DBMISC,"dbtable::tss");
-  kprintc(con,"%CÄ[TSS%4x]Ä",CON_GOTO(66,3),ldt);
+  kprintc(con,"%C\xc4[TSS%4x]\xc4",CON_GOTO(66,3),ldt);
   t=(ia32Tss*)a2l(segGetBase(tss));
   regs=&(t->regs.eax);
   for (i=0;i<8;i++) 
     kprintc(con,"%C%s %x",CON_GOTO(66,4+i),regs_name[i],regs[i]);
   kprintc(con,"%Ceip %x",CON_GOTO(66,12),t->eip);
-  printhline(con,65,13,15,196,180,196);
+  printHline(con,65,13,15,196,180,196);
   kprintc(con,"%Ccr3 %x",CON_GOTO(66,14),t->cr3);
   kprintc(con,"%Cldt     %4x",CON_GOTO(66,15),t->ldt.raw);
   kprintc(con,"%Css0     %4x",CON_GOTO(66,16),t->ss0.raw);
   kprintc(con,"%Csp0 %x",CON_GOTO(66,17),t->esp0);
-  printhline(con,65,18,15,196,180,196);
+  printHline(con,65,18,15,196,180,196);
   kprintc(con,"%Cc:%4x e:%4x",CON_GOTO(66,19),t->cs.raw,t->es.raw);
   kprintc(con,"%Cd:%4x f:%4x",CON_GOTO(66,20),t->ds.raw,t->fs.raw);
   kprintc(con,"%Cs:%4x g:%4x",CON_GOTO(66,21),t->ss.raw,t->gs.raw);
@@ -216,7 +215,7 @@ void dbTblSide(console *con)
   int i;
   enter(DBNFO|DBMISC,"dbtable::side");
   for (i=4;i<22;i++)
-    kprintc(con,"%C              ³",CON_GOTO(65,i));
+    kprintc(con,"%C              \xb3",CON_GOTO(65,i));
   if (tss) {
     dbTssSide(con);
     return;
@@ -225,16 +224,16 @@ void dbTblSide(console *con)
   kprintc(con,"%CGDTR:",CON_GOTO(66,4));
   kprintc(con,"%Climit = %4x",CON_GOTO(66,5),gdtr.limit);
   kprintc(con,"%Cbase %x",CON_GOTO(66,6),gdtr.base);
-  kprintc(con,"%Cref %x",CON_GOTO(66,12),a2l(NULL));
+  kprintc(con,"%Cref %x",CON_GOTO(66,12),a2l(0));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   asm volatile("sldt %0"::"m"(ldt_copy));
   kprintc(con,"%Cldtr = %4x",CON_GOTO(66,7),ldt_copy);
   if (table==gdt)
-    kprintc(con,"%CÄÄÄ[GDT]ÄÄÄ",CON_GOTO(66,3));
+    kprintc(con,"%C\xc4\xc4\xc4[GDT]\xc4\xc4\xc4",CON_GOTO(66,3));
   else if (table==idt)
-    kprintc(con,"%CÄÄÄ[IDT]ÄÄÄ",CON_GOTO(66,3),ldt);
+    kprintc(con,"%C\xc4\xc4\xc4[IDT]\xc4\xc4\xc4",CON_GOTO(66,3),ldt);
   else
-      kprintc(con,"%CÄ[LDT%4x]Ä",CON_GOTO(66,3),ldt);
+      kprintc(con,"%C\xc4[LDT%4x]\xc4",CON_GOTO(66,3),ldt);
 
   kprintc(con,"%Csize = %4x",CON_GOTO(66,10),table[0].free.size);
 
@@ -312,8 +311,8 @@ void _goto(console *con,char k)
   case IATYPE_TASKGATE:
     target=iaSeg_selector(d);break;
   case IATYPE_LDT: {
-    dword base=iaSeg_base(d);
-    table=(ia32_descriptor*) a2l((void*)base);
+    vaddr_t base=iaSeg_base(d);
+    table=(ia32_descriptor*) a2l(base);
     ldt=entry_selected;
     entry_selected=0x04;
     entry_viewed=0x04;
@@ -323,27 +322,25 @@ void _goto(console *con,char k)
   case IATYPE_TSS:
   case IATYPE_BUSYTSS:
   {
-    void* tss_base;
+    vaddr_t tss_base;
     struct ia32Tss *tss_struct;
+    int i;
 
     tss=entry_selected;
     DbPid=entry_selected;
+    for (i=0;i<DEBUGMAXDEPTH;i++) {
+      DbStk[i]=DBINIT;
+      DbNam[i]="lost in switch";
+    }
+    skiplevel=0;
+    log(KLOG_LOG,0,"selected TSS %4x for debug display",entry_selected);
     /* recovers the CR3 field of the designated TSS then search the
        corresponding address space descriptor from the database.
        Once found, change "space" variable to this value
     */
     tss_base=segGetBase(entry_selected);
     tss_struct=(struct ia32Tss*)a2l(tss_base);
-/*
-    {
-      struct pgASMsg m;
 
-      m.key=tss_struct->cr3;
-      kdsInvoque(spaceClient,3,&m);
-//      space=m.descriptor;
-//      log(KLOG_DEBUG,0,"switching dbpaging to address space %x",space);
-    }
-*/
     _draw(con);
     return;
   }
@@ -361,12 +358,12 @@ void _goto(console *con,char k)
 }
 
 
-//! Affiche le contenu de la table sélectionnée.
+//! Affiche le contenu de la table s,Ai(Blectionn,Ai(Be.
 void dbTbl(console *con)
 {
   enter(DBMISC|DBNFO,"dbTbl::display");
   kprintc(con,"%C",CON_CLEAR);
-  printbox(con,0,3,80,20,smallBox);
+  printBox(con,0,3,80,20,smallBox);
   if (firsttime) {
     _refresh(con,0);
     _refresh(con,0);
@@ -386,9 +383,13 @@ void dbTbl(console *con)
 
 int tblPannel;
 
-dbtblInit() 
+kStatus dbtblInit() 
 {
-  int i;
+  //  int i;
+  
+  gdt=(ia32_descriptor*)a2l(gdtr.base);
+  table=gdt;
+
   enter(DBMISC,"dbtable::init");
   log(KLOG_LOG,0,"Performing size-check...");
   if (sizeof(ia32_descriptor)!=8) {
@@ -400,7 +401,7 @@ dbtblInit()
 	sizeof(struct ia32_gateDescriptor));
    sign("Invalid ia32_descriptor size: %i",
 	  sizeof(ia32_descriptor));
-   error(NULL);
+   error("invalid internal structure size");
   }
   anykey();
 
@@ -413,6 +414,6 @@ dbtblInit()
   anykey();
   tblPannel=nfoRegister("descriptorTables",dbTbl);
   anykey();
-  return intleave(SUCCESS);
+  return intleave(gdt!=NULL);
 }
 

@@ -30,6 +30,7 @@
  ** Last Changes: Pype 4/12/00: Supports services policy & sharing   **
  **                    9/12/00: Interface Extension for add/del imps **
  ** Pype - 09.07.01 - new implements has a NULL message queue        **
+ ** Last Debug : Pype 20/01/04: *me={} for easy structures expansion **
  **********************************************************************/
 
 //#define __NO_DEBUG__
@@ -39,9 +40,10 @@
 #include <mem/cellman.h>
 #include <koLib/setBtree.h>
 #include <sys/error.h>
+#include "noexport.h"
 
 //! provides cells allocation for interfaces
-cmControl *cProvider;
+cmObject *cProvider;
 
 //! allocates a "cell"
 #define new() (kdsInterface*)kalloc(KMEM_KDS,sizeof(kdsInterface))
@@ -54,7 +56,7 @@ int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
 void* _kds_alloc(int);
 
 setBtInfos kdsMethodsNodeNfo={
-  16,sizeof(kdsMethod),0,(comparer*)kdsCompareKeys,_kds_alloc
+  16,sizeof(kdsMethod),0,(set_compareFct*)kdsCompareKeys,_kds_alloc
 };
 
 struct btXinit kdsMethodsBtInit={
@@ -96,7 +98,7 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
     implist:NULL
   };
   vsetInit(&(me->methods),kdsItfVsetClass,nbMethods,kdsNextSize,
-	   sizeof(kdsMethod),sizeof(kdsMethod),(comparer*)kdsCompareKeys);
+	   sizeof(kdsMethod),sizeof(kdsMethod),(set_compareFct*)kdsCompareKeys);
 
   sign("sharing...\n");
   krwInit(&(me->sharer));
@@ -153,7 +155,7 @@ int kdsAddMethod(kdsInterface *itf, char *method)
   int n;
   kStatus ok;
   enter(DBKDS,"interface::addMethod");
-  if (n=kdsGetMethod(itf,method)) return intleave(n);
+  if ( (n=kdsGetMethod(itf,method)) ) return intleave(n);
   else if (itf->stat<KDS_IREADY) {
     kdsMethod m={++itf->nbmethods,kdsHash(method),method};
     sign("trying to insert new method\n");
@@ -214,7 +216,7 @@ kStatus __kdsAddImplement(kdsInterface *itf,kdsImplement *imp)
  *  from the same interface than the one that has been used in
  *  kdsAddImplement
  *///-----------------------------------------------------------------
-kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
+kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
 {
   enter(DBKDS,"interface::Unimplement");
   kAccessWrite(&(itf->sharer));
@@ -224,7 +226,7 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
     log(KLOG_WARNING,0,"interface should be removed");
   }
   kReleaseWrite(&(itf->sharer));
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -237,12 +239,14 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
  *///------------------------------------------------------------------
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[])
 {
-  int i,j;
+  int i;
   kdsImplement *me=(kdsImplement*)kalloc(KMEM_KDS,sizeof(kdsImplement)+(nb+1)*4);
   enter(DBKDS,"implement::implement");
-  me->itf=itf;
-  me->clients=NULL;
-  me->messages=NULL;
+  *me=(kdsImplement){
+    itf:itf,
+    clients:NULL,
+    messages:NULL,
+  };
   sign("reordering table");
   for (i=0;i<nb;i++)
     me->methods[mth[i].id.no]=mth[i].proc;

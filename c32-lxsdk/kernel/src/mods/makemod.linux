@@ -17,13 +17,20 @@
 
 slangsources=$(shell $(slangfilter) $(modsources))
 deps=$(modsources:.c=.d)
-cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
+cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/  -ffreestanding -Wall $(C32TARGET)
 rulebody=$(moddir)/rule.mak
 bin=.
 
-$(targetdir)/$(module).kmd: $(deps) $(module).mo $(modmaker)
-#	@ echo 'converting with $(modmaker)'
-#	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) -dblevel 0
+
+$(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) --x-auto $(kextoptions)
+
+$(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) --x-auto --x-hdr KDRV $(drvnfo)
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker
@@ -31,39 +38,29 @@ $(targetdir)/$(module).kmd: $(deps) $(module).mo $(modmaker)
 $(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) \
 	$(modothers) exports.o
 	@ echo 'mod-linking $(module)...'
-	@ ld $(patsubst %.c, %.o,$(modsources)) $(modothers) exports.o -e init
-#	@ $(coffrenamer) exports.o
-#	@ ld -T $(moddir)/module.ld -o $@ -n -r \
-#	$(patsubst %.c,%.o,$(modsources)) \
-#	 -Map $(module).map -d
-#	@ ld -T $(moddir)/module.ld -o $@ -n -r module.o -Map $(module).map -d
-
-#module.o: $(patsubst %.c,%.o,$(modsources))
-#	@ echo 'pre-linking'
-#	@ gcc -o module.o $(patsubst %.c,%.o,$(modsources)) --nostdlibs -fno-gnu-linker
-#	@ ld -o module.o $(patsubst %.c,%.o,$(modsources)) -n -r -nostartfiles
+	@ objcopy exports.o --rename-section ".rodata\*=.strs"\
+			    --rename-section .data=.link
+	@ ld -T $(moddir)/modlx.ld -o $@ -n -r \
+	$(patsubst %.c,%.o,$(modsources)) $(modothers) \
+	 -Map $(module).map -d
+	@ objcopy $(module).mo --remove-section .note\
+	 --remove-section .comment --remove-section .eh_frame
 
 exports.c: $(slangsources) $(slang)
 	@ echo 'slang analyzing'
 	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m \
 	$(slang-extra)
-#-dblevel 0
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
 
 -include $(deps)
 
 
 %.o: %.c 
 	@ echo 'compiling $< ... '
-#	@ echo 'cflags = $(cflags)'
-	@ gcc $< -c $(cflags)
-# $(moddir)/../head/ -I $(moddir)/../core/head/ $(cflags)
+	@ $(cc) $< -c $(cflags)
 
 modclean:
 	@ -$(rm) *.o

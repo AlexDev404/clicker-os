@@ -12,31 +12,43 @@ struct userResolver {
   dword USSoffset;// resolved offset against USS segment
 };
 
-#ifndef __NO_PENDING_OPS_CONTROL__
-#include <koLib/bitfield.h>
-#endif
-
 /*! this structure describe every information "glocal"
  *  to a thread in system-mode.
  *  \see ../cake/threads.html cake about threads.
  */
 typedef struct sysGlocals {
-  struct kThread *thread;       //!< thread-structure pointer.
-  struct kDispatcher *dispatch; //!< current thread dispatcher.
-  struct pgSpace *space;        //!< related address space.
-  char *dsp_buffer;             //!< kprint buffer.
+  struct kThread *thread;       //!< thread-structure pointer. [norelease]
+  struct kDispatcher *dispatch; //!< current thread dispatcher.[norelease]
+  struct pgSpace *space;        //!< related address space.    [norelease]
+  char *dsp_buffer;             //!< kprint buffer.      [threadTerminate]
   int dsp_ptr;                  //!< offset in kprint buffer
   int _DbTop;
-  struct userResolver *userSegments; //!< a cache for selector->offset.
-  struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer.
-#ifndef __NO_PENDING_OPS_CONTROL__
-  //! a semaphore to be signalled when a pending async kernel operation is done
-  struct kSemaphore *pending_ops; 
-  int pending_ops_count;
-  //! and now the mask that tells which operations should be signalled.
-  dword pending_ops_mask[bitarray(256,1)];
-#endif
+  struct userResolver *userSegments; //!< a cache for selector->offset. [threadTerminate]
+  struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer. [norelease]
+  struct glocalEvents *events; //!< [threadTerminate]
+  //  struct kTrackerInternals *tracker; //!< TrackerExperiment.
+  struct kAction *action; //!< the current action.
 } sysGlocals;
+
+
+
+/*! make sure the new sysglocals is initialized regardless of *where*
+ *  it was initialized.
+ *  If you wish to assume a variable in SysGlocals is always initialized
+ *  correctly, please initialize it HERE...
+ *  You can safely assume other variables are initialized to 0 ...
+ */
+static inline void sysGlocalsInit(sysGlocals* sg, struct kThread * t, 
+				  struct pgSpace *spce) 
+{
+  memset(sg,0,sizeof(sysGlocals));
+  *sg=(sysGlocals) {
+    thread:t,
+    space:spce,
+    _DbTop:1,
+  };
+}
+
 
 /*! this structure describe the glocal variable for user-mode.
  *  as the kernel use the fields of this structure, the glocals

@@ -1,0 +1,31 @@
+declare {
+#include <mem/paging.h>
+#include <mem/memmap.h>
+
+#define PGBLOC_ATTRMASK 0x0f
+#define PGBLOC_SYSTEM 0x10
+} end
+
+
+service sys.paging {
+  interface blocman { 
+    /** client-driven pages allocation
+     */     
+    void check(mmAddr_t pos;);
+    void give(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
+    void take(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
+  }
+  interface table {
+    int new(pgSpace* space, moClass* _class):ret;
+    kStatus free(pgSpace* space, int entry):ok;
+    kStatus map(pgSpace* space, int idx, pgTable *target):ok;
+    void unmap(pgTable* table);
+    void init(int index);
+  }
+  interface zone extends blocman { 
+    dword get(pgTable *tbl, int size):ret;
+    kStatus free(pgTable *tbl, word idx, int size);
+    int big(pgTable *tbl):ret;
+  }
+}
+

@@ -21,16 +21,12 @@
 #include <koLib/cursor.h>
 #include <sys/kalloc.h>
 
-typedef btreecursor_object bCursor;
-
-bCursor *btcCtor(bTree *t);
-void btcDtor(bCursor *me);
-void* btcMove(bCursor* me, setMove to);
+#include "noexport.h"
 
 setcursor_class setcBtreeClass=
 setcursor_init(0,
-	       (setcursor_ctor*)btcCtor, 
-	       (setcursor_dtor*)btcDtor, 
+	       (setcursor_new*)btcNew, 
+	       (setcursor_kill*)btcKill, 
 	       NULL, 
 	       (setcursor_move*)btcMove);
 
@@ -42,7 +38,7 @@ setcursor_init(0,
 /*! note that we won't use a CELL manager here provided that the 
  *  size of cursors depends on the record size (we must hold a copy)
  *///===============================================================
-bCursor *btcCtor(bTree *t)
+bCursor *btcNew(bTree *t)
 {
   bCursor *me;
   
@@ -65,7 +61,7 @@ bCursor *btcCtor(bTree *t)
 }
 
 //! BTREE cursors destroyer
-void btcDtor(bCursor *me)
+void btcKill(bCursor *me)
 {
   enter(DBSTORE,"bCursor::~bCursor");
   sign("unlinking...\n");
@@ -85,7 +81,7 @@ void btcDtor(bCursor *me)
  *////========================================================
 void* btcMove(bCursor* me, setMove to)
 {
-  void *it;
+  void *it=NULL;
   bTree *tree=(bTree*) me->set;
   enter(DBSTORE,"btreecursor::move");
   switch(to) {
@@ -114,7 +110,6 @@ void* btcMove(bCursor* me, setMove to)
       break;
     case SETCS_ATEOF: 
       sign("EOF reached!\n");
-      it=NULL;
       break;
     case SETCS_NORMAL: {
       kStatus found;
@@ -150,12 +145,13 @@ void* btcMove(bCursor* me, setMove to)
       it=(me->stat==SETCS_NORMAL)?
 	((setBtNode*)me->curr)->data + tree->itemsize * me->index:NULL;
     } // case SETCS_NORMAL
-    break;
+      break;
+    default:
+      log(KLOG_WARNING,0,"unexpected cursor state");
     } // switch (me->stat) 
     break;
   default:
     sign("unsupported displacement %i",to);
-    it=NULL;
     break;
   } // switch (to)
   sign("copying...\n");

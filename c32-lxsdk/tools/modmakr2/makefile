@@ -1,6 +1,8 @@
 include ../config.$(OSTYPE)
-CC=gcc
-CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
+OBJF=$(subst coff,__USING_COFF__, $(subst elf,__USING_ELF__, $(objformat)))
+CFLAGS=-c -g -I head $(envcflags) -I $(srcpath)/src/head -D$(OBJF)
+
+misc-objs=bin/debug.o bin/clp.o
 
 
 all: misc modmaker$(EXE_SUFFIX) modview$(EXE_SUFFIX) cfrename$(EXE_SUFFIX)
@@ -9,17 +11,17 @@ all: misc modmaker$(EXE_SUFFIX) modview$(EXE_SUFFIX) cfrename$(EXE_SUFFIX)
 misc:
 	@ $(MAKE) -C misc all
 
-bin/%.o:
+bin/%.o: misc/%.c head/%.h
 	@ $(MAKE) -C misc all
 
-modmaker$(EXE_SUFFIX): modmaker.o init.o coffopen.o cpp2kds.o bin/debug.o bin/clp.o
-	$(CC) -o $@ $? $(CFLAGS)
+modmaker$(EXE_SUFFIX): modmaker.o init.o $(objformat)open.o cpp2kds.o $(misc-objs)
+	$(cc) -o $@ modmaker.o init.o $(objformat)open.o cpp2kds.o $(misc-objs)
 
-modview$(EXE_SUFFIX): modinfo.o bin/*.o
-	$(CC) $< -o $@ bin/*.o $(CFLAGS)
+modview$(EXE_SUFFIX): modinfo.o $(misc-objs)
+	$(cc) $< -o $@ $(misc-objs)
 
-cfrename$(EXE_SUFFIX): cfrename.o bin/*.o
-	$(CC) $< -o $@ bin/*.o $(CFLAGS)
+cfrename$(EXE_SUFFIX): cfrename.o $(misc-objs)
+	$(cc) $< -o $@ $(misc-objs)
 
 %.o : %.c head/*.h
 
@@ -31,3 +33,4 @@ clean:
 	@ -$(RM) cfrename$(EXE_SUFFIX) $(NOERROR)
 	@ -$(RM) *.o  $(NOERROR)
 	@ -$(RM) bin$(DIRSEP)*.o  $(NOERROR)
+	@ -$(CLEANUP) $(NOERROR)

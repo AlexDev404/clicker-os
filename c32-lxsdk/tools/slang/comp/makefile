@@ -1,13 +1,12 @@
 include ../../config.$(OSTYPE)
 include ../../makefile.$(OSTYPE)
-CC=gcc
 CFLAGS=-g -I head $(envcflags) -I head/shared -I data/
 DEBUG=-g
 RUNTIMEDEBUG=-dbmask 0
 LDFLAGS=
-BINDIR=./bin
+BINDIR=bin
 HEADERS=head/shared/*.h head/*.h data/*.h 
-OBJECTS=./bin/compiler.o ./bin/context.o ./bin/ttree.o ./bin/init.o ./bin/externs.o
+OBJECTS=bin/compiler.o bin/context.o bin/ttree.o bin/init.o bin/externs.o
 outname=slang$(EXE_SUFFIX)
 
 all: $(OBJECTS)
@@ -15,17 +14,19 @@ all: $(OBJECTS)
 	@ $(MAKE) -C misc all
 	@ $(MAKE) -C data all
 
-test:all
+test:all ../$(outname)
 	@ echo '* comp.test'
+../$(outname): $(BINDIR)/*.o $(BINDIR)/shared/*.o
+
 	@ echo linking
-	@ $(CC) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o $(outname) \
+	@ $(cc) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o ../$(outname) \
 		$(DEBUG) -L $(DJDIR)/lib/ -Xlinker -Map -Xlinker slang.map
-	@ echo 'copying with $(cp)'
-	@ $(cp) $(outname) ..
+#	@ echo 'copying with $(cp)'
+#	@ $(cp) $(outname) ..
 
 $(BINDIR)/%.o: %.c $(HEADERS) 
 	@ echo "  Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $@ $<
 
 clean:
 	@ echo '* comp.clean'

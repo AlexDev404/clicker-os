@@ -1,0 +1,15 @@
+# -*- makefile -*-
+# nettoyage
+cleaner: clean
+	@$(RM) bin/*.o
+
+
+clean:
+	@$(RM) bin/*.elf
+	@$(RM) bin/*.obj
+	@ -$(RM) kernel.map
+	@ -$(RM) bin/kernel.kof
+	@ -$(RM) kernel.kof
+	@ -$(RM) loader.lst
+	@$(MAKE) -C disk clean
+	@$(MAKE) -C src clean

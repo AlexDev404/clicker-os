@@ -1,0 +1,178 @@
+---------------------------------
+Creating new address spaces ...
+---------------------------------
+
+	There are several 'flavours' of address space creation.
+	- CLEAN process requests for an address space that holds only
+	  the microkernel areas. The resulting new address space is 
+	  independent from the process/thread that creates it. The per-
+	  process kernel heap is flushed but some omnipresent (PPO) 
+	  objects need to be re-created.
+	  No copy-on-write is usually implied at all.
+
+	  'CLEAN' is usually invoked only by the system in order to pop
+	  up new execution environment or 'native' processes.
+
+	  Note that only Singleton memory classes (which are expected to
+	  have all their bits in KMEM_KERNEL memory) will survive a 
+	  'CLEAN' space creation. The caller space is not affected by the
+	  new address space creation.
+
+	- EXEC process request for an address space that keeps the
+	  execution environment, but clears all the process-specific
+	  data. All threads are discarded, but the execution environment's
+	  initializor may re-create some "internal" threads automatically.
+	  Once this call is done, the execution environment's threads have
+	  a fresh place to load a new program and starts its execution.
+
+	  Some of the kernel-level memory areas will require copy-on-write
+	  so that one can easily reuse the 'local' and 'exec' stores.
+
+	- FORK process request for a complete copy of the process, including
+	  its all its resources, threads stacks, etc. only a few system 
+	  regions will not need copy-on-write.
+
+----------------
+How to do it ?
+----------------
+	0. Access to the paging management is blocked for all the threads
+	   of the current process ... It is the responsibility of the caller
+	   to have suspended such threads prior the call if some threads might
+	   alter the memory snapshot we're building ...
+
+	1. A new page directory needs to be created. It will automatically
+	   receive the same content as the old one.
+
+
+
+--------------------------------------------------------------
+What occurs to a memory class when cloning an address space ?
+----( nowadays )----------------------------------------------
+
+      1. a new frame is allocated for the address space's directory
+	 control structures like pgSpace and its lock are created.
+
+      2. a temporary mapping of the directory frame is created
+	 (using the frameviewer service) and the current content of
+	 the directory is copied in that frame.
+
+      3. The space descriptor is initialized, pointing to the correct
+         directory frame, using the new OwnedSem, etc. owner and areas
+	 fields are to be defined at process initialization procedure.
+
+      4. a 'NEWPROCESS' job is enqueued, featuring the new address space
+	 descriptor, the current process structure and the init() function
+	 provided to pgSpaceCtor. The execution of the current thread
+	 is then suspended until that job is completed.
+
+---------------------------------
+What happens behind the scenes ?
+----( nowadays )-----------------
+
+	The [mrHyde] job will take a 'snapshot' of the calling space,
+	and then switch to the new space to re-create a valid space
+	from the snapshot. 
+
+	The 'snapshot' is an array of moSerialized structures that 
+	will store the address range, the moclass name and an 'argument'
+	pointer for each memory object. That array is stored in KMEM_KERNEL
+	memory and exists only during the mrHyde job.
+
+	The address space 'snapshotting' consist of sweeping the 
+	[pgAreas] tree and sending each object a PREPARESPACE or
+	CLONEPREPARESPACE command, allowing the memory object to
+	create a 'serialized' version of himself, which will be
+	pointed by the 'argument' pointer of moSerialized.
+
+	Each memory class is responsible from allocating its own
+	serialized instances in KMEM_KERNEL and filling them with
+	the proper data upon *PREPARE messages and to re-initialize
+	instances upon *WELCOME messages. The 'WELCOME' call should
+	also take care of kfree'ing the temporary state created 
+	during the '*PREPARE' step.
+
+	Note that as memory classes typically register their instances
+	in KMEM_USER memory, we must take care of the order in which
+	things are re-created...
+	Especially, all MOCLASS_SINGLETON will be processed first and
+	*then* only, other MOCLASS_* are restored.
+
+-------------------------
+Memory Message involved.
+-------------------------
+
+
+MOCLASS_SINGLETON:
+	A 'MOMSG_SPACEWELCOME' message is issued to every objects of a
+	singleton class in the new address space. As the data structure
+	of the singleton reside in microkernel area, nothing special 
+	should be done and the memory objects can safely ignore this 
+	message.
+	
+
+MOCLASS_LOCAL:
+	Those objects are discarded from the new space's area list and
+	should be returned to a default pool on response of 'MOMSG_SPACE
+	WELCOME' message. The 'local' memory class will return objects
+	to the default memory pool in such case.
+
+MOCLASS_*CLONED:
+	The object instance in the old address space receives a 'MOMSG_
+	SPACEPREPARE' before the new space is created and the new instance
+	will receive 'MOMSG_SPACEWELCOME'. 
+	Upon 'MOMSG_SPACEPREPARE', the old instance should share its pages,
+	for instance making currently read/write pages read-only. It will
+	be up to the new instance to import the pages, for instance increasing
+	the reference counter one more time on previously shared pages.
+
+	
+
+
+
+
+
+-------------------------------------------------------------
+What occurs to a memory class when cloning an address space ?
+---- (memobj) -----------------------------------------------
+
+	For every memory class that has been registered as the owner of
+	a page table, the mods/pager2/space.c:spaceCtor() function will
+	collect the ID and the flags for the class and implement the
+	cloning procedure requested by the class.
+
+	MO_CLONE_CUSTOM will lead to a MOCMD(CLONE) message sent to the
+		newly imported memory class, and leave the cloning process
+		up to the memory class,
+
+	In every case, the cloning process will make calls to moFindClass()
+	using the previously collected ID to get the memory class pointer.
+	The set of known memory classes of the address space (i.e. 
+	pgSpace->moClasses) is initially empty, so the system will lookup
+	the list of 'system memory classes' (kds://system.moclass.*)
+	for a reference class to be imported.
+
+	The process of importing a reference class into a new address space
+	consist of:
+	* create a duplicata of the class descriptor (the moClass structure)
+	  in the process-specific memory
+	* register the new descriptor in the new space's set of known classes
+	  <note> when the class has the "HOSTED" flag, this step is skipped, 
+	  	but it looks weird to me, as it could mean the same class
+		will be cloned again and again !? or do the host insert the
+		class manually ?? What classes are "HOSTED" ? and what does
+		it actually mean ?
+	  </note>
+	* send the message MOCMD(IMPORT) to the class. 
+	   <note> how are classes reacting to this message ?
+	  </note>
+
+	For memory classes that have no registered tables, the new address
+	space will not automatically have the class cloned. However, the
+	classes can be imported on demand by calling moFindClass().
+
+	<todo> As we'll now have an 'environment' memory region in addition
+	  to the 'kernel' and 'user' region, it could be interresting to
+	  have kds://environment.moclass.* as well as we have 
+	  kds://system.moclass.*.
+	</todo>
+

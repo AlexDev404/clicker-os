@@ -1,0 +1,50 @@
+Virtual memory allocation -- Pype @ 20.10.03
+
+	At the lowest level, virtual memory allocation is defined by the
+	page tables and directories content. Several services of the pager2
+	module helps creating and managing those tables in a more efficient
+	and practical way.
+
+	* It must be possible for the kernel to access any page frame from
+	  any address space. The @page frame viewer@ allows this kind of 
+	  behaviour, providing a sort of "reverse mapper" service. Given a
+	  physical frame number (or a list/range of such physical frames),
+	  the page frame viewer allocates a list of page table entries and
+ 	  enforces the mapping to the given physical frames.
+
+	* It must be possible to define how memory is arrange at a very 
+	  coarse grain (i.e. defining @virtual memory areas@). Each address
+	  space will be associated a list of areas (some being free, other
+	  being used by memory classes), and will be able to return some
+	  other areas on demand.
+	  The purpose of areas is to quickly obtain a subdivision of memory
+	  that can fit a given programming environment.
+
+
+
+
+
+                                            +---------+
+                           +----------+     | covered | .
+                           | moObject |---->| memory  |<|-----+
+                           +----:-----+     | area    |       |
+                                :           +---------+   +-------+
+                               < >                        | area  |-----+
+        +---------+        +---------+      +-reserved-+ .+---|---+     |
+	| pgSpace |<>------| moClass |----->|  memory  |<|----+         |
+	+---------+        +---------+      +---area---+                |
+            < >                                                         |
+             |                                                          |
+             +----------------------------------------------------------+
+
+	the natural location to store area informations is at the pgSpace
+	level. 
+
+
+<no>
+	+--------+ +---------+ +--------+ +-----------+
+	| memobj | | pgspace | | pgArea | | pgHandler |
+	+--------+ +---------+ +--------+ +-----------+
+                                              provides features for slicing
+    ---------------------------------------() memory into 'areas' and affecting
+					      behaviours to these areas

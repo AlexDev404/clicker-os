@@ -6,21 +6,30 @@ exports=$(bin)/exports.o
 cflags=-I head/ -I core/head/ -fno-builtin -O2 -g
 
 subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
-	kernel/mtask
+	kernel/mtask kernel/display
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
 slangsources=$(shell $(slangfilter) $(fullsources))
+pppsources=$(shell $(pppfilter) $(fullsources))
 components=$(patsubst %.c,-i %.c,$(slangsources))
-#*/
 
-#slangflags=-dblevel 5 -dbfile debug.out -dbnokey
+#slangflags=-dblevel 15 -dbmask 255 
+#-dbfile debug.out -dbnokey
 
 
 all:
+	@$(MAKE) -C idl
 	@$(MAKE) -C core
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib
 
-init: head/version.h
+make-idl:
+	@$(MAKE) -C idl
+
+ppp:
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
+
+init: head/version.h ppp
 
 head/version.h: ../version.id $(verfltr)
 	@echo "making version.h ..."
@@ -37,20 +46,22 @@ autoinit.c: $(fullsources)
 	@echo "rebuilding autoinit.c ..."
 	$(mkinit) $(fullsources) >autoinit.c
 
-exports: $(exports) head/api/kernel.api
+exports: $(exports) head/api/kernel.sym
 	@echo "kds-exports done"
 $(exports): exports.c
 	@ echo "compiling kds-exports ..."
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
-head/api/kernel.api: exports.c
-	@ perl $(toolpath)/misc/mkapi.pl kernel $< >$@
+#generates name translations.
+#usage : mkapi.pl <module name> <output file> {<input files>}
+head/api/kernel.sym: exports.c
+	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
 
 exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."
 	$(slang) $(components) -o exports.c $(slangflags) 
 #-dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
-#-dbmask 512 -dbnokey
+
 
 
 dos2unix:

@@ -1,6 +1,8 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=./common.c ./dbpannel.c ./dbkds.c ./dbtbl.c
+HIDDEN=.
+
+modsources=./$(HIDDEN)common.c ./$(HIDDEN)dbpannel.c ./$(HIDDEN)dbkds.c ./$(HIDDEN)dbtbl.c
 module=debug
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -8,13 +10,22 @@ moddir=..
 
 modname=DebugPannels
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
 include ../makemod.$(OSTYPE)
 
+
 all: $(targetdir)/$(module).kmd
+
+$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $<"
+	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
+
+exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
+
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
@@ -35,3 +46,4 @@ exports.s: exports.c
 
 clean: modclean
 	@ $(clean_backup)
+	-rm $(HIDDEN)*.c $(HIDDEN)*.o $(HIDDEN)*.d $(HIDDEN)exports.*

@@ -25,11 +25,13 @@ mmPages_t bufmemInit(mmRegionState * st, mmRegion *r) {
     state=kalloc(KMEM_KERNEL,sizeof(bufmemState));
   
   sign("initializing state");
-  state->base = r->base;
-  state->top  = r->limit;
-  state->free = r->base;
-  state->lost = NULL;
-  state->lock=(kSemaphore)ksemInit(1);
+  *state=(bufmemState) {
+    base: r->base,
+    top  : r->limit,
+    free : r->base,
+    lost : NULL,
+    lock:(kSemaphore)ksemInit(1),
+  };
   r->state=state;
   return intleave(r->limit - r->base);
 }

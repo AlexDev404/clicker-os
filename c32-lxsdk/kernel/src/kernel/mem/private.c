@@ -1,4 +1,4 @@
-/* -- slang -- */
+/* -- suspended slang -- */
 /***************************************************************
  ** Persistent Private Objects System                         **
  **-----------------------------------------------------------**
@@ -11,17 +11,32 @@
  ***************************************************************/
 //#include <sys/global.h>
 
+//#error "suspended code : cannot compile until ported to moclass"
+
 #include <mem/blocman.h>
 #include <mem/ppos.h>
 #include <slang.h>
 
 
-struct ppoEntry ppoTable[PPOS_ENTRIES];
+//! identifies PPO objects that are alive.
+/*! PPO objects exists *everywhere* by design. there's no such thing
+ *  like PPO that could exist in P but not in Q. 
+ */
+struct ppoEntry ppoTable[PPO_ENTRIES];
 int ppoLast;
-bmControl *ppoCtrl;
-typedef void* (newfct)(bmControl *,int);
+
+
+//! the 'bmObject' parameter for ppoNew
+bmObject *ppoCtrl;
+
+
+typedef void* (newfct)(bmObject *,int);
+//! this is the function PPO will use to allocate memory
 newfct *ppoNew;
 kMutex ppoMutex;
+
+kSemaphore *cloning;
+
 
 symbols group("ksyms")
 export("ppoRegister")
@@ -42,12 +57,13 @@ kStatus ppoRegister(struct ppoEntry *me)
   kStatus ok=FAIL;
 //  enter(DBMISC,"ppo::register");
   kSysLock(&ppoMutex);
-  if (ppoLast<PPOS_ENTRIES) {
-    if (me->size && ! me->reference) {
-	  if (!(me->reference=ppoNew(ppoCtrl,me->size))) goto fail;
+  if (ppoLast<PPO_ENTRIES) {
+    if (me->osize && !me->reference) {
+      if (!(me->reference=ppoNew(ppoCtrl,me->osize))) goto fail;
       log(KLOG_LOG,0,"allocated %i bytes of private memory for slot %i @%x",
-	   me->size,ppoLast,me->reference);
-      if (me->temp==(void*)-1) me->size=0;
+	  me->osize,ppoLast,me->reference);
+      // ???
+      if (me->temp==PPO_FAILURE) me->osize=0;
     }
     ppoTable[ppoLast]=*me;
 
@@ -79,27 +95,84 @@ end
 
 
 
-kStatus ppoInit(bmControl *ctrl,void* (*nw)(bmControl *,int))
+kStatus ppoInit(bmObject *ctrl,void* (*nw)(bmObject *,int))
 {
   ppoCtrl=ctrl;
   ppoNew=nw;
+  cloning=ksemNew(1);
   log(KLOG_LOG,0,"Private Objects memory initialized: new @ %x",ppoNew);
 }
 
-ppoPreClone()
+
+//! takes a snapshot of the whole PPO table 
+/*! for each item in the PPO table, we will either call the 'backup()'
+ *  method in the PPO entry and store the result in the snapshot
+ *  or we just memcpy the structure.
+ */
+kStatus ppoPreClone()
 {
+  struct ppoEntry *pe=NULL;
   int i;
-  for (i=0;i<ppoLast;i++)
-    if (ppoTable[i].size) {
-      ppoTable[i].temp=kalloc(KMEM_KERNEL,ppoTable[i].size);
-      memcpy(ppoTable[i].temp,ppoTable[i].reference,ppoTable[i].size);
+  enter(DBMEM,"ppo::preclone");
+
+  /** only one thread can use the 'temp' part of the ppo table at a time *
+   *  this semaphore is released after ppoCloneAll is called.
+   */
+  ksemWait(cloning);
+
+  for (i=0,pe=ppoTable;i<ppoLast;i++,pe++) {
+    sign("[%s]",pe->pname);
+    if (pe->backup) {
+      sign("using backup@%x",pe->backup);
+      pe->temp=pe->backup(pe->reference, pe);
+      if (pe->temp==PPO_FAILURE) break;
+    } else {
+      if (pe->tsize) {
+	sign("using plain copy #%i",pe->tsize);
+	pe->temp=kalloc(KMEM_KERNEL,pe->tsize);
+	sign("assigned temporary location %x to reference %x\n",pe->temp,
+	     pe->reference);
+	memcpy(pe->temp,pe->reference,pe->tsize);
+      }
     }
+  }
+  if (i!=ppoLast) {
+    ksemSignal(cloning);
+    return intleave(FAIL);
+  } else return intleave(SUCCESS);
 }
 
-ppoCloneAll()
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+//! restores objects from the last clone.
+kStatus ppoCloneAll()
 {
   int i;
-  for (i=0;i<ppoLast;i++) {
-    if (ppoTable[i].clone) ppoTable[i].clone(ppoTable+i);
+  struct ppoEntry *pe=NULL;
+  enter(DBMEM,"ppo::clone");
+  for (i=0,pe=ppoTable;i<ppoLast;i++,pe++) {
+    void *ptr=ppoAlloc(pe->osize);
+    if (ptr!=pe->reference) 
+      errlog(KLOG_SEVERE,KERR_NOMEM,
+	     "ppo allocation for %s failed. got %x instead of %x\n",
+	     pe->pname, ptr, pe->reference);
+
+    if (pe->restore) {
+      sign("restoring %s@%x",pe->pname, pe->reference);
+      if (pe->restore(pe->temp, pe)==PPO_FAILURE) 
+	errlog(KLOG_SEVERE,0,"custom cloner %s@%x failed to restore object",
+	       pe->pname, pe->restore);
+    } else {
+      sign("copying %s@%x",pe->pname, pe->reference);
+      memcpy(pe->reference, pe->temp, pe->tsize);
+    }
   }
+  ksemSignal(cloning);
+  return intleave(SUCCESS);
+ fail:
+  ksemSignal(cloning);
+  return FAIL;
 }
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#

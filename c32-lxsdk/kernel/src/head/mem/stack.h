@@ -4,9 +4,16 @@
 #ifndef __MEM_STACK_H
 #define __MEM_STACK_H
 
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
+#include <mem/pgareas.h>
 #include <sys/kalloc.h>
 
+typedef struct stkClass {
+  moClass _;
+} stkClass;
+
+#define STK_MAGIC "stack"
 
 //! structure of parameters for building new stacks
 typedef struct stkInit {
@@ -17,11 +24,20 @@ typedef struct stkInit {
   byte dpl;    //!< stack DPL (IATYPE_DPLx)
   byte flags;  //!< extra informations
 
-  struct pgCluster *cluster; //!< uses an external cluster to alloc pages.
+  moObject *pool; //!< uses a specific pool to alloc pages.
 } stkInit;
 
-//! placer la pile dans la région du microkernel.
+//! placer la pile dans la r,Ai(Bgion du microkernel.
 #define STAK_MICROKERNEL 1
+
+typedef struct stkObject {
+  stkClass *_class;
+  pgAreaInfo *area;
+  word selector;
+  word ldt;
+  vaddr_t base;
+  dword size;
+} stkObject;
 
 
 
@@ -31,10 +47,11 @@ typedef struct stkInit {
  *  SSTK constructor.
  */
 typedef struct stkInit systkInit;
-
+#ifdef __OBSOLETE__
 struct stkVtable {
 	struct pgCluster *cluster;
 };
-
+#endif
+#define stkGetSelector(object) (((stkObject*)object)->selector)
 #define stkCluster(class) ((struct stkVtable*)(class->vtable))->cluster
 #endif

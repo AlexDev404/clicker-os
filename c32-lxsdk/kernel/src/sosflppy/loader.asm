@@ -33,7 +33,6 @@ SYSTACK			equ 0x1000 ; so does kernel
 %include "sos.ash"		; get sos api defs
 %include "loader.ash"		; get specific macros/structures
 
-%define __PARANOIA__
 		
 ;;==================================================================
 ;; DEFINING SEGMENTS
@@ -55,7 +54,8 @@ bsstart:
 SEGMENT CODEEND align=16 stack class=stack
 stackstart:	
 
-NODEBUGATALL
+	NODEBUGATALL
+
 %define __LOADER_ASM__
 
 
@@ -64,7 +64,7 @@ NODEBUGATALL
 ;==================================================================
 %include "sosdata.asm"
 %include "sos32.asm"
-NODEBUGATALL
+ NODEBUGATALL
 SEGMENT code_16
 ;;BITS 16
 ;; 	assume CS:code_16,DS:code_16,SS:code_16	
@@ -81,8 +81,8 @@ loaderror	db 'Load Error',7,'$'
 sizeError	db 'Kernel too big (>64Ko)',7,'$'
 cfgfile		db 'kernell.cfg',0
 
-loadmsg1	db 'Loading kernel ...$'
-loadmsg2	db 'Loading image ...$'	
+loadmsg1	db 'Loading Kernel ...$'
+loadmsg2	db 'Loading ModPak ...$'	
 		
 NULLINT: hlt			; back from a v86 interrupt
 
@@ -217,7 +217,7 @@ DetectHost:
 ;;	  AL= 'D'-> dpmi mode (will never be supported)
 ;==================================================================
 ;----> DETECTION DU MODE VIRTUEL <-------------------------------------------
-	smsw ax         ;lit le mot d'‚tat machine
+	smsw ax         ;read machine status word
 	test al,1       ;CR0.PE==1 ?
 	jne short vmdetected
 ;----> MODE REEL DETECTE <--------------------------------------------------
@@ -584,6 +584,11 @@ relocinner:
 	mov [host wrt SOSDATA],al
 	call ReadConfig		; read the config file
 	call LoadFiles		; read kernel & diskimage
+
+	mov dx,0x3f2		; DigitalOutputRegister for Floppy
+	mov al,0
+	out dx,al		; stops the motor ...
+	
 	call DefineGdt		; sets the GDT
 	pop ax
 	mov di,Config wrt SOSDATA
@@ -596,7 +601,7 @@ relocinner:
 	premarker
 %endif
 .skip_premarker:
-	marker GREEN
+	marker D_GREEN
 	
 %ifdef __XMS_SUPPORT__
 	cmp al,'X'          ; Check Host's signature

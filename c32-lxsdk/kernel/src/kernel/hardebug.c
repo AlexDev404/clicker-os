@@ -3,7 +3,7 @@
 #include <sys/interrpt.h>
 #include <sys/io.h>
 #include <sys/display.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <sys/sos.h>
 
 extern int skiplevel;
@@ -27,13 +27,14 @@ kStatus debugHandler(int code, void* data)
     int detects=getDebugDetects();
     int config=getDebugConfig();
     int breakpoint;
-    int *addr;
+    vaddr_t addr;
     byte c;
     excCpuState* stat=(excCpuState*)code;
 
     enter(DBINT,"debugHandler");
+    sign("config is %i",config);
     kprintc(&(banners[1]),"%C<bug>",CON_GOTO(0,0));
-    for (breakpoint=0;detects & breakpoint<4;
+    for (breakpoint=0;detects && breakpoint<4;
 	 detects=detects>>1,breakpoint++)
 	   if (detects%2) break;
 
@@ -43,7 +44,7 @@ kStatus debugHandler(int code, void* data)
     case 1: asm("mov %%dr1,%0":"=r"(addr)); break;
     case 2: asm("mov %%dr2,%0":"=r"(addr)); break;
     case 3: asm("mov %%dr3,%0":"=r"(addr)); break;
-    default: addr=NULL;
+    default: addr=INV_VADDR;
     }
 
     kprintc(&(banners[1]),"@ %x",addr);
@@ -61,21 +62,28 @@ kStatus debugHandler(int code, void* data)
     return intleave(SUCCESS);
 }
 
-irqHandler debugIrqHandler;
+irqHandler debugIrqHandler={pname:"kernel DEBUG exception"};
+
+extern irqHandler* excHandlers[];
 
 
 /**** modinit_h ****/
 kStatus hdInit()
 {
    enter(DBINIT,"i386 Debugger");
-   sign("installing a DEBUG TRAP handler\n");
+   sign("setting breakpoints for write at %x and %x",excHandlers+0x0e,NULL);
+
    irqSetHandler(exc(1),&debugIrqHandler,
-		debugHandler,NULL,
-		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+		 debugHandler,NULL,
+		 IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
+   sign("installing a DEBUG TRAP handler\n");
    anykey();
-//   setBreakPoints();
-   leave();
+
+   //   setBreakPoints(excHandlers+0x0e,NULL);
+
+
+   return intleave(SUCCESS);
 }
-/**** mod init ****
+/**** modinit ****
       {"i386 Debug",INIT_STAGE1|INIT_CORE,hdInit},
 ******************/

@@ -1,0 +1,7 @@
+"C32: MenuMaker"
+"Makefile" NULL exec "xemacs-show ~/work//MenuMaker/Makefile"
+"MenuMaker.menu" NULL exec "xemacs-show ~/work//MenuMaker/MenuMaker.menu"
+"bin""/home/pype/.enlightenment/gnome_icons/gnome-folder.png"menu "clicker/source-MenuMaker-bin.menu"
+"global.h" NULL exec "xemacs-show ~/work//MenuMaker/global.h"
+"mmaker" NULL exec "xemacs-show ~/work//MenuMaker/mmaker"
+"mmaker.c" NULL exec "xemacs-show ~/work//MenuMaker/mmaker.c"

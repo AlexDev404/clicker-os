@@ -6,6 +6,7 @@
  ** Initial Release 25/8/00 (Pype)                               **
  ** Last Debug      -nope-                                       **
  ** Last Change     30.09.00 Pype - SOS_show does returns        **
+ **   20.01.04: SOS_crash doesn't return to SOS until #define'd  **
  ******************************************************************/
 
 #ifndef __SOS_H
@@ -106,15 +107,8 @@ typedef struct SFSheader{
 } SFSheader;
 
 
-#ifndef __MODULE__
 extern struct SOSapi Sapi;
-extern struct SOSptr Sptr/* asm("Sptr")*/;
-#else
-extern struct SOSapi *_Sapi;
-extern struct SOSptr *_Sptr;
-#define Sapi (*_Sapi)
-#define Sptr (*_Sptr)
-#endif
+extern struct SOSptr Sptr;
 
 //! displays a message. 
 /*! the message is a null-terminated formatted string.
@@ -131,8 +125,8 @@ static kInitHeader *SOS_env();
 static void SOS_exit();
 //! emergency halt.
 static void SOS_crash();
-#ifdef __IA32__
 
+#ifdef __IA32__
 __inline__ void SOS_print(char *msg)
 {
 	asm volatile ("call *%0" :: "m" (Sapi.print), "S" (msg));
@@ -164,18 +158,36 @@ __inline__ kInitHeader *SOS_env()
 
 __inline__ void SOS_exit()
 {
+#ifndef __PARANOIA__
   asm volatile("jmp *%0" :: "m" (Sapi.exit));
+#else
+  while(1) asm volatile("sti; hlt");
+#endif
 }
 
 extern int SystemCrash;
 
-
+#ifdef __USE_SOS_CRASH__
 __inline__ void SOS_crash()
 {
   SystemCrash=1;
   asm volatile("jmp *%0" :: "m" (Sapi.crash));
 }
+#else
+#include <sys/io.h>
+__inline__ void SOS_crash()
+{
+  SOS_show(1);
+  *(char*)a2l(0xb9002)='S';
+  *(char*)a2l(0xb9004)='O';
+  *(char*)a2l(0xb9006)='S';
 
+  outb(0xfd,0x21);
+  while (1) {
+    asm volatile("sti ; hlt");
+  }
+}
+#endif
 #endif /* __IA32__ */
 
 #endif /* __SOS_H */

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -8,16 +7,15 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-//#define __MODULE__
-#include <api/kernel.api>
 
-#include <sys/global.h>
+@plugin "client.pl"
+using "sys.binterpreter":program as prog;
+//client "sys.binterpreter":program as prog;
+
 #include <sys/interrpt.h>
 #include <sys/process.h>
-//#include <usemod.h>
-#include <mem/pager2.h>
 #include <syscall.h>
-#include <slang.h>
+
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID
@@ -27,9 +25,9 @@ typedef enum syscodes{
 
 void processSyscall();
 
-kdsClient *pidClient;
 
-init()
+
+kStatus init()
 {
   kStatus ok=FAIL;
   int f;
@@ -40,16 +38,3 @@ init()
   return intleave(ok);
 
 }
-    
-
-client("sys.scheduler","default") SchedulerClient;
-client("sys.paging","zone") pgZoneClient;
-client("sys.paging","cluster") clusterClient;
-
-kdsClient* pidClient;
-
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
-

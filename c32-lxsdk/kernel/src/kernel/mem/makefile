@@ -3,12 +3,15 @@
 include ../../makefile.$(OSTYPE)
 
 aflags=-fcoff -i ../../head/
-cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
+cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
-objects=$(bin)/blocman.o $(bin)/cellman.o $(bin)/paging.o $(bin)/selector.o \
-	$(bin)/memobj.o $(bin)/pgsvc.o $(bin)/usrheap.o $(bin)/memmap.o \
-	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o
+objects=$(bin)/blocman.o $(bin)/cellman.o $(bin)/selector.o \
+	$(bin)/pgareas.o $(bin)/pgcore.o $(bin)/pgmapper.o\
+	$(bin)/moclass.o $(bin)/moroot.o $(bin)/memmap.o \
+	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o \
+	$(bin)/pvheap.o $(bin)/pgzone.o
+
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
@@ -23,10 +26,12 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter2) "bin" $@ $(rulebody) >$@
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
 
 -include $(sources:.c=.d)
 

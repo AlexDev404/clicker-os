@@ -3,9 +3,14 @@
  ** this holds functions that performs interpretation of KMOD format.
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
+ ** Last Change : pype - 1.8.3 : memory used for modPlace now depends on modType
+ ** pype - 8.8.3 : adding support for load-time KEXT handlers.
+ ** pype -11.8.3 : MDEP kext handler added, including no-loop safeguard.
+ ** pype -28.1.4 : mrhyde notification for thread kills.
  *****************************************************************************/
-
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
 #define __KDS2__
 
 //--------------------------------------------------------------
@@ -30,7 +35,11 @@ kStatus modCheck(void *file)
   else if (head->vermin != KMOD_VERSION2_MINOR) goto failed;
 
   sign("ok\n type ...");
-  if (head->type > MOD_SYSTEM || head->type==MOD_INVALID) goto failed;
+  if (head->type == MOD_INTERMEDIATE) {
+    log(KLOG_WARNING,0,"experimental feature: MOD_INTERMEDIATE");
+  } else {
+    if (head->type > MOD_SYSTEM || head->type==MOD_INVALID) goto failed;
+  }
   sign("ok\n");
   return intleave(head->type);
  failed:
@@ -44,17 +53,27 @@ kStatus modCheck(void *file)
  *  is copied in this newly allocated region.
  *  If allocated address is different from module target, the module get
  *  relocated to the effective address.
+ *  \param type: module type, will define the kind of memory used for mapping.
+ *     as a special case, we use MOD_INVALID when unloading the module.
  *///-------------------------------------------------------------------------
-void *modPlace(void *file)
+void *modPlace(void *file, modType type)
 {
+  static kmemProp memprop[]={
+    [MOD_INVALID] = KMEM_USER,  // use USER memory when unloading (should be more of it)
+    [MOD_KERNAL] = KMEM_KERNEL,
+    [MOD_SYSTEM] = KMEM_KERNEL,
+    [MOD_INTERMEDIATE] = KMEM_ENV,
+    [MOD_ENDLEVEL] = KMEM_USER,
+  };
+
   sfsHeader *sfs=(sfsHeader*)file;
   modHeader *head=(modHeader*)(file+sizeof(sfsHeader));
   void *target=NULL;
 
   enter(DBFILE,"mod::place");
   sign("allocating memory\n");
-  if (!(target=kealloc(KMEM_KERNEL|KMEM_PINNED,sfs->alloc,head->target)))
-    if (!(target=kalloc(KMEM_KERNEL,sfs->alloc)))
+  if (!(target=kealloc(memprop[type]|KMEM_PINNED,sfs->alloc,head->target)))
+    if (!(target=kalloc(memprop[type],sfs->alloc)))
       { seterrno(KERR_NOMEM); return xleave(void*,NULL);}
 
   sign("copying %x -> %x ...",file+head->body,target);
@@ -110,7 +129,7 @@ void static _dump_mod(kdsModule *mod)
 {
     sign("--- kdsModule @ %x ---\n",mod);
     if (mod) {
-      sign(" name = (%x) \"%s\"\n",mod->name);
+      sign(" name = (%x) \"%s\"\n",mod->name,mod->name);
       sign(" base = %x\n size = %x\n"
 	,mod->base,mod->size);
       sign(" reset @ %x\n",mod->reset);
@@ -151,9 +170,9 @@ kStatus modUnload(kdsModule *mod)
   if (!mapped) {
 	errlog(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
   } else {
-    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
+    //    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
     kdefModule *link=NULL;
-    void *placed=modPlace(mapped);
+    void *placed=modPlace(mapped,MOD_INVALID);
 
     if (!placed) fail("cannot place for unload");
     link=(kdefModule*)(placed+((sfsHeader*)mapped)->entry);
@@ -164,7 +183,7 @@ kStatus modUnload(kdsModule *mod)
   }
 
 
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -197,7 +216,7 @@ kStatus modUnlink(kdsModule *mod)
     kThread* t;
     t=(kThread*)lCar(item);
     sign("t@%x ",t);
-    threadKill(t->id);
+    threadKill(t->id,HYDE_SYNC);
   }
   lDiscard(mod->threads);
   for (item=mod->queues;item;item=lCdr(item)) {
@@ -225,6 +244,98 @@ kStatus modUnlink(kdsModule *mod)
 }
 #undef KOLIST_ITEM_TYPE
 
+kdsNamer *kextByName=NULL;
+
+kStatus modKextInfo(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
+{
+  char *txt;
+  int len;
+  enter(DBKDS|DBMISC,"mod::kext::info");
+
+  for (txt=kext->data; txt<kext->data+kext->size;) {
+    len=strlen(txt);
+    if (len>256) log(KLOG_WARNING,0,"kext INFO has too long string (%i)",len);
+    else log(KLOG_LOG,0,"%s",txt);
+    txt=txt+len;
+  }
+
+  return intleave(SUCCESS);
+}
+
+kStatus modKextMdep(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
+{
+  char *name;
+  kdsModule* installed;
+  byte type;
+  enter(DBKDS|DBMISC,"mod::kext::mdep");
+  
+  name=(char*)kext->data;
+  installed=kdsLookup(kdsModules,name,&type).ptr;
+
+  if (installed) {
+    if (type==KDS_OBJECT && 
+      installed->type!=MOD_LOADING) sign("already present");
+    else kaPushError(KERR_MODLOOPDEPENDS,"MDEP kext: looping dependencies");
+  } else {
+    sign("not installed");
+    if ((!modLoad(name,&installed) && errno!=KERR_MODREG))
+      kaPushError(errno,"MDEP kext: failed to load");
+  }
+  return intleave(SUCCESS);
+}
+
+
+
+kStatus modInitKexts(void)
+{
+  enter(DBINIT,"kext::init");
+  sign("getting the namer ...");
+  kextByName=kdsLookup(NULL,"services-var.sys.kds.kext",NULL).set;
+  sign("%x\n",kextByName);
+
+  if (!kextByName) errsign(KERR_NOENT,"no kds.kext.*!");
+  if (!kdsRegister(kextByName,"INFO",KPTR(modKextInfo)))
+    errsign(0,"cannot register INFO kext");
+  if (!kdsRegister(kextByName,"MDEP",KPTR(modKextMdep)))
+    errsign(0,"cannot register MDEP kext");
+  return intleave(SUCCESS);
+}
+
+
+
+//------------------------------------------------------------------
+//! execute handlers to process header extensions.
+kStatus modProcessKexts(void* list, void* end, 
+			kdefModule *def, kdsModule *mod)
+{
+  struct kmodExtension *kext;
+  kmodExtensionHandler *handler;
+  char kextname[5];
+
+  enter(DBFILE|DBKDS,"mod::processKexts");
+
+  for (kext=list;kext && (void*)kext<end;
+       kext=((void*)kext)+kext->size+sizeof(struct kmodExtension)) {
+    memcpy(kextname,&(kext->magic),4);
+    kextname[4]=0;
+    sign("now processing kext %s for module %s...\n",kextname,mod->name);
+
+    handler=(kmodExtensionHandler*)kdsLookup(kextByName,kextname,NULL).ptr;
+    if (handler) {
+      sign("handler found at %x ...",handler);
+      if (!handler(kext,def,mod)) {
+	errsign(0,"failed kext %s\n",kextname);
+      } else sign("ok.\n");
+    } else {
+      if (kmodExtensionMustSupport(kext)) 
+	errlog(KLOG_WARNING,KERR_NOENT,
+	       "missing KEXT handler for mandatory extension %s",kextname);
+    }
+  }
+
+  return intleave(SUCCESS);
+}
+
 //------------------------------------------------------------------
 //! Links the modules with the rest of the running kernel
 /*! 1. Check every services definitions
@@ -234,7 +345,7 @@ kStatus modUnlink(kdsModule *mod)
  *  4b load every server
  * Une error at one level inhibitate next levels.
  *///---------------------------------------------------------------
-kStatus modLink(kdefModule *def, kdsModule *mod)
+kStatus modLink(kdefModule *def, kdsModule *mod, modType type)
 {
   kStatus ok=SUCCESS;
   kdefService *svc;
@@ -259,22 +370,25 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
   sign("registering clients (starting @ %x...)\n",def->clients);
   dump_def(def);
   anykey();
-  ok=ok && modRegisterClients(mod,def->clients);
-
+  ok=ok && modRegisterClients(mod,def->clients,0);
+  if (!ok) return intleave(FAIL);
   sign("exporting symbols...\n");
   anykey();
   ok=modExportSymbols(mod,def->syms,KMOD_STAGE_NORMAL);
 
   sign("processing servers definitions...\n");
+  dump_mod(mod);
   for (srv=def->srv;ok && srv->id.name;srv++) {
     sign("server %s (type %i, thread %s...",srv->id.name,
-	 mod->type,srv->thread_name);
+	 type,srv->thread_name);
     anykey();
-    if (mod->type==MOD_SYSTEM && srv->thread_name)
+    if (type==MOD_SYSTEM && srv->thread_name)
       ok=ok && modAsyncServer(mod,srv);
-    ok=modLoadServer(mod,srv);
+    ok=ok && modLoadServer(mod,srv);
     sign("%b\n",ok,"done","fail");
   }
+  sign("processing self-referencing clients");
+  ok=ok&&modRegisterClients(mod, def->clients,1);
   if (ok) dump_mod(mod);
   anykey();
 
@@ -282,12 +396,11 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
 }
 
 //typedef struct kThread* (threadCtor)(void (*)());
-typedef struct kQueue* (queueCtor)();
-void kdsAsyncServerLoop();
+
 
 #include <sys/thread.h>
 //! starts the server thread.
-modAsyncServer(kdsModule *mod, kdefServer *srv)
+kStatus modAsyncServer(kdsModule *mod, kdefServer *srv)
 {
   threadCtor *tctor=NULL;
   queueCtor *qctor=NULL;
@@ -325,7 +438,7 @@ modAsyncServer(kdsModule *mod, kdefServer *srv)
     return intleave(SUCCESS);
   } else {
     sign("failed!\n");
-    if (thread) threadKill(thread->id);
+    if (thread) threadKill(thread->id,HYDE_SYNC);
     if (queue) kmsgKill(queue);
     return intleave(FAIL);
   }

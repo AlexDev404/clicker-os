@@ -4,11 +4,11 @@
 #include "mem.h"
 
 
-// Information g‚n‚rales sur les enregistrements de l'arbre
+// generic information about tree records
 struct avlNfo {
-  int kPos;  // position de la cle
-  int kln;    // longueur de la cle
-  int rln;    // longueur de l'enregistrement
+  int kPos;  // key position in the record
+  int kln;    // key length
+  int rln;    // record length
 };
 
 // noeud d'arbre

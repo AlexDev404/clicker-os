@@ -1,9 +1,13 @@
-//#define __NO_DEBUG__
+/* -- slang -- */
 #include <sys/global.h>
 #include <koLib/list.h>
 #include <mem/cellman.h>
+#include <slang.h>
 
-cmControl *kolistCellProvider=NULL;
+symbols
+export("koLib.misc.listCellProvider")
+cmObject *kolistCellProvider=NULL;
+end
 
 cmInit kolistCmInit={
   KMEM_KERNEL,KMEM_USER,
@@ -21,10 +25,11 @@ kStatus koListInit()
 {
   moObject *it;
   enter(DBMISC,"koList::init()");
-  if(it=cellManNew(&cmClass,&kolistCmInit)){
+  if(( it=cmCoreClass._.create(&(cmCoreClass._),&kolistCmInit) )){
     sign("okay, got the memory object...\n");
-    kolistCellProvider=(cmControl*)it->controller;
+    kolistCellProvider=(cmObject*)it;
     return intleave(SUCCESS);
+    
   }
   return intleave(FAIL);
 }

@@ -11,8 +11,18 @@
 cc=gcc
 ld=ld
 
+# main pathes:
+# where did you put the sources ??
+srcpath=$(CLICKER)/kernel
+
+# where did you put the tools (slang, modmaker ...)
+toolpath=$(CLICKER)/tools
+
+apipath=$(CLICKER)/kernel/src/head/api
+
+
 # assembler used. I suggest nasm 0.98 - patched to support INCLUDEs
-asm=g:/nasm/src/nasm.exe
+asm=$(toolpath)/asm/nasm$(EXE_SUFFIX)
 
 # you'll also need a DOS linker. if you don't own TLINK, try to find
 # another one :-|
@@ -22,13 +32,6 @@ doslink=tlink
 zip=pkzip
 
 
-
-# main pathes:
-# where did you put the sources ??
-srcpath=e:/c32nasm
-
-# where did you put the tools (slang, modmaker ...)
-toolpath=e:/c32misc
 
 filter=$(toolpath)/misc/depfiltr.exe
 filter2=$(toolpath)/misc/dpfiltr2.exe
@@ -42,15 +45,17 @@ disk=$(srcpath)/disk
 extracflags=
 cat=type
 versionId=..\version.id
-slang=$(toolpath)/slang2/slang.exe
+slang=$(toolpath)/slang/slang.exe
 slangfilter=$(toolpath)/misc/slangflt.exe
 #slangflags=-dblevel 5 -dbfile debug.out -dbnokey
 slangflags=-dblevel 0
 modmaker=$(toolpath)/modmakr2/modmaker.exe
 modlist=$(toolpath)/misc/modlist.exe
-coffrenamer=$(toolpath)/modmaker/cfrename.exe
+coffrenamer=$(toolpath)/modmakr2/cfrename.exe
 #makeall=for %i in ($(SUBDIRS)) do make -C %i all
 makeall=$(toolpath)/misc/dosmkall.exe all $(SUBDIRS)
 #cleanall=for %i in ($(SUBDIRS)) do make -C %i clean
 cleanall=$(toolpath)/misc/dosmkall.exe clean $(SUBDIRS)
-progmk=$(toolpath)/progmk/progmk.exe
+progmk=$(toolpath)/pmk/progmk.exe
+
+depend=perl $(toolpath)/misc/depend.pl

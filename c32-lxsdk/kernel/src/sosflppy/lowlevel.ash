@@ -1,4 +1,5 @@
-
+%ifndef __LOWLEVEL__
+%define __LOWLEVEL__
 %macro message 1
 	push es
 	mov ax,ds
@@ -7,3 +8,4 @@
 	call BiosDisplay
 	pop es
 %endmacro
+%endif

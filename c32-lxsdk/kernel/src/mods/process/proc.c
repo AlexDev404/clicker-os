@@ -22,18 +22,24 @@
 #include <mem/paging.h>
 #include <mem/stack.h>
 #include <sys/display.h>
+#include <x86/descrtbl.h>
 #include <koLib/cursor.h>
 #include <sys/resource.h>
-#include <api/process.h>
+
+#define __NO_SYMBOLS__
+#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
+#include <api/process.api>
+#undef __NO_SYMBOLS__
+
 #include <slang.h>
 
 typedef void (postjobType)(int,void*,void*,void*);
 
-#define avlCtor setAvlClass.ctor
+#define avlNew setAvlClass.new
 #define avlMap setAvlClass.map
 
 
-int lastpid=1;
+kPid lastpid=1;
 
 kProcess* procTable[MAXPID];
 
@@ -45,7 +51,7 @@ implements("pidTable")
       *  you can't get more PIDs.
       *  That's silly but that's the way it is ...
       */
-method("newPid") _genPid(void *s, struct pidmsg *m)
+method("newPid") _genPid(void *s, struct pid_new_msg *m)
 {
   if (lastpid<MAXPID)
     m->pid=lastpid++;
@@ -59,7 +65,7 @@ method("newPid") _genPid(void *s, struct pidmsg *m)
 //! insert a process structure in the process table
 /*! we expect the PID to be given too. 
  */
-method("storeProcess") _storeProc(void *s, struct pidmsg *m)
+method("storeProcess") _storeProc(void *s, struct pid_store_msg *m)
 {
   procTable[m->pid]=m->proc;
   return KDSE_OK;
@@ -72,9 +78,9 @@ method("storeProcess") _storeProc(void *s, struct pidmsg *m)
  *  with that PID...
  *
  */
-method("enumerate") _enumeratePids(void *s,struct pidmsg *m)
+method("enumerate") _enumeratePids(void *s,struct pid_enumerate_msg *m)
 {
-  int i;
+  kPid i;
 
   enter(DBPROC|DBMISC,"pid::enum");
   sign("starting enumeration at pid %i",m->pid);
@@ -92,7 +98,7 @@ method("enumerate") _enumeratePids(void *s,struct pidmsg *m)
 }
 
 //! you give me a PID, i return you a kProcess.
-method("lookup") _lookupPid(void *s, struct pidmsg *m)
+method("lookup") _lookupPid(void *s, struct pid_lookup_msg *m)
 {
   m->proc=procTable[m->pid];
   return KDSE_OK;
@@ -102,7 +108,7 @@ _open_ _pidOpen()
 {
   procTable[1]=&sysProcess;
   lastpid++;
-
+  return SUCCESS;
 }
 end
 
@@ -116,6 +122,12 @@ end
  *  threads tree and then store the binding (pid, kProcess)
  *  No resource segment is allocated yet, and we copy the LDT, data
  *  and code segments from the parent process.
+ *
+ *  \param name: the printname for that process. will be truncated to 
+ *    16 characters. Need not to be unique.
+ *  \param space: the address space on which we're working. If null, 
+ *    the current address space is used as default value.
+ *  \param flgs: flags telling 
  */
 symbols group("ksyms.proc")
 export("create")
@@ -123,7 +135,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
 {
   kProcess *newProc;
   int namelen;
-  int pid;
+  kPid pid;
   enter(DBPROC,"process::process");
 
   namelen=strlen(name);
@@ -153,7 +165,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   newProc->ldt=newProc->parent->ldt;
   newProc->defCode=newProc->parent->defCode;
   newProc->defData=newProc->parent->defData;
-#ifdef __XLR8__
+
   newProc->cpuState=kalloc(KMEM_KERNEL,sizeof(arch_CpuState)*(cpuCount));
   {
     int cpu;
@@ -161,9 +173,9 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
       newProc->cpuState[cpu]=(arch_CpuState){NULL,0};
     }
   }
-#endif
+
   sign("creating threads tree");
-  newProc->threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
+  newProc->threads=avlNew(sizeof(kThread),sizeof(word),setWordCompare);
   memcpy(newProc->progname,name,namelen>16?16:namelen);
 
   sign("storing PID");
@@ -205,6 +217,7 @@ kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss)
       threadContext(pnfo,pnfo->cpuState+cpu,clss->tss_extension);
     }
   }
+  pnfo->stat=KPROC_RUNNING;
   return intleave(SUCCESS);
 }
 
@@ -214,6 +227,9 @@ export("lastChance")
 //! do the default cleanup for a process.
 /*! we let it in ksyms.* so that custom lastchance() function can
  *  call it as a default case.
+ *  NOTE: we *know* this function is called *within* mrHyde job, 
+ *  so we won't use the HYDE_SYNC but rather HYDE_NESTED to carry
+ *  out jobs :-)
  */
 kStatus procLastChance(kProcess *tokill)
 {
@@ -231,7 +247,7 @@ kStatus procLastChance(kProcess *tokill)
   tokill->flags|=KPROC_DONTKEEPZOMBIES;
 
   sign("killing all threads:");
-  c=avlMap(tokill->threads);
+  c=(avlcursor_object*)avlMap(tokill->threads);
 
   t=(kThread**)kalloc(KMEM_KERNEL,tokill->nbthreads*sizeof(kThread*));
 
@@ -249,10 +265,12 @@ kStatus procLastChance(kProcess *tokill)
 
      sign("[%x",t[i]->id);
      anykey();
-     threadKill(t[i]->id);
+     threadKill(t[i]->id,HYDE_NESTED);
      sign("]");
 
   }
+
+  tokill->stat=KPROC_KILLED;
 
   sign("releasing threads array\n");
   anykey();
@@ -277,17 +295,38 @@ kStatus procLastChance(kProcess *tokill)
 
 export("kill")
 //! destroys a given process.
-void procKill(kProcess* proc, procKillLastChanceFct *lc)
+/*! this function takes care of checking the process and 
+ *  releases LDT and kProcess once mrHyde() has completed
+ *  the address space creation.
+ *  Those last steps will only be taken if no threads are left.
+ */
+kStatus procKill(kProcess* proc, procKillLastChanceFct *lc)
 {
-  // struct kMsg m={PROC_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid};
-
   enter(DBPROC,"proc::kill");
-  proc->stat=KPROC_KILLED;
-  proc->lastchance=lc?:procLastChance;
-  sign("sending PROC_KILLPROCESS back\n");
-  //kmsgPut(procManagerJobList,&m);
-  procPostJob(PROC_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid);
-  leave();
+  if (!proc || proc == &sysProcess)
+    errlog(KLOG_ERROR,KERR_PARAM,"refusing to kill process %x\n",proc);
+  proc->stat=KPROC_KILLING;
+  proc->lastchance=lc?lc:procLastChance;
+  sign("sending PROC_KILLSPACE back\n");
+  hydePostJob(HYDE_KILLSPACE,proc,lc?:procLastChance,(void*)proc->pid,
+	      HYDE_SYNC);
+  
+  if (proc->stat == KPROC_KILLED && proc->nbthreads == 0) {
+    if (sysProcess.ldt!=proc->ldt) {
+      sign("releasing LDT %x\n",proc->ldt);
+      segFree(0,proc->ldt);
+    } else sign("cowardly refusing to release system LDT\n");
+    
+    sign("releasing PID\n");
+    anykey();
+    pidStore(proc->pid,NULL);
+    
+    sign("releasing proc descriptor\n");
+    anykey();
+    kfree(proc);
+  }    
+
+  return intleave(SUCCESS);
 }
 
 end

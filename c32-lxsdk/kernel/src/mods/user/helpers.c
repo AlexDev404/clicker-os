@@ -2,7 +2,8 @@
 #define __FAIL_LEAVE(x) xleave(kThread*, x);
 
 #ifdef __DEBUG__
-#include <mem/memobj.h>
+#include <mem/moclass.h>
+#ifdef __OBSOLETE__
 _showClasses(moClass *cl)
 {
   if (cl) {
@@ -24,7 +25,7 @@ _showObjects(moObject *obj)
      _showObjects((moObject*)obj->ptrs.son[1]);
    }
 }
-
+#endif
 
 void _showPnfo(kProcess *pnfo)
 {
@@ -35,6 +36,8 @@ void _showPnfo(kProcess *pnfo)
   sign("pid  =%x, flags=%x\n",pnfo->pid,pnfo->flags);
   sign("space=%x, ldt  =%x\n",pnfo->space,pnfo->ldt);
   sign("data =%x, code =%x\n",pnfo->defData,pnfo->defCode);
+  if (pnfo->userSpace)
+    sign("user-pool %s@%x\n",   pnfo->userSpace->_class->pname,pnfo->userSpace);
   sign("resources @ %x\n",pnfo->resources);
   sign("-------------------------\n");
   anykey();

@@ -1,5 +1,5 @@
+include $(CLICKER)/tools/config.$(OSTYPE)
 # make file for miscellaneous shared files.
-CC=gcc
 CFLAGS= -I ../head/ -Ig:/djgpp/include/
 DEBUG=-g
 LDFLAGS=
@@ -12,13 +12,13 @@ all: $(OBJECTS)
 
 $(BINDIR)/%.o: %.c ../head/*.h 
 	@ echo "    Generating object from $< ..."
-	@$(CC) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
 
 clean:
-	@echo '  * tools.misc.shared.clean'
+	@echo '  * modmaker.misc.clean'
 	@echo '    Cleaning object files ...'
 	@ -$(RM) *.o $(NOERROR)
 	@echo '    Cleaning backup files...'
 	@ -$(CLEANUP) $(NOERROR)
-	@echo '  * tools.misc.shared.clean: Done.'
+	@echo '  * modmaker.misc.clean: Done.'
 

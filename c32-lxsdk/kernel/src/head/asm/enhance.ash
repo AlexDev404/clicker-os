@@ -18,6 +18,8 @@
 ;;; One of the goals of such a change is to remove every asm("...") 
 ;;; declarations from the C source code ...
 %macro Cextern 1
+%ifndef %1_global
+%define %1_global
 %ifndef __NO_UNDERSCORE__
 extern _%1
 %define %1 _%1
@@ -25,15 +27,19 @@ extern _%1
 extern %1
 %define _%1 %1
 %endif
+%endif
 %endmacro
 
 %macro Cglobal 1
+%ifndef %1_global
+%define %1_global
 %ifndef __NO_UNDERSCORE__
 global _%1
 %define %1 _%1
 %else
 global %1
 %define _%1 %1
+%endif
 %endif
 %endmacro
 

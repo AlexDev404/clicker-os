@@ -1,6 +1,39 @@
 #ifndef __API_PAGING_H
 #define __API_PAGING_H
+#ifdef __OBSOLETE__
+/*******************************************************************
+ ** Basic paging system API.
+ ** All these services are guaranteed to be offered by microkernel
+ **-----------------------------------------------------------------
+ ** services.sys.paging {
+ **   interface blocman {
+ **      void pgCheck(void *pos);
+ **      void pgGive(void *pos, mmPages_t size, mmAttribute attr);
+ **      void pgTake(void *pos, mmPages_t size, mmAttribute attr);
+ **   }
+ **   interface table (pgTableClient) {
+ **      kStatus pgFreeTable(pgSpace *s,int entry);
+ **      int pgNewTable(pgSpace *s,moClass *clss);
+ **      kStatus pgMapTable(pgSpace *s, int idx, pgTable *t);
+ **      void pgUnmapTable(pgTable *p);
+ **      void pgInitTable(int index);
+ **   }
+ **   interface zone (pgZoneClient) {
+ **      dword pgGetZone(pgTable *tbl, int size);
+ **      kStatus pgFreeZone(pgTable *tbl, word idx, int size);
+ **      int pgBigZone(pgTable *tbl);
+ **   }
+ ** }
+ ** NOTE : the "zone" interface is locked by the creation of a new
+ **      table mapping (pgMapTable) and unlocked by pgUnmapTable,
+ **      which allows for fast call (bypassing kdsInvoque) of the 
+ **      "zone" methods ...
+ **------------------------------------------------------------------
+ ** Initial release : a long time ago
+ ** Last change : pype@06.08.03: added this comment.
+ *********************************************************************/
 
+#include <sys/kds.h>
 #include <mem/paging.h>
 #include <mem/memmap.h>
 
@@ -62,7 +95,7 @@ void pgTake(void * pos,mmPages_t size, mmAttribute attr) {
 //-------------------------------------------------------------------------
 // Messages structures for "services.sys.paging:table"
 //-------------------------------------------------------------------------
-
+#ifndef __NO_SYS_PAGING_TABLE
 //! paging - new table (space,class) -> index
 typedef struct pgNTMsg {
   struct pgSpace *space;
@@ -86,8 +119,9 @@ typedef struct pgMTMsg {
 } pgMTMsg;
 
 //---------------------------------------------------------------------
+#endif
 
-
+#ifndef __NO_SYS_PAGING_ZONE
 //! paging - get zone (table, size) -> ret
 typedef struct pgGZMsg {
   struct pgTable *table;
@@ -107,7 +141,7 @@ typedef struct pgFZMsg {
   word idx;
   int size;
 } pgFZMsg;
-
+#endif
 
 
 
@@ -118,6 +152,7 @@ extern kdsClient *pgTableClient;
 extern kdsClient *pgClusterClient;
 #endif
 #ifndef __NO_METHODS_IMPORT__
+#ifndef __NO_SYS_PAGING_TABLE
 static __inline__ kStatus pgFreeTable(pgSpace *s,int entry)
 {
   pgFTMsg m={s,entry};
@@ -151,7 +186,8 @@ static __inline__ void pgInitTable(int index)
 {
   kdsInvoque(pgTableClient,PG_INITTABLE,(void*)index);
 }
-
+#endif
+#ifndef __NO_SYS_PAGING_ZONE
 static __inline__ dword pgGetZone(pgTable *tbl, int size)
 {
   pgGZMsg m={tbl,size};
@@ -174,3 +210,7 @@ static __inline__ int pgBigZone(pgTable *tbl)
 }
 #endif
 #endif
+#else
+#error "using obsolete API kernel/src/head/api/paging.h"
+#endif // defined __OBSOLETE__
+#endif // defined __API_PAGING_H

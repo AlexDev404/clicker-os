@@ -39,9 +39,11 @@ enum debugmasks
   DBSCALL=2048, // system call
   DBSYNC=4096, // process synchronisation
   DBALLOC=8192, // resource allocation (mem, etc.)
+  DBEVENT=16384, //!< event processing.
+  DBIO=32768, //!< input/output subsystem.
 };
 
-#define DEBUG_NBCLASSES 14
+#define DEBUG_NBCLASSES 16
 
 //====== VARIABLES ===========================================================
 #ifndef __MODULE__
@@ -51,6 +53,7 @@ extern int DbPid;    //!< thread currently having the debug display
 extern int DbTop;    //!< actual debug depth
 extern int DbStk[];  //!< masks stack
 extern char *DbNam[];//!< function names stack
+extern int skiplevel;
 #else
 #ifndef __MODULE_HELPER__
 extern int *DbMsk;

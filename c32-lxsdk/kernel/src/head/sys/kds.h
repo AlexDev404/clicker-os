@@ -1,11 +1,14 @@
 /***************************************************************************
  ** Kernel Dynamix System                                                 **
- ** Sytème de services (réseaux d'objets)                                 **
+ ** Services system (objects networ)                                      **
  **-----------------------------------------------------------------------**
  ** Initial release: pype - 03.12.00                                      **
  ** Last Change:     pype - 08.12.00 : "Refresh Needed" flag in Clients.  **
  **                         10.12.00 : "wakeup" & "sleep" in servers.     **
  ** Pype - 10.07.01 : asynchronous resources registering in kdsModule     **
+ ** Pype - 19.05.03 : multiple server instance support                    **
+ ** Pype - 09.06.03 : give policy.send & policy.select the interface      **
+ **   rather than the implementation list.                                **
  ***************************************************************************/
 
 
@@ -14,6 +17,7 @@
 
 #define __VIRTUAL_SETS__
 #define __MOD_DEPENDENCIES__
+#define __KDS_SERVER_INSTANCE__
 #include <koLib/rwshare.h>
 #include <koLib/sets.h>
 #include <sys/naming.h>
@@ -24,10 +28,6 @@ extern vset_class kdsDefaultClass;
 int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
 int kdsNextSize(int currsize);
 #endif
-
-/*#ifndef KMEM_KDS
-#define KMEM_KDS KMEM_USER
-#endif*/
 
 /*******************************************************************
  *** Structures names declarations                               ***
@@ -70,6 +70,7 @@ typedef enum kdsShare{
 //! informations representing an "object network"
 struct kdsService { 
   char *name;            //!< service name
+  kdsDomain *dom;        //!< the domain this service belongs to.
   vset_object interfaces;//!< interfaces for this service
   koList *servers;       //!< list of registered servers
   kdsPolicy *policy;     //!< messages management policy
@@ -79,7 +80,12 @@ struct kdsService {
 struct kdsServer {
   char *name;            //!< unique printname 
   kdsModule *from;       //!< module owning that server
+#ifndef __KDS_SERVER_INSTANCE__
+  /*! sdata is deprecated. virtually no server use it so far, and we're
+   *  going to introduce a new style of key-based private data for devices
+   */
   void *sdata;           //!< private server datas
+#endif
   kdsService *svc;       //!< services that holds this server
   kStatus (*open)();     //!< initialisation function
   kStatus (*close)();    //!< uninitialisation function
@@ -114,21 +120,36 @@ struct kdsInterface {
   koList *implist;        //!< available implementations
 };
 
-//!< policy used to choose the receiver of a "kdsSEnd" message
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb);
-//!< policy used for implementation add
-typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
-//!< policy used when implementation removed.
-typedef koList* (kdspRemove)(koList *ilist, kdsImplement *item);
-//!< policy used to gives a new client an interface
-typedef kdsImplement* (kdspSelect)(koList *ilist);
+
+//!  policy used to choose the receiver of a "kdsSEnd" message
+/*! \param ilist: the 'set of implementations' in which the policy choose
+ *  \param msg: the message to be transmitted (for multi-send)
+ *  \param nb:  the method number to be called (for multi-send)
+ *  \param tgt: where should we store server's private info ?
+ */
+
+/*! \param next: used for iteration. If the call returns a non-null value in
+ *  next, then it should be called back for additionnal implmentations.
+ *  a null next value as input means we want to start the list.
+ */
+typedef kdsImplement* (kdspSendMsgFct)(kdsInterface *itf, void *msg, void** tgt, void **next);
+
+//!  policy used for implementation add
+typedef koList* (kdspInsertFct)(koList *ilist, kdsImplement *item);
+//!  policy used when implementation removed.
+typedef koList* (kdspRemoveFct)(koList *ilist, kdsImplement *item);
+//!  policy used to gives a new client an interface
+/*!  note that we might want the client pointer in order to 
+ *   apply special policies like device selection, etc.
+ */
+typedef kdsImplement* (kdspSelectFct)(kdsInterface *itf, kdsClient *client);
 
 //! network policy
 struct kdsPolicy {
-  kdspSendMsg *send; //!< elects a target-implementation for a single message.
-  kdspInsert *insert;//!< insert a new implementation.
-  kdspRemove *remove;//!< removes an implementation
-  kdspSelect *select;//!< peeks an implementation for a new client
+  kdspSendMsgFct *send; //!< elects a target-implementation for a single message.
+  kdspInsertFct *insert;//!< insert a new implementation.
+  kdspRemoveFct *remove;//!< removes an implementation
+  kdspSelectFct *select;//!< peeks an implementation for a new client
 };
 
 //! record describing a method in an interface
@@ -137,6 +158,19 @@ struct kdsMethod {
   unsigned int hash:24; //!< hashed name
   char *name;           //!< complete name
 };
+
+//! wakeup prototype for the "update" policy.
+/*! if no provider was present before the current one, old is NULL.
+ *  if the server needs a method from the previous implementation
+ *  that is not present in the provided "old" implementation, then
+ *  it will have report this through the init() function of the module
+ *  or through the "open()" method for the server.
+ *
+ *  it will also have to notify the policy by returning FAIL, so that
+ *  the current 'top policy' isn't changed.
+ */
+typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
+
 
 
 //! interface implementation
@@ -147,11 +181,13 @@ struct kdsImplement {
 #ifndef __NO_ASYNC_SERVERS__
   struct kQueue *messages;  //!< wait queue (for asynchronous servers)
 #endif
-  kdsProcPtr *methods[0];   //!< methods table
+  kdsProcPtr *methods[AUTOSIZE];   //!< methods table
   /*!< The entry 0 of the implementation's method table holds a pointer 
    *   to the private datas of the server and defines the "server state".
    */
 };
+
+#define KDS_DEFER_LINK ((void*) 0xffffffff)
 
 //! client structure states
 typedef enum kdsClientStatus {
@@ -162,6 +198,13 @@ typedef enum kdsClientStatus {
    *   implementation is made unavailable (for instance, due to server
    *   removed) or simply changed by a new server incoming.
    */
+  KDSC_SELF,        //!< special flag telling the server is in this module.
+  KDSC_DEFERRED,   //!< the link is deferred until the client sets prefs.
+  /*!< this state is set by the "clientRefresh" function which receives
+   *   a special KDS_DEFER_LINK result from a policy.select()
+   *   if we were attempting to invoke the client, it's an error condition,
+   *   but not if we were just building it :
+   */
 } kdsClientStatus;
 
 
@@ -169,8 +212,13 @@ typedef enum kdsClientStatus {
 //! registered client structure
 /*! Clients are grouped in a linked list starting at their implementation.
  *  Each has a link to its implementation and interface
+ *  TODO : replace the "name table" by a "offset table", telling for
+ *  each client function which server function must be used, so that
+ *  we avoid the cost of repeating and comparing strings...
  *///-----------------------------------------------------------------
 struct kdsClient {
+  void *preferences; //!< key for server selection by the policy.
+  void *selected;    //!< the instance selected for the client (if any)
   kdsClient *next;   //!< next client in same implementation
   kdsClientStatus stat; //!< client state
   kdsImplement *imp; //!< implementation used by the client
@@ -187,30 +235,30 @@ struct kdsClient {
 //! error codes
 typedef enum kdsError {
   KDSE_OK,           //!< (0) no error
-  KDSE_METHODSCOUNT=48, //!< (1) the interface doesnt implement every fct
-  KDSE_BADMETHOD,    //!< (2) one method is not present
-  KDSE_BUILD,        //!< (3) unable to build a new interface
-  KDSE_SYNTAX,       //!< (4) path syntax invalid
-  KDSE_NOENT,        //!< (5) request for an inexistant object (interface;)
-  KDSE_NOMETHOD,     //!< (6) invalid method name
-  KDSE_REJECTED,     //!< (7) processing rejected, message error
-  KDSE_NOTREADY,     //!< (8) attempt to use a non-ready client
-  KDSE_NOSERVER,     //!< (9) no more server for a given client
-  KDSE_ACCESS,       //!< (a) access denied.
-  KDSE_NOPATH,       //!< (b) invalid path
-  KDSE_SYMDUP,       //!< (c) symbol redefinition
-  KDSE_CONST,        //!< (d) attempt to modify a constant binding
-  KDSE_NOIMP,        //!< (e) no implementation available.
-  KDSE_BADTYPE,      //!< (f) trying to do an operation that this 'object' doesn't support.
+  KDSE_METHODSCOUNT=48, //!< 48) the interface doesnt implement every fct
+  KDSE_BADMETHOD,    //!< 49) one method is not present
+  KDSE_BUILD,        //!< 50) unable to build a new interface
+  KDSE_SYNTAX,       //!< 51) path syntax invalid
+  KDSE_NOENT,        //!< 52) request for an inexistant object (interface;)
+  KDSE_NOMETHOD,     //!< 53) invalid method name
+  KDSE_REJECTED,     //!< 54) processing rejected, message error
+  KDSE_NOTREADY,     //!< 55) attempt to use a non-ready client
+  KDSE_NOSERVER,     //!< 56) no more server for a given client
+  KDSE_ACCESS,       //!< 57) access denied.
+  KDSE_NOPATH,       //!< 58) invalid path
+  KDSE_SYMDUP,       //!< 59) symbol redefinition
+  KDSE_CONST,        //!< 60) attempt to modify a constant binding
+  KDSE_NOIMP,        //!< 61) no implementation available.
+  KDSE_BADTYPE,      //!< 62) trying to do an operation that this 'object' doesn't support.
 } kdsError;
 
 struct kdsExchange{}; //pour plus tard, quand le message devra traverser
-// différents espaces d'adressage.
+// diffeBrents espaces d'adressage.
 
 struct kdsMessage {
   byte len;  //!< message length
   struct kdsExchange from; //!< sender information (where to copy answers)
-  byte data[0];     //!< message body
+  byte data[AUTOSIZE];     //!< message body
 };
 
 //! loadable module descriptor
@@ -219,72 +267,82 @@ struct kdsMessage {
  *  a module from the address of a symbol it has exported.
  */
 struct kdsModule {
-  char *name;   //!< module name (must be unique)
-  void *base;   //!< memory used by the module
+  char *name;         //!< module name (must be unique)
+  void *base;         //!< memory used by the module
   int size;
   short int level;    //!< runlevel when module came in
-  byte type;     //!< module type (kernel, system, user-level ...)
+  byte type;          //!< module type (kernel, system, user-level ...)
   kStatus (*reset)(); //!< halting function
   koList *clients;    //!< clients identifiers list
   koList *servers;    //!< servers provided
 #ifdef __MOD_DEPENDENCIES__
-  koList *depends; //!< list of kdsModule this module depends on
-  int refcount; //!< amount of modules that depends on this one.
-  char *filename; //!< used to get exports list on unload to remove entries
+  koList *undo;      //!< the 'undo list' created while loading. (see <tracking.h>)
+  koList *depends;    //!< list of kdsModule this module depends on
+  int refcount;       //!< amount of modules that depends on this one.
+  char *filename;     //!< used to get exports list on unload to remove entries
 #endif
 #ifndef __NO_ASYNC_SERVERS__
-  koList *threads; //!< threads built for server management
-  koList *queues; //!< message queues built
+  koList *threads;    //!< threads built for server management
+  koList *queues;     //!< message queues built
 #endif
 };
 
 /**************************************************************************
- ** Déclaration des méthodes
+ ** Functions declaration
  **************************************************************************/
 #ifndef __MODULE__
-// méthodes pour la classe "kdsInterface".
-kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends);
-void kdsInterfaceDtor(kdsInterface *me);
-int kdsGetMethod(kdsInterface *itf, char *method);
-int kdsAddMethod(kdsInterface *itf, char *method);
-kStatus kdsAddImplement(kdsInterface *itf,kdsImplement *imp);
-kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp);
+// "class kds::Interface" methods
+kdsInterface* kdsInterfaceCtor (int nbMethods, kdsInterface *extends);
+void          kdsInterfaceDtor (kdsInterface *me);
+int           kdsGetMethod     (kdsInterface *itf, char *method);
+int           kdsAddMethod     (kdsInterface *itf, char *method);
+kStatus       kdsAddImplement  (kdsInterface *itf,kdsImplement *imp);
+kStatus       kdsDelImplement  (kdsInterface *itf, kdsImplement *imp);
 
 
-// méthodes pour la classe "Implement"
+// "class kds::implement" methods
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[]);
-void kdsImplementDtor(kdsImplement *me);
-void kdsRegisterClient(kdsImplement *me, kdsClient *client);
-void kdsUnregisterClient(kdsClient *me);
+void          kdsImplementDtor(kdsImplement *me);
+void          kdsRegisterClient(kdsImplement *me, kdsClient *client);
+void          kdsUnregisterClient(kdsClient *me);
 
-// méthodes pour la classe "Client".
-kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
-void kdsClientDtor(kdsClient *me);
-kdsError kdsInvoque(kdsClient *me, int no, void *m);
+// "class kds::client" methods
+kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], 
+			 kdsProcPtr *ptr[]);
+void       kdsClientDtor(kdsDomain*,kdsClient *me);
+kdsError   kdsInvoque   (kdsClient *me, int no, void *m);
 kStatus kdsClientRefresh(kdsClient *me);
-kdsError kdsLock(kdsClient *me);
-void kdsUnlock(kdsClient *me);
+kdsError   kdsLock      (kdsClient *me);
+void       kdsUnlock    (kdsClient *me);
 
-// méthodes pour la classe "Serveur".
-kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
+// "class kds::server" methods
+kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, 
+#ifndef __KDS_SERVER_INSTANCE__
+			 void *sdata,
+#endif
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);
-void kdsServerDtor(kdsServer *me);
-void kdsServerProvides(kdsServer* svr, kdsImplement *imp);
+void       kdsServerDtor(kdsDomain*,kdsServer *me);
+void   kdsServerProvides(kdsServer* svr, kdsImplement *imp);
 
-// méthodes pour un "Service"
-kdsService *kdsSvcCtor(char *path, kdsPolicy *p) ;
-kStatus kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
+// "class kds::service" methods
+kdsService*        kdsSvcCtor(char *path, kdsPolicy *p) ;
+kStatus       kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
 kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode);
-kStatus kdsAddServer(kdsService *svc, kdsServer *me, kdefImplement implementations[],struct kQueue *msgqueue);
-void kdsRemoveServer(kdsService* me, char* server);
-kdsError kdsSend(kdsService *svc, char *code, void *msg);
-kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
-			kdsProcPtr **tbl);
+kStatus          kdsAddServer(kdsService *svc, kdsServer *me, 
+			      kdefImplement implementations[],
+			      struct kQueue *msgqueue);
+void          kdsRemoveServer(kdsService* me, char* server);
+kdsError      kdsSend        (kdsService *svc, char *code, void *msg);
+kdsClient*    kdsAddClient   (kdsService *svc,char *interface,char **names,
+			      kdsProcPtr **tbl);
+kdsClient*    kdsLazyClient  (kdsService *svc,char *interface, char **names,
+			      kdsProcPtr **tbl);
 #endif
 #define _kds(x) kdsLookup(NULL,x,NULL)
 #define _kds_(x,y) kdsLookup(_kds(x).set,y,NULL)
+
 
 
 #endif  /* KDS.H */

@@ -10,15 +10,17 @@
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
 #include <api/kernel.api>
-#include <api/process.api>
 
 #include <sys/global.h>
+#include <api/process.api>
+
+#define __SYS__PAGING_SPACE_PREFIX(x) space##x
+#include <api/kpaging.api>
+
 #include <sys/kvars.h>
 #include <file/program.h>
 #include <mem/prog.h>
-#include <mem/pager2.h>
 #include <syscall.h>
-#include <api/process.h>
 #include <sys/display.h>
 #include <sys/resource.h>
 
@@ -37,8 +39,8 @@ typedef enum syscodes{
 
 #define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
 
-extern char prog_end[];
-extern char prog_data[];
+extern char prog_end[] asm("_prog_end");
+extern char prog_data[] asm("_prog_data");
 
 int fakeFail()
 {
@@ -71,7 +73,7 @@ sfsFileImage fakeFile={
 
 
 client("sys.binterpreter","program") programClient;
-client("sys.paging","spaces") spaceClient;
+client("sys.paging","space") spaceClient;
 
 /**
  * Function to be called when the new address space will be created
@@ -79,11 +81,16 @@ client("sys.paging","spaces") spaceClient;
  * process structure and then we invoque the binterpreter on a
  * memory-mapped file.
  */
-void st1init(struct kMsg *m)
+kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  kThread *t;
+  //  kThread *t;
+  
+  skiplevel=-1;
+  DbPid=kCurrentTask();
+
   enter(DBMISC,"newspace test init");
+  anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
 
   newProc=procCreate(NULL,"loader",KPROC_USER);
@@ -95,13 +102,8 @@ void st1init(struct kMsg *m)
     log(KLOG_LOG,0,"Failed to create new process :(");
   }
 
-  leave();
+  return intleave(SUCCESS);
 }
-
-/*symbols
-import ("system.uptime") int *uptime;
-import ("services-var.display.banners") console *banners;
-end*/
 
 kresClass testResourceClass;
 
@@ -174,25 +176,24 @@ kresClass testResourceClass={
  *  TODO: make a clean reset. For now, launching another module after having
  *  removed this one will surely crash the running demo threads.
  */
-init()
+kStatus init()
 {
-  kStatus ok=FAIL;
-  int f;
-  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
+  //  kStatus ok=FAIL;
+  //  int f;
+  //struct pgSNMsg mm={PG_CLEANSPACE,st1init};
 
 
   enter(DBINIT,"userlevel::init");
 
   if (!kresClassRegister("uts2",&testResourceClass) &&
       !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
-	return intleave(FAIL);
-
+    return intleave(FAIL);
+  
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();
-  ok=kdsInvoque(spaceClient,1,&mm);
-
-  return intleave(SUCCESS);
+  //  ok=kdsInvoque(spaceClient,1,&mm);
+  return intleave(spaceCreate(PG_CLEANSPACE,st1init));
 
 }
 

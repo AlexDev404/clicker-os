@@ -13,23 +13,33 @@
  ** Pype - 28.06.01 : added "system.templates.thread.default"         **
  ** PYpe - 18.03.01 : glocal structure is wiped at allocation         **
  ** Pype - 08.06.02 : turned to XLR8 extension.                       **
+ ** Pype - 01.12.03 : memobj --> moclass conversion.                  **
+ ** Pype - 26.04.04 : DoubleFault & InvalidTSS -> crashtask           **
  ** Last Debug :                                                      **
  ** Pype - 09.07.01 - thread->glocals really refers to glocal block   **
  ** pype - 03.10.01 - (_segLimit(tss->ss0.raw)- ... ); parenthesed    **
  ** Pype - 23.12.01 - The crash task's stack is now in microkernel    **
  ** pype - 29.09.02 - The deletion was removing GTD entry #thread_id  **
+ ** pype - 02.02.04 - procRemoveThread() invoked even when not OWNER  **
  ***********************************************************************/
 
 #include <sys/global.h>
-#include <einstein.h>
 #include <sys/process.h>
-#include <sys/thread.h>
-#include <mem/memobj.h>
+#include <mem/paging.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
+#include <api/kthread.api>
+#include <mem/moclass.h>
 #include <x86/descrtbl.h>
 #include <mem/stack.h>
+#include <sys/display.h>
+#include <sys/interrpt.h>
+#include "noexport.h"
+
 #include <slang.h>
 
 #include <sys/kvars.h>
+
 
 #ifndef __IA32__
 #error "no thread support for this architecture :("
@@ -39,7 +49,7 @@
 #define DBTSS DBPROC
 
 int setWordCompare(void* key1, void* key2);
-kStatus threadKill(threadID_t id);
+
 
 //! default stack size for the different priviledge levels.
 int defStackSize[]={8192,16384,65536,65536};
@@ -53,7 +63,7 @@ kThread sysThread;
  * \kds: ksyms.sysProcess
  */
 extern kProcess sysProcess;
-void processIrqEnd();
+
 
 
 kMutex trashLock; //!< lock for trash task use.
@@ -80,7 +90,7 @@ word _getTss(ia32Tss **target,int extra)
     memset(me,0,sizeof(ia32Tss)+extra);
     sign("%x\n",me);
     sign("requesting a gdt selector... ");
-    if (sel=segSelect(0)) {
+    if (( sel=segSelect(0) )) {
       sign("got %x...",sel);
       if(segSet(0,sel,IATYPE_TSS,l2a(me),
 		sizeof(ia32Tss)+extra,IAFLAG_GRAN1B)) {
@@ -132,13 +142,13 @@ void _freeTss(word sel, void* ptr)
 }
 
 //! free the stack object (delegated to the memory class).
-void _freeStack(moObject *stack)
+void _freeStack(stkObject *stack)
 {  
   enter(DBTSS|DBMISC,"thread::_freeStack");
   if (stack) {
-    moClass *c=moWhichClass(stack);
+    moClass *c=(moClass*)moWhichClass(stack);
     sign("killing stack %x (class %x)\n",stack,c);
-    if (c) c->kill(c,stack);
+    if (c) c->destroy(c,(moObject*)stack);
   }
   leave();
 }
@@ -164,19 +174,19 @@ void _freeStack(moObject *stack)
  *    and we only have to get the parameters (ss & esp) back
  *  - or we build a new memory object from the process & parameters infos
  *///------------------------------------------------------------------
-static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
+static stkObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
 			    kProcess *pnfo, moClass *stakClass,int tpl)
 {
 #undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(moObject*,x)
+#define __FAIL_LEAVE(x) xleave(stkObject*,x)
 
-  moObject *ustack;
+  stkObject *ustack;
   enter(DBTSS|DBSUB,"thread::thread.getStacks");
   
   if (present & KT_STACK) {
     sign("using explicit stack mo@%x",params->stack);
     anykey();
-    if (!(ustack=params->stack)) err(KERR_PARAM);
+    if (!(ustack=(stkObject*)params->stack)) err(KERR_PARAM);
   } else {
     stkInit sp;
     sign("creating a new stack...");
@@ -190,8 +200,8 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
     sp.flags=0;
     sign("params: size=%x, ldt=%x, dpl=%x",sp.size,sp.dataseg,sp.ldt,sp.dpl);
     anykey();
-    if (!tpl) stakClass=moFindClass(((kid32){name:"SSTK"}).id);
-    ustack=stakClass->new(stakClass,&sp);
+    if (!tpl) stakClass=moFindClass("systack");
+    ustack=(stkObject*)stakClass->create(stakClass,&sp);
     sign("%x\n",ustack);
     anykey();
   }
@@ -200,14 +210,14 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
 
     sign("writing stack parameters into TSS...\n");
     anykey();
-    ss=ustack->alist->selector;
+    ss=ustack->selector;
     ctx->ss.raw=ss;
     /* note: we could use  _segLimit(ss)&0xfffffffc, but it would not
      * work with expand-down stacks like "kernel" ones
      */
     ctx->esp=(ustack->base-segGetBase(ss))+ustack->size-4;
-  } else return xleave(moObject*,NULL);
-  return xleave(moObject*,ustack);
+  } else return xleave(stkObject*,NULL);
+  return xleave(stkObject*,ustack);
 }
 
 //------------------------------------------------------------------------
@@ -216,25 +226,25 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
  *  It is stored in ss0:esp0.
  *  It's only necessary if the thread is not at level 0 :)
  *///---------------------------------------------------------------------
-static moObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo) 
+static stkObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo) 
 {
   stkInit sp;
-  moObject *stack;
-  moClass *stakClass=moFindClass(((kid32){name:"SSTK"}).id);
+  stkObject *stack;
+  moClass *stakClass=moFindClass("systack");
   word ss;
 
   enter(DBTSS|DBSUB,"thread::make system stack");
   sp=(stkInit){65536,65536,USS,pnfo->ldt,IATYPE_DPL0};
   sign("creating new system stack...");
   anykey();
-  stack=stakClass->new(stakClass,&sp);
-  ss=stack->alist->selector;
+  stack=(stkObject*)stakClass->create(stakClass,&sp);
+  ss=stack->selector;
   sign("ss=%x",ss);
   ctx->ss0.raw=ss;
   ctx->esp0=(dword)a2l(stack->base+stack->size-4);
   sign("limit is %x",ctx->esp0);
   anykey();
-  return xleave(moObject*,stack);
+  return xleave(stkObject*,stack);
 }
 
 #undef __FAIL_LEAVE
@@ -283,10 +293,8 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     gp->__gloc=(kGlocals*)(offset+glocals);
     /** gp was buggy 'glocals' before */
     gp->__sys=((sysGlocals*)gp)-1;
-    *gp->__sys=(sysGlocals) {
-      thread:t,
-      space:pnfo->space,
-    };
+    // just make sure it is wiped out ;)
+    sysGlocalsInit(gp->__sys,t,pnfo->space);
     
     ctx->esp0-=(12+sizeof(sysGlocals));
 
@@ -305,8 +313,8 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     gp->__gloc=(kGlocals*)glocals;
     gp->__sys=((sysGlocals*)glocals)-1;
     sign("system glocals @ %x\n",gp->__sys);
-    gp->__sys->thread=t;
-    gp->__sys->space=pnfo->space;
+    // just make sure it is wiped out ;)
+    sysGlocalsInit(gp->__sys,t,pnfo->space);
 
     ctx->esp=glocals-sizeof(sysGlocals)-4;
     ctx->ss0=ctx->ss;
@@ -438,8 +446,8 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   kCpuCtx ctx={};
 
   int tpl;
-  moObject *ustack=NULL,*sstack=NULL;
-  moClass *stakClass=moFindClass(((kid32){name:"STAK"}).id);
+  stkObject *ustack=NULL,*sstack=NULL;
+  moClass *stakClass=moFindClass("stack");
   kThread *me;
 
   enter(DBTSS,"thread::thread");
@@ -484,13 +492,13 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   *me=(kThread){
     pid:pnfo->pid,
     id:pnfo->tid_counter++,
-    stack:ustack->alist->selector,
+    stack:ustack->selector,
     ptrTss:tssptr,
     cpuState:ctx,
     TSS_ID:tss,
     stat:KT_BUILDING,
-    ustack:ustack,
-    sstack:sstack,
+    ustack:(moObject*)ustack,
+    sstack:(moObject*)sstack,
     pnfo:pnfo,
   };
 
@@ -564,7 +572,7 @@ void threadUnshield()
   if (me->shield==0) {
    if (me->stat & KT_KILLING) {
       sign("no more shield, stat=%2x: self-kill",me->stat);
-      threadKill(0);
+      threadKill(0,HYDE_NOWAIT);
    }
   }
 }
@@ -581,7 +589,7 @@ export("kill")
       *  the process' thread set to retrieve the kThread from tssid (so if
       *  we're in the bad process, we just won't find the thread :)
       *///--------------------------------------------------------------------
-kStatus threadKill(threadID_t id)
+kStatus threadKill(threadID_t id,hydeContext *hc)
 {
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
@@ -634,13 +642,16 @@ kStatus threadKill(threadID_t id)
       anykey();
       if (th->stat&KT_TSSOWNER) {
 	int tss=th->TSS_ID;
-	if (procRemoveThread(proc,th->id,0)) {
+	if (procRemoveThread(proc,th->id,0,hc)) {
 	  sign("freeing gdt entry %x\n",tss);
 	  anykey();
 	  segFree(0,tss);
 	  sign("done.\n");
 	} else return intleave(FAIL);
-      } else sign("not owner : leave it alone.\n");
+      } else {
+	sign("not owner : TSS will remain.\n");
+	if (!procRemoveThread(proc,th->id,0,hc)) return intleave(FAIL);
+      }
     }
   } else {
     if (th->shield) {
@@ -649,13 +660,14 @@ kStatus threadKill(threadID_t id)
       return intleave(SUCCESS);
     } else {
       sign("task %x : self-killing", th->id);
+      anykey();
       kSysLock(&trashLock);
       if (!(th->stat & KT_TSSOWNER)) {
 	((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;
       } else {
 	kUseTrashTask();
       }
-      if (procRemoveThread(proc,th->id,1)) {
+      if (procRemoveThread(proc,th->id,1,hc)) {
 
       }
       threadSuspend();
@@ -672,12 +684,13 @@ export("terminate")
       */
 void threadTerminate(kThread *me)
 {
-  moClass *uclass,sclass;
-
   enter(DBTSS,"thread::~thread");
+  if (me->sg->dsp_buffer) kfree(me->sg->dsp_buffer);
+  if (me->sg->userSegments) kfree(me->sg->userSegments);
+
   sign("killing stacks\n");
-  _freeStack(me->ustack);
-  _freeStack(me->sstack);
+  _freeStack((stkObject*)me->ustack);
+  _freeStack((stkObject*)me->sstack);
   sign("deleting pending & incoming events");
   eDiscardAll(me);
 
@@ -721,10 +734,10 @@ extern int nestedexc;
  *  then we simply kill the faulty thread and log the event.
  *  else we just can halt the system (SOS-dependent)
  */
-threadCrashRecovery()
+void threadCrashRecovery()
 {
   threadID_t id = getSysGlocals()->thread->id;
-  int pid = getSysGlocals()->thread->pid;
+  kPid pid = getSysGlocals()->thread->pid;
 //  if uncommented, the system will allow any threadRecoveries. Else
 //  it will stop after NESTED_EXCEPTION_THRESHOLD.
 //  nestedexc--;
@@ -738,6 +751,15 @@ threadCrashRecovery()
   }
 }
 
+kStatus killThreadJob(struct kMsg *job) {
+  pgSpace *spc=(pgSpace*)(job->data[0]);
+  kThread *thr=(kThread*)(job->data[1]);
+  sign("mrHyde: killing thread %x in space %x",thr,spc);
+  if (spc!=pgCurrSpace()) pgSwitchSpace(spc);
+  log(KLOG_LOG,0,"terminating thread %4x:%4x",thr->pid,thr->TSS_ID);
+  threadTerminate(thr);
+  return FAIL; // will *never* return ;)
+}
 
 //---------------------------------------------------------------------
 //! Initialisation of the threads system.
@@ -753,13 +775,18 @@ kStatus threadInit()
 
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
-  moClass *sysStak=moFindClass(((kid32){name:"SSTK"}).id);
+  moClass *sysStak=moFindClass("systack");
   ktInit crashInit;
 
   ia32Tss *t;
   sysGlocals *sg;
   enter(DBINIT,"thread::init");
 
+  if (!sysStak) {
+     kprint("found no memory class for systack");
+     return intleave(FAIL);
+  }
+	  
   t=a2l(segGetBase(kCurrentTask()));
   sign("system TSS located @ %x",t);
   t->cr3=pgGetDirectoryAddress();
@@ -797,14 +824,14 @@ kStatus threadInit()
   sysProcess.cpuState[0]=(arch_CpuState){ptr:t,sel:kCurrentTask()};
 
   sysProcess.ldt=currtable();
-  sysProcess.threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
+  sysProcess.threads=avlNew(sizeof(kThread),sizeof(word),setWordCompare);
   sign("inserting systhread %x in sysprocess %x",&sysThread,&sysProcess);
   procNewThread(&sysProcess,&sysThread);
 
   sign("creating the CrashTask:\n");
 
   sign("stack for crash task ...");
-  if (!(crashInit.stack=sysStak->new(sysStak,&stakInit)))
+  if (!(crashInit.stack=sysStak->create(sysStak,&stakInit)))
     return intleave(FAIL);
 
   sign("got %x\n",crashInit.stack);
@@ -814,22 +841,35 @@ kStatus threadInit()
 			   KT_STACK|KT_MAKECPUSTATE,&crashInit);
   crashThread->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
   crashThread->ptrTss->eflags&=(~IA32_INTERRUPT);
-  irqInstallTask(STACK_FAULT,crashThread->TSS_ID);
+
+  irqInstallTask(CPU_STACK_FAULT,crashThread->TSS_ID);
+  irqInstallTask(CPU_DOUBLE_FAULT,crashThread->TSS_ID);
+  irqInstallTask(CPU_INVALID_TSS,crashThread->TSS_ID);
 
   log(KLOG_LOG,0,"Kernel-Supervising task %4x activated!",crashThread->TSS_ID);
   return intleave(SUCCESS);
 }
 
 symbols group("system.templates")
-  group("thread")
-     export("kernal") kThread* _defaultThreadCtor(void (*entry)()) {
+group("thread")
+export("kernal") 
+kThread* _defaultThreadCtor(void (*entry)()) {
   return threadCreate(NULL,entry,0,NULL);
+}
+export("self-owned")
+     kThread* _selfOwnedThreadCtor(void (*entry)()) {
+  return threadCreate(NULL,entry,KT_MAKECPUSTATE,NULL);
 }
 end
 group("queue")
      export("default") kQueue* _defaultQueueCtor() {
-     return kmsgNew(10,NULL,0);
-   }
+  return kmsgNew(10,NULL,0);
+}
+export("nolock") kQueue* _nolockQueueCtor() {
+  kQueue *q=kmsgNew(10,NULL,0);
+  if (q) q->mode=KMSG_DROPNLOG;
+  return q;
+}
 end
 end
 end

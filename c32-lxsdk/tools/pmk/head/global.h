@@ -5,7 +5,7 @@
 #define __GLOBAL_H
 #define __DEBUG__
 //#define __VERBOSE__
-
+#define __TOOLS__
 #define __COFF_NEED_RELOCS__
 
 #include <stdio.h>         // gestion des fichiers, E/S
@@ -30,13 +30,13 @@ struct appParams {
 };
 
 extern struct appParams App;
-typedef unsigned short int ushort;
-typedef unsigned long ulong;
-typedef unsigned char byte;
+//typedef unsigned short int ushort;
+//typedef unsigned long ulong;
+//typedef unsigned char byte;
 
 // needed to include kernel definitions.
-typedef unsigned int dword;
-typedef unsigned short int word;
+//typedef unsigned int dword;
+//typedef unsigned short int word;
 //typedef unsigned char byte;
 //typedef unsigned long ulong;
 //typedef unsigned short ushort;

@@ -3,15 +3,20 @@
  ** Threads testings.                                                        **
  **--------------------------------------------------------------------------**
  ** Builds 2 new threads that will display an activity bar on main console.  **
- ** 
+ **                                                                          **
  ** To make debug easier, we also include a additionnal HANDLER for PageFaults*
  ** which will trace the stack call from %eip and %ebp values.               **
  **--------------------------------------------------------------------------**
+ ** last change : pype@28.1.4 : moving to mrHyde() notification              **
  *****************************************************************************/
 
 #include <api/kernel.api>
 #include <sys/kvars.h>
 #include <sys/global.h>
+
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
+
 #include <sys/display.h>
 #include <koLib/share.h>
 
@@ -32,7 +37,7 @@ kSemaphore *sem;
 
 
 void test1() {
-  int time;
+  int time=0;
   word gs,fs,es,ds;
   log(KLOG_LOG,0,"running task %x",kCurrentTask());
   log(KLOG_LOG,0,"task %x has display buffer %x",
@@ -64,7 +69,7 @@ void test1() {
 }
 
 void recursive() {
-    int i,j;
+    int i,j=0;
 start:
     kprint("%Ccurrent task is %x",CON_GOTO(1,1),kCurrentTask());
     kprint("%Cdisplay buffer %x, offset %x",CON_GOTO(1,3),
@@ -100,28 +105,29 @@ kThread *t1;
 kThread *t2;
 
 //! Handler pour la commutation preemtpive.
-kStatus dispatchDebugHandler(int no,void* d)
-{
-  int i;
-  excCpuState *stat=(excCpuState*)no;
-  kDispatcher *disp=(kDispatcher*) d;
-  dword *ebp;
-
-  //  logBackTrace((dword*)stat->ebp);
-  //  kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
-  return FAIL;
-}
-
+/* OBSOLETE
+   kStatus dispatchDebugHandler(int no,void* d)
+   {
+   int i;
+   excCpuState *stat=(excCpuState*)no;
+   kDispatcher *disp=(kDispatcher*) d;
+   dword *ebp;
+   
+   logBackTrace((dword*)stat->ebp);
+   kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
+   return FAIL;
+   }
+*/
 
 
 
 /**** modinit_h ****/
 kStatus init()
 {
-  int i;
-  kDispatcher *sysDispatcher=
-    kdsLookup(NULL,"services-var.sys.scheduler.dispatchers.CPU0",NULL).ptr;
-
+  //  int i;
+  /*  kDispatcher *sysDispatcher=
+      kdsLookup(NULL,"services-var.sys.scheduler.dispatchers.CPU0",NULL).ptr;
+  */
   t1=threadCreate(NULL,test1,0,NULL);
   t2=threadCreate(NULL,test2,0,NULL);
 
@@ -151,36 +157,33 @@ kStatus init()
  fail:
   log(KLOG_ERROR,0,"Cannot initialise semaphore demo module.\n "
       "Releasing resources (threads %x & %x, semaphore %x)",t1,t2,sem);
-  if (t1) threadKill(t1->id);
-  if (t2) threadKill(t2->id);
+  if (t1) threadKill(t1->id,HYDE_SYNC);
+  if (t2) threadKill(t2->id,HYDE_SYNC);
   if (sem) ksemKill(sem);
   return intleave(FAIL);
   
 }
 
-reset() 
+kStatus reset() 
 {
   enter(DBINIT,"semdemo::~semdemo");
   log(KLOG_LOG,0,"stopping demonstration");
-  bitSet(getSysGlocals()->pending_ops_mask,PROC_KILLTHREAD,1);
   sign("killing threads %i & %i",t1->id,t2->id);
   anykey();
-  if (!threadKill(t1->id) ||
-      !threadKill(t2->id))
-    log(KLOG_WARNING,0,"error occured while releasing resources!");
+  if (!threadKill(t1->id,HYDE_SYNC) ||
+      !threadKill(t2->id,HYDE_SYNC))
+    errlog(KLOG_WARNING,0,"error occured while releasing resources!");
   //! make sure the kills have been handled completely ...
-  log(KLOG_DEBUG,0,"Waiting for termination to be handled completely");
-  sign("waiting for kill completion...\n");
-  procWaitJobs();
+  log(KLOG_DEBUG,0,"termination completed");
   anykey();
   sign("all done.\n");
-  bitSet(getSysGlocals()->pending_ops_mask,PROC_KILLTHREAD,0);
   anykey();
   sign("releasing semaphore");
+  
 //  ksemKill(sem);
   anykey();
   return intleave(SUCCESS);
 }
 
 
-client("sys.scheduler","default") SchedulerClient;
+client("sys.scheduler","default") threadClient;

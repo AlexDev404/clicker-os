@@ -1,0 +1,6 @@
+*.d
+*.e
+*.lst
+*.map
+*.mo
+exports.c

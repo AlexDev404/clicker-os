@@ -1,0 +1,70 @@
+/****
+ ** stuff shared within the "modules & KDS" component, but that should not
+ ** be viewable from the other components.
+ **--
+ ** initial release : Pype @ 11.06.03 (-Wall milestone)
+ ****/
+
+#ifndef __KDS_NOEXPORT
+#define __KDS_NOEXPORT
+
+#ifdef __COMPONENT__
+#define __COMPONENT__ KDS
+#error "__component__ already defined"
+#else
+#define __COMPONENT__ KDS
+#endif
+
+#include <sys/kds.h>
+#include <sys/kdsobj.h>
+#include <file/kmod.h>
+
+
+kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj);
+char *kdsStdToString(kdsStdRecognizer *oracle, kdsObject  obj);
+void kdsStdSetId(kdsStdRecognizer *me, kdsObject obj, int serial);
+
+kStatus modExportOneSymbol(kdefSyms *def);
+kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer);
+kStatus modCreateGroup(kdefSyms *def);
+kStatus modImportOneSymbol(kdsModule *mod,kdefSyms *def);
+void modTranslate(kdsModule *mod, dword* target);
+kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def);
+kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg);
+char **modCheckInterfaces(kdsService *svc,char **iname);
+kStatus modRegisterOneClient(kdefClient *c);
+char *modToString(kdsRecognizer*, kdsModule* mod);
+
+
+typedef struct rmod_object {
+  avlNode pointers;
+  kdsModule *mod;
+} rmod_object;
+
+int rmodCompare(void *rmod1, void *rmod2);
+kStatus rmodAdd(kdsModule *mod);
+kStatus rmodDel(kdsModule *mod);
+kStatus rmodFindOwner(void *sym, kdsModule *requester);
+
+kStatus modCheck(void *file);
+void *modPlace(void *file, modType type);
+kStatus modUnload(kdsModule *mod);
+kStatus modUnlink(kdsModule *mod);
+kStatus modLink(kdefModule *def, kdsModule *mod, modType type);
+
+typedef struct kQueue* (queueCtor)();
+void kdsAsyncServerLoop();
+kStatus modAsyncServer(kdsModule *mod, kdefServer *srv);
+
+kdsNamer *kdsNamerNew(kdsDomain*, kdsNamerFlags rights, int hintsize);
+void kdsNamerKill(kdsNamer *n);
+
+kStatus __kdsAddImplement(kdsInterface *itf,kdsImplement *imp);
+
+void kdsFlushInterner(kdsDomain* dom);
+dword kdsHash(char *name);
+struct kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
+				  struct kdsBinding *tgt);
+char *_nextToken(char *c);
+#endif
+

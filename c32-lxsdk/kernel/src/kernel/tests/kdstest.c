@@ -1,4 +1,5 @@
 #include <version.h>
+#include <sys/display.h>
 
 typedef struct _entry {
   char *name;
@@ -10,44 +11,49 @@ typedef struct _entry {
 #define INT(x) KDS_ATOMIC|KDSA_INT, {i: x}
 #define SET KDS_SET
 #ifdef __TEST_COMPONENTS__
-_entry testAdd[]={
-  {"system",SET},
+_entry __test_Add[]={
+  {"systest",SET},
   {"system.name",STR(SYSTEM_NAMESTRING)},
   {"system.version",INT(SYSTEM_VERSION)},
-  {"system.evolution",INT(SYSTEM_EVOLUTION)},
+  {"system.ev0lution",INT(SYSTEM_EVOLUTION)},
   {"system.release",INT(SYSTEM_RELEASE)},
   {""}
 };
 #endif
 
-/**** modinit_h ****/
+/**** obsolete modinit_h ****/
 kStatus kdsTest()
 {
 #ifdef __TEST_COMPONENTS__
   int i;
   enter(DBMAIN,"kdsTest");
 
-  for (i=0;*(testAdd[i].name);i++) {
-    sign("registering %s",testAdd[i].name);
+  for (i=0;*(__test_Add[i].name);i++) {
+    kStatus ok;
+    sign("registering %s",__test_Add[i].name);
     anykey();
-    kdsRegister(NULL,testAdd[i].name,testAdd[i].flag,testAdd[i].value);
+    ok=kdsRegister(NULL,__test_Add[i].name,__test_Add[i].flag,__test_Add[i].value);
+    sign("=>%i\n",ok);
   }
   sign("all registrations performed\n");
   anykey();
 
-  for (i=0;*(testAdd[i].name);i++) {
-    sign("looking up for %s",testAdd[i].name);
+  for (i=0;*(__test_Add[i].name);i++) {
+    int ok;
+    sign("looking up for %s",__test_Add[i].name);
     anykey();
-    kdsLookup(NULL,testAdd[i].name,NULL);
+    ok=kdsLookup(NULL,__test_Add[i].name,NULL).i;
+    sign("=>%x",ok);
   };
   sign("now, the full test\n");
   anykey();
   
   kprint("Welcome to %s version %i.%i.%i\n KDS system activated\n",
-	  kdsLookup(NULL,"system.name",NULL),
-	  kdsLookup(NULL,"system.version",NULL), 
-	  kdsLookup(NULL,"system.evolution",NULL),
-	  kdsLookup(NULL,"system.release",NULL));
+	 kdsLookup(NULL,"system.name",NULL),
+	 kdsLookup(NULL,"system.version",NULL), 
+	 kdsLookup(NULL,"system.ev0lution",NULL),
+	 kdsLookup(NULL,"system.release",NULL));
+    
   leave();
 #endif
   return SUCCESS;

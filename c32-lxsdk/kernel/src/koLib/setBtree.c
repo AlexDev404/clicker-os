@@ -9,12 +9,12 @@
  ** Initial Release : WFS - Btree (1999) by Kris & Pype                **
  ** Last Change: pype - 01.11.00 - Clicker way doing things            **
  **              pype - 06.11.00 - any-sized key, no more FLAGS        **
- **              pype - 17.11.00 - dtor & xset extension               **
+ **              pype - 17.11.00 - kill & xset extension               **
  **              pype - 20.10.01 - specific node allocator support     **
  ** Last Debug:  pype - 10.11.00 - first test of btAdd                 **
  **              pype - 11.11.00 - changing semantic for "parent" field**
  **              pype - 24.11.00 - added btUpdate                      **
- **              pype - 10.02.01 - btDtor corrected                    **
+ **              pype - 10.02.01 - btKill corrected                    **
  ** pype - 13.11.01 - inserting @[1] in a full node made the PeekLeft  **
  **         function inserting @[N] in left node, which is invalid and **
  **         made the record to be lost. PeekRight should be checked for**
@@ -32,15 +32,18 @@
 #include <sys/error.h>
 #include <slang.h>
 
+#include "noexport.h"
+
+
 #define BTREE_NODE_SIZE 4
 #define BTREE_LEAF_SIZE 6
 
 //#define __PARANOIA__
 
-bTree *btXCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2),
+bTree *btXNew(int isize, int ksize, int (*cmp)(void* k1, void* k2),
 	       /*struct btXinit*/ void *x);
-bTree *btCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2));
-void btDtor(bTree *tree);
+bTree *btNew(int isize, int ksize, int (*cmp)(void* k1, void* k2));
+void btKill(bTree *tree);
 kStatus btFind(bTree *tree,void *key, void* target);
 kStatus btAdd(bTree *tree, void *rec);
 kStatus btDel(bTree *tree, void *key);
@@ -53,13 +56,13 @@ kStatus btUpdate(bTree* tree, void *item);
  *  btSetDel and btSetFind will ignore them. This means btAdd adds
  *  a record with null flags, and btFind won't return them
  *///-----------------------------------------------------------------
-btree_class setBtreeClass=xset_init(0,btCtor,btDtor,
+btree_class setBtreeClass=xset_init(0,btNew,btKill,
 				    SET_COPY|SET_SORTED,
 				    btAdd,
 				    btDel,
 				    btFind,
 				    btMap,
-				    btXCtor,
+				    btXNew,
 				    btUpdate);
 
 #include "BtreeRec.c"
@@ -72,7 +75,7 @@ bTree *lasttree=NULL;
  **   CONSTRUCTORS - DESCTRUCTORS                                        **
  **************************************************************************/
 
-void btNodeDtor(setBtNode *node)
+void btNodeKill(setBtNode *node)
 {
   enter(DBSTORE|DBMISC,"btree::~node");
   kfree(node);
@@ -84,7 +87,7 @@ void btNodeDtor(setBtNode *node)
 /*! We will try to use the specific allocator from NFOs.
  *  if nothing specified, then we simply use a kalloc(KMEM_USER)
  *///================================================================
-setBtNode *btNodeCtor(setNodeFlags f,setBtInfos *nfo)
+setBtNode *btNodeNew(setNodeFlags f,setBtInfos *nfo)
 {
   setBtNode *me=NULL;
   int sz;
@@ -111,7 +114,7 @@ setBtNode *btNodeCtor(setNodeFlags f,setBtInfos *nfo)
 /*! allows finer parameters (records per leaf node, links per index node
  *  ) and reusing these parameters in many sets that have sames.
  *///===================================================================
-bTree *btXCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
+bTree *btXNew(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
 {
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) xleave(bTree *,x)
@@ -134,7 +137,7 @@ bTree *btXCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
     me->leafnfo=x->leafnfo;
 
     sign("making initial leaf\n");
-    me->root=btNodeCtor(BT_LEAF,me->leafnfo);
+    me->root=btNodeNew(BT_LEAF,me->leafnfo);
     if (!me->root)
       errsign(KERR_NOMEM,"not enough memory to build first node");
     me->levels=1;
@@ -149,7 +152,7 @@ bTree *btXCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
  *  node. We also build two information descriptors from the set
  *  descriptor
  *///=============================================================
-bTree *btCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2))
+bTree *btNew(int isize, int ksize, int (*cmp)(void* k1, void* k2))
 {
   bTree *me=NULL;
 
@@ -174,7 +177,7 @@ bTree *btCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2))
     }
     sign("making initial leaf\n");
 
-    me->root=btNodeCtor(BT_LEAF,me->leafnfo);
+    me->root=btNodeNew(BT_LEAF,me->leafnfo);
     if (!me->root)
       errsign(KERR_NOMEM,"not enough memory to build first node");
     me->levels=1;
@@ -190,7 +193,7 @@ bTree *btCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2))
  *  all of its internal nodes.
  *  Note: nothing force us to free components referred by the nodes !
  *///=====================================================================
-void btDtor(bTree *tree)
+void btKill(bTree *tree)
 {
   setBtNode *n=tree->root;
   setBtNode *prev=NULL;
@@ -199,7 +202,7 @@ void btDtor(bTree *tree)
   enter(DBSTORE,"btree::~btree");
   
   sign("searching down");
-  while (n->flags & BT_LEAF == BT_NODE) {
+  while ((n->flags & BT_LEAF) == BT_NODE) {
     n->parent=prev;
     prev=n;
     n=(setBtNode*)(n->data+tree->keysize);
@@ -210,7 +213,7 @@ void btDtor(bTree *tree)
     sign("deleting level from %x");
     for(d=n; d; d=n){
       n=n->sib[1];
-      btNodeDtor(d);
+      btNodeKill(d);
     }
     sign("level up\n");
     n=prev;
@@ -312,7 +315,7 @@ kStatus btUpdate(bTree *tree, void *item)
 {
   byte datas[(sizeof(int)*tree->levels)+sizeof(btCursor)];
   btCursor *c=(btCursor*)datas;
-  int *path=(int*)(datas+sizeof(btCursor));
+  //  int *path=(int*)(datas+sizeof(btCursor));
   kStatus found;
 
   enter(DBSTORE,"btree::update");
@@ -335,7 +338,7 @@ kStatus btFind(bTree *tree,void *key, void* target)
 {
   byte datas[(sizeof(int)*tree->levels)+sizeof(btCursor)];
   btCursor *c=(btCursor*)datas;
-  int *path=(int*)(datas+sizeof(btCursor));
+  //  int *path=(int*)(datas+sizeof(btCursor));
   kStatus found;
 
   enter(DBSTORE,"btree::find");
@@ -476,7 +479,7 @@ kStatus btAdd(bTree *tree, void *rec)
   /*! Updates sibling pointers for the new an neighbourghs blocks
    *///--------------------------------------------------------------
   void doSplit() { 
-    setBtNode *b2=btNodeCtor(c->node->flags,nfo);
+    setBtNode *b2=btNodeNew(c->node->flags,nfo);
 
     b2->sib[0]=c->node;  // moved here for debug purpose.
     enter(DBSTORE|DBMISC,"doSplit()");
@@ -534,7 +537,7 @@ kStatus btAdd(bTree *tree, void *rec)
 
     enter(DBSTORE|DBMISC,"addLevel()");
     sign("* creating new root node\n");
-    newroot=btNodeCtor(BT_NODE,tree->nodenfo);
+    newroot=btNodeNew(BT_NODE,tree->nodenfo);
     nfo=tree->nodenfo;
 
     sign("* inserting new block\n");
@@ -615,6 +618,9 @@ kStatus btAdd(bTree *tree, void *rec)
       doInsert();
       sender=nextsender;
       break;
+    default:
+      fatal("unexpected message");
+      break;
     } /* end of switch (msg) */
     sign("operation over\n");
     if (msg!=MSG_NOPE)
@@ -639,7 +645,7 @@ kStatus btDel(bTree *tree, void *key)
   int *path=(int*)(datas+sizeof(btCursor));
 
   int pos;
-  int tsize;              // amount of records to be swapped
+  //  int tsize;              // amount of records to be swapped
   enum setAddMessage msg,tosend; // message for upper level
   setBtNode *sender=NULL; // message sender
   setBtNode *next=NULL,*nextsender=NULL;
@@ -736,7 +742,7 @@ kStatus btDel(bTree *tree, void *key)
     lmost->sib[1]=rmost->sib[1];
     if(rmost->sib[1]) rmost->sib[1]->sib[0]=lmost;
     sign("* killing block %x",rmost);
-    btNodeDtor(rmost);
+    btNodeKill(rmost);
     leave();
   }
 
@@ -753,7 +759,7 @@ kStatus btDel(bTree *tree, void *key)
       newroot->parent=NULL;
       sign("removing bloc %x",oldroot);
       tree->levels--;
-      btNodeDtor(oldroot);
+      btNodeKill(oldroot);
       sign("done\n");
     }
     leave();
@@ -823,6 +829,9 @@ kStatus btDel(bTree *tree, void *key)
 	break;
       } // end of switch target
       break;
+    default:
+      fatal("unexpected message");
+      break;
     } // end of switch msg
     if (msg!=MSG_NOPE) c->node=next;
     c->level--;
@@ -838,7 +847,7 @@ kStatus btDel(bTree *tree, void *key)
 btreecursor_object *btMap(bTree* tree)
 {
   enter(DBSTORE,"btree::map");
-  return xleave(btreecursor_object *,btcCtor(tree));
+  return xleave(btreecursor_object *,btcNew(tree));
 }
 
 #ifdef __DEBUG__
