@@ -36,6 +36,7 @@ typedef struct sysGlocals {
   //! and now the mask that tells which operations should be signalled.
   dword pending_ops_mask[bitarray(256,1)];
 #endif
+  struct glocalEvents *events;
 } sysGlocals;
 
 /*! this structure describe the glocal variable for user-mode.

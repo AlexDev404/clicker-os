@@ -48,7 +48,7 @@ typedef void (eFunction)(eId id, dword d1, dword d2);
  */
 typedef struct eDefinition{
   struct avlNode pointers;
-  eId id;  //!< event identifier
+  eId from,to;  //!< event identifier
   word tss; //!< target thread
   byte flags; //!< additionnal flags
   byte priority; //!< event priority

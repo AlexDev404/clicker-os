@@ -1,3 +1,47 @@
+<template author="pype" date="6.1.3">
+  <class cast="store" name="cursor">
+    <descr> 
+      The "cursor" is an enumerator object for the |set| class of koLib.store.*
+      It will allow its user to move sequentially into the items of a set.
+      The implementation of cursor is dependent of the |set| implementation,
+      but you can always create a cursor for a given set by using it
+      s \method@map{\class@set}.
+    </descr>
+    <use topic="create" name="obtaining a cursor on a given set">
+      <code def="setc : the SET class" def="set : the set object">
+	?setc?cursor_object* cursor=?set?->_class->map(?set?);
+      </code>
+      
+      If the effective class of ?setc? is unknown, one can safely use the
+      \struct@setcursor_object structure while it is the abstract type every
+      instance of SET cursor will derive from.
+    </use>
+
+    <use topic="enumerate" name="enumerating the items in a set">
+      we will assume that a cursor has already been created (see |:create|).
+      One can create an iteration for that set using the following code:
+      <code def="item : the class for the set item" def="cursor : the cursor object">
+	for (?item?=?cursor?->_class->move(?cursor?,SET_SEEKBOF);?item?;
+	     ?item?=?cursor?->_class->move(?cursor?,SET_SEEKNEXT)) {
+	  // do anything you want with ?item?
+	}
+      </code>
+
+      You can also use a macro-def (foreach-like) to automate this process.
+      With some cursor classes, you can also do a backward search with 
+      \enum@SET_SEEKEOF as initialisator and \enum@SET_SEEKPREV as iterator.
+      (if \enum@SETCS_BACKWARD bit is present in the cursor properties 
+      \field@stat{\class@setcursor_object}). See \file@koLib.cursor.h for
+      more infos.
+
+      Do not forget to free the cursor with 
+      <code def="cursor : the cursor object">
+	?cursor?->_class->dtor(?cursor?);
+      </code>
+  </class>
+</template>
+
+
   <template author="pype" date="19.12.02">
     <class cast="memobj" name="cellman">
       <descr>

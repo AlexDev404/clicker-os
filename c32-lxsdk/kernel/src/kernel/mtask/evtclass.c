@@ -47,16 +47,6 @@ private void _disposeMsg(eMsg *m)
   leave();
 }
 
-private kStatus _initMsgClass() 
-{
-  moObject *it=NULL;
-  if (it=cmClass.new(&cmClass,&messagesInit)) {
-    messages = (cmControl*) it->controller;
-    return SUCCESS;
-  }
-  return FAIL;
-}
-
 
 /*!
  * Queues of messages.
@@ -70,6 +60,27 @@ cmInit queuesInit = {
   4096,
   16
 };
+
+cmInit defsInit = {
+  KMEM_USER,
+  KMEM_USER,
+  sizeof(eDefinition),
+  4096,
+  16
+};
+
+private kStatus _initEventClass() 
+{
+  moObject *it=NULL;
+  if (it=cmClass.new(&cmClass,&messagesInit)) {
+    messages = (cmControl*) it->controller;
+  } else return FAIL;
+  if (it=cmClass.new(&cmClass,&queuesInit)) {
+    queues = (cmControl*) it->controller;
+    return SUCCESS;
+  } else return FAIL;
+}
+
 
 private eQueue* _newQueue(kThread *owner) 
 {
@@ -92,15 +103,6 @@ private void _disposeQueue(eQueue *m)
   leave();
 }
 
-private kStatus _initQueueClass() 
-{
-  moObject *it=NULL;
-  if (it=cmClass.new(&cmClass,&queuesInit)) {
-    queues = (cmControl*) it->controller;
-    return SUCCESS;
-  }
-  return FAIL;
-}
 
 
 //! creates an event message for (id,d1,d2) and push it into queue
@@ -192,6 +194,50 @@ eMsg* eDequeue(eQueue *queue)
 }
 
 
+private int eCompare(void* k1, void* k2)
+{
+  struct {
+    int from, to;
+  } *key1=k1, *key2=k2;
+
+  if (key1->from > key2->to) return intleave(1);
+  if (key2->from > key1->to) return intleave(-1);
+  return intleave(0);
+}
+
+
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) xleave(eDefinition*, x)
+eDefinition* _newDefinition(int from, int to)
+{
+  eDefinition* def=NULL;
+  enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
+  if (getSysGlocals()->events->defs_allocator==NULL) {
+    if(getSysGlocals()->thread->process->events->defs_allocator==NULL) {
+      moObject *it=cmClass.new(&cmClass,&defsInit);
+      if (it) getSysGlocals()->thread->process->events->defs_allocator=
+		(cmControl*) it->controller;
+      else errlog(KERR_NOMEM,"no memory for event description");
+    }
+    getSysGlocals()->events->defs_allocator=
+      getSysGlocals()->thread->process->events->defs_allocator;
+  }
+  def=getSysGlocals()->events->defs_allocator->new(getSysGlocals()->events->defs_allocator);
+  *def=(eDefintion){from:from, to:to};
+  return xleave(eDefinition*,def);
+}
+
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
+
+void _disposeDefintion(eDefinition *def)
+{
+  enter(DBEVENT|DBALLOC,"eventDefinition::~eventDefinition");
+  if (getSysGlocals()->events->defs_allocator==NULL)
+    errlog(KERR_PARAM,"no event definition allocator for that process");
+  getSysGlocals()->events->defs_allocator->free(getSysGlocals()->events->defs_allocator,def);
+  leave();
+}
 
 private eStore* _newStore(struct kProcess *owner) 
 {
@@ -209,10 +255,28 @@ private eStore* _newStore(struct kProcess *owner)
   return xleave(eQueue*,queue);
 }
     
-private void _disposeStore(eQueue *m)   
+//! discard the current store and returns the next store.
+private eStore* _disposeStore(eStore *st)   
 {
-  enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
-  if (m)
-    queues->free(queues,m);
-  leave();
+  eStore *next=NULL;
+  enter(DBEVENT|DBALLOC,"eventStore::~eventStore");
+  
+
+  if (st) {
+#ifndef __NO_RECURSIVE_DISPOSE__
+    avlcursor_object *c=avlMap(st->store);
+    eDefinition *item=NULL;
+    sign("dispose all events ...");
+    for (item=c->_class->move(c,SET_SEEKBOF);item;
+	 item=c->_class->move(c,SET_SEEKNEXT)) {
+      avlDel(st->store,item);
+      sign("%x [%x..%x]",item,item->from,item->to);
+      _disposeDef(item);
+    }
+#endif
+    next=st->next;
+
+    avlDtor(st->store);
+  }
+  return xleave(eStore*,next);
 }
