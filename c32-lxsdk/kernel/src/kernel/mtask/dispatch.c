@@ -24,6 +24,7 @@
 
 #include "noexport.h"
 
+//efine __PARANOIA__
 
 farptr toswitch;
 
@@ -162,8 +163,26 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
   }
 }
 
-//! Executes the task in the "emergency" list of the dispatcher.
-/*! 
+//! Extracts the first 'emergency task' of the queue.
+/*! returns SUCCESS if there was some emergency task to extract, 
+ *  or FAIL if the emergency list was empty.
+ *  The extracted task is set as me->curr.
+ *
+ *  +-----+ urg  +---+     +---+        +---+
+ *  |Disp.|----->| A |<--->| B |<--..-->| Z |--/
+ *  +--|--+      +-|-+     +---+        +-^-+
+ *     =           +----------------------+ me->urg->e_prev
+ *
+ *                      
+ *  +-----+ urg  +---+        +---+
+ *  |Disp.|----->| B |<--..-->| Z |--/
+ *  +--|--+      +-|-+        +-^-+
+ *     |           +------------+ me->urg->e_prev
+ *   +-V-+
+ * ?-| A |-?
+ *   +---+
+ *  me->curr
+ *
  */
 kStatus dispatchEmergencies(kDispatcher *me)
 {

@@ -280,12 +280,14 @@ void kdsAsyncServerLoop()
     kmsgGet(q,&m,NULL);
     sign("processing kds message (%x %x %x)",m.data[0],m.data[1], m.data[2]);
     f=(kdsProcPtr*)m.data[0];
-    f(m.data[2],m.data[1]);
-    sign("sending response to the caller:");
-    if(m.code) {
-      sign("reactivating.\n");
-      threadActivate((kThread*)m.code);
-    } else sign("nothing to do ;)\n");
+    if (f) {
+      f(m.data[2],m.data[1]);
+      sign("sending response to the caller:");
+      if(m.code) {
+	sign("reactivating.\n");
+	threadActivate((kThread*)m.code);
+      } else sign("nothing to do ;)\n");
+    } else log(KLOG_WARNING,KERR_NOENT,"[KDS server] request to call a null procedure");
     leave();
   }
 }

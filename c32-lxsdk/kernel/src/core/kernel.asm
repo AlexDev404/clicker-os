@@ -133,6 +133,9 @@ Cextern toswitch
 	mov dword [start+4],0xffffffff   ;; and then issue a 'bad OP' fault
 %else
 	mov dword [start],0xffffffff
+%ifndef __SHY_BADOP__
+	mov dword [0],0xffffffff
+%endif
 %endif
 	sign 'transferring control to C kernel',SOSCODE_WAITKEY
 

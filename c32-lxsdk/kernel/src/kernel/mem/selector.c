@@ -11,6 +11,8 @@
  **                  added createLdt in this file                      **
  **  pype - 06.05.01 : multithread support.                            **
  ** Last Debug : pype - 23.3.2 : bad operators priority in _segGet     **
+ ** pype@01.07.03 : thou shalt not follow the NULL pointer             **
+ **     (because chaos and madness awaits thee at its end)             **
  ************************************************************************/
 //#define __NO_DEBUG__
 
@@ -30,8 +32,7 @@
 //! logical pointer to the GDT.
 ia32_descriptor *gdt=NULL;
 
-//! extra informations (unused)
-segInfo *gdtInfos=NULL;
+
 //! if set, allocate all LDT in kernel memory.
 #define __DEBUG_LDT__
 
@@ -52,18 +53,11 @@ int irqGpfHandler (int no, void *data)
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);
 
-/*  if (cpu->eip > task_switch && cpu->eip < stack_switch) {
-    log(KLOG_PANIC,0,"GPF @ %4x while switching to %4x",
-	cpu->eip, cpu->errcode);
-    dbDisableThreadRecovery=1;
-    irqDumpState((struct excCpuState*) no);
-    SOS_exit();
-  } else {
-*/
-    log(KLOG_PANIC,0,"General Protection Failure");
-    irqDumpState((struct excCpuState*) no);
-    fatal("GPF");
-//  }
+  log(KLOG_PANIC,0,"General Protection Failure");
+  irqDumpState((struct excCpuState*) no);
+  logBackTrace(NULL);
+  fatal("GPF");
+
   return intleave(FAIL);
 }
 #endif
@@ -82,7 +76,7 @@ kStatus descrTblInit()
   word last=0;
   word ldt;
   int free,i;
-  enter(DBMEM|DBINIT,"descriptorTables::init");
+  enter(DBINIT,"descriptorTables::init");
   asm volatile("sgdt %0"::"m"(gdtr));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   sign("gdtr @ %x | gdtr.size = %x \n",&gdtr,gdtr.limit);
@@ -92,7 +86,6 @@ kStatus descrTblInit()
   if (sizeof(ia32_descriptor)>8) fatal("Bad descriptor size!");
 
   segTblInit(gdt,(gdtr.limit+1)>>3);
-  gdtInfos=(segInfo*)kalloc(KMEM_KERNEL,sizeof(segInfo)*gdt[0].free.size);
 #ifdef GENERAL_PROTECTION_FAILURE
   sign("installing GPF handler\n");
   irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&gpfHandler,
@@ -100,12 +93,41 @@ kStatus descrTblInit()
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,7);
   log(KLOG_LOG,0,"GPF handler installed");
 #endif
+
+#ifndef __FOLLOW_NULL_POINTER__
+  {
+    short i=gdt[0].free.next;
+    
+    sign("activating microkernel NULL pointer protection\n");
+    kprint(" microkernel protection against NULL pointer : activated\n");
+    
+    gdt[0].free.next=gdt[i].free.next;
+
+    gdt[i]=gdt[2];
+
+  /****
+   * protects kernel from using null pointers by making DS being a 
+   * segment that only allows [0x00001000 .. 0xffffffff].
+   * This is implemented by an expand-down big segment with limit=1.
+   * Because we need unmoved sysglocals, we want SS.limit to remain
+   * the same, so we copy the previous descriptor in a new place and
+   * reload SS aswell.
+   ***/
+    gdt[2].seg.type|=IADATA_EXPDOWN;
+    gdt[2].seg.limit_lo=1;
+    gdt[2].seg.limit_hi=0;
+    
+    asm volatile("mov %ds, %ax; mov %ax, %ds");
+    asm volatile("movw %0, %%ss"::"g"(i*8));
+    anykey();
+  }
+#endif
   sign("creating a LDT.\n");
   if (ldt=createLdt(KERNEL_LDT_ENTRIES)) {
     setCurrTable(ldt);
     return intleave(SUCCESS);
-
   }
+
   errlog(KLOG_SEVERE,0,"Cannot create system LDT :(");
 }
 

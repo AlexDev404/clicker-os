@@ -46,7 +46,14 @@ static int _minLevel(int thr)
   return l;
 }
 
-struct sysGlocals systemGlocals={thread:NULL};
+/**
+ * makes sure there is a sysglocal->thread as soon as the system starts,
+ * so that items that try to read the current thread id from it can still
+ * do their job when "no null ptr" is activated :)
+ */
+extern struct kThread sysThread;
+struct sysGlocals systemGlocals={thread:&sysThread};
+
 struct {
   struct kGlocals glocs;
   dword tag;

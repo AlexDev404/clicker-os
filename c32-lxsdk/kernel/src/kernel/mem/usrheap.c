@@ -7,6 +7,8 @@
  ** Last Changes :                                                       **
  **   pype - 19.07.01 - Added a moClass to define clone response         **
  **   pype - 19.03.02 - Adapted to C version of lostzone                 **
+ ** Last debug :                                                         **
+ **   pype - 01.07.03 - fake.mo = &params;                               **
  **************************************************************************/
 //#define __NO_DEBUG__
 #define __NO_METHODS_IMPORT__
@@ -146,6 +148,7 @@ kStatus pvHeapCtor(int idx,moObject** blocman,moClass *blocmanclass)
   fake.free=_nope;
   fake.new=_fakenew;
   fake.lost=a2l((void*)(0x400000*idx));
+  fake.mo=&params;
 
   params.base=a2l((void*)(0x400000*idx + 0x1000));
   params.size=0x3ff000;

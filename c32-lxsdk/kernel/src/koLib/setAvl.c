@@ -10,6 +10,7 @@
  **              pype - 24.10.00 - Cursors support                     **
  ** Last Debug : pype - 06.03.01 - cursors not correctly initialized   **
  ** pype - 09.05.01 - force "root->up=NULL" after deletion             **
+ ** pype - 01.07.03 - root->up=NULL must check root!=NULL first        **
  ************************************************************************/
 #include <sys/global.h>
 #include <koLib/setavl.h>
@@ -273,7 +274,13 @@ avlNode* avlDel(avlTree *tree,void *rec)
   // balance (from, add/del)
   _avlBalance(balStart,&ghostNode,0);
   tree->root=ghostNode.son[0];
-  tree->root->up=NULL; /* oops. i had forgot it */
+  /* if by any chance the tree became empty ... */
+  if (tree->root) tree->root->up=NULL; /* oops. i had forgot it */
+#ifdef __PARANOIA__
+  if (!tree->root && ghostNode.son[1]) 
+    log(KLOG_PANIC,0,"[AVL]: tree became empty but ghost still has datas@%x!",
+	ghostNode.son[1]);
+#endif
   return xleave(avlNode*,pn);
 }
 

@@ -1,4 +1,4 @@
-;²-*- asm -*-²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+;,A2(B-*- asm -*-,A222222222222222222222222222222222222222222222222222222222222222222(B
 ;			CONFIGURATION & STARTUP  
 ;------------------------------------------------------------------------------
 ; This component ensures the initialisation of remaining low-level component
@@ -11,7 +11,7 @@
 ;   it might cause a heap jam when allocating a zone left less than 16 bytes
 ;
 ; Last Change : __OLD_MEMMAP__ flag: the memmap is no more ASM component.
-;²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+;,A222222222222222222222222222222222222222222222222222222222222222222222222222222(B
 
 ;--INCLUDES--------------------------------------------------------------------
 %include "global.ash"
@@ -30,7 +30,7 @@ banner:
 	SOS_clear
 	SOS_gotoxy 0,0
 	SOS_color WHITE,BLACK
-	db 'úú-ÄÄ-Ä Clicker Kernel booting by S.O.S. system úÄÄ-ÄúPPP Team 2001úÄÄÄÄ-Äú  ú  '
+	db '---==-= Clicker Kernel booting by S.O.S. system ---=--PPP Team 2001--===-=-  -  '
 	SOS_color LGREY,BLACK
 	SOS_gotoxy 0,1
 	db 251,' Protected mode correctly initialized',0x0d
@@ -131,10 +131,10 @@ ConfigGDT:
 	ret
 
 _prepare:
-;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-;±±  _Start
-;±±  Initialize system, prepare tables, etc.
-;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+;,A11111111111111111111111111111111111111111111111111111111111111111111111111111(B
+;,A11(B  _Start
+;,A11(B  Initialize system, prepare tables, etc.
+;,A11111111111111111111111111111111111111111111111111111111111111111111111111111(B
 
 	mov dword [DbCd],'Init'		;Debug Code "INITialisation"
 

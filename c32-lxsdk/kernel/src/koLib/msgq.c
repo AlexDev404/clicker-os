@@ -3,6 +3,10 @@
  ** Messages queues for the kernel (kQueue)                         **
  ** Those queues should be allocated in microkenrel and the datas   **
  ** they refer (messages including) should lay there too.           **
+ **                                                                 **
+ ** we should always have places = msg.val + left.val               **
+ ** read<write => write-read = msg                                  **
+ ** read>write => read-write = left                                 **
  **-----------------------------------------------------------------**
  ** Initial release : pype - late for 3rd kind encounters (gee!)    **
  ** Last Changes : pype - 16.06.01 -support for drop policies.      **
@@ -14,9 +18,32 @@
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <slang.h>
-
+#define __PARANOIA__
 #define new() (kQueue*)kalloc(KMEM_KERNEL,sizeof(kQueue))
 #define free(x) kfree(x)
+
+static kmsgCheckInvariant(kQueue *q, char *op)
+{
+#ifdef __PARANOIA__
+  if (q->left->count + q->msg->count != q->places) {
+    log(KLOG_SEVERE,0,"[MSGQ] %s: rule left(,A'(B%i) + msg(%i) = places(%i) broken for %x",
+	op, q->left->count, q->msg->count, q->places, q);
+    logBackTrace();
+  }
+  if (q->readnext < q->writenext)
+    if (q->writenext - q->readnext != q->msg->count) {
+      log(KLOG_SEVERE,0,"[MSGQ] %s: rule write(%i) - read(%i) = msg(%i) broken for %x",
+	  op, q->writenext, q->readnext, q->msg->count, q);
+      logBackTrace();
+    } else if (q->readnext - q->writenext != q->left->count) {
+      log(KLOG_SEVERE,0,"[MSGQ] %s: rule read(%i) - write(%i) = left(%i) broken for %x",
+	  op, q->writenext, q->readnext, q->msg->count, q);
+      logBackTrace();
+    }
+#endif
+}
+
+
 
 symbols
 group("koLib.share")
@@ -73,6 +100,9 @@ void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
   sign("waiting a message");
   ksemWait(q->msg);
   kSysLock(&(q->lock));
+
+  kmsgCheckInvariant(q,"<get>");
+
   sign("now reading message %i\n",q->readnext);
   *target=q->dat[q->readnext];
 #ifdef __QUEUE_EXTENSION__
@@ -80,6 +110,9 @@ void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
     memcpy(xitem,q->xbase+q->readnext*q->xsize,q->xsize);
 #endif
   q->readnext=(q->readnext+1)%q->places;
+  
+  kmsgCheckInvariant(q,"</get>");
+
   kSysUnlock(&(q->lock));
   sign("one place left in message queue\n");
   ksemSignal(q->left);
@@ -107,6 +140,9 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
   }
 
   kSysLock(&(q->lock));
+
+  kmsgCheckInvariant(q, "<put>");
+
   sign("now writing message %i\n",q->writenext);
   q->dat[q->writenext]=*message;
 #ifdef __QUEUE_EXTENSION__
@@ -115,6 +151,8 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
 #endif
   q->writenext=(q->writenext+1)%q->places;
 
+  kmsgCheckInvariant(q, "</put>");
+  
   kSysUnlock(&(q->lock));
   sign("one message dropped in queue\n");
   ksemSignal(q->msg);

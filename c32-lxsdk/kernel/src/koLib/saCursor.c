@@ -6,6 +6,7 @@
  **----------------------------------------------------------**
  ** Initial Release : pype -- 20.10.00                       **
  ** Last Change : pype -- 24.10.00 : support for cursors     **
+ ** Last Debug  : pype -- 1.7.3 : nullpointer in a sign.     **
  **************************************************************/
 
 //#define __NO_DEBUG__
@@ -131,8 +132,9 @@ avlNode *avlcMove(avlCursor *me,setMove to)
 	}
 	else {
 	  sign("up");
-	  sign("curr=%x, up=%x, cmp=%x",it->data[0],it->up->data[0],
-		tr->compare(it->data,it->up->data));
+	  sign("curr=%x, up=%x, cmp=%x",it?it->data[0]:0,
+	       (it && it->up)?it->up->data[0]:0,
+	       (it && it->up)?tr->compare(it->data,it->up->data):0);
 	  for(it=me->curr; it->up &&
 		(tr->compare(it->data,it->up->data)>=0);
 	      it=it->up) sign(".");

@@ -5,6 +5,7 @@
  ** a namer that describes the structure of the object .         **
  **--------------------------------------------------------------**
  ** Initial release: pype - 27.04.02                             **
+ ** Last Debug : pype - 1.7.3 : me=kalloc()                      **
  ******************************************************************/
 
 /*! \addtogroup KDS2
@@ -106,7 +107,7 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
     errlog(KLOG_WARNING,KDSE_BADTYPE,
 	   "attempt to use [%s] as class description for [%s]",
 	   classpath,targetpath);
-  kalloc(KMEM_KDS,sizeof(kdsStdRecognizer));
+  me=kalloc(KMEM_KDS,sizeof(kdsStdRecognizer));
   *me=(kdsStdRecognizer){
     _class:classpath,
     tostring:(tostring)?tostring:(kdsToStringFct*)kdsStdToString,
