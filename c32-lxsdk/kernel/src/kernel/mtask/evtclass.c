@@ -95,10 +95,12 @@ private kStatus _initEventClass()
   sign("creating cells allocator for messages");
   if ( (it=cmCoreClass._.create(&(cmCoreClass._),&messagesInit)) ) {
     messages = (cmObject*) it;
+    if (!messages->_class) fatal("events::messages have NULL class !?");
   } else return FAIL;
   sign("creating cells allocator for queues");
   if ( (it=cmCoreClass._.create(&(cmCoreClass._),&queuesInit)) ) {
     queues = (cmObject*) it;
+    if (!queues->_class) fatal("events::queues have NULL class !?");
     return SUCCESS;
   } else return FAIL;
 }

@@ -13,18 +13,16 @@
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
  *************************************************************/
-//#define __MODULE__
-#include <sys/global.h>
+
 #include <api/kernel.api>
+#include <sys/global.h>
 #include <api/shower.h>
 #include <koLib/share.h>
 #include <sys/thread.h>
-//#include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/kds.h>
 #include <api/sfs.h>
 #include <koLib/cursor.h>
-//#include <usemod.h>
 #include <slang.h>
 #include "modman.h"
 
@@ -46,7 +44,7 @@ char *status[2];
 int dirsize; //!< amount of entries in the system "directory"
 SFSdirentry *directory=NULL;
 
-
+void modmanRefreshList();
 extern char *loadfailmsg[];
 
 client("sys.kds","module",{"load","remove"}) ModulesClient;
@@ -171,7 +169,7 @@ char *namestank;
  *  Opening and checking each file is meanless in a map-file-system like
  *  SOS file system.
  */
-modmanCheckDirectory()
+void modmanCheckDirectory()
 {
   SFSdirentry *d=NULL;
   char *n=NULL;
@@ -207,7 +205,7 @@ int modSelected;
 char *modnames[20];
 
 //! updates the number and names of installed modules from KDS.
-modmanRefreshList()
+void modmanRefreshList()
 {
     int i=0;
     struct xsetcursor_object *c;
@@ -244,7 +242,7 @@ char *failmessages[]={
  *  so it creates communication structures itself. Compare with the 
  *  userlevel tests pannel and you'll see what we won with _thread :)
  */ 
-init()
+kStatus init()
 {
   int level=0;
   enter(DBINIT,"modulemanager::init");
@@ -291,7 +289,7 @@ init()
 }
 
 //! removes all resources before leaving.
-reset()
+kStatus reset()
 {
   if (namestank) kfree(namestank);
   if (filenames) kfree(filenames);
@@ -300,6 +298,7 @@ reset()
   if (pannel) nfoUnregister("module Manager",pannel);
   log(KLOG_LOG,0,"module manager successfully removed\n");
   if (getSysGlocals()->thread==backEnd) threadKill(0);
+  return SUCCESS;
 }
 
 int fileSelected;
@@ -337,10 +336,10 @@ void modmanMove(console *con, char k)
 void modmanSend(console *con, char k)
 {
   if (filevsmod) {
-    struct kMsg m={MM_REMOVE,modnames[modSelected]};
+    struct kMsg m={MM_REMOVE,{modnames[modSelected]}};
     kmsgPut(messages,&m,NULL);
   } else {
-    struct kMsg m={MM_LOAD,filenames[fileSelected]};
+    struct kMsg m={MM_LOAD,{filenames[fileSelected]}};
     kmsgPut(messages,&m,NULL);
   }
 }
@@ -382,3 +381,8 @@ void modmanDisplay(console* con)
 }
 
 /*! @} */
+
+client("display","box") boxClient;
+client("sys.showinfo","basic") nfoClient;
+client("sys.error","log") logClient;
+client("sys.scheduler","default") SchedulerClient;

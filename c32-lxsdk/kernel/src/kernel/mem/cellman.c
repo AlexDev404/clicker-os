@@ -259,6 +259,7 @@ cmCreate(cmClass *class,cmInit *p)
   sign("o allocating new controler\n");
   anykey();
   if ((me=kalloc(p->ctrlp,sizeof(cmObject)))) {
+    me->_class=class;
     sign("o making validator\n");
     anykey();
     krtNew(&(me->auth));
