@@ -18,7 +18,7 @@
 
 #define readError() error("error reading input file")
 
-typedef struct external_filehdr CFhead;
+//typedef struct external_filehdr CFhead;
 
 CFhead coffhead;
 AOUTHDR aouthead;

@@ -7,6 +7,11 @@ sosflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -fobj -g
 sosflopflags=-isrc/head -isrc/head/asm/ -isrc/sosflppy/ -fobj -g
 # soscomflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -g
 
+
+#just a trick: make without argument runs the first command. redirect that
+# command to "all"
+dos-kernel-all: all
+
 floppy: fos.exe
 	@echo "Floppy Operating System built"
 

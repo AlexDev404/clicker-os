@@ -11,8 +11,16 @@
 cc=gcc
 ld=ld
 
+# main pathes:
+# where did you put the sources ??
+srcpath=$(CLICKER)/kernel
+
+# where did you put the tools (slang, modmaker ...)
+toolpath=$(CLICKER)/tools
+
+
 # assembler used. I suggest nasm 0.98 - patched to support INCLUDEs
-asm=g:/nasm/src/nasm.exe
+asm=$(toolpath)/asm/nasm$(EXE_SUFFIX)
 
 # you'll also need a DOS linker. if you don't own TLINK, try to find
 # another one :-|
@@ -22,13 +30,6 @@ doslink=tlink
 zip=pkzip
 
 
-
-# main pathes:
-# where did you put the sources ??
-srcpath=e:/c32nasm
-
-# where did you put the tools (slang, modmaker ...)
-toolpath=e:/c32misc
 
 filter=$(toolpath)/misc/depfiltr.exe
 filter2=$(toolpath)/misc/dpfiltr2.exe
@@ -42,7 +43,7 @@ disk=$(srcpath)/disk
 extracflags=
 cat=type
 versionId=..\version.id
-slang=$(toolpath)/slang2/slang.exe
+slang=$(toolpath)/slang/slang.exe
 slangfilter=$(toolpath)/misc/slangflt.exe
 #slangflags=-dblevel 5 -dbfile debug.out -dbnokey
 slangflags=-dblevel 0
