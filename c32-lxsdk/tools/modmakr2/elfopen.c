@@ -1,5 +1,5 @@
 /********
- ** Input COFF file processing
+ ** Input ELF file processing
  **------
  ** Last change: pype@21.02.01 : _init & _reset symbols support
  ** pype@8.3.1 : detecting unresolved (misspelled) symbols.
@@ -9,7 +9,7 @@
 #define __NEEDS_AOUT_HEADER__
 #define AUTOSIZE 0
 #include "global.h"
-#include "coff.h"
+//#include "coff.h"
 #include <sys/kdsdef.h>
 #include "modmaker.h"
 
@@ -35,7 +35,7 @@ int elfCheckHeader(Elf32_Ehdr *h)
   return err;
 }
 
-//! Opens the coff file
+//! Opens the elf file
 /*! This will open the file *name, reads the headers and checks
  *  the magic fields
  */ 
@@ -54,12 +54,14 @@ FILE *elf_open(char *name){
 
 char csn_buf[256];
 
-//! returns the name of a COFF symbol
+#ifdef PORTED
+
+//! returns the name of a ELF symbol
 /*! warning : names are truncated to 256 bytes.
  */
 static char *elf_symbolname(FILE* f,SYMENT *s)
 {
-#ifdef PORTED
+
   char *t;
   if (s->e.e.e_zeroes) {  /* inlined name */
     t=(char *)calloc(E_SYMNMLEN+1,1);
@@ -76,11 +78,9 @@ static char *elf_symbolname(FILE* f,SYMENT *s)
     fseek(f,here,SEEK_SET);
   }
   return t;
-#else
-  return "WARNING! symbol name reader not yet implemented";
-#endif
-}
 
+}
+#endif
 //! extract the adress of a symbol
 static ulong elf_symbolvalue(summary *sum, int idx)
 {
@@ -108,7 +108,7 @@ static ulong elf_symbolvalue(summary *sum, int idx)
    ulong base[], int nscn, 
 			       koList **externs)
 */
-/*sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
+/*sum->symbols=elf_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
   &(sum->unresolved));
 */
 //      elf_loadsymbols(f,sect,elfsections+sect->sh_link,sum);
@@ -263,7 +263,7 @@ static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s, char *strs)
   }
 */
 
-//! generates a summary of a given COFF file
+//! generates a summary of a given ELF file
 /*! the summary generation includes:
  *  - retrieves the ENTRY POINT (modLinkInfos)
  *  - loads each section in memory
@@ -461,7 +461,7 @@ static void elf_relocate_external_relative(summary *sum, SectionInfo *s,
     ulong d;
   } place = {d:0};
 
-  enter(DBSUB,"coff::external(r)");
+  enter(DBSUB,"elf::external(r)");
   convert(sym->name,sym);
   place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
   
@@ -504,6 +504,11 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   enter(DBSUB,"elf::relocate");
 
   sign("-----  RELOCATING SECTION IMAGE %x (base=%x)----\n",s,s->base);
+  if (!s->relocshdr) {
+    sign("nothing to be done\n");
+    leave();
+    return;
+  }
   fseek(f,s->relocshdr->sh_offset,SEEK_SET);
   for (i=0;i<s->relocshdr->sh_size/s->relocshdr->sh_entsize;i++) {
     fread(&temp,sizeof(Elf32_Rel),1,f);

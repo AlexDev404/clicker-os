@@ -18,7 +18,7 @@ SECTIONS {
 	*(COMMON)
 	. = ALIGN(0x04);
   }
-  .link(ADDR(.bss)) : {
+  .link(ADDR(.bss) + SIZEOF(.bss)) : {
 	C32_MODULE_TRAILER = .;
 	exports.o(.link)
 	exports.o(.strs)
