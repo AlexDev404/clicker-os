@@ -82,6 +82,9 @@ service sys.paging {
 
   /** this interface may be used to get temporary and system-wide mappings
    *  of physical pages, for instance in order to prepare copies, access
+   *  other address space's directories, etc.
+   *  The legacy 'frameviewer' interface is limitted to single page mappings.
+   *  look for extensions if you're concerned about multi-pages linear mapping
    */
   interface frameViewer {
     vaddr_t map(mmAddr_t tomap;) mapped;
