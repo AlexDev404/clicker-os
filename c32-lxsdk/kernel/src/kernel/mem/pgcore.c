@@ -264,7 +264,12 @@ kStatus pgMoreInit()
   anykey();
   mmArea(kPagedRegion.base, kPagedRegion.limit-kPagedRegion.base, 
 	 MM_FREE,MM_PAGED);
+
+  moClassesInit();
+
   sign("all done\n");
+
+
   return intleave(SUCCESS);
 
 }

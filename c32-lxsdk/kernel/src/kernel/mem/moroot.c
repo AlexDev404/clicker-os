@@ -180,6 +180,26 @@ moObject sysObject={
   _class: &moSystemClass,
 };
 
+
+struct moClass moDirectoryClass = {
+  pname: "pgdir",
+  size: sizeof(struct moClass),
+  mode: MOCLASS_SINGLETON,
+  super: NULL,
+  handler: directoryHandler,
+  implements: { each: {
+    cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,MOCMD_RESTORE,MOCMD_WELCOMESPACE),
+    err: MOCLASS_UNPACKED(MOERR_NOWRITE),
+    qry: MOCLASS_ALL,
+  }}
+};
+
+
+moObject dirObject={
+  _class: &moDirectoryClass
+};
+
+
 //dword syscommands[bitarray(MOCMDCOUNT,1)];
 kStatus moClassesInit() 
 {
@@ -189,10 +209,19 @@ kStatus moClassesInit()
     next:NULL,
   };
 
+  enter(DBMEM|DBINIT,"moclass(root)::init");
+
   moPackVtable(&moSystemClass);
+  
+  skiplevel=-1;
+  //  sign("adding system object...\n"); anykey();
+  //  pgaSetup(NULL,0,PG_SIZE*(PG_TBL_ENTRIES-2),&sysObject);
+  sign("adding directory object...\n"); anykey();
+  pgaSetup(NULL,PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-2),
+	   PG_SIZE*PG_TBL_ENTRIES*(PG_TBL_ENTRIES-1),
+  	   &dirObject);
 
-  pgaSetup(NULL,0,PG_SIZE*PG_TBL_ENTRIES,&sysObject);
-
+  leave();
 }
 
 
