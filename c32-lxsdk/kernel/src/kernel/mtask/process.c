@@ -36,13 +36,14 @@ int setWordCompare(void* key1, void* key2);
 symbols 
 export("ksyms.sysProcess")
 kProcess sysProcess={
-	pid:1,
-	progname:"C32 microkernel",
-	flags:KPROC_KERNAL|KPROC_DONTKEEPZOMBIES,
-	stat:KPROC_RUNNING,
-	defData:KERNEL_DATA_SEG,
-	defCode:KERNEL_CODE_SEG,
-	threads:NULL,
+  pid:1,
+  progname:"C32 microkernel",
+  flags:KPROC_KERNAL|KPROC_DONTKEEPZOMBIES,
+  stat:KPROC_RUNNING,
+  defData:KERNEL_DATA_SEG,
+  defCode:KERNEL_CODE_SEG,
+  threads:NULL,
+  events:NULL,
 };
 end
 

@@ -278,15 +278,25 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
     sg->events=kalloc(KMEM_USER,sizeof(glocalEvents));
     if (!sg->events)
       errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
-    *(sg->events)=(glocalEvents){
-      proc:sg->thread->pnfo->events,
-      block:{0,0},
-      curr_priority:EPRIO_NOTHING_RUNNING,
-    };
-
+    memset(sg->events, 0, sizeof(glocalEvents));
+    sg->events->magic=0x45564e54;
+    sg->events->proc=sg->thread->pnfo->events;
+    sg->events->curr_priority=EPRIO_NOTHING_RUNNING;
+    /*
+     *(sg->events)=(glocalEvents){
+     proc:sg->thread->pnfo->events,
+     block:{KMUTEX_AVAILABLE,0,0,NULL},
+     curr_priority:EPRIO_NOTHING_RUNNING,
+      };*/
+    log(KLOG_LOG,0,"blocked event list initialized at %x",sg->events->blocklist);
     sign("sg->events@%x=[%ac]",sg->events,sizeof(glocalEvents),sg->events);
     anykey();
 
+  } 
+  if (sg->events->magic!=0x45564e54) {
+    log(KLOG_SEVERE,KERR_NOENT,"invalid magic ID for glocal event structure %x",
+	sg->events->magic);
+    fatal("invalid magic event tag");
   }
 }
 

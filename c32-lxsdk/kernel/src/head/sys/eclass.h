@@ -273,6 +273,8 @@ typedef struct eTask {
 #define eBlockedClear(block) eBlockedSetup(block,0,0);
 
 typedef struct glocalEvents {
+  dword magic; //!< just for the sake of debugging. Should be 'EVNT'
+
   /*  //< the controller to allocate events definition in this address space.
       struct cmControl* defs_allocator;
       struct eStore* store;
@@ -284,11 +286,10 @@ typedef struct glocalEvents {
   /*! allows blocking of event delivery if eBlockedId() is true.
    */
   struct {
-    kMutex lock;
     eId from, to;
-    eMsg *list;
+    kMutex lock;    
   } block;
-
+  eMsg *blocklist;    
 
 
 

@@ -163,12 +163,12 @@ eId eWait(eId from, eId to,dword *data)
   kSysLock(&sge->block.lock);
   sge->waitNotified=(dword*)res;
   eBlockedClear(sge->block);
-  if (sge->block.list) {
+  if (sge->blocklist) {
     sign("kicking blocked events...");
     eKickBlocked(sge);
     sign("all kicked.\n");
   }
-  if (!res[0]) 
+  if (sge->waitNotified) 
     threadSuspend();
 
   kSysUnlock(&sge->block.lock);

@@ -115,8 +115,9 @@ int ePreprocess(glocalEvents* events)
 
       if (eBlockedId(events->block,m->id)) {
 	sign(eBlockedMsg("\n",events->block,m->id));
-	m->next=events->block.list;
-	events->block.list=m;
+	log(KLOG_DEBUG,0,"blocked event, list=%x, m=%x",events->blocklist,m);
+	m->next=events->blocklist;
+	events->blocklist=m;
 	continue;
       }
       //#endif
@@ -167,19 +168,23 @@ void eKickBlocked(glocalEvents *events)
 
   enter(DBEVENT|DBMISC,"events::kickBlocked");
   
-  for (m=events->block.list; m; m=next) {
+  sign("list starting at %x",events->blocklist);
+  for (m=events->blocklist; m; m=next) {
+    sign("<%x:",m);
     next=m->next;
     if (def=eResolve(events->proc->store,m)) {
+      sign("q>");
       events->pending_count++;
       eDefer(events->pending,m);
     } else {
+      sign("d>");
       _disposeMsg(m);
     }
   }
-  events->block.list=NULL;
+  sign("done\n");
+  events->blocklist=NULL;
 
   leave();
-  
 }
 
 
