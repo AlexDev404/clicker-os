@@ -40,7 +40,8 @@ kdsService *netService;
   provide: "net";
 }
 
-byte dontClearDMABit ;
+unsigned ioport ;
+volatile byte dmaDone ;
 
 void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page)
 {
@@ -48,6 +49,7 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
    byte s ;
    int i = 0 ;
    int pad = 0 ;
+   byte dmaCounter ;
    length = (length+1)&~1 ;
 
    if(length<64){
@@ -56,7 +58,9 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
 
    log(KLOG_LOG,0,"ne2k-toNic: Packet Length %i With %i Byte(s) Of Padding",length,pad) ;
 
-   dontClearDMABit = 1 ;
+   dmaCounter = dmaDone ;
+   log(KLOG_LOG,0,"ne2k-toNic: dmaDone Counter Before Transfer %i",dmaCounter) ;
+   //anykey() ;
 
    log(KLOG_LOG,0,"ne2k-toNic: Preparing For Remote Transfer") ;
    out(d->ioport + REMOTEBYTECOUNT0, ((length+pad)>>0)&0x00ff) ;
@@ -94,15 +98,13 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
      pad-- ;
    }
    kprint("\n-------------------------------------------------\n",length) ;
-   /* Confirm in log if ne2k-isr recieved end of remote DMA
-      need to come up with a new way to detect using isr */
-   log(KLOG_LOG,0,"ne2k-toNic: Waiting For Remote DMA Complete Interrupt") ;
-   while (((s=inb(d->ioport + INTERRUPTSTATUS)) & 0x40) == 0)
-        ;
-   log(KLOG_LOG,0,"ne2k-toNic: Manual Clear Of Remote DMA Complete Bit") ;
-   out(d->ioport + INTERRUPTSTATUS, 0x40);
-   dontClearDMABit = 0 ;
-   log(KLOG_LOG,0,"ne2k-toNic: Remote Transfer Complete") ;
+   log(KLOG_LOG,0,"ne2k-toNic: dmaDone Counter After Transfer %i",dmaDone) ;
+   while((dmaCounter+1) != dmaDone)
+     log(KLOG_LOG,0,"ne2k-toNic: [Waiting Till Done] dmaCounter %i dmaDone %i",dmaCounter,dmaDone);
+   log(KLOG_LOG,0,"ne2k-toNic: dmaDone--") ;
+   dmaDone-- ;
+   log(KLOG_LOG,0,"ne2k-toNic: Remote Transfer Complete dmaDone Before %i After %i",dmaCounter,dmaDone) ;
+   //anykey() ;
 }
 
 server "dev.net" {
@@ -111,16 +113,18 @@ server "dev.net" {
         byte s ;
         enter(DBIO,"ne2k::xmit");
         log(KLOG_LOG,0,"ne2k-transmit: Checking If Nic Ready For Transmit") ;
-        anykey();
+        //anykey();
         while ((s=inb(dev->ioport + COMMAND)) & CR_TXP) {
           log(KLOG_LOG,0,"ne2k-transmit: Transmit in progress, waiting...") ;
         }
         log(KLOG_LOG,0,"ne2k-transmit: Nic Ready To Transmit Packet") ;
+        //anykey() ;
         toNic(dev, m->packet, m->length, TRANSMITBUFFER<<8) ;
         log(KLOG_LOG,0,"ne2k-transmit: Preparing To Notify Nic To Transmit") ;
         out(dev->ioport + TRANSMITPAGE, TRANSMITBUFFER) ;
         out(dev->ioport + TRANSMITBYTECOUNT0, m->length & 0x00ff) ;
         out(dev->ioport + TRANSMITBYTECOUNT1, m->length >> 8) ;
+        //anykey() ;
         out(dev->ioport + COMMAND, CR_STA | CR_TXP | CR_RD2) ;
         log(KLOG_LOG,0,"ne2k-transmit: Done") ;
         return intleave(KDSE_OK);
@@ -144,7 +148,7 @@ server "dev.net" {
      policy_ptr=pol;
      server_ptr=imp;
      sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
-     anykey();
+     //anykey();
      leave();
    }
 }
@@ -152,12 +156,12 @@ server "dev.net" {
 int _ne2kHandler(int no, void *data)
 {
   struct ne2kDevice *dev=(struct ne2kDevice*)data ;
-  unsigned ioport ;
   byte intStatus ;
   byte txStatus ;
 
-  // hardcoded as problems with struct obtained from data
-  ioport = 0xc100 ;
+  //log(KLOG_LOG,0,"ne2k-isr: IRQ %2i I/O @ 0x%4x",no,ioport) ;
+
+  anykey() ;
 
   // Get interrupt status //
   intStatus = inb(ioport + INTERRUPTSTATUS) ;
@@ -172,30 +176,34 @@ int _ne2kHandler(int no, void *data)
 					  intStatus&0x40?"Remote DMA Complete ":"",
 					  intStatus&0x80?"Reset Status ":"") ;
 
+  anykey() ;
+
   if(intStatus&0x40){
     log(KLOG_LOG,0,"ne2k-isr: Remote DMA Completed") ;
-    if(!dontClearDMABit){
-      log(KLOG_LOG,0,"ne2k-isr: Clearing Remote DMA Bit") ;
-      out(ioport + INTERRUPTSTATUS, 0x40) ;
-    }else{
-      log(KLOG_LOG,0,"ne2k-isr: Leaving Remote DMA Bit For Manual Clear") ;
-    }
+    log(KLOG_LOG,0,"ne2k-isr: Clearing Remote DMA Bit") ;
+    out(ioport + INTERRUPTSTATUS, 0x40) ;
+    dmaDone++ ;
+    log(KLOG_LOG,0,"ne2k-isr: dmaDone Counter Now %i",dmaDone) ;
+    anykey() ;
   }
   if(intStatus&0x1){ /* packet recv */
     log(KLOG_LOG,0,"ne2k-isr: Packet received [No Driver Support Yet!]") ;
+    anykey() ;
   }
-  if(intStatus&0x2){ /* packet transmitted */
+  if(intStatus&/*0x2*/0xa){ /* packet transmitted || transmit error*/
     log(KLOG_LOG,0,"ne2k-isr: Packet Transmitted") ;
+    anykey() ;
     out(ioport + INTERRUPTSTATUS, 0x8 | 0x2) ; /* reset ptx and txe bits */
     txStatus = inb(ioport + TRANSMITSTATUS) ;
     log(KLOG_LOG,0,"ne2k-isr: Errors : %s%s%s%s%s%s%s",
                                           txStatus&0x1?"None Detected ":"",
-					  txStatus&0x4?"Transmit Collided ":"",
-					  txStatus&0x8?"Transmit Aborted ":"",
+					  txStatus&0x4?"Collided ":"",
+					  txStatus&0x8?"Aborted ":"",
 					  txStatus&0x10?"Carrier Sense Lost ":"",
 					  txStatus&0x20?"FIFO Underrun ":"",
 					  txStatus&0x40?"CD Heardbeat ":"",
 					  txStatus&0x80?"Out Of Window Collision ":"") ;
+    anykey() ;
     /* possible qEmu bug?? */
     {
       byte s ;
@@ -203,8 +211,10 @@ int _ne2kHandler(int no, void *data)
         log(KLOG_LOG,0,"ne2k-isr: CR_TXP Still Set Even After Packet Transmitted") ;
       }
     }
+    anykey() ;
   }
   out(ioport + INTERRUPTMASK, imr);
+  anykey() ;
   return SUCCESS;
 }
 
@@ -214,7 +224,7 @@ kStatus initNe2k(ne2kDevice* dev)
          byte Buffer[32] ;
          byte WordLength ;
 
-         dontClearDMABit = 0 ;
+         //dontClearDMABit = 0 ;
 
          log(KLOG_LOG,0,"ne2k-init: Reseting Card") ;
          out(dev->ioport + NE_RESET, inb(dev->ioport + NE_RESET)) ;
@@ -287,10 +297,14 @@ kStatus attachDevice(ioDeviceNfo *dev)
   d->pci=dev->data;
   d->head.id=d->pci->ID;
   sign("adding instance for net#%i",d->head.id);
-  anykey();
+  //anykey();
   makePciResource(&d->pci->pci_id,PCICFG_BASEADDR0,&(d->baseAddr),ione2kModule) ;
   d->ioport = d->baseAddr.req.ports.lo ;
+  ioport = d->ioport ;
   sign("using ioport %x\n",d->ioport) ;
+
+  dmaDone = 0 ;
+
   irqSetHandler(irq(d->pci->irqLine),&ne2kHandler,_ne2kHandler,(void*)(&d),IRQ_ACTIVE | IRQ_LEVELBLOCK,IRQ_PNORMAL);
   initNe2k(d) ;
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
@@ -305,8 +319,11 @@ ioDriverControl driver={
 
 kStatus init()
 {
+  //skiplevel=-1;
+  //DbPid=kCurrentTask();
+
   enter(DBIO,"NE2k::init");
-  anykey();
+  //anykey();
   if (!(netService=kdsLookup(NULL,"services.dev.net",NULL).ptr))
   {
     kprint("failed to find services.dev.net\n") ;
