@@ -331,8 +331,10 @@ kStatus eInit()
   enter(DBINIT,"events::init");
   
   sign("creating memory allocators...\n");
+  anykey();
   if (!_initEventClass()) return intleave(FAIL);
   sign("creating system.events.*\n");
+  anykey();
   wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,
 			       (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
   if (!wellknown_events) return intleave(FAIL);
@@ -350,21 +352,25 @@ kStatus eTest()
   enter(DBINIT,"events::test");
   
   sign("registering system.events.welcome");
+  anykey();
   welcome=kdsRegister(wellknown_events,"welcome",KDS_SERIAL,kdsNil);
   sign("creating definition for event #%i",welcome);
+  anykey();
   if (!(w=_newDefinition(welcome,welcome))) return intleave(FAIL);
     
   w->handler=(eHandler){type:EVT_KERNEL,code:eHandlerIgnore};
   sign("creating an events store\n");
+  anykey();
   if (!(st=_newStore(&sysProcess,NULL,0))) return intleave(FAIL);
   getSysGlocals()->events->store=st;
   sign("adding the event definition to the store\n");
+  anykey();
   avlAdd(st->store,w,NULL);
 
   sign("creating a receiver queue");
+  anykey();
   if (!(q=_newQueue(getSysGlocals()->thread))) return intleave(FAIL);
   eEnqueue(q,welcome,0,0);
-      
 }
 
 /**** modinit ****
