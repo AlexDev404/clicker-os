@@ -96,6 +96,7 @@ my $lists_depth=0;
 
 die "### no input files" if !@input;
 
+my $nicein="";
 foreach my $in (@input) {
   $context={name=>$in,
 	    init=>[],
@@ -107,6 +108,7 @@ foreach my $in (@input) {
   if (exists $options{autoprefix}) {
     $in =~ m:(.*)/([^/]+):;
     my ($dirname,$basename)=($1,$2);
+    $nicein=$basename;
     $options{out}=$dirname.'/'.$options{autoprefix}.$basename;
     $context->{name}=$basename;
 #    print STDERR "batch transcoding $in => $options{out} ...";
@@ -114,6 +116,8 @@ foreach my $in (@input) {
       print STDERR "$options{out} up to date\n";
       next;
     } if (stat $options{out})[9] > (stat $in)[9];
+  } else {
+    $nicein=$in;
   }
 
   # this is the context hash. !name gives the context's name and !up
@@ -139,7 +143,7 @@ foreach my $in (@input) {
   # this function also handles 
   while (defined $_) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
-    &process($prefix,("#line ",$fhin->input_line_number,"\"$in\""));
+    &process($prefix,("#line ",$fhin->input_line_number,"\"$nicein\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
       print STDERR "\nCTX=".$context->{name}.",".$context->{naked};
