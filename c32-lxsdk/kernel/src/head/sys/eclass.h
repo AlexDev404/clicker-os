@@ -15,13 +15,31 @@
  *  no more events from another class are available.
  */
 typedef enum ePriority {
-  EVENTS_PRIORITY_KERNEL,
-  EVENTS_PRIORITY_SERVER,
-  EVENTS_PRIORITY_NORMAL,
-  EVENTS_PRIORITY_NICEST,
-  EVENTS_PRIORITY_NCLASSES,
-  EVENTS_PRIORITY_NOTHING_RUNNING=EVENTS_PRIORITY_NCLASSES
+  EPRIO_KERNEL,
+  EPRIO_SERVER,
+  EPRIO_NORMAL,
+  EPRIO_NICEST,
+  EPRIO_NCLASSES,
+  EPRIO_NOTHING_RUNNING=EPRIO_NCLASSES
+  EPRIO_MASK=7,
 } ePriority;
+
+//! additionnal options for eRegister.
+typedef enum eOptions {
+  EOPT_RESERVED=EPRIO_MASK+1, //!< EOPT_RESERVED < EPRIO_NCLASS
+  EOPT_MASK=~(EOPT_RESERVED-1),
+  EOPT_CREATE=EOPT_RESERVED*2, 
+  /*!< if set, a missing key will be interpreted as a request for 
+   *   creation of a new store with that key.
+   */
+
+  EOPT_OVERRIDE=EOPT_CREATE*2,
+  /*!< if set, the handler will replace a older one if conflict occurs
+   *   the principle of overriding is to split the old[ol,oh] into 
+   *   old [ol,nl-1], new [nl,nh], old [nh+1,oh].
+   */
+} eOptions;
+  
 
 typedef struct eMsg {
   eId id; //!< the identification code for the event
@@ -51,7 +69,7 @@ typedef struct eMsg {
 } eMsg;
 
 #define EQUEUE_EMERGENCY_SIZE 2
-#define EVENTS_PRIORITY_CLASSES 4
+//#define EPRIO_CLASSES 4
 
 typedef enum eQueueState{
   EQUEUE_ACTIVITY_MASK=0xff,
@@ -207,6 +225,7 @@ typedef struct eStore {
    *   a facility to fall back to the default behaviour when a system 
    *   event were hooked and is now restored.
    */
+  kMutex lock;
 } eStore;
 
 
@@ -240,15 +259,13 @@ typedef struct glocalEvents {
   int pending_count; //!< how many events in the pending queues
   int nested; //!< how many events being processed
   ePriority curr_priority; //!< the priority of the current processed event if any
-  /*! must be initialized to EVENTS_PRIORITY_NOTHING_RUNNING */
-  eMsg* pending[EVENTS_PRIORITY_CLASSES*2];
+  /*!< must be initialized to EPRIO_NOTHING_RUNNING */
+  eMsg* pending[EPRIO_NCLASSES*2];
   //!< stores pending messages for a given thread.
   /*! this has 2 pointer per priority class P : pending[P*2] is for
    *  the head of the list and pending[P*2+1] is for its tail ...
    */
   dword *saved_esp0; //!< saves the kernel stack pointer while processing a user-level event.
-  
-  
 } glocalEvents;
 
 #endif

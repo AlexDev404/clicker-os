@@ -47,7 +47,7 @@ void eDefer(eMsg** q,eMsg *m)
   sign("deferring event %x using definition %x",m,m->info.def);
   p=m->info.def->priority;
   sign("queues starting at %x, current priority is %i",q,p);
-  if (p>=EVENTS_PRIORITY_NCLASSES)
+  if (p>=EPRIO_NCLASSES)
     errlog(KLOG_SEVERE,0,"dropped event %x (def=%x): invalid priority %i",
 	   m->id,m->info.def,p);
   m->next=NULL;
@@ -139,7 +139,7 @@ int ePreprocess(glocalEvents* events)
  *  Note that we will not process any event whose priority is higher or
  *  equal to the current event priority.
  *  For instance, if the thread has been interrupted while processing
- *  EVENTS_PRIORITY_SERVER, only EVENTS_PRIORITY_KERNEL events can
+ *  EPRIO_SERVER, only EPRIO_KERNEL events can
  *  be dispatched.
  */
 kStatus eDoEventsProcessing()
@@ -162,7 +162,7 @@ kStatus eDoEventsProcessing()
 
   sign("curr prior=%i, %i evt pending\n",
 	events->curr_priority, events->pending_count);
-  for (;events->pending_count && i<EVENTS_PRIORITY_CLASSES &&
+  for (;events->pending_count && i<EPRIO_CLASSES &&
 	 i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
     sign("dispatching [class %i]:",i);
@@ -203,7 +203,7 @@ void eDiscardAll(kThread *t)
     sign("flushing queue %x\n");
     eFlush(q);
   }
-  for (i=0;i<EVENTS_PRIORITY_CLASSES;i++) {
+  for (i=0;i<EPRIO_CLASSES;i++) {
     eMsg *m,*nxt;
     sign("dropping pending events from class %i:",i);
     for (m=events->pending[i];m ;m=nxt) {
@@ -381,7 +381,7 @@ kStatus eTest()
   if (!(w=_newDefinition(welcome,welcome))) return intleave(FAIL);
     
   w->handler=(eHandler){type:EVT_KERNEL,code:eHandlerIgnore};
-  w->priority=EVENTS_PRIORITY_KERNEL;
+  w->priority=EPRIO_KERNEL;
   log(KLOG_LOG,0,"definition set up at %x\n",w);
 
   sign("creating an events store\n");

@@ -86,9 +86,110 @@ kStatus eSetQueue(kThread* owner, int clss)
 }
 
 export("register")
-     kStatus eRegister()
+     //! set up a new event handler for the current process.
+     /*! we will expect the caller to fill in a "handler" structure at a 
+      *  good memory location (KMEM_USER), so that all we have to do is
+      *  w->handler == handler. Some default parameters filling might
+      *  be used, anyway :)
+      *
+      *  \arg key: identifies the "class" of store we want to address
+      *  leave it NULL and you'll be referencing the top store.
+      *
+      *  if [from..to] conflicts with another handler, the normal behaviour
+      *  is to fail the registration. However, if EOPT_OVERRIDE is set in
+      *  prio, the new definition will obscure the previous one by splitting
+      *  its range. Note that this is a destructive process, and when the
+      *  so-registered event handler will be unregistered, the previous
+      *  handler will *NOT* be restored. period.
+      *
+      *  \error KERR_PARAM: if range is misordered, or doesn't belong to 
+      *     a single class / task.
+      *
+      *  \error KTE_EVENTS_BADRANGE: if the range is already busy and can't
+      *     be reallocated.
+      *
+      *  \error KTE_EVENTS_NOSTORE: if no store can be found for registration
+      */
+kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
 {
+  eDefinition *def=NULL;
+  eStore *target=NULL;
+  struct sysGlocals *sg=getSysGlocals();
+  kStatus ok;
 
+  enter(DBEVENT,"event::register");
+
+  _checkEventGlocals(sg);
+
+  sign("checking range validity");
+  if (from>to) errsign(KERR_PARAM,"!order");
+  if ((from&EID_TYPEMASK)!=(to&EID_TYPEMASK)) errsign(KERR_PARAM,"!types");
+  if (from&EID_TYPEMASK==EID_WELLKNOWN && 
+      (from&EIDW_CLASSMASK!=to&EIDW_CLASSMASK)) errsign(KERR_PARAM,"!classes");
+  if (from&EID_TYPEMASK==EID_CUSTOM && (from&EIDC_TSSMASK!=to&EIDC_TSSMASK))
+    errsign(KERR_PARAM,"!tasks");
+
+  sign("looking up for store [%s]",key);  
+  anykey();
+  for (target=sg->events->store;
+       key && target && strcmp(target->pname,key);target=target->more)
+    sign(".");
+  sign("%s\n",target?"<found>":"<not found>");
+  if (!target && (prio&EOPT_CREATE))
+    _newStore(sg->thread->pnfo,key,0);
+
+  if (!target) errlog(KLOG_ERRROR,KTE_EVENTS_NOSTORE,
+    "evtapi.c: cannot get a target store to register [%x..%x]",from,to);
+  
+  sign("creating definition for event [%x..%x]",from,to);
+  anykey();
+  if (!(def=_newDefinition(from,to))) return intleave(FAIL);
+  
+  def->handler=hndlr;
+  def->priority=prio&EPRIO_MASK;
+  log(KLOG_LOG,0,"definition set up at %x\n",w);
+
+  /** LOCK **/  kSysLock(&(target->lock));
+  if (avlAdd(target->store,def,NULL)) 
+    ok=SUCCESS;
+  else if (prio&EOPT_OVERRIDE) {
+    eDefinition *old=avlFind(target->store,def);
+    sign("trying to override %x",old);
+    if (old && old->from>=def->from && old->to<=def->to) {
+      sign("old handler [%x..%x] overriden by new one [%x..%x]",
+	   old->from, old->to, def->from, def->to);
+      _disposeDefinition(def);
+      old->handler=hndlr;
+      old->priority=prio&EPRIO_MASK;
+    } else if (old) {
+      avlDel(target->store,old);
+      if (old->from<def->from && old->to > def->to) {
+	eDefinition *third=_newDefinition(def->to+1,old->to);
+	*third=*old;
+	third->from=def->to+1;
+	third->to=old->to;
+	old->to=def->from-1;
+	sign("we have a 3rd stuff [%x..%x]\n",third->from, third->to);
+	avlAdd(target->store,third,NULL);
+      }
+      if (old->from<def->to) old->from=def->to+1;
+      if (old->to>def->from) old->to=def->from-1;
+      sign("splitted into old:[%x..%x] - def:[%x..%x]\n",
+	   old->from,old->to,def->from, def->to);
+      anykey();
+      avlAdd(target->store,old,NULL);
+      avlAdd(target->store,def,NULL);
+      sign("success.\n");
+      ok=SUCCESS;
+    }
+  } else log(KLOG_ERROR,KTE_EVENTS_BADRANGE,
+	     "evtapi: can't deal with range [%x..%x]",from,to);
+  
+  /** UNLOCK **/  kSysUnlock(&(target->lock));
+ 
+
+  return intleave(ok);
+   
 }
 
 end

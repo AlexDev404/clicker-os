@@ -272,7 +272,7 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
     sg->events=sg->thread->pnfo->events;
     *(sg->events)=(glocalEvents){
       defs_allocator:NULL,
-      curr_priority:EVENTS_PRIORITY_NOTHING_RUNNING
+      curr_priority:EPRIO_NOTHING_RUNNING
     };
     if (!sg->events)
       errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
