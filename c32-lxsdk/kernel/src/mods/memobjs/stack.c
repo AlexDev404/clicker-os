@@ -91,14 +91,15 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
     sign("got %x\n",sel);
 
     base=segGetBase(params->dataseg);
-    sign("o segment will start at %x\n",base);
-    sign("o allocating %x pages...",asize);
-
+    sign("segment will start at %x\n",base);
+    sign("allocating %x pages (using %s@%x) ...",asize,
+	 params->pool?params->pool->_class->pname:"<null>",params->pool);
+    anykey();
     area=pgaAlloc(NULL,asize*PG_SIZE,params->pool,(moObject*)me);
     stacklowest=area->ad.k.base;
     sign("got %x\n",stacklowest);
     anykey();
-    sign("o setting descrtbl entry...");
+    sign("setting descrtbl entry...");
     segSetSegment(params->ldt,sel,base,
 		  (stacklowest-(dword)base)+((asize/*-1*/)<<12),
 		  IATYPE_DATA|IADATA_RW|IADATA_EXPUP|

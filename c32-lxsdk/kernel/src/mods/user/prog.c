@@ -41,6 +41,12 @@ progClass progCoreClass={
     handler:progHandler,
     create: (moCreate*)progCreate,
     destroy: progDestroy,
+    implements:{each:{
+      cmd:MOCLASS_UNPACKED(MOCMD_INITDONE),
+      qry:MOCLASS_NONE,
+      err:MOCLASS_NONE,
+    }
+    }
   }
 };
 
@@ -152,10 +158,18 @@ progCreate(moClass *class,struct progInit *params)
   {
     vaddr_t stext=params->base;
     vaddr_t sdata=params->base+(params->csize<<12);
-    vaddr_t end  =params->base+(params->psize<<12);
+    vaddr_t _end  =params->base+(params->psize<<12);
     
-    pgSetMap(stext, sdata-1,frames,PGMAP_EXECUTE);
-    pgSetMap(sdata, end-1, NULL, PGMAP_AUTOZERO);
+    frames=mmAllocMulti(MM_PAGED,(sdata - stext)>>12);
+
+    pgSetMap(stext, sdata-1,frames,PGMAP_READWRITE);
+    pgSetMap(sdata, _end-1, NULL, PGMAP_AUTOZERO);
+    anykey();
+
+    pgListDrop(frames);
+    me->base    = stext;
+    me->codeend = sdata;
+    me->limit   = _end;    
   }    
   
   sign("o setting descrtbl entry (asize=%x, csize=%x)...",
@@ -172,11 +186,9 @@ progCreate(moClass *class,struct progInit *params)
   segUnlock(params->ldt,csel);
   segUnlock(params->ldt,dsel);
   sign("ok\n");
-  
-  *me=(progObject){
-    _class: me->_class, codesel: csel, datasel: dsel,  ext: NULL,
-    limit: params->asize
-  };
+
+  me->codesel=csel; me->datasel=dsel;
+
   
   log(KLOG_DEBUG,0,"adding memory object PROG (%x).",me);
   
@@ -213,10 +225,18 @@ kStatus progDestroy(moClass *class,moObject *myMo)
  */
 kStatus progHandler(moClass *class, moObject *it, moMessage msg)
 {
-
+  progObject *prog=(progObject*) it;
   log(KLOG_DEBUG,0,"PROG messages handler (cr3=%x, cr2=%x, mo=%x)",
       pgGetDirectoryAddress(),pgGetPageFaultAddress(),it);
 
+  switch((unsigned)msg.code) {
+  case MOMSG_COMMAND|MOCMD_INITDONE:
+    log(KLOG_DEBUG,0,"locking memory object for user-level");
+    pgSetMap(prog->base, prog->codeend, NULL, PGMAP_EXECUTE);
+    return SUCCESS;
+  default:
+    log(KLOG_DEBUG,0,"PROG received unexpected message %x",msg.code);
+  }
   /*  switch(MOMSG_TYPE(msg)) {
       case MOMSG_COMMAND:
       switch(MOMSG_CODE(msg)) {

@@ -36,6 +36,8 @@ void _showPnfo(kProcess *pnfo)
   sign("pid  =%x, flags=%x\n",pnfo->pid,pnfo->flags);
   sign("space=%x, ldt  =%x\n",pnfo->space,pnfo->ldt);
   sign("data =%x, code =%x\n",pnfo->defData,pnfo->defCode);
+  if (pnfo->userSpace)
+    sign("user-pool %s@%x\n",   pnfo->userSpace->_class->pname,pnfo->userSpace);
   sign("resources @ %x\n",pnfo->resources);
   sign("-------------------------\n");
   anykey();

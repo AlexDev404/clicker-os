@@ -341,8 +341,8 @@ kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes at
 	  /* the table is present and has the correct attributes. go on. */
 	  sign(".");
 	} else {
-	  sign("x[%x+%x-%x]",spc->directory[i].raw,
-	       _setFlags[attr],_clearFlags[attr]);
+	  sign("x[%x+%x]",spc->directory[i].raw,
+	       _setTable[attr]);
 	  errlog(KLOG_SEVERE,KERR_DENIED,
 		 "cannot change attributes of table %i into mode %i",i,attr);
 	}

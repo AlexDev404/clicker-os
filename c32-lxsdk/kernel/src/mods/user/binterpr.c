@@ -19,7 +19,6 @@
 #include <api/process.api>
 #include <api/kpaging.api>
 #include <glocals.h>
-#include <sys/tracking.h>
 #include <sys/resource.h>
 #include <sys/kds.h>
 #include <sys/thread.h>
@@ -87,14 +86,17 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   };
 
   enter(DBPROC,"system.templates.thread.program");
-  sign("retreiving STAK memory class...");
+  _showPnfo(pnfo);
+
+  sign("retreiving '%s' memory class...",STK_MAGIC);
   if (!(stackClass=moFindClass(STK_MAGIC)))
 	errlog(KLOG_SEVERE,KERR_NOENT,"STAK class not found !");
   sign("%x\n",stackClass);
 
-  sign("creating a new STAK object...");
+  sign("creating a new %s object...",stackClass->pname);
+  anykey();
   if (!(params.stack=stackClass->create(stackClass,&sp)))
-	errlog(KLOG_ERROR,0,"Cannot create a STAK object");
+	errlog(KLOG_ERROR,0,"Cannot create a '%s' object",STK_MAGIC);
   sign("%x\n",params.stack);
 
   _showPnfo(pnfo);
@@ -190,7 +192,7 @@ progDoMemobj(sfsFileImage * img,prog_header *hdr,
   
   sign("creating new instance...");
   anykey();
-  obj=kr(cls->create(cls,params),cls->destroy);
+  obj=cls->create(cls,params);
   sign("returned %s@%x\n",obj?obj->_class->pname:"<null>",obj);
   anykey();
   if (params) kfree(params);
@@ -264,13 +266,6 @@ kStatus progDoLoad(sfsFileImage *img, struct prog_entry_load *_e,
   return intleave(FAIL);
 }
 
-kdsError progBuildCancel(void *s,sfsFileImage *img)
-{
-  log(KLOG_ERROR,0,"program build cancelled\n");
-  return errno;
-}
-
-
 
 server("prog","sys.binterpreter")
      implements("program")
@@ -305,9 +300,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
   koList *memobjs=NULL;
 
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
-  kRecovery rp;
 
-  krSetup(&rp,(kCancelFct*)progBuildCancel);
   enter(DBFILE|DBPROC,"services.system.binterpreter(prog).program:init");
 
   sign("defining process class\n");
@@ -347,7 +340,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
 
 	mo=progDoMemobj(img,&hdr,_e,limit,name);
       }
-      if (mo && strcmp(mo->_class->pname,PROG_MAGIC)) {
+      if (mo && strcmp(mo->_class->pname,PROG_MAGIC)==0) {
 	sign("PROG entry found ;)\n");
 	progRes=progDoProg((progObject*)mo,
 			   getSysGlocals()->thread->pnfo,&limit);
@@ -405,7 +398,6 @@ method("init") progBuild(void *s,sfsFileImage *img)
 
 
   pnfo->stat=KPROC_RUNNING;
-  krCommit();
 
   return intleave(KDSE_OK);
 }

@@ -44,8 +44,8 @@ typedef struct progObject {
   progClass *_class;
   word codesel,datasel;
   pgAreaInfo *area;
-  
-  int codeend; //!< define the highest address of code class
+  vaddr_t base;
+  vaddr_t codeend; //!< define the highest address of code class
   /*!< this address will be used by page handler to initialise page 
    * properties when kernel request a new page (like write acces)
    */

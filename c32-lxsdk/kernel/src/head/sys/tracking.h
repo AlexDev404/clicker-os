@@ -10,6 +10,8 @@
 #ifndef __TRACKING_H
 #define __TRACKING_H
 
+#error "no support for tracking.h so far"
+
 typedef kStatus (kResumeFct)(void* item);
 
 //! take the recovery point (see kRecovery)
