@@ -115,10 +115,14 @@ void vm86_return(DWORD *tos)
 	sign("%x ",*(esp+40));	/* old DS*/
 	sign("%x\n",*(esp+44));	/* old FS*/
 	leave();
-	farJmp(0,backward);
-	// ll_context_load(backward);
+	{
+   	  kMutex interrupts;
+	  kSysLock(&interrupts);
+	  farJmp(0,backward);
+	  kSysUnlock(&interrupts);
+	}
     }
-    //    halt();
+
     fatal("halting: handler called with wrong context");
 }
 
@@ -285,11 +289,20 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     
     sign("CS:%4x IP:%x\n", vm86_TSS->t.cs, vm86_TSS->t.eip);
 
-    /* Let's use the ll standard call... */
-    backward = kCurrentTask();
-    //    ll_context_load(X_VM86_TSS);
-    log(KLOG_DEBUG,0,"switching to VM TSS%x",X_VM86_TSS);
-    farJmp(0,X_VM86_TSS);
+    {
+      /* since clicker dispatches _threads_ we need to make sure the 
+       * current thread will return to the proper TSS if interrupted
+       * while in VM86 mode.
+       */
+      kMutex interrupts;
+      kSysLock(&interrupts);
+      backward = kCurrentTask();
+      getSysGlocals()->thread->TSS_ID=X_VM86_TSS;
+      log(KLOG_DEBUG,0,"switching to VM TSS%x",X_VM86_TSS);
+      farJmp(0,X_VM86_TSS);
+      getSysGlocals()->thread->TSS_ID=backward;
+      kSysUnlock(&interrupts);
+    }
 
     DbPid=kCurrentTask();
     sign("I am back...\n");
