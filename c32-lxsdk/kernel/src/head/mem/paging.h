@@ -1,6 +1,15 @@
 #ifndef __PAGING_H
 #define __PAGING_H
-
+/**********************************************************************
+ ** Part of the paging system definition that should be generic      **
+ **------------------------------------------------------------------**
+ ** Defines the structures used to represent an address space, a map **
+ ** -ped page table, to create clusters, etc.                        **
+ **------------------------------------------------------------------**
+ ** Initial release : pype - 4.3.1                                   **
+ ** Last change:                                                     **
+ ** pype - 1.10.3 : pgSpace.lock for consistent table allocation.    **
+ *********************************************************************/
 
 #ifndef __IA32__
 #error "unable to use Paging in this architecture"
@@ -35,18 +44,26 @@ typedef struct pgTable {
 } pgTable;
   
 
-//!< informations about an address space.
+//! informations about an address space.
+/*! the current space is a glocal that can be obtained with pgCurrSpace macro.
+ */
 struct pgSpace {
 #ifndef __SINGLE_SPACE__
   struct avlNode pointers;
 #endif
   ulong pdbr_copy;  //!< copy of Page Directory Base Register
   pgEntry *directory; //!< a logical mapping of Page Directory
+  /*!< the page directory should not be modified without first 
+   *   acquiring the lock for that address space.
+   */
   pgEntry *FirstTable; //!< a logical mapping of lowest 4 Mo
   pgEntry *LastTable; //!< a logical mapping of highest 4 Mo
   ushort nextFree;    //!< index of the next potentially free PDE.
   ushort ltNextFree;  //!< index of the next potentially free PTE of LastTable.
   pgTableNfo *infos;  //!< informations sur chaque table.
+#ifndef __NO_PGSPACE_LOCK__
+  kSemaphore *lock;   //!< just to make sure allocation is consistent.
+#endif
   struct avl_object *moClasses;
 };
 

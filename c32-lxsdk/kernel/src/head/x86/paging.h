@@ -8,6 +8,7 @@
  **------------------------------------------------------------------**
  ** Initial release : pype - 4.3.1                                   **
  ** Last change: pype - 2.8.1 - write access modifiers.              **
+ ** pype - 1.10.3 : more comments and virtual address macros         **
  *********************************************************************/
 
 
@@ -20,10 +21,28 @@
 
 
 // Architecture dependent constants.
+//! size in bytes of a page
 #define PG_SIZE 4096
+//! amount of entries in a page table
 #define PG_TBL_ENTRIES 1024
+//! amount of entries in the page directory
+#define PG_DIR_ENTRIES 1024
+
+//! should be defined if the paging system must install an exception handler
 #define PG_HAS_EXCEPTION
+//! the exception number that corresponds to the page fault
 #define PG_FAULT_EXC 0xe
+
+//! given a virtual address x, what's the directory entry that maps it ?
+#define PG_DIRIDX(x) ((x)>>22)
+//! given a virtual address, what's the entry in its page table that maps it ?
+#define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
+
+//! given a virtual address x, what's the lowest address in the same page ?
+#define PG_ALNDN(x) (void*)(((dword)x)&~(PG_SIZE-1))
+//! what's the start address of the page that is just after (x-1)'s page ?
+#define PG_ALNUP(x) (void*)((!((dword)x)&(PG_SIZE-1))?(x):(PG_ALNDN(x)+PG_SIZE))
+
 
 typedef enum pgUsageTags {
   PG_ORDINARY,

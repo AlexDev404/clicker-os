@@ -13,12 +13,6 @@
 #include <slang.h>
 
 
-#define PG_DIRIDX(x) ((x)>>22)
-#define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
-#define PAGEGRAN 4096
-#define alndn(x) (void*)(((dword)x)&~(PAGEGRAN-1))
-#define alnup(x) (void*)((!((dword)x)&(PAGEGRAN-1))?(x):(alndn(x)+PAGEGRAN))
-
 
 client("sys.paging","table") pgTableClient;
 // hum. actually, table access needs a zone client ... hum hum. just for locking.
@@ -59,8 +53,8 @@ ioBufferLock(void *logical, dword size)
   sign("allocating the pagelist structure for [%x..%x]\n",
        absolute, absolute+size);
   
-  nbpages=(((dword)alnup(((void*)absolute+size-1)))-
-	   ((dword)alndn((void*)absolute)))/PAGEGRAN;
+  nbpages=(((dword)PG_ALNUP(((void*)absolute+size-1)))-
+	   ((dword)PG_ALNDN((void*)absolute)))/PG_SIZE;
 
   if (!(pl=kalloc(KMEM_KERNEL,sizeof(ioPagesList)+nbpages*sizeof(dword))))
     errsign(KERR_NOMEM,"no more memory for the page list :'(");

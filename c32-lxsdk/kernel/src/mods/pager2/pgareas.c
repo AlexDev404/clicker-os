@@ -29,27 +29,9 @@ typedef struct pgAreaSet {
   moClass *owner;   //!< memory class that will ownz the page tables.
 } pgAreaSet;
 
-static inline dword pgakBase(pgAreaKey *key) {return key->k[0];}
-static inline dword pgakLimit(pgAreaKey *key) {return key->k[1];}
-static inline dword pgakSize(pgAreaKey *key) {return key->k[0];}
-static inline dword pgakBest(pgAreaKey *key) {return key->k[1];}
-#define PGAK_FIND_BY_ID -1
-
-#define __field(name, access) \
-static inline dword pga##name(pgAreaInfo *nfo) {return nfo->access;}\
-static inline void pgaSet##name(pgaAreaInfo *nfo, dword v) {nfo->access=v;}
-
-__field(Base,ad.k[0])
-     __field(Limit,ad.k[1])
-     __field(Size,sz.k[0])
-     __field(Best,sz.k[1])
-
-#undef __field
-
-
 typedef struct pgAreaKey {
   dword k[2]; 
-  pgAreaInfo *uid;
+  struct pgAreaInfo *uid;
 } pgAreaKey;
 
 /*! each area info is stored in 2 trees (one that sort areas by size
@@ -59,7 +41,7 @@ typedef struct pgAreaKey {
  *  have a zero size, so that they're ignored by the search-for-free-area
  *  function.
  */
-struct pgAreaInfo {
+typedef struct pgAreaInfo {
   struct {
     avlNode head;
     struct pgAreaKey k;
@@ -69,7 +51,27 @@ struct pgAreaInfo {
     struct pgAreaKey k;
   } ad;
   moObject *obj;
-}
+} pgAreaInfo;
+
+static inline dword pgakBase(pgAreaKey *key) {return key->k[0];}
+static inline dword pgakLimit(pgAreaKey *key) {return key->k[1];}
+static inline dword pgakSize(pgAreaKey *key) {return key->k[0];}
+static inline dword pgakBest(pgAreaKey *key) {return key->k[1];}
+#define PGAK_FIND_BY_ID -1
+
+#define __field(name, access) \
+static inline dword pga##name(pgAreaInfo *nfo) {return nfo->access;}\
+static inline void pgaSet##name(pgAreaInfo *nfo, dword v) {nfo->access=v;}
+
+__field(Base,ad.k.k[0])
+     __field(Limit,ad.k.k[1])
+     __field(Size,sz.k.k[0])
+     __field(Best,sz.k.k[1])
+
+#undef __field(name, access)
+
+
+
 
 set_compareFct pgaCompareBySize;
 set_compareFct pgaCompareByAddr;
@@ -93,7 +95,7 @@ int pgaCompareBySize(void *key1, void *key2)
   } else {
     if (pgakSize(k1)<pgakSize(k2)) return 1;
     else {
-      pgakBest(k1)=(int)k2->id;
+      pgaSetBest(k1->uid,(int)k2->uid);
     }
   }
 }
@@ -102,9 +104,9 @@ int pgaCompareBySize(void *key1, void *key2)
 int pgaCompareByAddr(void *key1, void *key2)
 {
   pgAreaKey *k1=key1, *k2=key2;
+  int l1=pgakBase(k1), l2=pgakBase(k2), h1=pgakLimit(k1), h2=pgakLimit(k2);
   
   if ((int)k1->uid) { // find by ID
-    int l1=pgakBase(k1), l2=pgakBase(k2), h1=pgakLimit(k1), h2=pgakLimit(k2);
     if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
   } else {
     if (h1<l2) return -1;
@@ -123,20 +125,20 @@ kStatus _pgaInsert(pgAreaSet* pga, pgAreaInfo *nfo)
   enter(DBPAGING|DBSTORE|DBALLOC,"pgarea::insert");
   
   if (!pga || !nfo) 
-    errlog(KLOG_ERROR,KLOG_NOENT,"missing argument (pga=%x, nfo=%x)", pga,nfo);
+    errlog(KLOG_ERROR,KERR_PARAM,"missing argument (pga=%x, nfo=%x)", pga,nfo);
 
   if (pgaBase(nfo)>pga->limit || pgaLimit(nfo)<pga->base)
-    errlog(KLOG_ERROR,KERR_PARAMS,
+    errlog(KLOG_ERROR,KERR_PARAM,
 	   "attempt to insert invalid [%x..%x] in area %s [%x..%x]",
-	   pgaBase(nfo), pgaLimi(nfo), pga->pname, pga->base, pga->limit);
+	   pgaBase(nfo), pgaLimit(nfo), pga->pname, pga->base, pga->limit);
   
   if (nfo->ad.k.uid!=nfo || nfo->sz.k.uid!=nfo) 
-    errlog(KLOG_ERROR,KERR_PARAMS,
+    errlog(KLOG_ERROR,KERR_PARAM,
 	   "malformed area links (nfo@%x, ad->%x, sz->%x)",
 	   nfo,nfo->ad.k.uid,nfo->sz.k.uid);
 
   sign("inserting [%x..%x] into %s [%x..%x]\n",
-       pgaBase(nfo), pgaLimi(nfo), pga->pname, pga->base, pga->limit);
+       pgaBase(nfo), pgaLimit(nfo), pga->pname, pga->base, pga->limit);
   
   ksemWait(pga->lock);
 
@@ -176,28 +178,81 @@ pgAreaSet* //#!type
 pgAreaSetCreate(dword base, dword limit, moClass* owner) 
 {
   pgAreaSet *me=NULL;
-  
+  pgAreaInfo nfo, *free;
+  pgSpace *space=pgCurrSpace();
+  int i=0;
+
   enter(DBMEM|DBALLOC,"pgAreaSet::pgAreaSet()");
+
+  sign("* checking parameters [%x..%x] \n",base,limit);
+  if ((base & ((PG_SIZE*PG_TBL_ENTRIES)-1)) || 
+      (limit & ((PG_SIZE*PG_TBL_ENTRIES)-1)))
+    errlog(KLOG_ERROR,KERR_PARAM,"invalid range [%x..%x] for pgAreaSetCreate",base,limit);
   
+  ksemWait(space->lock);
+  /** a non-zero value of 'i' will force the error-recovery code to 
+   *  release the space->lock semaphore.
+   */
+  for (i=PG_DIRIDX(base); i<PG_DIRIDX(limit); i++) {
+    sign(".");
+    if (!pgIsFree(space->directory[i]))
+      errlog(KLOG_ERROR,KERR_INUSE,
+	     "table %i in [%x..%x] is already in use",i,base,limit);
+  }
+  sign("ok\n");
+
+  sign("* allocating memory ...\n");
   if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
     errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
+  
+  sign("* creating sub-objects ...\n");
+  *me=(pgAreaSet) {
+    base:base,
+    limit:limit,
+    bySize:avlNew(sizeof(nfo.sz),sizeof(pgAreaKey),pgaCompareBySize),
+    byAddr:avlNew(sizeof(nfo.ad),sizeof(pgAreaKey),pgaCompareByAddr),
 
-  me->base=base;
-  me->limit=limit;
+    lock:ksemNew(1),
+    /**-- TODO --
+     * we assume that there is a service that can retrieve a cell
+     * allocator based on the size of the cells we wish.
+     */
+    alloc:cmReuseBySize(sizeof(pgAreaInfo)),
+    owner:owner,
+  };
 
-  me->lock=ksemNew(1);
+  if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
+  if (!me->bySize || !me->byAddr) errlog(KLOG_ERROR,0,"cannot create tree");
 
-  /**-- TODO --
-   * we assume that there is a service that can retrieve a cell
-   * allocator based on the size of the cells we wish.
+  if (!(free=me->alloc->new(me->alloc))) 
+    errsign(0,"cannot get the first cell");
+  *free=(pgAreaInfo) {
+    sz: {k:{k:{limit-base},uid:free}},
+    ad: {k:{k:{base,limit},uid:free}},
+    obj:NULL,
+  };
+  
+  if (!_pgaInsert(me, free)) errsign(0,"could not insert first cell");
+
+  /** commit change into page directory. This is done at last so that we 
+   *  do not need to undo it if something else get wrong.
    */
-  me->alloc=cmReuseBySize(sizeof(pgAreaInfo));
+  for (i=PG_DIRIDX(base); i<PG_DIRIDX(limit); i++) {
+    space->directory[i]=pgMkEntry(PG_ZERO,0,0);
+    space->infos[i].moClass=owner;
+  }
+  i=0; /** now we are done we can manually release the semaphore.*/
+  ksemSignal(space->lock);
 
-
+  return xleave(pgAreaSet*, me);
 
  error:
-  if (me->lock) ksem
+  if (i) ksemSignal(space->lock);
+  if (me->byAddr) avlKill(me->byAddr);
+  if (me->bySize) avlKill(me->bySize);
+  if (me->lock) ksemKill(me->lock);
   if (me) kfree(me);
+  return NULL;
 }  
 
     

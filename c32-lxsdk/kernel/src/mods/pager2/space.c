@@ -19,6 +19,7 @@
  **   pype - 1.4.2 - inserting use of memory classes IDs for clone**
  **   pype - 19.8.3- using KDS2 require changing types of pgGetFrm**
  **     and pgRlsFrm() from function pointers to pure functions   **
+ **   pype - 1.10.3- allocate a semaphore for locking directory   **
  *******************************************************************/
 
 #define __PAGER2__
@@ -142,6 +143,7 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
   pgEntry* newtbl=NULL;
   struct pgFVMsg mapping={nb:1,logical:0,pages:{first:0}};
   pgSpace *me;
+  kSemaphore *lock=NULL;
 
   enter(DBPAGING,"space::space");
   sign("creating a new page directory...");
@@ -153,6 +155,8 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
   if (!(newtbl=(pgEntry*)mapping.logical)) goto fail;
   sign(" mapped@%x\n",newtbl);
 
+  if (!(lock=ksemNew(1))) goto fail;
+
   sign("copying existing directory...");
   memcpy(newtbl,pgCurrSpace()->directory,PG_SIZE);
   newtbl[PG_TBL_ENTRIES-2].ia.frame_addr=mapping.pages.first;
@@ -160,13 +164,14 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
   anykey();
 
   sign("creating an address space descriptor...\n");
-  me=(pgSpace*)kalloc(KMEM_KERNEL,sizeof(pgSpace));
+  if (!(me=(pgSpace*)kalloc(KMEM_KERNEL,sizeof(pgSpace)))) goto fail;
   *me=*pgCurrSpace();
   me->pdbr_copy=mapping.pages.first<<12;
   me->directory=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12));
   me->FirstTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22));
   me->LastTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-1)<<12));
   me->nextFree=0;
+  me->lock=lock;
   sign("pdbr=%x - ldir@%x - tbl1@%x - tblN@%x",me->pdbr_copy,me->directory,
 	me->FirstTable,me->LastTable);
   sign("infos @ %x",me->infos);
@@ -181,8 +186,11 @@ kdsError spaceCtor(void* s, register struct pgSNMsg* m)
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
      log(KLOG_ERROR,0,"failed to register address space %x",me->pdbr_copy);
   return intleave(KDSE_OK);
+
+  //--- failure recovery code
  fail:
   log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
+  if (lock) ksemKill(lock);
   if (mapping.pages.first) pgReleaseFrame(mapping.pages.first);
   return intleave(errno);
 }
@@ -527,6 +535,7 @@ kStatus killProcessJob(struct kMsg *job)
 
       sign("releasing space descriptor %x and process descriptor %x\n",
 	   proc->space,proc);
+      ksemKill(proc->space->lock);
       kfree(proc->space);
 
       sign("releasing PID\n");

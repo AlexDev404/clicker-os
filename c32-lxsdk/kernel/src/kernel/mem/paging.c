@@ -13,8 +13,9 @@
  ** Initial release : pype - about 05.03.01                   **
  ** Last Change : pype - 26.3.1 : pfault handler supports ZERO**
  **      pype - 04.04.01 : bigZone function added             **
- **      pype - 27.04.01 : MO_HANDLE_ZERO support              **
+ **      pype - 27.04.01 : MO_HANDLE_ZERO support             **
  **  pype - 24.2.2 : new MEMMAP support                       **
+ **  pype - 01.10.03 : add a 'lock' on the page directory     **
  ***************************************************************/
 
 #define __HANDLER_EXTENSION__
@@ -183,6 +184,9 @@ kStatus pgInit()
     return intleave(SUCCESS);
   }
 
+  sign("creating access control\n");
+  sysSpace.lock=ksemNew(1);
+
   sign("declaring a MM_PAGED region:");
   anykey();
   mmRegionRegister(&kPagedRegion,&bitMemMan);
@@ -307,12 +311,14 @@ int pgNewTable(pgSpace *s,moClass *clss)
   ulong table=0;
   enter(DBPAGING,"newTable");
   if (!s) s=&sysSpace;
+  ksemWait(s->lock);
   sign("looking up for a free slot (free=%i)",s->nextFree);
   for (i=(s->nextFree+1)%PG_TBL_ENTRIES;
        i!=s->nextFree && !pgIsFree(s->directory[i]);
        i=(i+1)%PG_TBL_ENTRIES) sign(".");
   if (!pgIsFree(s->directory[i])) {
     sign("cannot allocate entry\n");
+    ksemSignal(s->lock);
     return intleave(-1);
   }
   sign("storing free pointer %i for next call\n",i);
@@ -335,9 +341,11 @@ int pgNewTable(pgSpace *s,moClass *clss)
     sign("initialising the table...\n");
     anykey();
     _init_table(_mapTable(i));
+    ksemSignal(s->lock);
     return intleave(i);
   } else {
     sign("cannot allocate table\n");
+    ksemSignal(s->lock);
     anykey();
     return intleave(-1);
   }

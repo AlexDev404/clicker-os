@@ -14,6 +14,7 @@
  ** Last change: pype - 19.09.01 - english comments              **
  ** pype - 21.01.03 - don't change "errno" with err(0).          **
  ** pype - 21.04.02 - support for C++ inclusion                  **
+ ** pype - 01.10.03 - introduce KERR_INUSE                       **
  ******************************************************************/
 
 
@@ -40,15 +41,16 @@ typedef enum kError {
   //--- generic errors  --------
   KERR_UNKNOWN=-1,
   KERR_OK=0,   //!< no error
-  KERR_NOMEM,  //!< not enough memory to perform requested operation
-  KERR_NOENT,  //!< unknown object
-  KERR_PARAM,  //!< invalid parameter
-  KERR_NOBLOCK,//!< access denied (buffers full in non-blocking mode)
-  KERR_DENIED, //!< access denied (for security reasons)
-  KERR_MCODE,  //!< invalid resource method id.
-  KERR_STARVE, //!< some resources are exhausted
-  KERR_FORMAT, //!< some external file has not the appropriated format.
-  KERR_HARDWARE, //!< hardware command went bad
+  KERR_NOMEM,  //!< (1) not enough memory to perform requested operation
+  KERR_NOENT,  //!< (2) unknown object
+  KERR_PARAM,  //!< (3) invalid parameter
+  KERR_NOBLOCK,//!< (4) access denied (buffers full in non-blocking mode)
+  KERR_DENIED, //!< (5) access denied (for security reasons)
+  KERR_MCODE,  //!< (6) invalid resource method id.
+  KERR_STARVE, //!< (7) some resources are exhausted
+  KERR_FORMAT, //!< (8) some external file has not the appropriated format.
+  KERR_HARDWARE, //!< (9) hardware command went bad
+  KERR_INUSE,  //!< (10) attempt to allocate something already in use.
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure
