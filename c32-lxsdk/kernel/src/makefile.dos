@@ -18,6 +18,8 @@ srcpath=$(CLICKER)/kernel
 # where did you put the tools (slang, modmaker ...)
 toolpath=$(CLICKER)/tools
 
+apipath=$(CLICKER)/kernel/src/head/api
+
 
 # assembler used. I suggest nasm 0.98 - patched to support INCLUDEs
 asm=$(toolpath)/asm/nasm$(EXE_SUFFIX)
@@ -55,3 +57,5 @@ makeall=$(toolpath)/misc/dosmkall.exe all $(SUBDIRS)
 #cleanall=for %i in ($(SUBDIRS)) do make -C %i clean
 cleanall=$(toolpath)/misc/dosmkall.exe clean $(SUBDIRS)
 progmk=$(toolpath)/pmk/progmk.exe
+
+depend=perl $(toolpath)/misc/depend.pl

@@ -31,7 +31,7 @@ $(targetdir)/$(module).drv: $(module).mo $(modmaker)
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 	@ echo 'converting with $(modmaker)'
 
-	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) $(moddebug) --x-dos
+	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) $(moddebug) --x-dos --x-auto
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker)
