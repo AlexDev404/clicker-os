@@ -44,6 +44,7 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
 {
    const byte *data ;
    byte s ;
+   int i = 0 ;
    length = (length+1)&~1 ;
    log(KLOG_LOG,0,"ne2k-toNic: Preparing For Remote Transfer") ;
    out(d->ioport + REMOTEBYTECOUNT0, (length>>0)&0x00ff) ;
@@ -53,12 +54,24 @@ void toNic(ne2kDevice *d, const void *packet, unsigned length, unsigned int page
    out(d->ioport + COMMAND, CR_STA | CR_RD1) ;
    data=packet ;
    log(KLOG_LOG,0,"ne2k-toNic: Transferring Packet Data To Nic") ;
+   kprint("Packet\n") ;
+   kprint("-------------------------------------------------\n") ;
+   kprint("|00|01|02|03|04|05|06|07|08|09|0A|0B|0C|0D|0E|0F|\n") ;
+   kprint("-------------------------------------------------\n") ;
    while(length>0){
      out(d->ioport + IOPORT, *data) ;
+     kprint(" %2x",*data) ;
+     nanosleep(100) ;
+     i++ ;
+     if(i>0xF){
+       kprint("\n") ;
+       i=0 ;
+     }
      data++ ;
      length-- ;
    }
-   log(KLOG_LOG,0,"ne2k-toNic: Waiting For End Of DMA Signal") ;
+   kprint("\n-------------------------------------------------\n") ;
+   log(KLOG_LOG,0,"ne2k-toNic: Waiting For End Of Remote DMA Interrupt Signal") ;
    while(((s=inb(d->ioport + INTERRUPTSTATUS))&0x40)==0)
      ;
    out(d->ioport + INTERRUPTSTATUS, 0x40) ;
@@ -75,7 +88,7 @@ server "dev.net" {
         while ((s=inb(dev->ioport + COMMAND)) & CR_TXP) {
           log(KLOG_LOG,0,"ne2k-transmit: Transmit in progress, waiting...") ;
         }
-        log(KLOG_LOG,0,"ne2k-transmit: Nic Ready To Transmit") ;
+        log(KLOG_LOG,0,"ne2k-transmit: Nic Ready To Transmit Packet Length %i",m->length) ;
         toNic(dev, m->packet, m->length, TRANSMITBUFFER<<8) ;
         log(KLOG_LOG,0,"ne2k-transmit: Preparing To Notify Nic To Transmit") ;
         out(dev->ioport + TRANSMITPAGE, TRANSMITBUFFER) ;
