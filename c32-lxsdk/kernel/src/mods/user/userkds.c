@@ -8,9 +8,28 @@
 
 #include <sys/kds.h>
 #include <mem/import.moh>
-#include <koLib/cursor.h>
+#include <koLib/setavl.h>
+#include <mem/pgareas.h>
 
-@resource kdsName as 'KNAM' {
+
+
+  /*! scans through the local pgAreas list for a memory object 
+   *  of class classname.
+   */
+moObject* moLookup(char *classname) 
+{
+  avlCursor *objects=(avlCursor*) avlMap(pgCurrSpace()->areas->byAddr);
+  pgAreaInfo *pa=NULL;
+  for (pa=objects->_class->move(objects,SET_SEEKBOF);pa;
+       pa=objects->_class->move(objects,SET_SEEKNEXT)) {
+    if (strcmp(pa->owner->_class->pname,classname)==0)
+      break;
+  }
+  objects->_class->kill(objects);
+  return pa?pa->owner:NULL;
+}
+
+@resource kdsName as "KNAM" {
   private {
     //! store the namer where we are
     kdsNamer *namer;
@@ -31,11 +50,10 @@
   {
     byte type;
     namer=kdsLookup(NULL,upath,&type).set;
-    //    assert(type==KDS_SET);
-    import=moLookup("import");
+    import=(moImportObject*) moLookup("import");
     if(!import) {
       moImportInit params={
-	pool: getSysGlocals()->thread->pnfo->user,
+	pool: getSysGlocals()->thread->pnfo->userSpace,
       };
       moClass *_class=moFindClass("import");
       import=(moImportObject*)_class->create(_class,&params);
@@ -49,11 +67,11 @@
 
   //! tells how many entries exists in the set.
   method count()  {
-     return namer->store->items;
+    return namer->store->items;
   }
 
-  method lookup(@user(char*) key, @out(kdsValue) target, 
-			       @out(unsigned)len) {
+  method lookup(@user(char*) key, @out unsigned target, 
+		@out unsigned len) {
 	  
      byte type;
      // set up the local KDS domain.
@@ -63,18 +81,18 @@
 	case KDS_ATOMIC|KDSA_INT:
 	case KDS_SERIAL:
 	case KDS_ATOMIC|KDSA_POINTER:
-	  target=val;
+	  target=val.i;
 	  break;
 	case KDS_ATOMIC|KDSA_ALPHA:
 	  // we assume we received a mapping of the remote string
 	  // the user should have provided a 2-slots 
 	  len=strlen(val.str);
-	  target.str=val.str;
+	  target=val.i;
 	  break;
 	case KDS_ATOMIC|KDSA_RAW:
 	  // same assumption about mapping
 	  len=*(((dword*)val.ptr)-1);
-	  target=val;
+	  target=val.i;
 	case KDS_SET:
 	  // now, if the user wishes, we can enter the set later.
 	  child=val.set;
@@ -86,7 +104,6 @@
 	  
        }
      return type;
-
   }
 
 }

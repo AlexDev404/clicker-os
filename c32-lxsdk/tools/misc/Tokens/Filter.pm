@@ -64,6 +64,11 @@ sub subset {
   return $new;
 }
 
+sub isempty {
+    my $self=shift;
+    return $#{$self->{HERE}}==-1;
+}
+
 
 sub show {
   my $self=shift;
@@ -154,7 +159,7 @@ sub match {
     push @content,$self->{"_$_"};
   }
   $self->{mismatch}="";
-  return @content;
+  return \@content;
 }
 
 # scans the code forward from THIS until we find a pattern 
@@ -165,7 +170,7 @@ sub scan {
   my $found;
 
   my ($type)=split /:/,$pat[0];
-  for ($found=''; !$found && $self->{THIS}<$#{$self->{HERE}}; 
+  for ($found=''; !$found && $self->{THIS}<=$#{$self->{HERE}}; 
        $self->{THIS}++) {
     $self->{HERE}->[$self->{THIS}]->{type} eq $type or next;
     $found = $self->match(0,@pat);

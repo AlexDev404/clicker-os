@@ -14,7 +14,7 @@
  **     processExcList loops :(                              **
  *************************************************************/
 @plugin "symbols.pl"
-#define __PARANOIA__
+//#define __PARANOIA__
 
 #include <sys/global.h>
 #include <sys/interrpt.h>
@@ -59,6 +59,8 @@ int SystemCrash=0;
 
 #ifdef __PARANOIA__
 void* backup_list[48];
+#else
+void* backup_list[1];
 #endif
 
 void irqCheckEnabled(int no);

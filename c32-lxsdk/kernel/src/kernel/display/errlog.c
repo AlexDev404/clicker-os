@@ -39,7 +39,7 @@ group "services-var.error" {
 int logLevel=KLOG_DEBUG;
 
 char *logClass[]={
-  "\x2\x8c""X_x GuRu x_X: \x2\x7",
+  "\x2\x8c""@_@ GuRu @_@: \x2\x7",
   "\x2\x8f""SEVERE ERROR: \x2\x7",
   "\x2\x8f""SECURE GUARD: \x2\x7",
   "\x2\x0f""ERROR: \x2\x7",
@@ -69,11 +69,11 @@ server "sys.error" {
       register sysGlocals *sg=getSysGlocals();
       register int* p;
       int start;
-      
+#ifdef __PARANOIA__      
       if (!nestedexc)
 	kprintc(&(banners[2]),"%Clog %x, err %i : [%s]",
 		CON_GOTO(0,0),logEntry,errno,m->format);
-      
+#endif      
       if (m->lvl <= logLevel) {
 	
 	kprintc(&logCon,"%C%4x (%4x, %i):> %s",

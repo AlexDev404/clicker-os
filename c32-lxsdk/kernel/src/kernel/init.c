@@ -9,7 +9,6 @@
  ** Last Changes   : Pype - 10.10.00 - systemheap initializing    **
  **       Pype - xx.03.01 - use System Log instead of ERROR       **
  *******************************************************************/
-#define __PARANOIA__
 #define __DEBUG__
 #define __SYNCHRONIZED_EXIT__
 #include <sys/global.h>
@@ -25,7 +24,7 @@
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
-//#include <einstein.h>
+
 #include <x86/descrtbl.h>
 
 ia32TblReg gdtr;
@@ -137,18 +136,21 @@ void kinit()
   kprint("Initialisation stage 0 %Creached%C\n",
 	CON_COLOR(WHITE,BLACK),CON_COLOR(LGREY,BLACK));
   kprint("use SHIFT+F1 .. SHIFT+F4 to switch consoles\n");
-#ifdef __DEBUG__
-  kprint("kernel in debug-mode(%x) press [SHIFT+SPACE] to bypass anykey()\n",
-	 DbMsk);
-#endif
 #ifdef __PARANOIA__
   kprint("kernel in paranoia mode. extensive useless tests running\n");
 #endif
   asm volatile("sgdt %0"::"m"(gdtr));
   kprint("GDTR: limit = %4x - base %x \n",gdtr.limit,gdtr.base);
 
-  skiplevel=-1;//0;
+#ifdef __DEBUG__
+#ifdef __INTERACTIVE_INIT__
+  kprint("kernel in debug-mode(%x) press [SHIFT+SPACE] to bypass anykey()\n",
+	 DbMsk);  skiplevel=-1;//0;
   anykey();
+#else
+  skiplevel=0;
+#endif
+#endif
   stage=0;
 
 
@@ -213,10 +215,12 @@ void kinit()
   kprint("--\n"
 	 "system ready. You may move to control panels with %C[SHIFT+F4]%C\n", 
 	 CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
+#ifdef __INTERACTIVE_INIT__
   kprint("press %C[ESC]%C now to close initialization thread\n\n",
 	 CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
   while(!dspTestKey(1)) {
   }
+#endif
   //  threadSuspend();
   ksemWait(&exitRequest);
   SOS_exit();

@@ -1,19 +1,22 @@
-/***
- * I/O subsystem test module.
- * This is quite a high-level one, using services internally to
- * interface backend and front end. A nice programming tutorial, indeed.
- * We assume the "services.shower" service will have one interface for
- * each registered info shower, having the same name for both shower pannel
- * and backend server avoiding the risk of names collisions
- *-------------------------------------------------------------------------
- * Initial Release : pype - somewhere around aug. '01
- * Last changes:
- * 25.6.3 : giving "readMBR" a try ...
- * Last Debug : 
- *   pype@15.07.03 - unlocking buffer after the MBR test is completed
- *   pype@15.07.03 - fixing stupid display bug.
- *   pype@2.2.5 - something wrong with "move" code ...
- */
+/****************************************************************************
+ * I/O subsystem test module.                                              **
+ *-------------------------------------------------------------------------**
+ * This is quite a high-level one, using services internally to interface  **
+ * backend and front end. A nice programming tutorial, indeed.             **
+ * We assume the "services.shower" service will have one interface for each**
+ * registered info shower, having the same name for both shower pannel and **
+ * backend server avoiding the risk of names collisions                    **
+ *                                                                         **
+ * When adding new services, please edit 'hello.idl' accordingly           **
+ *-------------------------------------------------------------------------**
+ * Initial Release : pype - somewhere around aug. '01                      **
+ * Last changes:                                                           **
+ * 25.6.3 : giving "readMBR" a try ...                                     **
+ * Last Debug :                                                            **
+ *   pype@15.07.03 - unlocking buffer after the MBR test is completed      **
+ *   pype@15.07.03 - fixing stupid display bug.                            **
+ *   pype@2.2.5 - something wrong with "move" code ...                     **
+ ***************************************************************************/
 @plugin "client.pl","symbols.pl"
 
 client "timing":wakeup as ti;
@@ -148,6 +151,10 @@ server "showers" {
        return /*KERR_UNKNOWN*/KDSE_OK ;
     }
 
+    /** Test the timer service.
+     *   the default port of the backend thread is used to receive notifications of
+     *   timer expiration.
+     */
     method timeout(void*s ,console* con) {
 
       kport_id port=kpDefault();
@@ -164,6 +171,9 @@ server "showers" {
       return errno?errno:KERR_UNKNOWN;
     }
 
+    /** Same kind of test as before, but requesting several notifications
+     *  through the same port and waiting them all.
+     */
     method timeburst(void*srv,console* con) {
       kport_id port=kpCreate(KPORT_BUSY);
       struct _Msg msg;
@@ -171,7 +181,7 @@ server "showers" {
       
       seterrno(0);
       for (i=0;i<3;i++)
-	tiSetAfter(100,port);
+	tiSetAfter(100+i,port);
       log(KLOG_LOG,0,"burst test planned on port %i",port);
       while (i) {
 	kpReceive(port, &msg);
@@ -185,6 +195,11 @@ server "showers" {
       return KERR_OK;
     }
 
+    /** ATA disk test.
+     *  we read disk device IDs in KDS and issue a "read sector" command for 
+     *  each of them. Only the first sector of the disk is read, where we can
+     *  find partitionning info.
+     */
     method readmbr(void*s, void*m) {
       int dev[4]={},i;
       console *con=(console*) m;

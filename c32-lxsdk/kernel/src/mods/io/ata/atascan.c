@@ -269,8 +269,10 @@ kStatus ataInitController(ioAtaController *ctrl)
 
     log(KLOG_LOG,0,"- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
     anykey();
-    if (!ataIdentifyDrive(ctrl,i,&info)) 
-      continue;
+    if (!ataIdentifyDrive(ctrl,i,&info)) {
+      if (errno==KERR_HARDWARE) break;
+      else continue;
+    }
     sign("- creating device info ...\n");
     anykey();
     if (!(nfo=ataCreateDeviceNfo(&info,ctrl,i))) 

@@ -8,9 +8,9 @@ $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 my $ctx=new Tokens::Context('RESOURCE');
 
 $ctx->sethook(\&resource_block_hook,'@resource');
-$ctx->wrinit(0,"#include <sys/global.h>",
-	     "#include <syscall.h>","#include <sys/resource.h>");
-
+$ctx->wrinit(0,"#include <api/kernel.api>","#include <sys/global.h>",
+	     "#include <syscall.h>","#include <sys/resource.h>",
+	    "#include <sys/kalloc.h>");
 
 return true;
 
@@ -72,7 +72,7 @@ sub process_all_instances {
 
 }
 
-# initially sub moclass_ctor_params {
+# everytime a 'watched' symbol is met, we replace it.
 sub rewrite_symbol {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
@@ -86,6 +86,9 @@ sub rewrite_symbol {
   return 1;
 }
 
+my $method_context;
+
+#perform method rewriting rules. This include 
 sub resource_method {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
@@ -96,10 +99,38 @@ sub resource_method {
 
   my $args=$code->subset(2);
   my $mth= $code->content(1);
+  $ctx->wrfini(0,"return __kr_retval;");
   my ($inregs,$outregs) = &scan_args($args);
-  $code->content(0,"int __kr_$resource->{resource_name}__",
+  $code->content(0,"int"," __kr_$resource->{resource_name}__$mth",
 		 "(kResource* __resource, kresParams* __params)");
+  $ctx->wrinit(0,"struct __kr_$resource->{resource_name}_private* this=",
+	       "__resource->descr;",
+	      "int __kr_retval=0;");
+  $ctx->wrfini(0,"__kr_end_method:");
+  $ctx->sethook(\&return_hook,"return");
+  print STDERR "hook for return activated.\n";
+  push @{$resource->{resource_methods}}," __kr_$resource->{resource_name}__$mth";
+    
 }
+
+
+# rewrite a call to "return" in a method.
+sub return_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+
+  print STDERR "$tagname($mode): ".$code->show()."\n";
+
+  $code->content(0,"{__kr_retval=")
+    if $code->match(0,qw(THIS));
+  if ($code->scan(qw(EOI))) {
+    $code->content(0,"; goto __kr_end_method;}");
+    print STDERR "translated: ".$code->show()."\n";
+  } else {
+    die "failed to scan for EOI in ".$code->show;
+  }
+}
+
 
 sub resource_ctor {
   my ($mode, $tagname)=@_;
@@ -125,7 +156,7 @@ sub resource_ctor {
   $code->content(0,"kresDescriptor* __kr_$resource->{resource_name}_create",
 		 "(kResource* __resource, kresParams* __params)");
   $ctx->disable('create','destroy','private','method');
-
+  $resource->{resource_ctor}='yes';
 }
 
 sub resource_dtor {
@@ -135,18 +166,30 @@ sub resource_dtor {
 
   ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST SBLK)))
     or die "invalid syntax for \@resource:create";
-  $code->content(0,"kStatus __kr_$resource->{resource_name}_destroy",
+  $code->content(0,"kStatus"," __kr_$resource->{resource_name}_destroy",
 		 "(struct kResource* __resource)");
   $ctx->wrinit(0,"struct __kr_$resource->{resource_name}_private* this=",
 	       "__resource->descr;");
-  $ctx->wrfini(0,"return SUCCESS;");
+  $ctx->wrfini(0,"kfree(this);",
+	       "return SUCCESS;");
   $ctx->disable('create','destroy','private','method');
+  $resource->{resource_dtor}='yes';
 }
 
 
 
 sub write_resource_structure {
-
+  my $resource=$context;
+  $ctx->write(0,"struct kresClass __kr_$context->{resource_name}_class = {",
+	      "id: $context->{resource_shortname},",
+	      "nbMethods:".$#{$context->{resource_methods}}.",",
+	      exists $context->{resource_ctor}?"__kr_$context->{resource_name}_create,":"",
+	      exists $context->{resource_dtor}?"__kr_$context->{resource_name}_destroy,":"",
+	      "method:{",
+	      join ',',@{$context->{resource_methods}},
+	      "}",
+	      "};"
+	     );
 }
 
 
@@ -158,7 +201,10 @@ sub scan_args {
   # process all the arguments. If '@user' magic word is found, insert
   # an extra argument for passing it. Perform registers allocation and stuff.
 
+    return if $args->isempty();
+    
   do {
+      print STDERR $args->show."\n";
     if ($args->match(0,qw(FUNC:@user LIST WORD))) {
       #we have a user-passed argument. call userAddress() to retrieve its
       #value if needed.
@@ -179,18 +225,19 @@ sub scan_args {
 		   "=userAddress(0,KPARAM$outregs(__params),KPARAM".
 		   ($outregs+1)."(__params),0);");
       $inregs+=2;
-    } elsif ($args->match(0,qw(WORD:@out WORD))) {
+    } elsif ($args->match(0,qw(WORD:@out WORD WORD))) {
       # we have an atomic argument ... 
       die "not enough registers to assume parameters list" if $outregs>5;
-
-      $ctx->wrfini(0,$args->content(0)." ".$args->content(1).
-		   "=KPARAM$outregs(__params);\n");
-      push @defs, $args->content(0)." ".$args->content(1);
-      $outregs++;
+	$basetype=$args->content(1);
+	$varname=$args->content(2);
+	print STDERR "output argument $varname\n";
+	$ctx->wrinit(0,"$basetype $varname;");
+	$ctx->wrfini(0,"KPARAM$outregs(__params)=$varname;\n");
+	$outregs++;
     } elsif ($args->match(0,qw(WORD WORD))) {
       # we have an atomic argument ... 
       die "not enough registers to assume parameters list" if $inregs>5;
-
+	
       $ctx->wrinit(0,$args->content(0)." ".$args->content(1).
 		   "=KPARAM$inregs(__params);\n");
       push @defs, $args->content(0)." ".$args->content(1);
@@ -200,6 +247,6 @@ sub scan_args {
     } else {
       die "cannot understand argument in ".$args->show();
     }
-  } while ($args->scan(0,qw(LSEP)));
+  } while ($args->scan(qw(LSEP)));
   return ($inregs, $outregs);
 }

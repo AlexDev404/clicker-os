@@ -17,18 +17,17 @@ using "sys.binterpreter":program as prog;
 #include <sys/process.h>
 #include <syscall.h>
 #include "noexport.h"
-/* are those really needed ? 
-typedef enum syscodes{
-  SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
-  SC_PROC_EXEC,SC_PROC_GETPID
-} syscodes;
-*/
+
+extern struct kresClass __kr_kdsName_class;
+
 kStatus init()
 {
   kStatus ok=FAIL;
 
   enter(DBINIT,"userlevel::init");
   ok=progDoInit() && binDoInit();
+
+  kresClassRegister("KNAM", &__kr_kdsName_class);
 
   return intleave(ok);
 
