@@ -9,29 +9,120 @@
  *******************************************************************/
 
 
-//#define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
+#define __SYS__PAGING_COW_PREFIX(x) cow##x
 #include <api/kpaging.api>
 #include <mem/pgareas.h>
 #include <sys/sos.h>
-//#include <mem/pager2.h>
 
 #include <slang.h>
 
-//extern pgTable FrameViewer;
 byte *pgCountTable;
-
 #define phys_max_size (dword)_Sptr->maxhimem
 
 /*! \addtogroup modpager2
  * @{ 
  */
 
+
+/* we need SOS informations about memory map to be sure
+ * we use the 'correct' amount of physical memory
+ */
 symbols group("ksyms")
      import("SOSapi") struct SOSapi *_Sapi;
      import("SOSptr") struct SOSptr *_Sptr;
-     export("pgCount")
+end
+end
+
+//! Tag Memory in order to offer it as 'shared'
+/*! this method should be called before any FORK occurs 
+ *  the caller is expected to have a lock on the address space.
+ * \see cow.nfo for details.
+ */
+kdsError _pgCowShare(void *s, register struct cow_share_msg *m)
+{
+  enter(DBPAGING,"pager2.cow::share");
+
+  pgSetMap(m->from, m->to, NULL, PGMAP_COPYONWRITE);
+
+  return intleave(KDSE_OK);
+}
+
+#undef __FAIL_LEAVE(x)
+#define __FAIL_LEAVE(x) xleave(kdsError,errno)
+
+//! get an alias for a list of (already mapped as COW) pages.
+/*! this is to be called in a new (forked) address space
+ *  to inform the system the pages have one more reference.
+ *  the caller is expected to have a lock on the address space.
+ */
+kdsError _pgCowMap(void *s, register struct cow_map_msg *m)
+{
+  mmAddr_t *pages;
+  int i;
+  enter(DBPAGING,"pager2.cow::map");
+  sign("mapping [%x..%x] one more time\n",m->from,m->to);
+  if (m->to<=m->from) 
+    errsign(KERR_PARAM,"invalid vaddr range");
+  if (!(pages=pgGetMap(m->from, m->to, NULL)))
+    errsign(0,"cannot extract pages for this vaddr");
+
+  for (i=0;i<(m->to - m->from);i++) {
+    if (pgCountTable[pages[i]]==255)
+      errlog(KLOG_PANIC,KERR_PARAM,"page %x has too many references",pages[i]);
+    pgCountTable[pages[i]]++;
+  }
+  return intleave(KDSE_OK);
+}
+
+kdsError _pgCowTake(void *s,register struct cow_take_msg *m)
+{
+  mmAddr_t page=MM_NOTFOUND;
+  enter(DBPAGING,"pager2.cow::take");
+
+  sign("reading mapping for vaddr %x...",m->addr);
+  pgGetMap(m->addr,m->addr+1,&page);
+
+  if (page==MM_NOTFOUND) 
+    errsign(0,"nothing mapped here.");
+  
+  sign("%x\n",page);
+
+  if (pgCountTable[page]) {
+    mmAddr_t newpage=MM_NOTFOUND;
+    vaddr_t newmap;
+
+    sign("this page still has %i additionnal reference(s).\n",
+	 pgCountTable[page]);
+
+    if ((newpage=mmAlloc(MM_PAGED))==MM_NOTFOUND) 
+      errsign(0,"cannot allocate a new page for cloning");
+    
+    if ((newmap=pfv_map(newpage))==INV_VADDR)
+      errsign(0,"cannot map new page for cloning");
+
+    sign("ready to copy pages [%x->%x]...",m->addr,newmap); anykey();
+    memcpy(a2l(newmap),a2l(m->addr),PG_SIZE);
+    sign("done\n"); anykey();
+    
+    pfv_unmap(newmap,newpage);
+    
+    sign("now replacing old frame %x with %x", page, newpage);
+    pgSetMap(m->addr,m->addr+1,PGHERESINGLE(newpage),PGMAP_READWRITE);
+
+  } else {
+    sign("this page has no other references. Free for use.\n");
+  }
+}
+
+
+kdsError _pgCowRelease(void *s, register struct cow_release_msg *m);
+
+
+#ifdef __OBSOLETE__
+     //     export("pgCount")
      //! adds _inc_ references to the physical page frame _pnum_
      /*! _inc_ might be negative or even zero. 
       *  note that even so, we will never go down from zero.
@@ -42,17 +133,20 @@ int pgCount(dword pnum, int inc)
   byte oldCount=0;
   enter(DBPAGING,"paging::count");
   sign("testing pnum=%x...\n",pnum);
-  if ((pnum<<12)<phys_max_size){
+  if ((pnum*PG_SIZE)<phys_max_size){
     oldCount=pgCountTable[pnum];
     if (oldCount || inc>0) pgCountTable[pnum]+=inc;
-    sign("%i aliases for physical address %x\n",oldCount+inc,pnum<<12);
+    sign("%i aliases for physical address %x\n",oldCount+inc,pnum*PG_SIZE);
   }
   leave();
   return oldCount;
 }
+#endif
 
-end
-end
+
+
+
+
 
 //extern pgExtraHandlerType* pgExtraHandler;
 
@@ -81,7 +175,7 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
       dword oldpage;
       sign("default handling for copy-on-write:\n");
       oldpage=pte->ia.frame_addr;
-      sign("- decrementing reference count for frame %x",oldpage<<12);
+      sign("- decrementing reference count for frame %x",oldpage*PG_SIZE);
       if (pgCount(oldpage,-1)) {
 	char* from;
 	char* to=(char*)l2a((void*)(((dword)addr)&0xfffff000));
@@ -91,7 +185,7 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
 	if (!newpage) 
 	  errlog(KLOG_SEVERE,KERR_NOMEM,"COW:No more physical pages");
 	sign("%x\n",newpage);
-	pte->ia.frame_addr=newpage<<12;
+	pte->ia.frame_addr=newpage*PG_SIZE;
 	pte->raw|=PG_WRITABLE;
 	pgFlushOneTlb(a2l(addr));
 	sign("mapping old page somewhere else...\n");
@@ -134,7 +228,7 @@ byte *pgcount_tbl;
 mmPages_t pgCountInit()
 {
   mmPages_t toAlloc;
-  //  dword pos;
+
   
   enter(DBPAGING|DBINIT,"pgcount::init");
   
@@ -143,19 +237,19 @@ mmPages_t pgCountInit()
   toAlloc=(phys_max_size)>>24;
   if (phys_max_size & 0xffffff) toAlloc++;
 
-  counter_area=pgaSetup(NULL,(vaddr_t)0xfffff000 - (toAlloc<<12),
+  counter_area=pgaSetup(NULL,(vaddr_t)0xfffff000 - toAlloc*PG_SIZE,
 			(vaddr_t)0xffffefff, 
 			&pgcounter_object);
   if (!counter_area) 
     errlog(KLOG_ERROR,0,"cannot setup %i pages from %x for pgcount",
-	   toAlloc, 0xfffff000 - (toAlloc<<12));
-  if (!pgSetMap(0xfffff000 - (toAlloc<<12),0xfffff000,NULL,PGMAP_AUTOZERO))
+	   toAlloc, 0xfffff000 - (toAlloc*PG_SIZE));
+  if (!pgSetMap(0xfffff000-toAlloc*PG_SIZE, 0xfffff000, NULL, PGMAP_AUTOZERO))
     errlog(KLOG_ERROR,0,"cannot setup mapping for pgcount pages");
-
+  
   pgcount_tbl=a2l(pgaBase(counter_area));
 
   log(KLOG_LOG,0,"pgcount successfully initialized at %x, %iMB -> %i pages",
-      pgcount_tbl,phys_max_size>>20,toAlloc);
+      pgcount_tbl, phys_max_size>>20, toAlloc);
   return intleave(toAlloc);
 }
 

@@ -2213,3 +2213,10 @@ h34r7	fi><ed now. Hope it'll work
 
 	Hmm ... looks like zero-allocated pages were not writable by the 
 	system. Patch it for future support of system-COW.
+	
+	
+30.03.04
+qu4rter	worked with whyme_t to make the sources compile under DjGPP again.
+c3ntury	patches submitted to clicker-0.8.11xp are now included. 
+	The pager2 has a restored (though limitted) FrameViewer implemen-
+	-tation. 

@@ -37,7 +37,6 @@
 /* ===================================================================
     consants and architecture-dependent defines
    =================================================================*/
-#define NULL (void*)0L
 #define __IA32__
 #define __CLICKER__
 #define __FLAT_STACK__

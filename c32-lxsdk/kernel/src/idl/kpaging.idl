@@ -67,6 +67,7 @@ service sys.paging {
    */
   interface cow {
     void share(vaddr_t from,to;);
+    status map(vaddr_t from, to;);
     status take(vaddr_t addr);
     void release(vaddr_t from,to;);
   }

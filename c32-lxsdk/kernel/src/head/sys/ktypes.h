@@ -149,6 +149,8 @@ typedef dword vaddr_t;
  * *not* want to worry about vaddr_t-to-void* conversion.
  */
 #ifndef __TOOLS__
+#define NULL (void*)0L
+
 //! a2l(INV_VADDR) == NULL
 #define INV_VADDR ((vaddr_t)code32a)
 

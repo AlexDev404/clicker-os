@@ -14,6 +14,8 @@
 #define __CLUSTER_C
 #include <api/kernel.api>
 #include <sys/global.h>
+
+#define __SYS__PAGING_COW_PREFIX(x) cow##x
 #include <api/kpaging.api>
 
 #include <mem/moclass.h>
@@ -188,6 +190,14 @@ kStatus init()
 }
 
 server("pager II","sys.paging")
+     implements("cow")
+     method("share") _pgCowShare(void *s, register struct cow_share_msg*);
+     method("take") _pgCowTake(void *s,register struct cow_take_msg*);
+     method("map") _pgCowMap(void *s,register struct cow_map_msg*);
+     method("release") _pgCowRelease(void *s, register struct cow_release_msg*);
+     end
+end
+
 
 /*
   server("pager II","sys.paging")
