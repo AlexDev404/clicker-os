@@ -15,7 +15,7 @@
  ** Last changes : pype - 26.03.02 - lzCheck() function                 **
  ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.  **
  *************************************************************************/
-//#define __PARANOIA__
+#define __PARANOIA__
 #define __MEM_LOSTZONE_C
 
 #include <sys/global.h>
@@ -38,6 +38,7 @@ static void lzCheck(lzObject *me, char* message)
    enter(DBMEM|DBALLOC|DBMISC,"lostzone::check");
    sign("checking allocator @ %x (%i boxes from %x)",me,
 	me->nbBoxes, me->base);
+   sign("%i zone requests, %i zones add\n",me->nbget, me->nbadd);
    for (i=0;i<me->nbBoxes;i++) {
 	int max=0;
         lzZone *z,*zp;
@@ -110,6 +111,7 @@ void *lzGet(lzObject *me, dword size)
   enter(DBMEM|DBALLOC,"lost::get");
 #ifdef __PARANOIA__
   lzCheck(me,"before entering lost::get");
+  me->nbget++;
 #endif
   anykey();
   for (i=0; i<me->nbBoxes; i++) {
@@ -227,10 +229,15 @@ lzZone* lzAdd(lzObject *me, void* pos, dword size)
   enter(DBMEM|DBALLOC,"lost::add");
 #ifdef __PARANOIA__
   lzCheck(me,"entering lost::add");
+  me->nbadd++;
 #endif
   anykey();
-  z->magic.id=ZONE_MAGIC;
-  z->size=size;
+  *z=(lzZone) {
+    magic:{id:ZONE_MAGIC},
+    size: size,
+    prev:NULL,
+    next:NULL,
+  };
   
   boxnum=startBoxOf(pos);
 #ifdef __PARANOIA__
@@ -335,7 +342,7 @@ lzZone* lzAdd(lzObject *me, void* pos, dword size)
 	    }
 	    break;
 	  }
-	  sign(".");
+	  sign("(%x)",upper);
 	  upper=upper->next;
 	}
 	sign("done\n");
@@ -389,6 +396,8 @@ lzObject* lzSetup(lzObject *setup, int box, dword base)
       first:&(setup->first),
       max:0,
     };
+
+  lzCheck(setup, "lost::setup");
 
   return xleave(lzObject*, setup);
 }
