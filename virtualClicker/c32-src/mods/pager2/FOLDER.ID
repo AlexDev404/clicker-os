@@ -1,253 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/mods/pager2 directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/pager2 </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="exports.c">exports.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>virtualCopyTable, 
-discardTable, 
-pgCount, 
-logClient, 
-pgTableClient, 
-pgZoneClient, 
-_pgClusterNew, 
-_pgClusterKill, 
-_pgClusterGet, 
-_pgClusterFree, 
-_pgClusterRegion, 
-_pgClusterSetMode, 
-pfvMap, 
-pfvUnmap, 
-spaceCtor, 
-spaceDtor, 
-spaceSearch, 
-pidClient, 
-, 
-, 
-moduleLinkInfos, 
-, 
-kdefClient, 
-pager_II_sys_paging_implements[], 
-, 
-define_services[], 
-kdefSyms, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="out.c">out.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td></td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pager2.c">pager2.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-cmControl, 
-symbols, 
-group(), 
-import(), 
-import(), 
-import(), 
-, 
-kolistCmInit, 
-, 
-pgClusterRegion(), 
-pgClusterNew(), 
-pgClusterKill(), 
-pgClusterGet(), 
-pgClusterFree(), 
-pgClusterSetMode(), 
-typedef, 
-typedef(), 
-typedef(), 
-symbols, 
-import(), 
-import(), 
-import(), 
-end, 
-, 
-cmClass, 
-void, 
-, 
-kStatus, 
-, 
-server(), 
-implements(), 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-method(), 
-, 
-implements(), 
-method(), 
-method(), 
-implements(), 
-method(), 
-method(), 
-method(), 
-end, 
-client(), 
-, 
-service(), 
-interface(), 
-interface(), 
-interface(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pager2.d">pager2.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="pager2.map">pager2.map</a></td>
-<td> .map fichier </td>
-</tr>
-<tr valign="top"><td><a href="pager2.mo">pager2.mo</a></td>
-<td> .mo fichier </td>
-</tr>
-<tr valign="top"><td><a href="pfviewer.c">pfviewer.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-FrameViewer, 
-mappingMode, 
-kStatus, 
-, 
-moClass, 
-, 
-, 
-kError, 
-, 
-pfvUnmap(), 
-, 
-kStatus, 
-, 
-kStatus, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pfviewer.d">pfviewer.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="pgclustr.c">pgclustr.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-int, 
-, 
-static, 
-, 
-static, 
-, 
-pgClusterEntry, 
-, 
-pgClusterRegion(), 
-, 
-pgClusterNew(), 
-, 
-pgClusterKill(), 
-, 
-pgClusterBottomGet(), 
-, 
-, 
-pgClusterGet(), 
-, 
-, 
-void, 
-, 
-pgClusterSetMode(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pgclustr.d">pgclustr.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="pgcount.c">pgcount.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-pgCountTable, 
-, 
-symbols, 
-import(), 
-import(), 
-export(), 
-pgCount(), 
-, 
-group(), 
-import(), 
-import(), 
-import(), 
-end, 
-kStatus, 
-, 
-pgCountInit(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="pgcount.d">pgcount.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="space.c">space.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-typedef(), 
-typedef(), 
-, 
-addressSpaces, 
-symbols, 
-group(), 
-import(), 
-import(), 
-export(), 
-virtualCopyTable(), 
-, 
-export(), 
-discardTable(), 
-end, 
-, 
-spaceCtor(), 
-, 
-spaceDtor(), 
-, 
-_showClasses(), 
-, 
-kStatus, 
-, 
-, 
-kStatus, 
-, 
-, 
-spaceSearch(), 
-, 
-setIntCompare(), 
-, 
-spaceInit(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="space.d">space.d</a></td>
-<td> .d fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>

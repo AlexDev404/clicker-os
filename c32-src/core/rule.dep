@@ -1,6 +1,0 @@
-# checking dependencies again
-	@echo "dependencies for $< -> $@"
-	@$(asm) -M $< $(aflags) \
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(asm) -M $< $(aflags) \
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
