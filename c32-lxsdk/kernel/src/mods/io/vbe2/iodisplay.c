@@ -4,6 +4,9 @@
 #include <drivers.h>
 #include <policy.h>
 #include <api/ioman.sym>
+#include <mem/paging.h>
+#include <mem/pgareas.h>
+#include <mem/pglist.h>
 
 using "dev.display":modes as video;
 
@@ -122,13 +125,40 @@ kdsImplement *server_ptr;
 server "dev.display" {
   implements modes {
 
-    method setMode (void* s, message m) {
+    method setMode (vbeDriver* vbe, message m) {
       X_REGS16 in, out;
       struct vbeModeInfo* vmi;
+
+      static moClass fbClass={
+	pname:"vbe framebuffer"
+      };
+      static moObject fbObject={
+	_class:&fbClass,
+      };
+
       enter(DBIO|DBINIT,"display:modes::setMode");
       in.x.ax=0x4f02;
       in.x.bx=0x4000|m->mode;
       vmi=vbeGetModeInfo(m->mode);
+
+      if (vmi) {
+	struct pgFlist pf={
+	  from: mm_abs2mm(vmi->physbase),
+	  to:   mm_abs2mm(vmi->physbase+vbe->vib->totalMemory*65536),
+	  next:NULL,
+	};
+	pgAreaInfo pi=
+	  pgaAlloc(NULL,vbe->vib->totalMemory*65536,
+		   getSysGlocals()->thread->pnfo->userSpace,
+		   &fbObject);
+	pgSetMap(pgaBase(pi), pgaLimit(pi), &pf, PGMAP_READWRITE);
+      }
+      {
+	word selector=segUser();
+	m->vram=pgaBase(pi)-segGetBase(selector);
+	log(KLOG_DEBUG,0,"frame buffer mapped at user address %x\n",
+	    m->vram);
+      }
 
       log(KLOG_DEBUG,0,"switching to mode %x",m->mode);
       sign("ready to switch to mode %x\n",in.x.bx);
@@ -137,7 +167,6 @@ server "dev.display" {
       log(KLOG_DEBUG,0,"BIOS replied with %4x", out.x.ax);
       if (out.x.ax != 0x004f) return intleave(KERR_PARAM);
       /* we need to map phys... before we can do some painting there */
-
       
       return intleave(KDSE_OK);
     }
