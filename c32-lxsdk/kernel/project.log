@@ -1991,3 +1991,11 @@ hey.	Started the development of the EE subsystem. for the sake of ease
 
 	the EEinit module uses MDEP to have 'process' loaded, but it hangs 
 	waiting for the 'address space built' event.
+
+25.8.3
++----+	fixing a small bug on spaceCtor state return (was SUCCESS rather than
+| #  |	KDSE_OK, which could lead to misinterpretation by function checking the
+| #  |	function status.
+| ## |
++----+	Still have something weird with the registration of 'ENV-' memory class
+	should be deeper investigated...
