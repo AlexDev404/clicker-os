@@ -5,6 +5,9 @@
  	* either the name already comes from a 'KDS sharing area'
 	* either it comes from a 'protected area', in which case 
 	  it should first be copied in the 'sharing area'.
+	* either by writing it into kernel memory. Since the path
+	  could involve *several* domain crosses, we'll rather go
+	  for KMEM_KERNEL-copied key.
 
  - the hosting domain needs a way to give back information to the requesting
 	domain. 

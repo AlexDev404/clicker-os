@@ -2560,10 +2560,15 @@ Hmm	I have trouble on avl. real hardware:
 	'nanosleep'. I made it auwfully long delay ...
 	(fixin) testtoshiba seems to wrongly read features list and cannot add
 	  the mouse device/driver. 
-	- FairyStation has 800x600x32bpp unchained mode at 0x115. I need
+	(fixed) FairyStation has 800x600x32bpp unchained mode at 0x115. I need
 	  to perform real enumeration of video modes, but it seems to be
 	  supporting mouse.
 	- issueing "readmbr" test on toshiba leads to a segfault on 
 	  first missing disk in iomanager (error with features ?)
-	- TuX seems not to like my io permission bitmap and complains 
+	(fixed) TuX seems not to like my io permission bitmap and complains 
 	  about a GPF at unknown opcode 0xEE.
+	  
+23.03.05
+	Hm. Fixed several things about the scheduler, re-enabled priorities,
+	The video server now supports both 32bpp and 24bpp.
+	

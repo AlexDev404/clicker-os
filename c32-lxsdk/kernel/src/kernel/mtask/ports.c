@@ -272,6 +272,21 @@ group "ksyms.events" {
       return ok;
     }
 
+  //! submit an event message to a port and wait for a reply.
+  /*! this also may fail, if state is invalid, etc.
+   */
+  kport_id public kpSwap(kport_id sendto, struct _Msg *query,
+			kport_id recvfrom, struct _Msg *reply)
+    {
+      if (recvfrom==NIL_KPORT) recvfrom=kpDefault();
+      getSysGlocals()->thread->mbox.type=KHOLDER_PLEASEREPLY;
+      if (kpSubmit(sendto,query))
+	return kpReceive(recvfrom,reply);
+      else return recvfrom;
+    }
+
+
+
   // get a single message from a single port.
   // we do not care about group-listen in this case.
   kport_id public kpReceive(kport_id kpid, struct _Msg *msg)

@@ -7,7 +7,7 @@
 # rule for sources re-coding using the CodeMonkey
 RECODE=.
 export CMSYMBOLS_EXPORT_FILE=$(srcpath)/src/.exports
-$(RECODE)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+$(RECODE)%.c: %.c $(CLICKER)/tools/misc/cm.pl
 	@ echo "transcoding $< using $(CMSYMBOLS_EXPORT_FILE)"
 	perl $(CLICKER)/tools/misc/cm.pl $< out $@
 

@@ -152,6 +152,10 @@ typedef unsigned kdsSerial;
 //! rules for a namespace domain.
 typedef struct kdsDomain {
   char *name; //!< a symbolic name for identification purposes.
+  struct kProcess *owner; //!< the process that contains the domain.
+  /*!< owner is NULL for domains located in microkernel area.
+   */
+  kport_id xchg;
   
   struct kdsNamer* root; //!< the root namer for this domain.
   vset_class *vset; //!< the preference for storage classes

@@ -54,5 +54,20 @@ print DFILE $MAKE_RULE;
 print DFILE "$basename.d:";
 print DFILE "@DEPS";
 print DFILE $DEPS_RULE;
+
+
+if (substr ($basename,0,1) eq '.') {
+  $basename=substr($basename,1);
+  print STDERR "checking plugin dependencies for $basename.c ...\n";
+  open PLUGINS,"grep ^\@plugin $basename.c|";
+  while (<PLUGINS>) {
+    chomp;
+    s/^\@plugin\s+"/"/;
+    push @plugins,split /,/;
+  }
+  map {s:"(.*)":\$(CLICKER)/kernel/plugins/$1:} @plugins;
+  print DFILE ".$basename.c: $basename.c ".join(' ',@plugins)."\n";
+}
+
 close DFILE;
 

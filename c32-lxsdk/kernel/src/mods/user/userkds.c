@@ -57,14 +57,6 @@ moObject* moLookup(char *classname)
     char *itfname=svcpath;
 
     DbPid=kCurrentTask();
-#ifdef __PARANOIA__
-    skiplevel=-1;
-
-    kprint("DEBUG: pid=%4x, top=%i, level=%i, mask=%x, skip=%i, irq:%c",
-	   DbPid, getSysGlocals()->_DbTop, DbLvl, DbMsk, skiplevel,
-	   irqEnabled()?'y':'n');
-    anykey();
-#endif
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
     anykey();
