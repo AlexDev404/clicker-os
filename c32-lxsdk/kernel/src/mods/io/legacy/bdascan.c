@@ -53,7 +53,11 @@ ioFeature _haswheel={
   mode:IOF_SUPPORT,
   description: "wheel-capable device"
 };
-  
+
+ioFeature _ps2keyboard={
+  mode:IOF_SUPPORT,
+  description: "PS/2 character device"
+};
 
 //! access the description of the device.
 dword devLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
@@ -109,6 +113,8 @@ kStatus init()
   _ps2mouse.serial=kdsRegister(ioFeatures,"input-ps2mouse",KDS_REUSE|KSERIAL());
   _haswheel.serial=kdsRegister(ioFeatures,"input-wheelmouse",KDS_REUSE|KSERIAL());
 
+  _ps2keyboard.serial=kdsRegister(ioFeatures,"input-ps2keyboard",KDS_REUSE|KSERIAL()) ;
+
   if (bda->hardware&4) {
     struct ioDeviceNfo* dev;
     static int ps2mouseId;
@@ -125,6 +131,21 @@ kStatus init()
     kdsRegister(where,"?",KPTR(&devcognizer));
     kdsRegister(where,"mouse0",KDS_SERIAL_REQUEST|KOBJ(dev));
   }
+
+  /*ps2keyboard*/
+  {
+    struct ioDeviceNfo* dev;
+    static int ps2keyboardId;
+    static kdsRecognizer devcognizer=kdsRecognizerInit(dev);
+    kdsNamer *where;
+    @list(ioFeatures*) features=lCons(&_ps2keyboard,NULL);
+    kprint("[BIOS] PS/2 character device avl.\n") ;
+    dev=ioAddDevice("ps2","keyboard0",&ps2keyboardId,features);
+    where=ioTellWhere("input",NULL) ;
+    kdsRegister(where,"?",KPTR(&devcognizer));
+    kdsRegister(where,"keyboard0",KDS_SERIAL_REQUEST|KOBJ(dev));
+  }
+
   kprint("[BIOS] %i floppy disk units\n",1+((bda->hardware>>6)&3));
   kprint("[BIOS] %i serial comm units\n",(bda->hardware>>9)&7);
   kprint("[BIOS] %i parallel    units\n",(bda->hardware>>14)&3);
