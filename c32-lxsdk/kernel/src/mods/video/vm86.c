@@ -45,9 +45,6 @@
 
 #define VM86_STACK_SIZE 1024 
 
-/* TSS optional section */
-static BYTE  vm86_stack0[VM86_STACK_SIZE];
-
 static struct {
     TSS t;
     DWORD io_map[2048];
@@ -71,6 +68,7 @@ vaddr_t DOS_alloc(unsigned size) {
   return va;
 }
 
+CONTEXT backward;
 
 
 /* This is the return point from V86 mode, called through int 0x48 
@@ -90,11 +88,11 @@ void vm86_return(DWORD *tos)
 	GLOBesp = tos;
 
 	message("VMReturn TSS CS=%x IP=%x\n",vm86_TSS.t.cs,vm86_TSS.t.eip);
-        message("Switching to %x\n", vm86_TSS.t.back);
+        message("Switching to %x\n", backward);
 	a = (DWORD)(vm86_iretAddress);
     	cs = (a & 0xFF000) >> 4;
     	eip = (a & 0xFFF);
-	message("Real-Mode Address is CS=%x IP=%x\nLinear=%x\n",cs,eip,a);
+	message("Real-Mode Address is CS=%x IP=%x Linear=%x\n",cs,eip,a);
 	esp = (void *)(tos);
 	message("Stack frame: %x %x %x\n", 
 		esp, vm86_TSS.t.esp0, vm86_TSS.t.regs.esp);
@@ -118,7 +116,7 @@ void vm86_return(DWORD *tos)
 	message("%x ",lmempeekd(esp+40));	/* old DS*/
 	message("%x\n",lmempeekd(esp+44));	/* old FS*/
 
-        ll_context_load(vm86_TSS.t.back.raw);
+        ll_context_load(backward);
     }
     //    halt();
     fatal("halting: handler called with wrong context");
@@ -214,6 +212,8 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     DWORD vm86_flags, vm86_cs,vm86_ip;
     LIN_ADDR vm86_stackPtr;
     DWORD *IRQTable_entry;
+    /* TSS optional section */
+    BYTE  vm86_stack0[VM86_STACK_SIZE];
 
     enter(DBINIT,"vm86::bios");
     
@@ -242,7 +242,8 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     /* Wanted VM86 mode + IOPL = 3! */
     vm86_TSS.t.eflags = IA32_V86 | IA32_IOPL | IA32_INTERRUPT | IA32_INITFLAGS;
     /* Preload some standard values into the registers */
-    vm86_TSS.t.ss0.raw = currsegment();
+    vm86_TSS.t.ss0 = getSysGlocals()->thread->ptrTss->ss0;
+    vm86_TSS.t.ldt = getSysGlocals()->thread->ptrTss->ldt;
     vm86_TSS.t.esp0 = (DWORD)&(vm86_stack0[VM86_STACK_SIZE-1]); 
     
     
@@ -274,7 +275,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     message("CS:%4x IP:%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
 
     /* Let's use the ll standard call... */
-    vm86_TSS.t.back.raw = ll_context_save();
+    backward = kCurrentTask();
     ll_context_load(X_VM86_TSS);
     
     message("I am back...\n");
@@ -348,7 +349,7 @@ kStatus init()
   message("BIOS access rights changed\n");
 
 
-  vm86_callBIOS(0x6d, &in, &out, NULL);
+  vm86_callBIOS(0x10, &in, NULL, NULL);
 
   memset(VRAM,0,65536);
 
@@ -362,7 +363,7 @@ kStatus init()
 
   message("mode 13h loaded");
   in.x.ax=0x13;
-  vm86_callBIOS(0x6d, &in, &out, NULL);
+  vm86_callBIOS(0x10, &in, NULL, NULL);
   message("mode 03h restored");
 
   return SUCCESS;

@@ -711,16 +711,28 @@ void export("terminate") threadTerminate(kThread *me)
 static void _crashTask()
 {
   ia32Tss *crashed;
+  int i=0;
+  unsigned *dump;
 
   log(KLOG_PANIC,0,"CRASH TASK ACTIVATED BY %4x",crashThread->ptrTss->back.raw);
   crashed=a2l(segGetBase(crashThread->ptrTss->back.raw));
+  dump=(unsigned*) crashed;
+  
+
   log(KLOG_LOG,0,"cr3=%x, ldt=%4x\n",crashed->cr3,crashed->ldt.raw);
   log(KLOG_LOG,0,"cs=%4x, eip = %x, ss=%4x, esp=%x\n"
 		 "stack limit = %x",
 	crashed->cs.raw,crashed->eip,crashed->ss.raw,crashed->regs.esp,
 	segGetSize(crashed->ss.raw));
   logBackTrace(crashed->regs.ebp);
-  SOS_crash();
+  //  SOS_crash();
+  for (i=0;i<26;i++) 
+    kprint("[%i] %x",i,dump[i]);
+  
+  asm("sti");
+  while(1) {
+    asm("hlt");
+  }
 }
 
 extern int nestedexc;
