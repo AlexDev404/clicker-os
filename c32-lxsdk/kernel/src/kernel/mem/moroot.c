@@ -97,19 +97,28 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     log(KLOG_ERROR,KERR_DENIED,"[moDefault] unsupported copy-on-write on %x",it);
     ok=_class->super->handler(_class->super,it,MOERR(NOWRITE,msg.io));
     break;
-
+    /*
+      case MOCMD_CLONE: {
+      // we are duplicating an address space and we want to inform the 
+      // memory class that the object get cloned. (see moCloneMessage)
+      // the default behaviour for this is to create an immediate copy
+      // of the page.
+      // see moShared if you rather want to have the area simply shared
+      //  accross the available spaces or moCopyOnWrite if you want to
+      //  defer the copy until the area is written.
+      pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
+      vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
+      // suspended:    ok=pgCopyPage(pte,(void*)addr);
+      break;
+      }
+    */
   case MOCMD_CLONE: {
-    // we are duplicating an address space and we want to inform the 
-    // memory class that the object get cloned. (see moCloneMessage)
-    // the default behaviour for this is to create an immediate copy
-    // of the page.
-    // see moShared if you rather want to have the area simply shared
-    //  accross the available spaces or moCopyOnWrite if you want to
-    //  defer the copy until the area is written.
-    pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
-    vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
-    // suspended:    ok=pgCopyPage(pte,(void*)addr);
-    break;
+    // an instance of a KREFERENCE or EREFERENCE class should be transformed
+    // into a KCLONED or ECLONED ... The new class structure has been allocated
+    // and received a copy of the reference. By default, there's nothing more
+    // to do, so we just return 'SUCCESS' blindly.
+
+    ok=SUCCESS;
   }
   }
   return intleave(ok);

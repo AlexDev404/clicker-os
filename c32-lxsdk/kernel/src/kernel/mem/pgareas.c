@@ -15,7 +15,7 @@
  *********************************************************************/
 
 // -- todo : add KDS linkages.
-
+#define __PARANOIA__
 //#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
@@ -25,6 +25,49 @@
 #include <mem/pgareas.h>
 #include <mem/paging.h>
 #include <slang.h>
+#include "noexport.h"
+
+
+
+#ifdef __PARANOIA__
+#define parano_dump(x) __parano_dump(x,__FUNCTION__)
+
+void SpaceSizeDump(struct paranoia_sz *node)
+{
+  if (!node) kprint("<nil>");
+  else {
+    kprint("%x=[#%x,%x,%x](",node,node->k.size, node->k.best,node->k.uid);
+    SpaceSizeDump(node->head.son[0]);
+    kprint("|");
+    SpaceSizeDump(node->head.son[1]);
+    kprint(")");
+  };
+}
+
+void SpaceAddrDump(struct paranoia_ad *node)
+{
+  if (!node) kprint("<nil>");
+  else {
+    kprint("%x=[%x..%x,%x](",node,node->k.base, node->k.limit,node->k.uid);
+    SpaceAddrDump(node->head.son[0]);
+    kprint("|");
+    SpaceAddrDump(node->head.son[1]);
+    kprint(")");
+  };
+}
+
+void inline __parano_dump(pgAreaSet *set, char *line)
+{
+  kprint("pgareas dump @%s",line);
+  SpaceSizeDump((struct paranoia_sz*)set->bySize->root);
+  SpaceAddrDump((struct paranoia_ad*)set->byAddr->root);
+  kprint("\n");
+  skiplevel=-1;
+  anykey();
+}
+
+#endif
+
 
 //! search function for 'bysize' tree.
 /*! keys in the 'by size' tree are first sorted by owner, then by size
@@ -54,6 +97,16 @@ int pgaBestFitBySize(void *searched_key, void *found_key)
 {
   pgAreaSKey *k1=searched_key, *k2=found_key;
 
+#ifdef __PARANOIA__
+  if (!k1->uid) {
+    log(KLOG_WARNING,0,"search area @%x #%x has no UID", k1, k1->size);
+    fatal ("PGA tree structure");
+  }
+  if (!k2->uid){
+    log(KLOG_WARNING,0,"intree area @%x #%x has no UID", k2, k2->size);
+    fatal("PGA tree structure");
+  }
+#endif
   // we have no proposed area yet. Do the full search
   if (k1->uid->owner != k2->uid->owner)
     return (k2->uid->owner < k1->uid->owner)?AVL_SEARCH_BIGGER:AVL_SEARCH_SMALLER;
@@ -84,6 +137,17 @@ int pgaLocateSizeUID(void *key1, void *key2)
 {
   pgAreaSKey *k1=key1, *k2=key2;
 
+#ifdef __PARANOIA__
+  if (!k1->uid) {
+    log(KLOG_WARNING,0,"search area @%x #%x has no UID", k1, k1->size);
+    fatal ("PGA tree structure");
+  }
+  if (!k2->uid){
+    log(KLOG_WARNING,0,"intree area @%x #%x has no UID", k2, k2->size);
+    fatal("PGA tree structure");
+  }
+#endif
+
   // we have no proposed area yet. Do the full search
   if (k1->uid->owner != k2->uid->owner)
     return (k2->uid->owner < k1->uid->owner)?AVL_SEARCH_BIGGER:AVL_SEARCH_SMALLER;
@@ -100,6 +164,18 @@ int pgaCompareByAddr(void *key1, void *key2)
 {
   pgAreaAKey *k1=key1, *k2=key2;
   vaddr_t l1=k1->base, l2=k2->base, h1=k1->limit, h2=k2->limit;
+#ifdef __PARANOIA__
+  if (!k1->uid) {
+    log(KLOG_WARNING,0,"search area @%x [%x..%x] has no UID",
+	k1, k1->base,k1->limit);
+    fatal ("PGA tree structure");
+  }
+  if (!k2->uid){
+    log(KLOG_WARNING,0,"intree area @%x [%x..%x] has no UID",
+	k2, k2->base,k2->limit);
+    fatal("PGA tree structure");
+  }
+#endif
   
   if ((int)k1->uid) { // find by ID
     if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
@@ -142,6 +218,10 @@ pgAreaSetCreate() {
  };
  if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
  if (!me->bySize || !me->byAddr) errlog(KLOG_ERROR,0,"cannot create tree");
+
+
+ parano_dump(me);
+
  
  return xleave(pgAreaSet*, me);
  
@@ -171,6 +251,8 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 
   if (!set) set=pgCurrSpace()->areas;
 
+  if (!pool) pool=&moDefaultPool;
+
   search.owner=pool;
   search.sz.k=(pgAreaSKey){size:size, best:0, uid:&search};
 
@@ -184,7 +266,8 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   set->bySize->compare=pgaLocateSizeUID;
   if (search.sz.k.best) {
     found=search.sz.k.uid;
-    sign("- found a matching zone @%x #%i\n",found, search.sz.k.best);
+    sign("- found a matching zone @%x [%x] #%i\n",found, 
+	 found->ad.k.base,search.sz.k.best);
     created=cmNew(set->alloc);
 
     if (created) {
@@ -208,17 +291,22 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 
       sign("- resized @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
       
-      avlAdd(set->byAddr,&(found->ad.k),NULL);
-      avlAdd(set->bySize,&(found->sz.k),NULL);
-      avlAdd(set->byAddr,&(created->ad.k),NULL);
+      avlAdd(set->byAddr,&(found->ad),NULL);
+      avlAdd(set->bySize,&(found->sz),NULL);
+      sign("- inserting @%x = [%x..%x]\n",created,created->ad.k.base, created->ad.k.limit);
+      avlAdd(set->byAddr,&(created->ad),NULL);
       if (requestor->_class->mode==MOCLASS_POOL)
-	avlAdd(set->bySize,&(created->sz.k),NULL);
+	avlAdd(set->bySize,&(created->sz),NULL);
       
       sign("- changes commit\n");
     } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
   }
   ksemSignal(set->lock);
-  xleave(pgAreaInfo*,created);
+  sign("returning area [%x..%x]\n",created->ad.k.base, created->ad.k.limit);
+
+  parano_dump(set);
+
+  return xleave(pgAreaInfo*,created);
  error:
   ksemSignal(set->lock);
   return NULL;
@@ -227,14 +315,15 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 export("areaLookup")
 pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 {
-  pgAreaAKey key={
-    base:at,
-    limit:at,
-  };
-  pgAreaInfo *area=NULL;
   static pgAreaInfo null_area={
     owner: &moInvalidObject,
   };
+  pgAreaAKey key={
+    base:at,
+    limit:at,
+    uid:&null_area,
+  };
+  pgAreaInfo *area=NULL;
   enter(DBPAGING,"pga::lookup");
 
   if (!set) set=pgCurrSpace()->areas;
@@ -291,14 +380,18 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   
   sign("initializing info structure @%x",nfo);
   *nfo=(pgAreaInfo){
-    sz:{k:(pgAreaSKey){size:(limit-base)+1,best:0,uid:nfo}},
-    ad:{k:(pgAreaAKey){base:base,limit:limit,uid:nfo}},
+    sz:{k:(pgAreaSKey){size:(limit-base)+1,best:0}},
+    ad:{k:(pgAreaAKey){base:base,limit:limit}},
     owner:owner,
   };
 
+  nfo->sz.k.uid=nfo;
+  nfo->ad.k.uid=nfo;
+  
+
   sign("inserting in the byAddr tree @%x",set->byAddr);
   anykey();
-  if (!avlAdd(set->byAddr,nfo,NULL)) 
+  if (!avlAdd(set->byAddr,&(nfo->ad),NULL)) 
     errlog(KLOG_ERROR,KERR_INUSE,
 	   "PGA: trying to insert an area [%x..%x]=>%s@%x" 
 	   "overlaps with existing areas", base,limit, owner->_class->pname,
@@ -306,7 +399,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 
   if (owner->_class->mode==MOCLASS_POOL) {
     sign("inserting in the bySize tree @%x",set->bySize);
-    if (!avlAdd(set->bySize,nfo,NULL)) {
+    if (!avlAdd(set->bySize,&(nfo->sz),NULL)) {
       avlDel(set->byAddr,nfo);
       errlog(KLOG_WARNING,KERR_INUSE,
 	     "PGA: unexpected insertion failure of [%x..%x]=>%s@%x",
@@ -314,6 +407,9 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
     }
   }
   ksemSignal(set->lock);
+
+  parano_dump(set);
+
   return xleave(pgAreaInfo*,nfo);
 
  error:

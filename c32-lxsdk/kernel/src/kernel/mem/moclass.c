@@ -116,7 +116,7 @@ kStatus moRegisterClass(moClass *me)
 
   log(KLOG_DEBUG,0,"registered %s.%s: %x",where->name,me->pname,ok);
   
-  return ok;
+  return intleave(ok);
 }
 
 export("Send")

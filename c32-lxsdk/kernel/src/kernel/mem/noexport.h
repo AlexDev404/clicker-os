@@ -25,5 +25,7 @@ static inline pgEntry *pgMapEntryNo(register mmAddr_t pos)
   return (pgEntry*)a2l(((vaddr_t)0xff800000)+pos*sizeof(pgEntry));
 }
 
+moObject moDefaultPool;
+
 
 #endif

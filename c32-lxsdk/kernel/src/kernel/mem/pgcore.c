@@ -210,13 +210,30 @@ kStatus pgCoreInit()
       {"Paging (contd)",INIT_STAGE3|INIT_USES,pgMoreInit},
 ******************/
 
+moClass moPoolClass = {
+  pname:"pool",
+  size: sizeof(moClass),
+  mode: MOCLASS_POOL,
+  super: &moRootClass,
+};
+
+
+moObject moDefaultPool={
+  _class:&moPoolClass
+};
+
 /**** modinit_h ****/
 kStatus pgMoreInit()
 {
   enter(DBPAGING|DBINIT,"pg::moreinit");
   sysSpace.areas=pgAreaSetCreate();
   if (!sysSpace.areas) errlog(KLOG_SEVERE,0,"cannot create root area set");
+
+  sign("giving [01000000..FF7FFFFF] as free vaddr_t...");
+  pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
+
   return intleave(SUCCESS);
+
 }
 
 server("k-pager","sys.paging") 

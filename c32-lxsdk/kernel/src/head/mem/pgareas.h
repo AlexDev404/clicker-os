@@ -89,4 +89,16 @@ setcursor_object *pgaMap(pgAreaSet* set);
 
 #define PGAK_FIND_BY_ID -1 //???
 
+#ifdef __PARANOIA__
+struct paranoia_sz {
+  avlNode head;
+  struct pgAreaSKey k;
+};
+
+struct paranoia_ad {
+  avlNode head;
+  struct pgAreaAKey k;
+};
+#endif
+
 #endif

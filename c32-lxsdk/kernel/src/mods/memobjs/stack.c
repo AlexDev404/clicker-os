@@ -67,6 +67,8 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 
   enter(DBMISC,"stack::stack");
 
+  skiplevel=-1;
+
   sign("o allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
   //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
@@ -81,9 +83,13 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 
     // asize: how much pages we should allocate.
     int asize=(params->size>>12)+((params->size & 0xfff)?3:2);
+
+    me->_class=class;
+
     sign("requested size was %x, alloc-size will be %x\n",params->size,asize);
     sign("segSelect = %x\n",*segSelect);
     sign("o acquiring a selector for the stack (ldt=%x)...",params->ldt);
+    anykey();
     if (!(sel=segSelect(params->ldt))) goto fail;
     sign("got %x\n",sel);
 
@@ -110,6 +116,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
     sign("pre-loading the minimum available size (%x)...\n",params->minsize);
     {
       vaddr_t toload=stacklowest+(asize<<12)-(params->minsize<<12);
+      pgfList *frames=NULL;
       // --? isn't this way of doing things obsolete ??
       /*      pgTake(toload,params->minsize, PG_USER|PG_WRITABLE );
 
@@ -117,12 +124,26 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
       pt.datas[(stacklowest>>12)&0x3ff].h.flags=0;
       pgUnmapTable(&pt);
       }*/
-#warning "mapping code hasn't been written yet"
-      fatal("not yet implemented");
+
+      frames=mmAllocMulti(MM_PAGED,params->minsize);
+      sign("frames allocated at %x\n",frames);
+      anykey();
+      if (!frames) goto fail;
+      pgSetMap(stacklowest, toload,NULL,PGMAP_AUTOZERO);
+      sign("[%x..%x] set in autozero mode\n",stacklowest,toload);
+      anykey();
+      pgSetMap(toload, toload+params->minsize*PG_SIZE,frames,PGMAP_READWRITE);
+      sign("[%x..%x] loaded with frames\n");
+      anykey();
+      pgListDrop(frames);
+      sign("dropped frames list\n");
+      anykey();
+
     }
     sign("storing results in stkObject...\n");
     anykey();
     *me=(stkObject){
+      _class: class,
       area:area,
       selector:sel,
       base:stacklowest,

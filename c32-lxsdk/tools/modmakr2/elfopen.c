@@ -176,8 +176,9 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 	tgt[i].addr=sum->sectionsBase[temp.st_shndx];
 	break;
       case STT_FILE:
-	fprintf(stderr,"dunno what to do with %s related to section %i\n",
-		tgt[i].name, temp.st_shndx);
+	if (temp.st_shndx!=65521)
+	  fprintf(stderr,"dunno what to do with %s related to section %i\n",
+		  tgt[i].name, temp.st_shndx);
 	break;
       }
       /*
