@@ -258,7 +258,8 @@ static __inline__ word segUser()
 }
 
 
-extern struct ia32_gateDescriptor* IDT asm("idtbase");
+extern struct ia32_gateDescriptor* idtbase;
+#define IDT idtbase
 
 
 #endif

@@ -1,6 +1,7 @@
 /*******************************************************************
  ** Structure For Clicker Threads
  **---------------------------------------------------------------**
+
  *******************************************************************/
 
 #ifndef __THREAD_H
@@ -57,7 +58,19 @@ typedef word threadID_t;
  */
 typedef kStatus (ktResumer)(void*,struct kThread*);
 
+
+
+//----------------------------------------------------------------------------
 //! thread descriptor.
+/*! 
+ * Defines the general structure for a native thread.
+ * The thread contains 
+ * - identification informations (ID, pointers in the process set of threads)
+ * - scheduler informations (queueing, quantum, ...)
+ * - events processing informations (if __USE_EVENTS__ defined)
+ * - pointers to some related resources like process structure, glocals, etc.
+ * - a place to store the CPU context (if __XLR8__ defined)
+ *///-------------------------------------------------------------------------
 typedef struct kThread {
   //! pointers to put the thread in its process' set of threads.
   /*! this _MUST_ be the first field due to AVL organisation.
@@ -67,15 +80,12 @@ typedef struct kThread {
   word id;      //!< TSS selector.
 #else
   threadID_t id; //!< thread identifier. Highest bit is for TSS owner encoding
-#endif
   /*!< it's used as a key in the process' set (and thus offers a TSS-to-kThread
     mapping). Complete thread identifier will be <pid>.<tid>. This offers us
     up to 65536 threads per process.
   */
-  word stack;    //!< segment selector for the "main" stack.
-#ifdef __USE_EVENTS__
-  struct eRequest *e_incoming; //!< events waiting for decoding.
 #endif
+
   //--- identification ---------
   int pid;                     //!< PID of the owner process
   kProcess *pnfo;              //!< infos structure for the owner process.
@@ -85,6 +95,7 @@ typedef struct kThread {
   struct moObject *ustack;   //!< memory object controlling the main stack
   struct moObject *sstack;   //!< memory object controlling the system stack
   ia32Tss *ptrTss;           //!< pointer to the actual TSS structure.
+  word stack;    //!< segment selector for the "main" stack.
 
 #ifdef __XLR8__
   /*!< watch out: the TSS of a thread is likely to be changed everytime a 
@@ -92,9 +103,10 @@ typedef struct kThread {
    *   actually runs the thread.
    */
   kCpuCtx cpuState;           //!< stored cpu state.
-
   word TSS_ID;               //!< identifier of the actual TSS.
 #endif
+
+
 
   //--- dispatching ------------
   int quantum;    		//!< remaining time for the thread
@@ -107,6 +119,7 @@ typedef struct kThread {
 
 #ifdef __USE_EVENTS__
   //--- events -------------
+  struct eRequest *e_incoming; //!< events waiting for decoding.
   struct kThread *e_prev, *e_next;
   struct ePending *e_pending; //!< events waiting for processing
   byte e_level; //!< current level of events handling (kind of priorities)

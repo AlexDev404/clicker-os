@@ -1,12 +1,43 @@
 ;;=-*- asm -*-====================================================
 ;; Nash Enhancement. contains some macros to make nasm's usage 
 ;; easier
+;; Last change :	 Cextern & Cglobal
 ;;================================================================
 %ifndef __ENHANCE_ASH__
 %push __NONE__
 %define __ENHANCE_ASH__
 %endif
 
+;;; helpful macro for portable assembly code. Will generate underscores
+;;; or not in the symbols used across the C/ASM barrier ...
+;;; A symbol declared Cglobal will be exported either as _sym or sym
+;;; according to platform preferences. In the ASM code, both _sym and
+;;; sym are available and exchangeable by the mean of macros (i.e.
+;;; either _sym -> sym or sym->_sym).
+
+;;; One of the goals of such a change is to remove every asm("...") 
+;;; declarations from the C source code ...
+%macro Cextern 1
+%ifndef __NO_UNDERSCORE__
+extern _%1
+%define %1 _%1
+%else
+extern %1
+%define _%1 %1
+%endif
+%endmacro
+
+%macro Cglobal 1
+%ifndef __NO_UNDERSCORE__
+global _%1
+%define %1 _%1
+%else
+global %1
+%define _%1 %1
+%endif
+%endmacro
+
+	
 %macro THISIS 2
 %ifdef __%1_%2__
 	%error "WARNING, REDEFINITION OF BLOCK" %1

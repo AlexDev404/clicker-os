@@ -117,9 +117,8 @@ enum procManagerMessages{
   PROC_NEWPROCESS=1,  //!< create a new address space
   PROC_KILLPROCESS, //!< destroys an address space
   PROC_KILLTHREAD,  //!< terminate a thread
-  PROC_MESSAGE=255, //!< masque de la demande.
-  PROC_SIGNALWHENDONE=256,
-
+  PROC_MESSAGE=255, //!< only 255 available message: bits 15..8 are for options
+  PROC_SIGNALWHENDONE=256, //!< Should we signal on the semaphore when done ?
   PROC_EXTRAFLAGS=0xffff0000,
 };
 
@@ -135,7 +134,6 @@ extern kQueue *procManagerJobList;
 enum procErrors {
   PERR_NOPID=KERR_PROC, //!< no more PID available :(
   PERR_BADPID, //!< this PID has no attached process
-  
 };
 
 struct pcontext {

@@ -10,6 +10,8 @@
 #ifndef __KOLIB_SHARE_H
 #define __KOLIB_SHARE_H
 
+#define __QUEUE_EXTENSION__
+
 #include <sys/mutex.h>
 
 //! kernel semaphore
@@ -64,13 +66,24 @@ typedef struct kQueue {
   int writenext;    //!< next slot to be written
   int places;       //!< total amount of available slots
   kmsgMode mode;    //!< overflow behaviour
+#ifdef __QUEUE_EXTENSION__
+  int xsize;
+  void *xbase;
+#endif
 } kQueue;
 
 #ifndef __MODULE__
+#ifdef __QUEUE_EXTENSION__
+kQueue* kmsgNew(int places, void *xbase, int size);
+void kmsgKill(kQueue *q);
+void kmsgGet(kQueue *q,struct kMsg *target, void* xitem);
+void kmsgPut(kQueue *q,struct kMsg *message, void* xitem);
+#else
 kQueue* kmsgNew(int places);
 void kmsgKill(kQueue *q);
 void kmsgGet(kQueue *q,struct kMsg *target);
 void kmsgPut(kQueue *q,struct kMsg *message);
+#endif
 #endif
 #endif
 
