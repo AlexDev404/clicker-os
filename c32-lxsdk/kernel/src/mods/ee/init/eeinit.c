@@ -22,8 +22,9 @@
 #include <api/memory.api>
 
 #include <sys/events.h>
+#include <slang.h>
 
-kdsClient *pgSpaceClient;
+client("sys.paging","spaces") pgSpaceClient;
 
 eId initCompleted;
 
@@ -54,11 +55,12 @@ kStatus init()
   initCompleted=eCUSTOM(getSysGlocals()->thread->id,
 			getSysGlocals()->thread->events.UID);
   
-  sign("assigned event %x for completion notification");
-
+  sign("assigned event %x for completion notification",initCompleted);
+  anykey();
   eBlock(initCompleted, initCompleted);
   if (pgSpace_new(PG_CLEANSPACE,_setup)) {
     sign("new creation message sent. now waiting for completion.\n");
+    anykey();
     if (eWait(initCompleted, initCompleted, reply)==initCompleted) {
       
     }
@@ -66,3 +68,7 @@ kStatus init()
   
   leave();
 }
+
+service("sys.paging","default")
+     interface("spaces",{"new","kill","search"});
+end
