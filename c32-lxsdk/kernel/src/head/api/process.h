@@ -53,11 +53,16 @@ static inline kPid pidNew()
 }
 
 #ifdef __MODULE__
+#warning "using obsolete interface KDS1.0"
 #ifndef __IMPLEMENTS_PROCESS
 kProcess* (*procCreate)(struct pgSpace*,char *name,kProcFlags flgs);
 void (*procKill)(struct kProcess*, procKillLastChanceFct *lc);
 kStatus (*procSetClass)(kProcess *pnfo, struct kProcessClass *clss);
 #endif
+#else
+kProcess* procCreate(struct pgSpace*,char *name,kProcFlags flgs);
+void procKill(struct kProcess*, procKillLastChanceFct *lc);
+kStatus procSetClass(kProcess *pnfo, struct kProcessClass *clss);
 #endif
 
 

@@ -11,19 +11,6 @@
 #ifndef __IO_BUFFER_H
 #define __IO_BUFFER_H
 
-// for L2A definition.
-
-
-static inline void *l2a(void *p)
-{
-  return p+(int)code32a;
-}
-
-static inline void *a2l(void *p)
-{
-  return (void *)((int)p - (int)code32a);
-}
-
 //! a virtual memory location.
 typedef void* ioMemory;
 

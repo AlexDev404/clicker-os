@@ -22,10 +22,9 @@
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/thread.h>
-
+#include <api/paging.h>
 #include <api/process.h>
 #include <mem/pager2.h>
-//#include <api/paging.h>
 #include <slang.h>
 
 typedef enum localErrors { PFV_FAIL=257,  COW_FAIL_NOTABLE,  CTOR_FAIL,  DTOR_FAIL} localErrors;
@@ -344,7 +343,7 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  printbox(con,0,2,80,22,&bigBox);
+  printbox(con,0,2,80,22,bigBox);
   printhline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),

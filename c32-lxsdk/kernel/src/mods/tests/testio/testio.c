@@ -10,6 +10,9 @@
  * Initial Release : pype - somewhere around aug. '01
  * Last changes:
  * 25.6.3 : giving "readMBR" a try ...
+ * Last Debug : 
+ *   pype@15.07.03 - unlocking buffer after the MBR test is completed
+ *   pype@15.07.03 - fixing stupid display bug.
  */
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
@@ -216,7 +219,7 @@ kError diskReadMbr(void* s, void*m)
 
   enter(DBIO,"read disks MBR");
 
-  pl=ioBufferLock(sector, 512*4);
+  if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
 
   printbox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
@@ -282,6 +285,7 @@ kError diskReadMbr(void* s, void*m)
       break;
     }
   }
+  ioBufferUnlock(pl,sector, 512*4);
   intleave(KDSE_OK);
 }
 
@@ -317,9 +321,10 @@ void justDisplay(console *con)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),
 	    CON_COLOR((selected==i)?WHITE:LGREY,BLACK),
 	    testsNames[i]);
+  kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
   for (text=testsInfos[selected],i=0;text && *text!='\n';
-	text+=strlen(text)+1,i++)
-  kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
+       text+=strlen(text)+1,i++)
+    kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
   printhline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 

@@ -18,15 +18,18 @@
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <slang.h>
-#define __PARANOIA__
+//#define __PARANOIA__
 #define new() (kQueue*)kalloc(KMEM_KERNEL,sizeof(kQueue))
 #define free(x) kfree(x)
+
 
 static void kmsgCheckInvariant(kQueue *q, char *op)
 {
 #ifdef __PARANOIA__
+  /** invariants should also take the amount of waiting threads into account 
+   **/
   kSysLock(&q->lock);
-  if (q->places - q->left->count + q->msg->count > 1) {
+  if (q->left->count + q->msg->count - q->places > 1) {
     log(KLOG_SEVERE,0,"[MSGQ] %s: rule left(%i) + msg(%i) = places(%i) broken for %x",
 	op, q->left->count, q->msg->count, q->places, q);
     logBackTrace(NULL);
@@ -159,9 +162,6 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
   sign("one message dropped in queue\n");
   ksemSignal(q->msg);
   
-  kmsgCheckInvariant(q, "</put>");
-  //  the signal() may have activated a reader instead of increasing msg :-/
-
 
   leave();
 }

@@ -6,7 +6,8 @@
  ** the different threads that are running on the system.    **
  *//*--------------------------------------------------------**
  ** Initial release : pype - 28.04.01                        **
- ** Still missing the "send" and "setup" calls.              **
+ ** Last debug : pype@15.07.03 : make discardAll support no- **
+ **    events threads                                        **
  *************************************************************/
 #define __DEBUG__
 #include <sys/global.h>
@@ -339,16 +340,18 @@ void eDiscardAll(kThread *t)
     sign("flushing queue %x\n");
     eFlush(q);
   }
-  for (i=0;i<EPRIO_NCLASSES;i++) {
-    eMsg *m,*nxt=NULL;
-    sign("dropping pending events from class %i:",i);
-    for (m=events->pending[i];m ;m=nxt) {
-      sign("[%x]",m->id);
-      nxt=m->next;
-      _disposeMsg(m);
-      events->pending_count--;
+  if (events) {
+    for (i=0;i<EPRIO_NCLASSES;i++) {
+      eMsg *m,*nxt=NULL;
+      sign("dropping pending events from class %i:",i);
+      for (m=events->pending[i];m ;m=nxt) {
+	sign("[%x]",m->id);
+	nxt=m->next;
+	_disposeMsg(m);
+	events->pending_count--;
+      }
+      events->pending[i]=nxt;
     }
-    events->pending[i]=nxt;
   }
   
   leave();

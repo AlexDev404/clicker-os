@@ -21,8 +21,9 @@
 #include <mem/paging.h> 
 #include <sys/kds.h>
 #include <api/paging.h>
-#include <mem/pager2.h>
 #include <einstein.h>
+#include <mem/pager2.h>
+
 
 
 
