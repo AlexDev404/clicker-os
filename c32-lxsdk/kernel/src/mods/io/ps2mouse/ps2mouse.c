@@ -44,21 +44,21 @@ kdsService *inpService;
 irqHandler mouseHandler={pname:"Mouse"};
 
 server "dev.input" {
-   implements pointing {
-      method listen(ps2mouseDevice *dev, message m){
-         enter(DBIO,"ps2mouse::listen");
-         dev->port = m->port;
-         return intleave(KDSE_OK);
-   }
-
-   on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
-     enter(DBIO,"ps2mouse::wakeup");
-     policy_ptr=pol;
-     server_ptr=imp;
-     sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
-     anykey();
-     leave();
-   }
+  implements pointing {
+    method listen(ps2mouseDevice *dev, message m){
+      enter(DBIO,"ps2mouse::listen");
+      dev->port = m->port;
+      return intleave(KDSE_OK);
+    }
+  } 
+  on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
+    enter(DBIO,"ps2mouse::wakeup");
+    policy_ptr=pol;
+    server_ptr=imp;
+    sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
+    anykey();
+    leave();
+  }
 }
 
 void mouse_wait(byte a_type)
@@ -69,8 +69,7 @@ void mouse_wait(byte a_type)
       if((inb(0x64) & 1)==1)
         return;
     return;
-  }
-  else{
+  } else{
     while(_time_out--) //Signal
       if((inb(0x64) & 2)==0)
         return;
@@ -152,7 +151,8 @@ kStatus mouse_reset()
   return SUCCESS ;
 }
 
-kStatus mouse_setSampleRate(byte sampleRate) {
+kStatus mouse_setSampleRate(byte sampleRate) 
+{
     byte ack ;
     log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
     mouse_write(SET_SAMPLERATE) ;
@@ -167,8 +167,8 @@ kStatus mouse_setSampleRate(byte sampleRate) {
     ack = mouse_read() ;
     if(ack != ACKNOWLEDGE){
         /* resend, flag error, etc */
-        log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",sampleRate) ;
-        return FAIL ;
+      log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",sampleRate) ;
+      return FAIL ;
     }
     return SUCCESS ;
 }
@@ -184,14 +184,14 @@ kStatus attachDevice(ioDeviceNfo *dev)
   ps2mouseDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ps2mouseDevice));
   enter(DBIO,"ps2mouse::attachDevice");
   d->dev=dev;
-  d->pci=dev->data;
-  d->head.id=d->pci->ID;
+  //  d->pci=dev->data;
+  d->head.id=*(unsigned*)dev->data;
   sign("adding instance for inp#%i",d->head.id);
 
   mouse_reset() ;
   mouse_enable() ;
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)(&d),IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
-
+  
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
   return intleave(SUCCESS);
 }
@@ -207,9 +207,10 @@ kStatus init()
   enter(DBIO,"ps2mouse::init");
   anykey();
   if (!(inpService=kdsLookup(NULL,"services.dev.input",NULL).ptr))
-  {
-    kprint("failed to find services.dev.input\n") ;
-    return intleave(FAIL);
-  }
+    {
+      kprint("failed to find services.dev.input\n") ;
+      return intleave(FAIL);
+    }
   return intleave((kStatus) &driver);
 }
+
