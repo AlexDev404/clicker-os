@@ -370,16 +370,16 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
     sign("retrieving interface \"%s\"...\n",code);
 //    anykey();
     if(itf=kdsGetInterface(svc,code,KDSS_GETREAD)) {
-
+      void *prvnfo=NULL;
       int nb=kdsGetMethod(itf,mthdname);
-      kdsImplement *imp=svc->policy->send(itf->implist,msg,nb);
+      kdsImplement *imp=svc->policy->send(itf->implist,msg,nb,&prvnfo);
       sign("sending message to interface %x, implementation %x, method %i\n",
 	   itf,imp,nb);
       if(nb && imp) {
 	if (!(imp->messages))
-	  errn=(imp->methods[nb]((void*)imp->methods[0],msg));
+	  errn=(imp->methods[nb](prvnfo,msg));
 	else {
-	  struct kMsg m={0,{imp->methods[nb],msg,imp->methods[0]}};
+	  struct kMsg m={0,{imp->methods[nb],msg,prvnfo}};
 	  sign("delegating call to queue %x\n",imp->messages);
 	  kmsgPut(imp->messages,&m,NULL);
 	}

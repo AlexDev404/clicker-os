@@ -116,7 +116,12 @@ struct kdsInterface {
 };
 
 //!  policy used to choose the receiver of a "kdsSEnd" message
-typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb);
+/*! \param ilist: the 'set of implementations' in which the policy choose
+ *  \param msg: the message to be transmitted (for multi-send)
+ *  \param nb:  the method number to be called (for multi-send)
+ *  \param tgt: where should we store server's private info ?
+ */
+typedef kdsImplement* (kdspSendMsg)(koList *ilist, void *msg, int nb, void** tgt);
 //!  policy used for implementation add
 typedef koList* (kdspInsert)(koList *ilist, kdsImplement *item);
 //!  policy used when implementation removed.

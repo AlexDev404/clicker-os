@@ -133,12 +133,15 @@ temp_memmap_take(void *s,register pgTakeMessage *m)
 
 
 /*-------------------------------------------------------------------
-  Gestion des services (politique "system.policy.defaults"
+  service management: "system.policy.defaults"
+  the default policy always uses the last registered server and
+  supports no server-private data.
   -------------------------------------------------------------------*/
-static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no)
+static kdsImplement* _defSendMsg(koList *ilist, void *msg, int no, void **tgt)
 {
   enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
   anykey();
+  if (tgt) *tgt=NULL;
   return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
 }
 
