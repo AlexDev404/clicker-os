@@ -15,7 +15,7 @@
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
 #include <koLib/setavl.h>
-
+#include <slang.h>
 
 int ioCompare(void* k1, void* k2)
 {
@@ -236,3 +236,7 @@ kStatus reset()
 
   return intleave(SUCCESS);
 }
+
+service("sys.iobroker","default")
+     interface("manager",{"addDevice"});
+end

@@ -7,6 +7,10 @@ declare {
 } end
 
 service sys.iobroker {
+  interface manager {
+    ioDeviceNfo* addDevice(char* busname; char* devname; void* data; koList* features) dev;
+  }
+
   interface resolver {
     ioDriverNfo* getByBus(char *bus) list;
   }

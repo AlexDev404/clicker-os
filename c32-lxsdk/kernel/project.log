@@ -1866,6 +1866,17 @@ l1ght	HEhe ... now i receive the interrupt from the drive and
 	This is the usual problem of not to be waken up before 
 	going for sleep ...
 
+
+12.4.3
+woow	Long time without a project.log entry ! i've been ill this week,
+	and i will move to BP03 next week-end, so not much time for Clicker
+	However, i've added the features creation (and detection) for ATA
+	drives. So far we can know whether LBA is supported, if it's a 
+	removable media and what version of UDMA is supported.
+
+	Still have to be tested, though ...
+
+
 27.4.3
 ATA     first test of ATA scanning on real hardware ... mobius
         detection method works fine in "step by step" mode but
@@ -1885,3 +1896,4 @@ c00l    fi><ed a few bugs in the timer subsystem (io/basics) and finally
         disks :)
 
         I guess this worth a release :)
+

@@ -110,6 +110,20 @@
 #define ATAPI_SECTOR_SIZE       2048
 #define DRIVES_PER_CONTROLLER   2
 
+enum {
+  ATAIDENT_HAS_LOGICAL_GEOMETRY=1,
+  ATAIDENT_HAS_MODE_INFO=2,
+  ATAIDENT_HAS_UDMA_INFO=4,
+
+  ATACONFIG_REMOVABLE=128,
+  
+  ATACAP_DMA=256,
+  ATACAP_LBA=512,
+  ATACAP_IORDY=2048,
+  
+};
+
+
 
 //! result structure for the ATA_IDENTIFY command
 /*! this is how the data are structured in the "virtual sector" returned
@@ -136,14 +150,24 @@ struct ataIdentify
   short _reserved_48;
   short capabilities;
   short _reserved_50;
-  short pio;
-  short dma;
-  short _reserved_53;
+  short _obsolete_51; /* old PIO */
+  short _obsolete_52; /* old DMA */
+  short extensions; //!< tells which extensions of ATA_IDENTIFY are valid.
   short curr_cyls; 	   /* current logical cylinders */
   short curr_heads;	/* current logical heads */
   short curr_sectors;	  /* current logical sectors */
   unsigned capacity;		  /* capacity in sectors */
-  short _pad[256-59];	  /* don't need this stuff for now */
+  short multi_sectors; /* 59:support for multi-sectors mode and nr of sectors */
+  int n_lba_sectors; /* 60,61 : how much sectors in LBA mode */
+  short sword_dma;   /* 62: selected and supported modes for single-word DMA */
+  short mword_dma;   /* 63: selected and supported modes for multi-word DMA */
+  short pio_modes;   /* 64: number of the highest PIO mode supported. */
+  short _pad0[80-64];
+  short ata_version_major; /* 80 */
+  short ata_version_minor; /* 81 */
+  short subsets[6]; /* 82..87 : what feature command set are available. */
+  short udma_mode; /* 88 */
+  short _pad[256-88];	  /* don't need this stuff for now */
 };
 
 

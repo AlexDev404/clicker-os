@@ -13,6 +13,7 @@
  ** Last Change: --none--                                                **
  **************************************************************************/
 
+#define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
 
 #include <sys/global.h>
 #include <api/kernel.api>
@@ -34,6 +35,49 @@ kdsNamer *ioFeatures;
 
 client("sys.kds","module-x",{"load-x"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
+
+
+#define KOLIST_ITEM_TYPE ioFeature*
+symbols
+import("koLib.cellProvider")
+     struct cmControl* kolistCellProvider=NULL;
+end
+
+server("iomanager","sys.iobroker")
+implements("manager")
+method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
+{
+  ioBusNfo *bus;
+  int nb = lLength(m->features)+1;
+  koList *l;
+  int i;
+  
+  enter(DBIO|DBSTORE,"ioBroker::addDevice");
+
+  if ((bus=kdsLookup(ioBuses,m->busname,NULL).ptr) &&
+      (m->dev=kalloc(KMEM_USER,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
+    sign("initializing %s.%s @ %x\n",m->busname, m->devname, m->dev);
+    *m->dev=(ioDeviceNfo) {
+      pname:m->devname,
+      bus:bus,
+      features: (void*)(m->dev+1),
+      data:m->data,
+    };
+    sign("adding features list");
+    for (l=m->features,i=0;l;l=lCdr(l),i++) {
+      m->dev->features[i]=*lCar(l);
+      sign(".");
+    }
+    m->dev->features[i]=(ioFeature){mode:IOF_END};
+    sign("done\n");
+  }
+  sign("dropping features list.\n");
+  lDiscard(m->features);
+  
+  return intleave(KDSE_OK);
+}
+end
+end
 
 #undef __FAIL_RETURN
 #define __FAIL_RETURN(x) goto fail

@@ -36,7 +36,9 @@ typedef struct ioBusNfo {
 
 
 //! information kept about an available driver.
-/*! 
+/*! The ioBroker component analyzes KDRV modules and create summary of their
+ *  abilities. When a device will need a driver later, we will simply have to
+ *  look at the ioDriverNfo structures to know which one should be loaded :)
  */
 typedef struct ioDriverNfo {
   char *name;  //!< identifies the driver (for loading)
@@ -49,5 +51,32 @@ typedef struct ioDriverNfo {
    */
   struct ioDriverNfo *next;
 } ioDriverNfo;
+
+
+
+//! this is what the ioBroker expects to know from a device.
+/*! The Bus Driver has the role of scanning hardware and reporting every
+ *  discovered device as a ioDeviceNfo. The ioDeviceNfo may be submitted
+ *  to the ioBroker in order to find a driver that will best match it.
+ */
+typedef struct ioDeviceNfo {
+  char *pname; //!< identifies the device (mainly for display purpose)
+  ioBusNfo *bus; //!< identifies the bus which the driver is attached to.
+
+  ioFeature *features; //!< feature list for the device.
+  /*! the feature list will tell the requirements for using the device.
+   *  it can hold IO_PROVIDE entries (telling what the device is able to
+   *  offer to the driver), IO_SUPPORT (requesting a feature from the driver.
+   *  if the feature is offered, then "extra" is the additionnal utility of
+   *  the driver for this device.) and IO_REQUIRE (strongly requesting the
+   *  driver to offer a feature).
+   */
+  
+  void* data; //!< bus-specific identification data.
+  /*! the "data" usually carry whatever the driver will need in order to
+   *  use the device, like addressing information, capacity, geometry, etc.
+   */
+} ioDeviceNfo;
+
 
 #endif

@@ -1,7 +1,8 @@
-//#define __NO_DEBUG__
+/* -- slang -- */
 #include <sys/global.h>
 #include <koLib/list.h>
 #include <mem/cellman.h>
+#include <slang.h>
 
 cmControl *kolistCellProvider=NULL;
 
