@@ -3,6 +3,7 @@
 #include <sys/events.h>
 #include <sys/eclass.h>
 #include <mem/cellman.h>
+#include <koLib/cursor.h>
 
 /*!
  * \class eMsg
@@ -154,10 +155,10 @@ kStatus eActivate(eQueue *queue)
   enter(DBEVENT|DBSTORE,"eventQueue::activate");
   
   if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
-  if (!queue->owner) errsign("no queue owner");
+  if (!queue->owner) errsign(KERR_PARAM,"no queue owner");
 
-  queue->next=queue->owner->events.queues;
-  queue->owner->events.queues=queue;
+  queue->next=queue->owner->events->queues;
+  queue->owner->events->queues=queue;
   queue->state|=EQUEUE_ACTIVE;
 
   return intleave(SUCCESS);
@@ -210,33 +211,44 @@ private int eCompare(void* k1, void* k2)
 #define __FAIL_LEAVE(x) xleave(eDefinition*, x)
 eDefinition* _newDefinition(int from, int to)
 {
+  struct sysGlocals* sg=getSysGlocals();
   eDefinition* def=NULL;
   enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
-  if (getSysGlocals()->events->defs_allocator==NULL) {
-    if(getSysGlocals()->thread->process->events->defs_allocator==NULL) {
-      moObject *it=cmClass.new(&cmClass,&defsInit);
-      if (it) getSysGlocals()->thread->process->events->defs_allocator=
-		(cmControl*) it->controller;
-      else errlog(KERR_NOMEM,"no memory for event description");
-    }
-    getSysGlocals()->events->defs_allocator=
-      getSysGlocals()->thread->process->events->defs_allocator;
+  if (!sg->events) {
+    sign("(!) no event structure present for the current thread!\n");
+    if (!sg->thread->pnfo->events) {
+      sign(" - allocating an event structure for the current process\n");
+      sg->thread->pnfo->events=kalloc(KMEM_USER,sizeof(glocalEvents));
+    } 
+    sign(" - copying to glocals info\n");
+    sg->events=sg->thread->pnfo->events;
+    *(sg->events)=(glocalEvents){};
+  }				  
+
+  if (!sg->events->defs_allocator) {
+    moObject *it=cmClass.new(&cmClass,&defsInit);
+    sign("(!) no definition allocator for the current process\n");
+    if (it) sg->thread->pnfo->events->defs_allocator=
+	      (cmControl*) it->controller;
+    else errlog(KERR_NOMEM,KLOG_WARNING,"no memory for event description");
+    sign(" - new cell manager created at %x",it);
   }
-  def=getSysGlocals()->events->defs_allocator->new(getSysGlocals()->events->defs_allocator);
-  *def=(eDefintion){from:from, to:to};
+
+  def=sg->events->defs_allocator->new(sg->events->defs_allocator);
+  *def=(eDefinition){from:from, to:to};
   return xleave(eDefinition*,def);
 }
 
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
-void _disposeDefintion(eDefinition *def)
+kStatus _disposeDefintion(eDefinition *def)
 {
   enter(DBEVENT|DBALLOC,"eventDefinition::~eventDefinition");
   if (getSysGlocals()->events->defs_allocator==NULL)
-    errlog(KERR_PARAM,"no event definition allocator for that process");
+    errlog(KERR_PARAM,KLOG_WARNING,"no event definition allocator for that process");
   getSysGlocals()->events->defs_allocator->free(getSysGlocals()->events->defs_allocator,def);
-  leave();
+  return intleave(SUCCESS);
 }
 
 private eStore* _newStore(struct kProcess *owner) 
@@ -250,9 +262,9 @@ private eStore* _newStore(struct kProcess *owner)
 		    sizeof(eId)*2,
 		    eCompare),
     };
-    sign("created event store @%x",queue,id,data1,data2);
+    sign("created event store @%x",store);
   } else seterrno(KTE_EVENT_NOMEM);
-  return xleave(eQueue*,queue);
+  return xleave(eStore*,store);
 }
     
 //! discard the current store and returns the next store.
@@ -274,7 +286,7 @@ private eStore* _disposeStore(eStore *st)
       _disposeDef(item);
     }
 #endif
-    next=st->next;
+    next=st->more;
 
     avlDtor(st->store);
   }
