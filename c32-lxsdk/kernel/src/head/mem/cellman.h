@@ -45,6 +45,17 @@ typedef struct cmInit {
 } cmInit;
 
 
+//! this is the structure hold by class->vtable for CELL class.
+typedef struct cmVtable {
+  struct cmControl* (*reuse)(moClass *clss, int);
+  avlTree reusable;
+} cmVtable;
+
+typedef struct cmReference {
+  avlNode header;
+  dword size; //!< the key
+  cmControl* control;
+} cmReference;
 
 //-------------------------------------------------------------------------
 //! Block management policy
@@ -124,4 +135,13 @@ moObject *cellManNew(moClass *_class,cmInit *p);
 kStatus cellManKill(moClass *_class,moObject *me);
 kStatus cellManFind(moClass *_class,void *addr,moObject **res);
 kStatus cellManHnd(moClass *_class,moObject *it,moMessage msg);
+
+#ifndef __MODULE_HELPER__
+static inline cmControl *cmReuseBySize(int size)
+{
+  moClass *_class=moFindClass(CELL_MAGIC);
+  if (_class) return ((cmVtable*)_class->vtable)->reuse(_class,size);
+  else return NULL;
+}
+#endif
 #endif

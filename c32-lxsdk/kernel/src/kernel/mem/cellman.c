@@ -435,6 +435,49 @@ kStatus cellManFind(moClass *class,void *addr, moObject **res)
   return intleave(FAIL);
 }
 
+//! find an object that will provide the "right" size
+/*! look up the objects tree of the class to locate a provider that will
+ *  have the correct cell size. If none exist, well, ... create it ;)
+ *
+ *  You're strongly suggested to find the moClass from the space tree first ;)
+ *  Note: only managers that have been build with the 'reuse' function will
+ *  be allowed to be reused ;)
+ */
+cmControl *_reuseBySize(moClass *clss, int size)
+{
+  cmControl *ctrl=NULL;
+  moObject *mo=NULL;
+  enter(DBMEM,"cellman::reuse(by size)");
+  sign("looking up the reusable repository for size %i",size);
+  ctrl=avlFind(&((cmVtable*)clss->vtable)->reusable,&size);
+  if (!ctrl) {
+    cmInit init={
+      ctrlp: KMEM_USER,
+      blocp: KMEM_USER,
+      cellsize: size,
+      blocsize: 4096,
+      threshold: 8,
+    };
+    cmReference *ref=NULL;
+    sign("no controller so far. Creating one ...");
+    anykey();
+    if ((mo=cellManNew(clss,&init)) &&
+	(ref=kalloc(KMEM_USER,sizeof(cmReference)))) {
+      *ref=(cmReference){size:size, control:mo->controller};
+      sign("creation successful, inserting in 'reusable' tree\n");
+      avlAdd(&((cmVtable*)clss->vtable)->reusable,ref,NULL);
+      ctrl=mo->controller;
+    } else {
+      sign("creation failed. rolling back\n");
+      if (ref) kfree(ref);
+      if (mo) cellManKill(clss,mo);
+      ctrl=NULL;
+    }
+  }
+  return xleave(cmControl*, ctrl);
+}
+
+
 //-------------------------------------------------------------------
 //! messages handler.
 /*! For now, the manager is only able to count aliases.
@@ -447,8 +490,20 @@ kStatus cellManHnd(moClass *class,moObject *it,moMessage msg)
     errlog(KLOG_WARNING,0,"error handler not yet implemented");
 
   case MOMSG_COMMAND:
-    errlog(KLOG_WARNING,0,"no applyable command");
-
+    switch(MOMSG_CODE(msg)) {
+    case MOCMD_IMPORT:
+      /** when the class is imported in a new environment, we just drop
+       *  its vtable, which will 'reset' class-wide variables.
+       */
+      class->vtable=kalloc(KMEM_USER,sizeof(cmVtable));
+      ((cmVtable*)class->vtable)->reuse=_reuseBySize;
+      ((cmVtable*)class->vtable)->reusable=(avlTree)
+	setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare);
+      return intleave(SUCCESS);
+    default:
+      errlog(KLOG_WARNING,0,"no applyable command");
+    }
+    
   case MOMSG_QUERY:
     switch(MOMSG_CODE(msg)) {
     case MOQRY_NBALIAS: {
@@ -466,16 +521,3 @@ kStatus cellManHnd(moClass *class,moObject *it,moMessage msg)
   }
 }
 
-//! find an object that will provide the "right" size
-/*! look up the objects tree of the class to locate a provider that will
- *  have the correct cell size. If none exist, well, ... create it ;)
- *
- *  You're strongly suggested to find the moClass from the space tree first ;)
- *  Note: only managers that have been build with the 'reuse' function will
- *  be allowed to be reused ;)
- */
-moObject *cmReuseBySize(moClass *clss, int size)
-{
-  
-
-}
