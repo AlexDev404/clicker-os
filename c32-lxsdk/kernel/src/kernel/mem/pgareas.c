@@ -15,7 +15,7 @@
  *********************************************************************/
 
 // -- todo : add KDS linkages.
-#define __PARANOIA__
+//#define __PARANOIA__
 //#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
@@ -65,7 +65,8 @@ void inline __parano_dump(pgAreaSet *set, char *line)
   skiplevel=-1;
   anykey();
 }
-
+#else
+#define parano_dump(x)
 #endif
 
 

@@ -2077,3 +2077,12 @@ Hmmm	It looks like this problem comes from the fact slang declare files
 	reduced.
 	I don't clearly see how this could be fixed, but at least moving
 	problematic clients to services.c hack works.
+
+12.01.04
+Pfeew	There was a long time since i had such a debugging session ... 
+	Identified several "youth errors" in pgareas and fixed them, 
+	plus patched the class description of "system.moclass.stack"
+	and systack.
+	There are still troubles with mmMultiAlloc which still returns
+	a NULL list and things like these, but this should be easier to
+	solve ;)

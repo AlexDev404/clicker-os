@@ -222,6 +222,16 @@ moObject moDefaultPool={
   _class:&moPoolClass
 };
 
+
+extern mmManager bitMemMan;
+
+mmRegion kPagedRegion={
+  pname:"system pages pool",
+  base: 0x01000000>>MM_PAGESIZE, // leave the first 16Mb unused (for buffers)
+  limit:0x02000000>>MM_PAGESIZE, // just take 8Megs for system zone.
+  attr: MM_PAGED,
+};
+
 /**** modinit_h ****/
 kStatus pgMoreInit()
 {
@@ -231,6 +241,12 @@ kStatus pgMoreInit()
 
   sign("giving [01000000..FF7FFFFF] as free vaddr_t...");
   pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);
+
+  sign("providing a pool of physical memory for page frames\n");
+  mmRegionRegister(&kPagedRegion,&bitMemMan);
+  mmArea(kPagedRegion.base, kPagedRegion.limit-kPagedRegion.base, 
+	 MM_FREE,MM_PAGED);
+
 
   return intleave(SUCCESS);
 

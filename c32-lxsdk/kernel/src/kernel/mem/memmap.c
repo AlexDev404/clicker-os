@@ -306,30 +306,33 @@ pgfList *mmAllocMulti(mmAttribute attr, mmPages_t count)
   pgfList *list=NULL;
   mmAddr_t pg=MM_NOTFOUND;
 
-  enter(DBMEM|DBALLOC,"mm::malloc");
+  enter(DBMEM,"mm::malloc");
+  sign("request for %i pages",count);
   if (count<=0) return xleave(pgfList*,NULL);
 
   sign("looking for the right manager...\n");
-
+  anykey();
   kSysLock(regions.lock);
   if ((rg=_findProp(attr,count,rg))!=MM_NOTFOUND && 
       (man=regions.datas[rg].man)) {
     sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
+
     /* we will announce there can be that amount of missing pages */
     regions.datas[rg].free-=count;
   } 
   kSysUnlock(regions.lock);
-
+  anykey();
   if (man) {
-    sign("allocating & creating pgfList...");
+    sign("allocating & creating pgfList");
     while(count) {
       pg=man->alloc(regions.datas[rg].state);
       list=pgListPush(list,pg,1);
+      sign(".");
       count--;
     }
     sign("done\n");
   }
-
+  anykey();
   return xleave(pgfList*,list);
 }
 
