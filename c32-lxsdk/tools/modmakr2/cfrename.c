@@ -43,7 +43,7 @@ FILE *coff_rename(FILE *f)
 {
   ushort nbs;          // how much SECTIONS do we have (?)
   ulong symp,symn;     // where are symbols and how many are they ?
-  coffsummary *sum;
+  summary *sum;
   struct external_scnhdr sect;
   int i;
 

@@ -1,20 +1,324 @@
+Archive member included       because of file (symbol)
+
+g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(frame.o)
+                              g:/djgpp/lib/crt0.o (__register_frame_info)
+g:/djgpp/lib//libc.a(npxsetup.o)
+                              g:/djgpp/lib/crt0.o (__emu387_load_hook)
+g:/djgpp/lib//libc.a(id_c.o)  g:/djgpp/lib/crt0.o (__libc_ident_string)
+g:/djgpp/lib//libc.a(crt1.o)  g:/djgpp/lib/crt0.o (__crt1_startup)
+g:/djgpp/lib//libc.a(exceptn.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (__djgpp_exception_state_ptr)
+g:/djgpp/lib//libc.a(infostrc.o)
+                              g:/djgpp/lib/crt0.o (_go32_info_block)
+g:/djgpp/lib//libc.a(calloc.o)
+                              ./bin/all.o (calloc)
+g:/djgpp/lib//libc.a(sprintf.o)
+                              ./bin/all.o (sprintf)
+g:/djgpp/lib//libc.a(strlen.o)
+                              ./bin/all.o (strlen)
+g:/djgpp/lib//libc.a(stderr.o)
+                              ./bin/compiler.o (__dj_stderr)
+g:/djgpp/lib//libc.a(fprintf.o)
+                              ./bin/compiler.o (fprintf)
+g:/djgpp/lib//libc.a(exit.o)  ./bin/compiler.o (exit)
+g:/djgpp/lib//libc.a(strcmp.o)
+                              ./bin/context.o (strcmp)
+g:/djgpp/lib//libc.a(cfree.o)
+                              ./bin/context.o (cfree)
+g:/djgpp/lib//libc.a(strncpy.o)
+                              ./bin/context.o (strncpy)
+g:/djgpp/lib//libc.a(isalpha.o)
+                              ./bin/externs.o (isalpha)
+g:/djgpp/lib//libc.a(toupper.o)
+                              ./bin/externs.o (toupper)
+g:/djgpp/lib//libc.a(isdigit.o)
+                              ./bin/externs.o (isdigit)
+g:/djgpp/lib//libc.a(printf.o)
+                              ./bin/init.o (printf)
+g:/djgpp/lib//libc.a(fopen.o)
+                              ./bin/init.o (fopen)
+g:/djgpp/lib//libc.a(dpmiexcp.o)
+                              g:/djgpp/lib//libc.a(exit.o) (_exit)
+g:/djgpp/lib//libc.a(stub0011.o)
+                              ./bin/input.o (open)
+g:/djgpp/lib//libc.a(stub0002.o)
+                              ./bin/input.o (close)
+g:/djgpp/lib//libc.a(stub0012.o)
+                              ./bin/input.o (read)
+g:/djgpp/lib//libc.a(malloc.o)
+                              ./bin/lex.o (malloc)
+g:/djgpp/lib//libc.a(atoi.o)  ./bin/lex.o (atoi)
+g:/djgpp/lib//libc.a(atof.o)  ./bin/lex.o (atof)
+g:/djgpp/lib//libc.a(strcpy.o)
+                              ./bin/lex.o (strcpy)
+g:/djgpp/lib//libc.a(memcpy.o)
+                              ./bin/stack.o (memcpy)
+g:/djgpp/lib//libc.a(fclose.o)
+                              ./bin/t2html.o (fclose)
+g:/djgpp/lib//libc.a(memset.o)
+                              ./bin/tank.o (memset)
+g:/djgpp/lib//libc.a(strncmp.o)
+                              ./bin/shared/clp.o (strncmp)
+g:/djgpp/lib//libc.a(ftell.o)
+                              ./bin/shared/debug.o (ftell)
+g:/djgpp/lib//libc.a(fseek.o)
+                              ./bin/shared/debug.o (fseek)
+g:/djgpp/lib//libc.a(fgets.o)
+                              ./bin/shared/debug.o (fgets)
+g:/djgpp/lib//libc.a(getchar.o)
+                              ./bin/shared/debug.o (getchar)
+g:/djgpp/lib//libc.a(fflush.o)
+                              ./bin/shared/debug.o (fflush)
+g:/djgpp/lib//libc.a(errno.o)
+                              ./bin/shared/debug.o (errno)
+g:/djgpp/lib//libc.a(syserr3.o)
+                              ./bin/shared/debug.o (sys_errlist)
+g:/djgpp/lib//libc.a(abort.o)
+                              g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(frame.o) (abort)
+g:/djgpp/lib//libc.a(longjmp.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (longjmp)
+g:/djgpp/lib//libc.a(getenv.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (getenv)
+g:/djgpp/lib//libc.a(ct_lower.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (__dj_ctype_tolower)
+g:/djgpp/lib//libc.a(d0e01.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (__dpmi_set_coprocessor_emulation)
+g:/djgpp/lib//libc.a(fpu.o)   g:/djgpp/lib//libc.a(npxsetup.o) (_detect_80387)
+g:/djgpp/lib//libc.a(_write.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (_write)
+g:/djgpp/lib//libc.a(strcat.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (strcat)
+g:/djgpp/lib//libc.a(dxeload.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (_dxe_load)
+g:/djgpp/lib//libc.a(cntrl87.o)
+                              g:/djgpp/lib//libc.a(npxsetup.o) (_control87)
+g:/djgpp/lib//libc.a(d0000.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__dpmi_allocate_ldt_descriptors)
+g:/djgpp/lib//libc.a(d0300_z.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__dpmi_int)
+g:/djgpp/lib//libc.a(d0008.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__dpmi_set_segment_limit)
+g:/djgpp/lib//libc.a(d0400.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__dpmi_get_version)
+g:/djgpp/lib//libc.a(d0006.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__dpmi_get_segment_base_address)
+g:/djgpp/lib//libc.a(md.o)    g:/djgpp/lib//libc.a(crt1.o) (__movedata)
+g:/djgpp/lib//libc.a(getdos_v.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (_get_dos_version)
+g:/djgpp/lib//libc.a(osmajor.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (_osmajor)
+g:/djgpp/lib//libc.a(osminor.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (_osminor)
+g:/djgpp/lib//libc.a(putenv.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__environ_changed)
+g:/djgpp/lib//libc.a(frlist.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__setup_file_rec_list)
+g:/djgpp/lib//libc.a(_use_lfn.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (_use_lfn)
+g:/djgpp/lib//libc.a(c1loadef.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__crt0_load_environment_file)
+g:/djgpp/lib//libc.a(c1args.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__crt0_setup_arguments)
+g:/djgpp/lib//libc.a(_main.o)
+                              g:/djgpp/lib//libc.a(crt1.o) (__main)
+g:/djgpp/lib//libc.a(doprnt.o)
+                              g:/djgpp/lib//libc.a(sprintf.o) (_doprnt)
+g:/djgpp/lib//libc.a(stdiohk.o)
+                              g:/djgpp/lib//libc.a(stderr.o) (__stdio_cleanup_proc)
+g:/djgpp/lib//libc.a(setmode.o)
+                              g:/djgpp/lib//libc.a(exit.o) (__setmode)
+g:/djgpp/lib//libc.a(ct_flags.o)
+                              g:/djgpp/lib//libc.a(isalpha.o) (__dj_ctype_flags)
+g:/djgpp/lib//libc.a(ct_upper.o)
+                              g:/djgpp/lib//libc.a(toupper.o) (__dj_ctype_toupper)
+g:/djgpp/lib//libc.a(stdout.o)
+                              g:/djgpp/lib//libc.a(printf.o) (__dj_stdout)
+g:/djgpp/lib//libc.a(allocfil.o)
+                              g:/djgpp/lib//libc.a(fopen.o) (__alloc_file)
+g:/djgpp/lib//libc.a(fmode.o)
+                              g:/djgpp/lib//libc.a(fopen.o) (_fmode)
+g:/djgpp/lib//libc.a(open.o)  g:/djgpp/lib//libc.a(fopen.o) (__open)
+g:/djgpp/lib//libc.a(lseek.o)
+                              g:/djgpp/lib//libc.a(fopen.o) (__lseek)
+g:/djgpp/lib//libc.a(isatty.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__isatty)
+g:/djgpp/lib//libc.a(write.o)
+                              g:/djgpp/lib//libc.a(fflush.o) (__libc_write_termios_hook)
+g:/djgpp/lib//libc.a(dpmi_lsl.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_get_segment_limit)
+g:/djgpp/lib//libc.a(stat87.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (_status87)
+g:/djgpp/lib//libc.a(setjmp.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (setjmp)
+g:/djgpp/lib//libc.a(d0202.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_get_processor_exception_handler_vector)
+g:/djgpp/lib//libc.a(d0203.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_set_processor_exception_handler_vector)
+g:/djgpp/lib//libc.a(d0204.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_get_protected_mode_interrupt_vector)
+g:/djgpp/lib//libc.a(d0205.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_set_protected_mode_interrupt_vector)
+g:/djgpp/lib//libc.a(d0201.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_set_real_mode_interrupt_vector)
+g:/djgpp/lib//libc.a(d0304.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_free_real_mode_callback)
+g:/djgpp/lib//libc.a(d0200.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_get_real_mode_interrupt_vector)
+g:/djgpp/lib//libc.a(d0303.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_allocate_real_mode_callback)
+g:/djgpp/lib//libc.a(d0600.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (__dpmi_lock_linear_region)
+g:/djgpp/lib//libc.a(clear87.o)
+                              g:/djgpp/lib//libc.a(dpmiexcp.o) (_clear87)
+g:/djgpp/lib//libc.a(close.o)
+                              g:/djgpp/lib//libc.a(stub0002.o) (__close)
+g:/djgpp/lib//libc.a(read.o)  g:/djgpp/lib//libc.a(fgets.o) (__libc_read_termios_hook)
+g:/djgpp/lib//libc.a(stub0031.o)
+                              g:/djgpp/lib//libc.a(malloc.o) (sbrk)
+g:/djgpp/lib//libc.a(strtol.o)
+                              g:/djgpp/lib//libc.a(atoi.o) (strtol)
+g:/djgpp/lib//libc.a(strtod.o)
+                              g:/djgpp/lib//libc.a(atof.o) (strtod)
+g:/djgpp/lib//libc.a(djmd.o)  g:/djgpp/lib//libc.a(memcpy.o) (__dj_movedata)
+g:/djgpp/lib//libc.a(remove.o)
+                              g:/djgpp/lib//libc.a(fclose.o) (remove)
+g:/djgpp/lib//libc.a(filbuf.o)
+                              g:/djgpp/lib//libc.a(fgets.o) (_filbuf)
+g:/djgpp/lib//libc.a(dosio.o)
+                              g:/djgpp/lib//libc.a(fgets.o) (__file_handle_modes)
+g:/djgpp/lib//libc.a(stdin.o)
+                              g:/djgpp/lib//libc.a(getchar.o) (__dj_stdin)
+g:/djgpp/lib//libc.a(fwalk.o)
+                              g:/djgpp/lib//libc.a(fflush.o) (_fwalk)
+g:/djgpp/lib//libc.a(syserr1.o)
+                              g:/djgpp/lib//libc.a(syserr3.o) (__syserr00)
+g:/djgpp/lib//libc.a(fsext.o)
+                              g:/djgpp/lib//libc.a(_write.o) (__FSEXT_get_function)
+g:/djgpp/lib//libc.a(dmp.o)   g:/djgpp/lib//libc.a(_write.o) (__dosmemput)
+g:/djgpp/lib//libc.a(doserr2e.o)
+                              g:/djgpp/lib//libc.a(_write.o) (__doserr_to_errno)
+g:/djgpp/lib//libc.a(_open.o)
+                              g:/djgpp/lib//libc.a(dxeload.o) (_open)
+g:/djgpp/lib//libc.a(_read.o)
+                              g:/djgpp/lib//libc.a(dxeload.o) (_read)
+g:/djgpp/lib//libc.a(_close.o)
+                              g:/djgpp/lib//libc.a(dxeload.o) (_close)
+g:/djgpp/lib//libc.a(osflavor.o)
+                              g:/djgpp/lib//libc.a(getdos_v.o) (_os_flavor)
+g:/djgpp/lib//libc.a(strchr.o)
+                              g:/djgpp/lib//libc.a(putenv.o) (strchr)
+g:/djgpp/lib//libc.a(stdprn.o)
+                              g:/djgpp/lib//libc.a(frlist.o) (__dj_stdprn)
+g:/djgpp/lib//libc.a(stdaux.o)
+                              g:/djgpp/lib//libc.a(frlist.o) (__dj_stdaux)
+g:/djgpp/lib//libc.a(putpath.o)
+                              g:/djgpp/lib//libc.a(_use_lfn.o) (_put_path)
+g:/djgpp/lib//libc.a(d_getdrv.o)
+                              g:/djgpp/lib//libc.a(_use_lfn.o) (_dos_getdrive)
+g:/djgpp/lib//libc.a(c1pglob.o)
+                              g:/djgpp/lib//libc.a(c1args.o) (__crt0_glob_function)
+g:/djgpp/lib//libc.a(strncat.o)
+                              g:/djgpp/lib//libc.a(c1args.o) (strncat)
+g:/djgpp/lib//libc.a(lconv.o)
+                              g:/djgpp/lib//libc.a(doprnt.o) (localeconv)
+g:/djgpp/lib//libc.a(putc.o)  g:/djgpp/lib//libc.a(doprnt.o) (putc)
+g:/djgpp/lib//libc.a(memchr.o)
+                              g:/djgpp/lib//libc.a(doprnt.o) (memchr)
+g:/djgpp/lib//libc.a(modfl.o)
+                              g:/djgpp/lib//libc.a(doprnt.o) (__modfl)
+g:/djgpp/lib//libc.a(fexistp.o)
+                              g:/djgpp/lib//libc.a(open.o) (__file_exists)
+g:/djgpp/lib//libc.a(_creat_n.o)
+                              g:/djgpp/lib//libc.a(open.o) (_creatnew)
+g:/djgpp/lib//libc.a(_creat.o)
+                              g:/djgpp/lib//libc.a(open.o) (_creat)
+g:/djgpp/lib//libc.a(crlf2nl.o)
+                              g:/djgpp/lib//libc.a(read.o) (__crlf2nl)
+g:/djgpp/lib//libc.a(huge_val.o)
+                              g:/djgpp/lib//libc.a(strtod.o) (__dj_huge_val)
+g:/djgpp/lib//libc.a(float_dx.o)
+                              g:/djgpp/lib//libc.a(strtod.o) (__dj_double_max)
+g:/djgpp/lib//libc.a(fse_open.o)
+                              g:/djgpp/lib//libc.a(remove.o) (__FSEXT_call_open_handlers)
+g:/djgpp/lib//libc.a(_chmod.o)
+                              g:/djgpp/lib//libc.a(remove.o) (_chmod)
+g:/djgpp/lib//libc.a(doserrno.o)
+                              g:/djgpp/lib//libc.a(doserr2e.o) (_doserrno)
+g:/djgpp/lib//libc.a(dmg.o)   g:/djgpp/lib//libc.a(_read.o) (__dosmemget)
+g:/djgpp/lib//libc.a(glob.o)  g:/djgpp/lib//libc.a(c1pglob.o) (__glob)
+g:/djgpp/lib//libc.a(flsbuf.o)
+                              g:/djgpp/lib//libc.a(putc.o) (_flsbuf)
+g:/djgpp/lib//libc.a(dup2.o)  g:/djgpp/lib//libc.a(_creat_n.o) (__dup2)
+g:/djgpp/lib//libc.a(stricmp.o)
+                              g:/djgpp/lib//libc.a(glob.o) (__stricmp)
+g:/djgpp/lib//libc.a(findfirs.o)
+                              g:/djgpp/lib//libc.a(glob.o) (__findfirst)
+g:/djgpp/lib//libc.a(lfnshort.o)
+                              g:/djgpp/lib//libc.a(glob.o) (_lfn_gen_short_fname)
+g:/djgpp/lib//libc.a(findnext.o)
+                              g:/djgpp/lib//libc.a(glob.o) (__findnext)
+g:/djgpp/lib//libc.a(fnmatch.o)
+                              g:/djgpp/lib//libc.a(glob.o) (__fnmatch)
+g:/djgpp/lib//libc.a(fncase.o)
+                              g:/djgpp/lib//libc.a(glob.o) (_preserve_fncase)
+g:/djgpp/lib//libc.a(qsort.o)
+                              g:/djgpp/lib//libc.a(glob.o) (qsort)
+g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(_umoddi3.o)
+                              g:/djgpp/lib//libc.a(doprnt.o) (__umoddi3)
+g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(_udivdi3.o)
+                              g:/djgpp/lib//libc.a(doprnt.o) (__udivdi3)
 
 Allocating common symbols
 Common symbol       size              file
 
 temporary_stack_elem
                     0x8               ./bin/stack.o
-toSave              0x1               ./bin/input.o
-the_void_node       0x4               ./bin/ttree.o
+_go32_info_block    0x28              g:/djgpp/lib//libc.a(infostrc.o)
+__djgpp_stack_limit
+                    0x4               g:/djgpp/lib/crt0.o
+__dpmi_int_sp       0x2               g:/djgpp/lib//libc.a(d0300_z.o)
+__djgpp_share_flags
+                    0x4               g:/djgpp/lib//libc.a(open.o)
+__dpmi_int_ss       0x2               g:/djgpp/lib//libc.a(d0300_z.o)
 localImplements     0x4               ./bin/externs.o
-DFAOffs             0x4               ./bin/lex.o
+__djgpp_memory_handle_size
+                    0x400             g:/djgpp/lib/crt0.o
+_doserrno           0x4               g:/djgpp/lib//libc.a(doserrno.o)
+environ             0x4               g:/djgpp/lib//libc.a(crt1.o)
+__emu387_load_hook  0x4               g:/djgpp/lib//libc.a(npxsetup.o)
+_osmajor            0x4               g:/djgpp/lib//libc.a(osmajor.o)
+__crt0_argc         0x4               g:/djgpp/lib//libc.a(crt1.o)
+bufStart            0x10004           ./bin/input.o
+_stklen             0x4               g:/djgpp/lib/crt0.o
 vlinks              0x100             ./bin/t2html.o
-lexInfo             0x4               ./bin/lex.o
+__djgpp_base_address
+                    0x4               g:/djgpp/lib/crt0.o
+__setmode_stdio_hook
+                    0x4               g:/djgpp/lib//libc.a(setmode.o)
 html                0x4               ./bin/t2html.o
-tnkFirstChunk       0x104             ./bin/tank.o
+__crt0_argv         0x4               g:/djgpp/lib//libc.a(crt1.o)
 DbNam               0x80              ./bin/shared/debug.o
-bufStart            0x10001           ./bin/input.o
+tnkFirstChunk       0x104             ./bin/tank.o
+_os_flavor          0x4               g:/djgpp/lib//libc.a(osflavor.o)
+__djgpp_memory_handle_list
+                    0x800             g:/djgpp/lib/crt0.o
+_osminor            0x4               g:/djgpp/lib//libc.a(osminor.o)
+_8087               0x4               g:/djgpp/lib//libc.a(npxsetup.o)
+__dos_argv0         0x4               g:/djgpp/lib//libc.a(crt1.o)
+exception_stack     0x1f40            g:/djgpp/lib//libc.a(exceptn.o)
+__djgpp_selector_limit
+                    0x4               g:/djgpp/lib/crt0.o
+the_void_node       0x4               ./bin/ttree.o
+errno               0x4               g:/djgpp/lib//libc.a(errno.o)
+_crt0_startup_flags
+                    0x4               g:/djgpp/lib//libc.a(crt1.o)
 DbStk               0x80              ./bin/shared/debug.o
+_stubinfo           0x4               g:/djgpp/lib/crt0.o
+lexInfo             0x4               ./bin/lex.o
+DFAOffs             0x4               ./bin/lex.o
+toSave              0x4               ./bin/input.o
+__dpmi_error        0x2               g:/djgpp/lib//libc.a(d0e01.o)
+__dpmi_int_flags    0x2               g:/djgpp/lib//libc.a(d0300_z.o)
 
 Memory Configuration
 
@@ -23,9 +327,7 @@ Name             Origin             Length             Attributes
 
 Linker script and memory map
 
-LOAD /usr/lib/crt1.o
-LOAD /usr/lib/crti.o
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
+LOAD g:/djgpp/lib/crt0.o
 LOAD ./bin/all.o
 LOAD ./bin/compiler.o
 LOAD ./bin/context.o
@@ -46,814 +348,971 @@ LOAD ./bin/shared/avl.o
 LOAD ./bin/shared/clp.o
 LOAD ./bin/shared/debug.o
 LOAD ./bin/shared/mem.o
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/libgcc.a
-LOAD /usr/lib/libc.so
-START GROUP
-LOAD /lib/libc.so.6
-LOAD /usr/lib/libc_nonshared.a
-END GROUP
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/libgcc.a
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
-LOAD /usr/lib/crtn.o
-                0x080480f4                . = (0x8048000 +  SIZEOF_HEADERS )
+LOAD g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a
+LOAD g:/djgpp/lib//libc.a
+LOAD g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a
 
-.interp         0x080480f4       0x13
- *(.interp)
- .interp        0x080480f4       0x13 /usr/lib/crt1.o
-
-.note.ABI-tag   0x08048108       0x20
- .note.ABI-tag  0x08048108       0x20 /usr/lib/crt1.o
-
-.hash           0x08048128      0x148
- *(.hash)
- .hash          0x08048128      0x148 /usr/lib/crt1.o
-
-.dynsym         0x08048270      0x2b0
- *(.dynsym)
- .dynsym        0x08048270      0x2b0 /usr/lib/crt1.o
-
-.dynstr         0x08048520      0x199
- *(.dynstr)
- .dynstr        0x08048520      0x199 /usr/lib/crt1.o
-
-.gnu.version    0x080486ba       0x56
- *(.gnu.version)
- .gnu.version   0x080486ba       0x56 /usr/lib/crt1.o
-
-.gnu.version_d  0x08048710        0x0
- *(.gnu.version_d)
-
-.gnu.version_r  0x08048710       0x40
- *(.gnu.version_r)
- .gnu.version_r
-                0x08048710       0x40 /usr/lib/crt1.o
-
-.rel.dyn        0x08048750       0x18
- *(.rel.init)
- *(.rel.text)
- *(.rel.text.*)
- *(.rel.gnu.linkonce.t.*)
- *(.rel.fini)
- *(.rel.rodata)
- *(.rel.rodata.*)
- *(.rel.gnu.linkonce.r.*)
- *(.rel.data)
- *(.rel.data.*)
- *(.rel.gnu.linkonce.d.*)
- *(.rel.ctors)
- *(.rel.dtors)
- *(.rel.got)
- .rel.got       0x08048750        0x8 /usr/lib/crt1.o
- *(.rel.sdata)
- *(.rel.sdata.*)
- *(.rel.gnu.linkonce.s.*)
- *(.rel.sbss)
- *(.rel.sbss.*)
- *(.rel.gnu.linkonce.sb.*)
- *(.rel.sdata2)
- *(.rel.sdata2.*)
- *(.rel.gnu.linkonce.s2.*)
- *(.rel.sbss2)
- *(.rel.sbss2.*)
- *(.rel.gnu.linkonce.sb2.*)
- *(.rel.bss)
- .rel.bss       0x08048758       0x10 /usr/lib/crt1.o
- *(.rel.bss.*)
- *(.rel.gnu.linkonce.b.*)
-
-.rela.dyn
- *(.rela.init)
- *(.rela.text)
- *(.rela.text.*)
- *(.rela.gnu.linkonce.t.*)
- *(.rela.fini)
- *(.rela.rodata)
- *(.rela.rodata.*)
- *(.rela.gnu.linkonce.r.*)
- *(.rela.data)
- *(.rela.data.*)
- *(.rela.gnu.linkonce.d.*)
- *(.rela.ctors)
- *(.rela.dtors)
- *(.rela.got)
- *(.rela.sdata)
- *(.rela.sdata.*)
- *(.rela.gnu.linkonce.s.*)
- *(.rela.sbss)
- *(.rela.sbss.*)
- *(.rela.gnu.linkonce.sb.*)
- *(.rela.sdata2)
- *(.rela.sdata2.*)
- *(.rela.gnu.linkonce.s2.*)
- *(.rela.sbss2)
- *(.rela.sbss2.*)
- *(.rela.gnu.linkonce.sb2.*)
- *(.rela.bss)
- *(.rela.bss.*)
- *(.rela.gnu.linkonce.b.*)
-
-.rel.plt        0x08048768      0x118
- *(.rel.plt)
- .rel.plt       0x08048768      0x118 /usr/lib/crt1.o
-
-.rela.plt
- *(.rela.plt)
-
-.init           0x08048880       0x25
- *(.init)
- .init          0x08048880       0x18 /usr/lib/crti.o
-                0x08048880                _init
- .init          0x08048898        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .init          0x0804889d        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .init          0x080488a2        0x3 /usr/lib/crtn.o
-
-.plt            0x080488a8      0x240
- *(.plt)
- .plt           0x080488a8      0x240 /usr/lib/crt1.o
-                0x080488b8                getchar@@GLIBC_2.0
-                0x080488c8                __register_frame_info@@GLIBC_2.0
-                0x080488d8                strcmp@@GLIBC_2.0
-                0x080488e8                close@@GLIBC_2.0
-                0x080488f8                fprintf@@GLIBC_2.0
-                0x08048908                signal@@GLIBC_2.0
-                0x08048918                fflush@@GLIBC_2.0
-                0x08048928                cfree@@GLIBC_2.0
-                0x08048938                __errno_location@@GLIBC_2.0
-                0x08048948                ftell@@GLIBC_2.0
-                0x08048958                malloc@@GLIBC_2.0
-                0x08048968                __deregister_frame_info@@GLIBC_2.0
-                0x08048978                fseek@@GLIBC_2.0
-                0x08048988                fgets@@GLIBC_2.0
-                0x08048998                strlen@@GLIBC_2.0
-                0x080489a8                atof@@GLIBC_2.0
-                0x080489b8                strncmp@@GLIBC_2.0
-                0x080489c8                __libc_start_main@@GLIBC_2.0
-                0x080489d8                toupper@@GLIBC_2.0
-                0x080489e8                printf@@GLIBC_2.0
-                0x080489f8                memcpy@@GLIBC_2.0
-                0x08048a08                fclose@@GLIBC_2.1
-                0x08048a18                isdigit@@GLIBC_2.0
-                0x08048a28                open@@GLIBC_2.0
-                0x08048a38                exit@@GLIBC_2.0
-                0x08048a48                isalpha@@GLIBC_2.0
-                0x08048a58                atoi@@GLIBC_2.0
-                0x08048a68                calloc@@GLIBC_2.0
-                0x08048a78                free@@GLIBC_2.0
-                0x08048a88                memset@@GLIBC_2.0
-                0x08048a98                strncpy@@GLIBC_2.0
-                0x08048aa8                fopen@@GLIBC_2.1
-                0x08048ab8                sprintf@@GLIBC_2.0
-                0x08048ac8                read@@GLIBC_2.0
-                0x08048ad8                strcpy@@GLIBC_2.0
-
-.text           0x08048af0     0xe440
+.text           0x000010a8    0x1c758
  *(.text)
- .text          0x08048af0       0x24 /usr/lib/crt1.o
-                0x08048af0                _start
- .text          0x08048b14       0x24 /usr/lib/crti.o
- *fill*         0x08048b38        0x8 2425393296
- .text          0x08048b40       0xa0 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .text          0x08048be0     0x6120 ./bin/all.o
-                0x0804ce80                SemRout_symbols_bloc_1
-                0x0804bc50                SemRout_method_1
-                0x0804e9a0                SemRout_client_definition_2
-                0x0804dd40                SemRout_c_ids_4
-                0x0804daa0                SemRout_c_ids_1
-                0x0804d800                SemRout_c_id_2
-                0x0804c130                SemRout_server_method_4
-                0x08049000                SemRout_services_3
-                0x0804e1a0                SemRout_c_preprocess_2
-                0x08049630                SemRout_interfaces_2
-                0x0804e2e0                SemRout_c_preprocess_4
-                0x0804b2a0                SemRout_server_command_3
-                0x0804d740                SemRout_c_id_1
-                0x0804a440                SemRout_text_7
-                0x080490f0                SemRout_services_4
-                0x080498b0                SemRout_interface_2
-                0x0804a860                SemRout_server_header_1
-                0x08049ac0                SemRout_interface_head_1
-                0x08048e20                SemRout_services_1
-                0x0804d150                SemRout_symbols_bloc_4
-                0x0804be60                SemRout_server_method_1
-                0x0804b950                SemRout_methods_1
-                0x0804c220                SemRout_server_method_5
-                0x0804ba10                SemRout_methods_2
-                0x0804a600                SemRout_text_9
-                0x0804b710                SemRout_server_command_5
-                0x08049790                SemRout_interface_1
-                0x0804cc40                SemRout_import_2
-                0x080491e0                SemRout_service_1
-                0x0804a0c0                SemRout_text_4
-                0x0804bf50                SemRout_server_method_2
-                0x0804e520                SemRout_c_function_1
-                0x0804aca0                SemRout_server_commands_list_1
-                0x08048ee0                SemRout_services_2
-                0x08049d20                SemRout_text_1
-                0x0804bb60                SemRout_methods_3
-                0x0804e240                SemRout_c_preprocess_3
-                0x0804e3e0                SemRout_c_expression_1
-                0x0804b120                SemRout_server_command_2
-                0x0804ae50                SemRout_server_commands_list_3
-                0x0804c7c0                SemRout_xport_3
-                0x0804a350                SemRout_text_6
-                0x0804c310                SemRout_xport_1
-                0x0804cf40                SemRout_symbols_bloc_2
-                0x0804dec0                SemRout_c_statement_1
-                0x08049f60                SemRout_text_3
-                0x0804e480                SemRout_c_expression_2
-                0x0804c040                SemRout_server_method_3
-                0x0804b4d0                SemRout_server_command_4
-                0x0804e620                SemRout_client_definition_1
-                0x0804e100                SemRout_c_preprocess_1
-                0x0804a700                SemRout_text_a
-                0x0804c9d0                SemRout_import_1
-                0x0804ad60                SemRout_server_commands_list_2
-                0x0804aab0                SemRout_server_bloc_1
-                0x0804a280                SemRout_text_5
-                0x0804afa0                SemRout_server_command_1
-                0x0804d9b0                SemRout_c_star_2
-                0x08049530                SemRout_interfaces_1
-                0x0804d2a0                SemRout_symbols_bloc_5
-                0x0804df60                SemRout_c_statement_2
-                0x08048cd0                SemRout_program_2
-                0x08048be0                SemRout_program_1
-                0x0804d090                SemRout_symbols_bloc_3
-                0x0804d4c0                SemRout_symbols_bloc_6
-                0x0804c580                SemRout_xport_2
-                0x0804dbc0                SemRout_c_ids_2
-                0x0804e030                SemRout_c_statement_3
-                0x0804d8f0                SemRout_c_star_1
-                0x0804a530                SemRout_text_8
-                0x08049e10                SemRout_text_2
- .text          0x0804ed00      0x9d0 ./bin/compiler.o
-                0x0804ee80                srTable
-                0x0804f300                finalPattern
-                0x0804f4d0                main
-                0x0804f1b0                doShift
-                0x0804ed00                match
-                0x0804f350                compile
-                0x0804f040                tryReduce
- .text          0x0804f6d0     0x11a0 ./bin/context.o
-                0x080507f0                ctxName
-                0x08050410                printSymbolInfo
-                0x08050170                ctxFind
-                0x080502d0                ctxInsert
-                0x0804fc40                ctxPushSpec
-                0x08050760                ctxGetMode
-                0x0804f7a0                ctxMakeSpec
-                0x0804ffd0                ctxSeekFrame
-                0x080506d0                ctxReadSpec
-                0x0804fee0                ctxPop
-                0x0804f9a0                ctxSpecified
-                0x0804fcb0                ctxPopSpec
-                0x0804f9e0                ctxSpec
-                0x0804fdc0                ctxNew
-                0x0804fad0                ctxExtendSpec
-                0x0804f6d0                ctxInit
-                0x08050730                ctxTop
-                0x08050500                makeSymbolInfo
-                0x0804fe20                ctxPush
-                0x0804fd50                ctxKillSpec
- .text          0x08050870      0x9b0 ./bin/externs.o
-                0x08051080                generateSubTrees
-                0x08050fd0                addClient
-                0x08050d00                flushImplements
-                0x08050d20                extractImplements
-                0x080508c0                declareFile
-                0x08050a50                generateDeclarations
-                0x08050870                declare
-                0x08050ba0                addImplement
- .text          0x08051220      0x6d0 ./bin/init.o
-                0x080517b0                IS_NAME
-                0x08051260                innerTest
-                0x08051460                setInput
-                0x08051320                setEcho
-                0x08051670                IS_LITTERAL
-                0x08051550                init
-                0x080513c0                setOutput
-                0x08051220                moduleMode
- .text          0x080518f0      0x530 ./bin/input.o
-                0x08051d00                lexUnTerm
-                0x08051c90                pushBack
-                0x08051d40                iEof
-                0x080519b0                iFlush
-                0x08051c20                moveStart
-                0x080518f0                iOpen
-                0x08051db0                nextFile
-                0x08051c60                moveEnd
-                0x08051b10                advance
-                0x08051cc0                lexTerm
- .text          0x08051e20      0xba0 ./bin/lex.o
-                0x08052920                eatup_line
-                0x08052970                eatup_instruction
-                0x08052640                function_starts
-                0x08052290                scan
-                0x08051ec0                getNext
-                0x08051e20                initLex
-                0x080526d0                eatup_parentheses
-                0x08052050                getLex
-                0x08052680                eatup_function
-                0x08052160                traiteIdent
-                0x08052000                lexDoubleNumber
-                0x08052270                lexGetInfo
-                0x08052760                eatup_function_body
-                0x08051fa0                lexNumber
-                0x08052890                eatup_comment
- .text          0x080529c0      0x4b0 ./bin/semtools.o
-                0x08052aa0                compWarning
-                0x08052cf0                declareSymbol
-                0x080529c0                compError
-                0x08052b60                compMoreError
-                0x08052cc0                mkSymListItem
- .text          0x08052e70      0x510 ./bin/stack.o
-                0x08053180                stkDump
-                0x08053350                stkMakeElem
-                0x08052f30                stkPop
-                0x08052fe0                stkRef
-                0x080530d0                stkReduce
-                0x08052e70                stkPush
- .text          0x08053380      0xcb0 ./bin/t2html.o
-                0x08053ea0                context2html
-                0x08053380                specs2html
-                0x08053cd0                env2html
-                0x08053c40                tank2html
-                0x08053ae0                tree2html
-                0x08053690                node2html
- .text          0x08054030      0x2a0 ./bin/tank.o
-                0x08054230                tnkRead
-                0x08054190                tnkPaste
-                0x08054070                tnkWhere
-                0x08054030                tnkInit
-                0x080540b0                tnkPasteChar
- .text          0x080542d0      0x9a0 ./bin/ttree.o
-                0x08054c30                ttGetLitteral
-                0x080545a0                ttHeirRef
-                0x080542d0                ttInit
-                0x08054340                ttMakeNode
-                0x08054660                ttNodeDump
-                0x08054530                ttFreeNode
-                0x08054890                ttWalkTree
- .text          0x08054c70      0xdf0 ./bin/shared/avl.o
-                0x080558c0                findRec
-                0x08055130                avlOp
-                0x08054fb0                avlSearch
-                0x08055860                addRecord
-                0x08055100                printTree
-                0x08055a00                findPrv
-                0x08054c70                newNode
-                0x08054f90                cmpUInt
-                0x08055090                printTreeRec
-                0x08055900                findBof
-                0x08055960                findEof
-                0x08054e10                cmpChar
-                0x08055740                seekNxtPrv
-                0x08054ee0                cmpStr
-                0x08054d10                newTree
-                0x080559c0                findNxt
-                0x08055a40                rRead
-                0x08054cc0                freeTree
-                0x08055890                delRecord
- .text          0x08055a60      0x620 ./bin/shared/clp.o
-                0x08055c40                clpRemove
-                0x08055b20                clpFind
-                0x08056050                clpHelp
-                0x08055f20                DebugSetFile
-                0x08055a60                clpProcess
-                0x08055d00                clpHint
-                0x08055dd0                DebugSetLevel
-                0x08055cb0                clpCheck
-                0x08055ff0                DebugNokey
-                0x08055e60                DebugSetMask
- .text          0x08056080      0xc20 ./bin/shared/debug.o
-                0x080565a0                sign
-                0x080561d0                leave
-                0x08056900                anykey
-                0x08056080                indent
-                0x08056410                dump_array
-                0x080560e0                unindent
-                0x08056b10                fatal
-                0x080562a0                intleave
-                0x08056380                dump_file
-                0x080569d0                error
-                0x08056130                enter
- .text          0x08056ca0      0x250 ./bin/shared/mem.o
-                0x08056ca0                newBox
-                0x08056e00                newMemObj
-                0x08056d80                mallB
-                0x08056dd0                freeB
-                0x08056e70                freeMemObj
- .text          0x08056ef0       0x40 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- *(.text.*)
- *(.stub)
- *(.gnu.warning)
- *(.gnu.linkonce.t.*)
+ *fill*         0x000010a8        0x8
+ .text          0x000010b0      0x510 g:/djgpp/lib/crt0.o
+                0x000012b0                __exit
+                0x00001390                __sbrk
+                0x000015b6                _crt0_init_mcount
+                0x000013a8                __brk
+                0x000010b0                start
+ .text          0x000015c0     0x6b00 ./bin/all.o
+                0x00006be8                SemRout_c_star_2
+                0x00003888                SemRout_server_bloc_1
+                0x00003aa4                SemRout_server_commands_list_1
+                0x00005164                SemRout_server_method_4
+                0x00003fc0                SemRout_server_command_2
+                0x00002208                SemRout_interfaces_2
+                0x00002c28                SemRout_text_3
+                0x00006e1c                SemRout_c_ids_2
+                0x00001c38                SemRout_services_4
+                0x00005a90                SemRout_import_1
+                0x00004e44                SemRout_server_method_1
+                0x00001a04                SemRout_services_2
+                0x00007144                SemRout_c_statement_1
+                0x00006944                SemRout_c_id_1
+                0x00004c18                SemRout_method_1
+                0x00005d10                SemRout_import_2
+                0x00005380                SemRout_xport_1
+                0x000020fc                SemRout_interfaces_1
+                0x0000751c                SemRout_c_preprocess_3
+                0x00004f50                SemRout_server_method_2
+                0x00003264                SemRout_text_8
+                0x00003b84                SemRout_server_commands_list_2
+                0x00005600                SemRout_xport_2
+                0x00002988                SemRout_text_1
+                0x00002d94                SemRout_text_4
+                0x00006fac                SemRout_c_ids_4
+                0x000076e4                SemRout_c_expression_1
+                0x00006b18                SemRout_c_star_1
+                0x00006040                SemRout_symbols_bloc_2
+                0x00004998                SemRout_methods_2
+                0x00002f84                SemRout_text_5
+                0x000061a8                SemRout_symbols_bloc_3
+                0x000066bc                SemRout_symbols_bloc_6
+                0x00001930                SemRout_services_1
+                0x00003e18                SemRout_server_command_1
+                0x00007794                SemRout_c_expression_2
+                0x00007d68                SemRout_client_definition_2
+                0x00007844                SemRout_c_function_1
+                0x00004afc                SemRout_methods_3
+                0x00002388                SemRout_interface_1
+                0x00001668                SemRout_program_1
+                0x0000526c                SemRout_server_method_5
+                0x000026f8                SemRout_interface_head_1
+                0x000073bc                SemRout_c_preprocess_1
+                0x00001d98                SemRout_service_1
+                0x000072d8                SemRout_c_statement_3
+                0x0000746c                SemRout_c_preprocess_2
+                0x00003ca8                SemRout_server_commands_list_3
+                0x00005f64                SemRout_symbols_bloc_1
+                0x00006280                SemRout_symbols_bloc_4
+                0x000048c0                SemRout_methods_1
+                0x000043d4                SemRout_server_command_4
+                0x00006a14                SemRout_c_id_2
+                0x00001b34                SemRout_services_3
+                0x000071f4                SemRout_c_statement_2
+                0x00004674                SemRout_server_command_5
+                0x00003164                SemRout_text_7
+                0x0000798c                SemRout_client_definition_1
+                0x00003344                SemRout_text_9
+                0x00004150                SemRout_server_command_3
+                0x0000505c                SemRout_server_method_3
+                0x00005860                SemRout_xport_3
+                0x000024c8                SemRout_interface_2
+                0x000075cc                SemRout_c_preprocess_4
+                0x00003458                SemRout_text_a
+                0x00003064                SemRout_text_6
+                0x00002a90                SemRout_text_2
+                0x00003600                SemRout_server_header_1
+                0x00006cec                SemRout_c_ids_1
+                0x000017cc                SemRout_program_2
+                0x00006434                SemRout_symbols_bloc_5
+ .text          0x000080c0      0xdc0 ./bin/compiler.o
+                0x00008140                match
+                0x00008774                doShift
+                0x000085b0                tryReduce
+                0x000088b4                finalPattern
+                0x00008944                compile
+                0x00008348                srTable
+                0x00008c74                main
+ .text          0x00008e80     0x1880 ./bin/context.o
+                0x0000983c                ctxPush
+                0x00009ab4                ctxSeekFrame
+                0x00009f3c                ctxInsert
+                0x0000a118                printSymbolInfo
+                0x0000942c                ctxExtendSpec
+                0x0000a2b4                makeSymbolInfo
+                0x00009cc0                ctxFind
+                0x0000933c                ctxSpec
+                0x0000a688                ctxName
+                0x000095d0                ctxPushSpec
+                0x000097a8                ctxNew
+                0x00008fbc                ctxInit
+                0x0000971c                ctxKillSpec
+                0x000090f0                ctxMakeSpec
+                0x0000a5b8                ctxGetMode
+                0x00009988                ctxPop
+                0x0000a4f4                ctxReadSpec
+                0x00009300                ctxSpecified
+                0x0000966c                ctxPopSpec
+                0x0000a550                ctxTop
+ .text          0x0000a700      0x200 ./bin/debugram.o
+ .text          0x0000a900      0xdc0 ./bin/externs.o
+                0x0000ac04                generateDeclarations
+                0x0000af84                flushImplements
+                0x0000b394                addClient
+                0x0000a9e4                declareFile
+                0x0000a964                declare
+                0x0000ae24                addImplement
+                0x0000b524                generateSubTrees
+                0x0000b0a8                extractImplements
+ .text          0x0000b6c0      0xa40 ./bin/init.o
+                0x0000be58                IS_LITTERAL
+                0x0000b6e8                moduleMode
+                0x0000bcd0                init
+                0x0000b748                innerTest
+                0x0000b9a4                setInput
+                0x0000bfbc                IS_NAME
+                0x0000b8e0                setOutput
+                0x0000b828                setEcho
+ .text          0x0000c100      0x5e0 ./bin/input.o
+                0x0000c504                moveEnd
+                0x0000c234                iFlush
+                0x0000c540                pushBack
+                0x0000c13c                iOpen
+                0x0000c5c4                lexUnTerm
+                0x0000c66c                nextFile
+                0x0000c4c4                moveStart
+                0x0000c600                iEof
+                0x0000c3a8                advance
+                0x0000c57c                lexTerm
+ .text          0x0000c6e0      0xe20 ./bin/lex.o
+                0x0000d128                eatup_function
+                0x0000ccc0                scan
+                0x0000c8e4                lexNumber
+                0x0000c764                initLex
+                0x0000cb70                traiteIdent
+                0x0000d39c                eatup_comment
+                0x0000c948                lexDoubleNumber
+                0x0000d0d8                function_starts
+                0x0000d43c                eatup_line
+                0x0000d184                eatup_parentheses
+                0x0000d49c                eatup_instruction
+                0x0000c808                getNext
+                0x0000ca00                getLex
+                0x0000d254                eatup_function_body
+                0x0000cc7c                lexGetInfo
+ .text          0x0000d500      0x5c0 ./bin/semtools.o
+                0x0000d55c                compError
+                0x0000d750                compMoreError
+                0x0000d650                compWarning
+                0x0000d8a0                mkSymListItem
+                0x0000d93c                declareSymbol
+ .text          0x0000dac0      0x6e0 ./bin/stack.o
+                0x0000dcec                stkRef
+                0x0000dbcc                stkPop
+                0x0000db00                stkPush
+                0x0000ddd4                stkReduce
+                0x0000e160                stkMakeElem
+                0x0000df8c                stkDump
+ .text          0x0000e1a0     0x12c0 ./bin/t2html.o
+                0x0000f0e4                env2html
+                0x0000ef30                tank2html
+                0x0000eda0                tree2html
+                0x0000e364                specs2html
+                0x0000e864                node2html
+                0x0000f2cc                context2html
+ .text          0x0000f460      0x360 ./bin/tank.o
+                0x0000f644                tnkPaste
+                0x0000f4d0                tnkWhere
+                0x0000f710                tnkRead
+                0x0000f490                tnkInit
+                0x0000f560                tnkPasteChar
+ .text          0x0000f7c0      0xda0 ./bin/ttree.o
+                0x0000f994                ttMakeNode
+                0x00010510                ttGetLitteral
+                0x0000fba4                ttFreeNode
+                0x00010150                ttWalkTree
+                0x0000fc8c                ttHeirRef
+                0x0000f818                ttInit
+                0x0000fe18                ttNodeDump
+ .text          0x00010560      0xee0 ./bin/shared/avl.o
+                0x0001126c                addRecord
+                0x00011294                delRecord
+                0x0001140c                rRead
+                0x00010ac8                printTree
+                0x00010944                cmpUInt
+                0x00010584                newNode
+                0x000112bc                findRec
+                0x000112fc                findBof
+                0x000107c0                cmpChar
+                0x00010b34                avlOp
+                0x00010684                newTree
+                0x000105d4                freeTree
+                0x000113ac                findNxt
+                0x00010894                cmpStr
+                0x000113dc                findPrv
+                0x0001135c                findEof
+                0x00011148                seekNxtPrv
+                0x00010984                avlSearch
+                0x00010a64                printTreeRec
+ .text          0x00011440      0x820 ./bin/shared/clp.o
+                0x00011a70                DebugNokey
+                0x00011774                clpHint
+                0x00011520                clpFind
+                0x000119a0                DebugSetFile
+                0x00011638                clpRemove
+                0x00011850                DebugSetLevel
+                0x00011478                clpProcess
+                0x00011c28                clpHelp
+                0x000116fc                clpCheck
+                0x000118dc                DebugSetMask
+ .text          0x00011c60      0xd20 ./bin/shared/debug.o
+                0x00011f00                intleave
+                0x0001280c                fatal
+                0x00011e00                leave
+                0x00012580                anykey
+                0x00011d58                enter
+                0x00012688                error
+                0x00011fd8                dump_file
+                0x00011d04                unindent
+                0x00011c9c                indent
+                0x00012224                sign
+                0x00012080                dump_array
+ .text          0x00012980      0x240 ./bin/shared/mem.o
+                0x00012aa4                freeB
+                0x00012a64                mallB
+                0x00012b40                freeMemObj
+                0x00012ac8                newMemObj
+                0x00012994                newBox
+ .text          0x00012bc0      0xcb8 g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(frame.o)
+                0x00013638                __frame_state_for
+                0x00013504                __register_frame_info
+                0x000135a0                __register_frame_table
+                0x00013568                __register_frame_info_table
+                0x00013618                __deregister_frame
+                0x000135c8                __deregister_frame_info
+                0x00013540                __register_frame
+ *fill*         0x00013878        0x8
+ .text          0x00013880      0x26c g:/djgpp/lib//libc.a(npxsetup.o)
+                0x00013964                _npxsetup
+ *fill*         0x00013aec        0x4
+ .text          0x00013af0      0x410 g:/djgpp/lib//libc.a(crt1.o)
+                0x00013e48                __crt1_startup
+ .text          0x00013f00      0x3e0 g:/djgpp/lib//libc.a(exceptn.o)
+                0x00014110                __djgpp_our_DS
+                0x00014130                __djgpp_exception_state_ptr
+                0x0001429e                __djgpp_iret
+                0x00014128                __djgpp_old_timer
+                0x00014084                __djgpp_save_interrupt_regs
+                0x0001411a                __djgpp_sigint_mask
+                0x00014116                __djgpp_hwint_flags
+                0x00014190                __djgpp_kbd_hdlr
+                0x0001411c                __djgpp_sigquit_key
+                0x00014118                __djgpp_sigint_key
+                0x00014112                __djgpp_app_DS
+                0x000142dc                __djgpp_hw_lock_end
+                0x00014114                __djgpp_dos_sel
+                0x00014232                __djgpp_timer_hdlr
+                0x0001429c                __djgpp_i24
+                0x0001411e                __djgpp_sigquit_mask
+                0x00014270                __djgpp_cbrk_hdlr
+                0x00014176                __djgpp_npx_hdlr
+                0x000141f2                __djgpp_kbd_hdlr_pc98
+                0x00014100                __djgpp_hw_lock_start
+                0x000142a0                __djgpp_hw_exception
+                0x00014120                __djgpp_old_kbd
+                0x00014174                __djgpp_ds_alias
+                0x00013f00                __djgpp_exception_table
+                0x0001410c                __djgpp_timer_countdown
+                0x00014108                __djgpp_cbrk_count
+ .text          0x000142e0       0x30 g:/djgpp/lib//libc.a(calloc.o)
+                0x000142e0                calloc
+ .text          0x00014310       0x38 g:/djgpp/lib//libc.a(sprintf.o)
+                0x00014310                sprintf
+ *fill*         0x00014348        0x8
+ .text          0x00014350       0x20 g:/djgpp/lib//libc.a(strlen.o)
+                0x00014350                strlen
+ .text          0x00014370        0x4 g:/djgpp/lib//libc.a(stderr.o)
+ *fill*         0x00014374        0xc
+ .text          0x00014380       0x84 g:/djgpp/lib//libc.a(fprintf.o)
+                0x00014380                fprintf
+ *fill*         0x00014404        0xc
+ .text          0x00014410       0x7c g:/djgpp/lib//libc.a(exit.o)
+                0x00014410                exit
+ *fill*         0x0001448c        0x4
+ .text          0x00014490       0x28 g:/djgpp/lib//libc.a(strcmp.o)
+                0x00014490                strcmp
+ *fill*         0x000144b8        0x8
+ .text          0x000144c0       0x10 g:/djgpp/lib//libc.a(cfree.o)
+                0x000144c0                cfree
+ .text          0x000144d0       0x38 g:/djgpp/lib//libc.a(strncpy.o)
+                0x000144d0                strncpy
+ *fill*         0x00014508        0x8
+ .text          0x00014510       0x1c g:/djgpp/lib//libc.a(isalpha.o)
+                0x00014510                isalpha
+ *fill*         0x0001452c        0x4
+ .text          0x00014530       0x10 g:/djgpp/lib//libc.a(toupper.o)
+                0x00014530                toupper
+ .text          0x00014540       0x1c g:/djgpp/lib//libc.a(isdigit.o)
+                0x00014540                isdigit
+ *fill*         0x0001455c        0x4
+ .text          0x00014560       0x44 g:/djgpp/lib//libc.a(printf.o)
+                0x00014560                printf
+ *fill*         0x000145a4        0xc
+ .text          0x000145b0      0x138 g:/djgpp/lib//libc.a(fopen.o)
+                0x000145b0                fopen
+ *fill*         0x000146e8        0x8
+ .text          0x000146f0      0xfc8 g:/djgpp/lib//libc.a(dpmiexcp.o)
+                0x00015678                _exit
+                0x000152ac                __djgpp_exception_toggle
+                0x000154b0                __djgpp_exception_setup
+                0x000151d4                raise
+                0x00015124                __djgpp_traceback_exit
+                0x00015638                __maybe_fix_w2k_ntvdm_bug
+                0x0001549c                __djgpp_set_sigquit_key
+                0x0001560c                __djgpp_set_ctrl_c
+                0x0001525c                __djgpp_exception_processor
+                0x00014fd4                signal
+                0x00015488                __djgpp_set_sigint_key
+ *fill*         0x000156b8        0x8
+ .text          0x000156c0        0x8 g:/djgpp/lib//libc.a(stub0011.o)
+                0x000156c0                open
+ *fill*         0x000156c8        0x8
+ .text          0x000156d0        0x8 g:/djgpp/lib//libc.a(stub0002.o)
+                0x000156d0                close
+ *fill*         0x000156d8        0x8
+ .text          0x000156e0        0x8 g:/djgpp/lib//libc.a(stub0012.o)
+                0x000156e0                read
+ *fill*         0x000156e8        0x8
+ .text          0x000156f0      0x3ec g:/djgpp/lib//libc.a(malloc.o)
+                0x00015928                free
+                0x00015a8c                realloc
+                0x000156f0                malloc
+ *fill*         0x00015adc        0x4
+ .text          0x00015ae0       0x14 g:/djgpp/lib//libc.a(atoi.o)
+                0x00015ae0                atoi
+ *fill*         0x00015af4        0xc
+ .text          0x00015b00       0x10 g:/djgpp/lib//libc.a(atof.o)
+                0x00015b00                atof
+ .text          0x00015b10       0x28 g:/djgpp/lib//libc.a(strcpy.o)
+                0x00015b10                strcpy
+ *fill*         0x00015b38        0x8
+ .text          0x00015b40       0x1c g:/djgpp/lib//libc.a(memcpy.o)
+                0x00015b40                memcpy
+ *fill*         0x00015b5c        0x4
+ .text          0x00015b60       0xa8 g:/djgpp/lib//libc.a(fclose.o)
+                0x00015b60                fclose
+ *fill*         0x00015c08        0x8
+ .text          0x00015c10       0x40 g:/djgpp/lib//libc.a(memset.o)
+                0x00015c10                memset
+ .text          0x00015c50       0x3c g:/djgpp/lib//libc.a(strncmp.o)
+                0x00015c50                strncmp
+ *fill*         0x00015c8c        0x4
+ .text          0x00015c90       0x58 g:/djgpp/lib//libc.a(ftell.o)
+                0x00015c90                ftell
+ *fill*         0x00015ce8        0x8
+ .text          0x00015cf0       0xf0 g:/djgpp/lib//libc.a(fseek.o)
+                0x00015cf0                fseek
+ .text          0x00015de0       0xe0 g:/djgpp/lib//libc.a(fgets.o)
+                0x00015de0                fgets
+ .text          0x00015ec0       0xc8 g:/djgpp/lib//libc.a(getchar.o)
+                0x00015ec0                getchar
+ *fill*         0x00015f88        0x8
+ .text          0x00015f90       0xf0 g:/djgpp/lib//libc.a(fflush.o)
+                0x00015f90                fflush
+ .text          0x00016080       0x24 g:/djgpp/lib//libc.a(abort.o)
+                0x00016080                abort
+ *fill*         0x000160a4        0xc
+ .text          0x000160b0       0x74 g:/djgpp/lib//libc.a(longjmp.o)
+                0x000160b0                longjmp
+ *fill*         0x00016124        0xc
+ .text          0x00016130       0x64 g:/djgpp/lib//libc.a(getenv.o)
+                0x00016130                getenv
+ *fill*         0x00016194        0xc
+ .text          0x000161a0       0x28 g:/djgpp/lib//libc.a(d0e01.o)
+                0x000161a0                __dpmi_set_coprocessor_emulation
+ *fill*         0x000161c8        0x8
+ .text          0x000161d0       0x50 g:/djgpp/lib//libc.a(fpu.o)
+                0x000161d0                _detect_80387
+ .text          0x00016220       0xf0 g:/djgpp/lib//libc.a(_write.o)
+                0x00016220                _write
+ .text          0x00016310       0x2c g:/djgpp/lib//libc.a(strcat.o)
+                0x00016310                strcat
+ *fill*         0x0001633c        0x4
+ .text          0x00016340       0xc4 g:/djgpp/lib//libc.a(dxeload.o)
+                0x00016340                _dxe_load
+ *fill*         0x00016404        0xc
+ .text          0x00016410       0x28 g:/djgpp/lib//libc.a(cntrl87.o)
+                0x00016410                _control87
+ *fill*         0x00016438        0x8
+ .text          0x00016440       0x24 g:/djgpp/lib//libc.a(d0000.o)
+                0x00016440                __dpmi_allocate_ldt_descriptors
+ *fill*         0x00016464        0xc
+ .text          0x00016470       0x84 g:/djgpp/lib//libc.a(d0300_z.o)
+                0x00016470                __dpmi_int
+ *fill*         0x000164f4        0xc
+ .text          0x00016500       0x2c g:/djgpp/lib//libc.a(d0008.o)
+                0x00016500                __dpmi_set_segment_limit
+ *fill*         0x0001652c        0x4
+ .text          0x00016530       0x38 g:/djgpp/lib//libc.a(d0400.o)
+                0x00016530                __dpmi_get_version
+ *fill*         0x00016568        0x8
+ .text          0x00016570       0x2c g:/djgpp/lib//libc.a(d0006.o)
+                0x00016570                __dpmi_get_segment_base_address
+ *fill*         0x0001659c        0x4
+ .text          0x000165a0       0x2c g:/djgpp/lib//libc.a(md.o)
+                0x000165a0                __movedata
+ *fill*         0x000165cc        0x4
+ .text          0x000165d0      0x1bc g:/djgpp/lib//libc.a(getdos_v.o)
+                0x00016684                _get_dos_version
+ *fill*         0x0001678c        0x4
+ .text          0x00016790      0x2e8 g:/djgpp/lib//libc.a(putenv.o)
+                0x00016790                __putenv
+ *fill*         0x00016a78        0x8
+ .text          0x00016a80       0x4c g:/djgpp/lib//libc.a(frlist.o)
+                0x00016a80                __setup_file_rec_list
+ *fill*         0x00016acc        0x4
+ .text          0x00016ad0      0x338 g:/djgpp/lib//libc.a(_use_lfn.o)
+                0x00016ad0                _get_volume_info
+                0x00016c78                _use_lfn
+ *fill*         0x00016e08        0x8
+ .text          0x00016e10      0x55c g:/djgpp/lib//libc.a(c1loadef.o)
+                0x00016e24                __crt0_load_environment_file
+ *fill*         0x0001736c        0x4
+ .text          0x00017370      0xbb0 g:/djgpp/lib//libc.a(c1args.o)
+                0x000179ec                __crt0_setup_arguments
+ .text          0x00017f20       0x44 g:/djgpp/lib//libc.a(_main.o)
+                0x00017f20                __main
+ *fill*         0x00017f64        0xc
+ .text          0x00017f70     0x17e4 g:/djgpp/lib//libc.a(doprnt.o)
+                0x00017f98                _doprnt
+ *fill*         0x00019754        0xc
+ .text          0x00019760       0x34 g:/djgpp/lib//libc.a(stdiohk.o)
+                0x00019784                __stdio_cleanup_proc
+ *fill*         0x00019794        0xc
+ .text          0x000197a0       0xc8 g:/djgpp/lib//libc.a(setmode.o)
+                0x000197a0                __setmode
+ *fill*         0x00019868        0x8
+ .text          0x00019870        0x4 g:/djgpp/lib//libc.a(stdout.o)
+ *fill*         0x00019874        0xc
+ .text          0x00019880       0xa0 g:/djgpp/lib//libc.a(allocfil.o)
+                0x00019884                __alloc_file
+ .text          0x00019920      0x174 g:/djgpp/lib//libc.a(open.o)
+                0x00019920                __open
+ *fill*         0x00019a94        0xc
+ .text          0x00019aa0       0x90 g:/djgpp/lib//libc.a(lseek.o)
+                0x00019aa0                __lseek
+ .text          0x00019b30       0x38 g:/djgpp/lib//libc.a(isatty.o)
+                0x00019b30                __isatty
+ *fill*         0x00019b68        0x8
+ .text          0x00019b70      0x174 g:/djgpp/lib//libc.a(write.o)
+                0x00019b70                __write
+ *fill*         0x00019ce4        0xc
+ .text          0x00019cf0       0x14 g:/djgpp/lib//libc.a(dpmi_lsl.o)
+                0x00019cf0                __dpmi_get_segment_limit
+ *fill*         0x00019d04        0xc
+ .text          0x00019d10        0x8 g:/djgpp/lib//libc.a(stat87.o)
+                0x00019d10                _status87
+ *fill*         0x00019d18        0x8
+ .text          0x00019d20       0x58 g:/djgpp/lib//libc.a(setjmp.o)
+                0x00019d20                setjmp
+ *fill*         0x00019d78        0x8
+ .text          0x00019d80       0x2c g:/djgpp/lib//libc.a(d0202.o)
+                0x00019d80                __dpmi_get_processor_exception_handler_vector
+ *fill*         0x00019dac        0x4
+ .text          0x00019db0       0x2c g:/djgpp/lib//libc.a(d0203.o)
+                0x00019db0                __dpmi_set_processor_exception_handler_vector
+ *fill*         0x00019ddc        0x4
+ .text          0x00019de0       0x2c g:/djgpp/lib//libc.a(d0204.o)
+                0x00019de0                __dpmi_get_protected_mode_interrupt_vector
+ *fill*         0x00019e0c        0x4
+ .text          0x00019e10       0x2c g:/djgpp/lib//libc.a(d0205.o)
+                0x00019e10                __dpmi_set_protected_mode_interrupt_vector
+ *fill*         0x00019e3c        0x4
+ .text          0x00019e40       0x30 g:/djgpp/lib//libc.a(d0201.o)
+                0x00019e40                __dpmi_set_real_mode_interrupt_vector
+ .text          0x00019e70       0x28 g:/djgpp/lib//libc.a(d0304.o)
+                0x00019e70                __dpmi_free_real_mode_callback
+ *fill*         0x00019e98        0x8
+ .text          0x00019ea0       0x30 g:/djgpp/lib//libc.a(d0200.o)
+                0x00019ea0                __dpmi_get_real_mode_interrupt_vector
+ .text          0x00019ed0       0x44 g:/djgpp/lib//libc.a(d0303.o)
+                0x00019ed0                __dpmi_allocate_real_mode_callback
+ *fill*         0x00019f14        0xc
+ .text          0x00019f20       0x38 g:/djgpp/lib//libc.a(d0600.o)
+                0x00019f20                __dpmi_lock_linear_region
+ *fill*         0x00019f58        0x8
+ .text          0x00019f60        0xc g:/djgpp/lib//libc.a(clear87.o)
+                0x00019f60                _clear87
+ *fill*         0x00019f6c        0x4
+ .text          0x00019f70       0x10 g:/djgpp/lib//libc.a(close.o)
+                0x00019f70                __close
+ .text          0x00019f80       0x98 g:/djgpp/lib//libc.a(read.o)
+                0x00019f80                __read
+ *fill*         0x0001a018        0x8
+ .text          0x0001a020        0x8 g:/djgpp/lib//libc.a(stub0031.o)
+                0x0001a020                sbrk
+ *fill*         0x0001a028        0x8
+ .text          0x0001a030      0x158 g:/djgpp/lib//libc.a(strtol.o)
+                0x0001a030                strtol
+ *fill*         0x0001a188        0x8
+ .text          0x0001a190      0x210 g:/djgpp/lib//libc.a(strtod.o)
+                0x0001a1b4                strtod
+ .text          0x0001a3a0       0x28 g:/djgpp/lib//libc.a(djmd.o)
+                0x0001a3a0                __dj_movedata
+ *fill*         0x0001a3c8        0x8
+ .text          0x0001a3d0       0xf0 g:/djgpp/lib//libc.a(remove.o)
+                0x0001a3d0                remove
+ .text          0x0001a4c0      0x1d0 g:/djgpp/lib//libc.a(filbuf.o)
+                0x0001a4c4                _filbuf
+ .text          0x0001a690       0xbc g:/djgpp/lib//libc.a(dosio.o)
+                0x0001a690                __file_handle_set
+ *fill*         0x0001a74c        0x4
+ .text          0x0001a750        0x4 g:/djgpp/lib//libc.a(stdin.o)
+ *fill*         0x0001a754        0xc
+ .text          0x0001a760       0x40 g:/djgpp/lib//libc.a(fwalk.o)
+                0x0001a760                _fwalk
+ .text          0x0001a7a0      0x280 g:/djgpp/lib//libc.a(fsext.o)
+                0x0001a9f4                __FSEXT_get_data
+                0x0001a9c8                __FSEXT_set_data
+                0x0001a7e4                __FSEXT_alloc_fd
+                0x0001a940                __FSEXT_get_function
+                0x0001a910                __FSEXT_set_function
+ .text          0x0001aa20       0x24 g:/djgpp/lib//libc.a(dmp.o)
+                0x0001aa20                __dosmemput
+ *fill*         0x0001aa44        0xc
+ .text          0x0001aa50       0x24 g:/djgpp/lib//libc.a(doserr2e.o)
+                0x0001aa50                __doserr_to_errno
+ *fill*         0x0001aa74        0xc
+ .text          0x0001aa80      0x1c8 g:/djgpp/lib//libc.a(_open.o)
+                0x0001aa80                _open
+ *fill*         0x0001ac48        0x8
+ .text          0x0001ac50       0xe4 g:/djgpp/lib//libc.a(_read.o)
+                0x0001ac50                _read
+ *fill*         0x0001ad34        0xc
+ .text          0x0001ad40       0x78 g:/djgpp/lib//libc.a(_close.o)
+                0x0001ad40                _close
+ *fill*         0x0001adb8        0x8
+ .text          0x0001adc0       0x20 g:/djgpp/lib//libc.a(strchr.o)
+                0x0001adc0                strchr
+ .text          0x0001ade0        0x4 g:/djgpp/lib//libc.a(stdprn.o)
+ *fill*         0x0001ade4        0xc
+ .text          0x0001adf0        0x4 g:/djgpp/lib//libc.a(stdaux.o)
+ *fill*         0x0001adf4        0xc
+ .text          0x0001ae00      0x354 g:/djgpp/lib//libc.a(putpath.o)
+                0x0001ae30                _put_path2
+                0x0001ae04                _put_path
+ *fill*         0x0001b154        0xc
+ .text          0x0001b160       0x28 g:/djgpp/lib//libc.a(d_getdrv.o)
+                0x0001b160                _dos_getdrive
+ *fill*         0x0001b188        0x8
+ .text          0x0001b190       0x24 g:/djgpp/lib//libc.a(c1pglob.o)
+                0x0001b190                __crt0_glob_function
+ *fill*         0x0001b1b4        0xc
+ .text          0x0001b1c0       0x3c g:/djgpp/lib//libc.a(strncat.o)
+                0x0001b1c0                strncat
+ *fill*         0x0001b1fc        0x4
+ .text          0x0001b200        0xc g:/djgpp/lib//libc.a(lconv.o)
+                0x0001b200                localeconv
+ *fill*         0x0001b20c        0x4
+ .text          0x0001b210       0xb4 g:/djgpp/lib//libc.a(putc.o)
+                0x0001b210                putc
+ *fill*         0x0001b2c4        0xc
+ .text          0x0001b2d0       0x1c g:/djgpp/lib//libc.a(memchr.o)
+                0x0001b2d0                memchr
+ *fill*         0x0001b2ec        0x4
+ .text          0x0001b2f0       0x2c g:/djgpp/lib//libc.a(modfl.o)
+                0x0001b2f0                __modfl
+ *fill*         0x0001b31c        0x4
+ .text          0x0001b320       0x30 g:/djgpp/lib//libc.a(fexistp.o)
+                0x0001b320                __file_exists
+ .text          0x0001b350      0x14c g:/djgpp/lib//libc.a(_creat_n.o)
+                0x0001b350                _creatnew
+ *fill*         0x0001b49c        0x4
+ .text          0x0001b4a0      0x124 g:/djgpp/lib//libc.a(_creat.o)
+                0x0001b4a0                _creat
+ *fill*         0x0001b5c4        0xc
+ .text          0x0001b5d0       0x30 g:/djgpp/lib//libc.a(crlf2nl.o)
+                0x0001b5d0                __crlf2nl
+ .text          0x0001b600       0x70 g:/djgpp/lib//libc.a(fse_open.o)
+                0x0001b630                __FSEXT_call_open_handlers
+                0x0001b600                __FSEXT_add_open_handler
+ .text          0x0001b670       0x8c g:/djgpp/lib//libc.a(_chmod.o)
+                0x0001b670                _chmod
+ *fill*         0x0001b6fc        0x4
+ .text          0x0001b700       0x24 g:/djgpp/lib//libc.a(dmg.o)
+                0x0001b700                __dosmemget
+ *fill*         0x0001b724        0xc
+ .text          0x0001b730      0xbf4 g:/djgpp/lib//libc.a(glob.o)
+                0x0001c130                __glob
+ *fill*         0x0001c324        0xc
+ .text          0x0001c330      0x154 g:/djgpp/lib//libc.a(flsbuf.o)
+                0x0001c330                _flsbuf
+ *fill*         0x0001c484        0xc
+ .text          0x0001c490       0x90 g:/djgpp/lib//libc.a(dup2.o)
+                0x0001c490                __dup2
+ .text          0x0001c520       0x54 g:/djgpp/lib//libc.a(stricmp.o)
+                0x0001c520                __stricmp
+ *fill*         0x0001c574        0xc
+ .text          0x0001c580      0x210 g:/djgpp/lib//libc.a(findfirs.o)
+                0x0001c588                __findfirst
+ .text          0x0001c790      0x15c g:/djgpp/lib//libc.a(lfnshort.o)
+                0x0001c7ac                _lfn_gen_short_fname
+ *fill*         0x0001c8ec        0x4
+ .text          0x0001c8f0      0x19c g:/djgpp/lib//libc.a(findnext.o)
+                0x0001c8f0                __findnext
+ *fill*         0x0001ca8c        0x4
+ .text          0x0001ca90      0x2dc g:/djgpp/lib//libc.a(fnmatch.o)
+                0x0001cb90                __fnmatch
+ *fill*         0x0001cd6c        0x4
+ .text          0x0001cd70       0x40 g:/djgpp/lib//libc.a(fncase.o)
+                0x0001cd78                _preserve_fncase
+ .text          0x0001cdb0      0x40c g:/djgpp/lib//libc.a(qsort.o)
+                0x0001cdb0                qsort
+ *fill*         0x0001d1bc        0x4
+ .text          0x0001d1c0      0x278 g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(_umoddi3.o)
+                0x0001d2c0                __umoddi3
+ *fill*         0x0001d438        0x8
+ .text          0x0001d440      0x200 g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(_udivdi3.o)
+                0x0001d540                __udivdi3
+ *(.gnu.linkonce.t*)
+ *(.gnu.linkonce.r*)
+                0x0001d640                etext=.
+                0x0001d640                _etext=.
+ *fill*         0x0001d640      0x1c0
+                0x0001d800                .=ALIGN(0x200)
 
-.fini           0x08056f30       0x1c
- *(.fini)
- .fini          0x08056f30       0x14 /usr/lib/crti.o
-                0x08056f30                _fini
- .fini          0x08056f44        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .fini          0x08056f49        0x3 /usr/lib/crtn.o
-                0x08056f4c                PROVIDE (__etext, .)
-                0x08056f4c                PROVIDE (_etext, .)
-                0x08056f4c                PROVIDE (etext, .)
-
-.rodata         0x08056f60     0x3845
- *(.rodata)
- .rodata        0x08056f60        0x8 /usr/lib/crt1.o
-                0x08056f60                _fp_hw
-                0x08056f64                _IO_stdin_used
- *fill*         0x08056f68       0x18
- .rodata        0x08056f80      0xb20 ./bin/all.o
- .rodata        0x08057aa0      0x400 ./bin/compiler.o
- .rodata        0x08057ea0      0x780 ./bin/context.o
- .rodata        0x08058620      0x1fa ./bin/debugram.o
- *fill*         0x0805881a        0x6
- .rodata        0x08058820      0x460 ./bin/externs.o
- .rodata        0x08058c80      0x3a0 ./bin/init.o
- .rodata        0x08059020      0x100 ./bin/input.o
- .rodata        0x08059120      0x2e0 ./bin/lex.o
- .rodata        0x08059400      0x120 ./bin/semtools.o
- .rodata        0x08059520      0x200 ./bin/stack.o
- .rodata        0x08059720      0x600 ./bin/t2html.o
- .rodata        0x08059d20      0x100 ./bin/tank.o
- .rodata        0x08059e20      0x440 ./bin/ttree.o
- .rodata        0x0805a260      0x160 ./bin/shared/avl.o
- .rodata        0x0805a3c0      0x260 ./bin/shared/clp.o
- .rodata        0x0805a620      0x160 ./bin/shared/debug.o
- .rodata        0x0805a780       0x25 ./bin/shared/mem.o
- *(.rodata.*)
- *(.gnu.linkonce.r.*)
-
-.rodata1
- *(.rodata1)
-
-.sdata2
- *(.sdata2)
- *(.sdata2.*)
- *(.gnu.linkonce.s2.*)
-
-.sbss2
- *(.sbss2)
- *(.sbss2.*)
- *(.gnu.linkonce.sb2.*)
-                0x0805b7a5                . = ( ALIGN (0x1000) + (. & 0xfff))
-
-.data           0x0805b7c0     0x22a0
+.data           0x0001d800     0x3400
+                0x0001d800                djgpp_first_ctor=.
+ *(.ctor)
+                0x0001d800                djgpp_last_ctor=.
+                0x0001d800                djgpp_first_dtor=.
+ *(.dtor)
+                0x0001d800                djgpp_last_dtor=.
  *(.data)
- .data          0x0805b7c0        0x4 /usr/lib/crt1.o
-                0x0805b7c0                data_start
-                0x0805b7c0                __data_start
- .data          0x0805b7c4        0xc /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
-                0x0805b7c4                __dso_handle
- .data          0x0805b7d0        0x8 ./bin/all.o
-                0x0805b7d0                nbmethods
-                0x0805b7d4                nbinterfaces
- .data          0x0805b7d8        0x4 ./bin/compiler.o
-                0x0805b7d8                toCompile
- .data          0x0805b7dc       0x64 ./bin/context.o
-                0x0805b7ec                specAlloc
-                0x0805b7e8                infoAlloc
-                0x0805b7e0                TheNullSpecs
-                0x0805b7f0                SymbolTypeNames
-                0x0805b7dc                ctxStack
-                0x0805b7e4                nodeAlloc
-                0x0805b810                SymbolClassNames
- .data          0x0805b840       0xf4 ./bin/debugram.o
-                0x0805b840                TokenName
- .data          0x0805b934       0x20 ./bin/externs.o
-                0x0805b94c                implements
-                0x0805b934                types
-                0x0805b948                externs
-                0x0805b950                Clients_definitions
- .data          0x0805b954       0x10 ./bin/grammar.o
-                0x0805b95c                nameHint
-                0x0805b954                litteralHint
- *fill*         0x0805b964       0x1c
- .data          0x0805b980      0x100 ./bin/init.o
-                0x0805b988                output
-                0x0805b984                module
-                0x0805b980                input
-                0x0805b9a0                clpLocal
-                0x0805b98c                echo
-                0x0805b990                infilename
-                0x0805b994                outfilename
- .data          0x0805ba80       0x20 ./bin/input.o
-                0x0805ba84                lexEnd
-                0x0805ba9c                incrementLineNo
-                0x0805ba88                pos
-                0x0805ba94                inFile
-                0x0805ba8c                bufEnd
-                0x0805ba90                lastBloc
-                0x0805ba98                lineNo
-                0x0805ba80                lexStart
- .data          0x0805baa0      0xeac ./bin/lex.o
-                0x0805c944                identPresent
-                0x0805c88c                yy_accept
-                0x0805bb00                DFADta
-                0x0805baa0                KeyWords
- *fill*         0x0805c94c       0x14
- .data          0x0805c960      0xd20 ./bin/rule.o
-                0x0805d580                RuleIdx
-                0x0805c960                RulesTab
- .data          0x0805d680        0xc ./bin/semtools.o
-                0x0805d688                errorLastFile
-                0x0805d680                errorCount
-                0x0805d684                errorLastContext
- .data          0x0805d68c      0x1d4 ./bin/sr.o
-                0x0805d68c                SrDta
-                0x0805d7e6                SrIdx
- .data          0x0805d860       0x14 ./bin/stack.o
-                0x0805d860                stack
- .data          0x0805d874        0x8 ./bin/tank.o
-                0x0805d878                tnkLastpos
-                0x0805d874                tnkCurrChunk
- .data          0x0805d87c        0x4 ./bin/ttree.o
-                0x0805d87c                ttNodeAlloc
- .data          0x0805d880      0x1c0 ./bin/shared/clp.o
-                0x0805d880                clpDefault
-                0x0805da30                clpOptions
-                0x0805d960                clpDebug
- .data          0x0805da40       0x20 ./bin/shared/debug.o
-                0x0805da44                DbNoKey
-                0x0805da48                stdebug
-                0x0805da5c                NOTRACE
-                0x0805da58                DbNewLine
-                0x0805da40                DbTop
-                0x0805da50                DbLvl
-                0x0805da54                DbPid
-                0x0805da4c                DbMsk
- *(.data.*)
- *(.gnu.linkonce.d.*)
+ .data          0x0001d800       0xd0 g:/djgpp/lib/crt0.o
+ .data          0x0001d8d0       0x10 ./bin/all.o
+                0x0001d8d0                nbmethods
+                0x0001d8d4                nbinterfaces
+ .data          0x0001d8e0       0x10 ./bin/compiler.o
+                0x0001d8e0                toCompile
+ .data          0x0001d8f0       0x70 ./bin/context.o
+                0x0001d904                SymbolTypeNames
+                0x0001d8f8                nodeAlloc
+                0x0001d8fc                infoAlloc
+                0x0001d924                SymbolClassNames
+                0x0001d8f0                ctxStack
+                0x0001d900                specAlloc
+                0x0001d8f4                TheNullSpecs
+ .data          0x0001d960      0x100 ./bin/debugram.o
+                0x0001d960                TokenName
+ .data          0x0001da60       0x20 ./bin/externs.o
+                0x0001da78                implements
+                0x0001da74                externs
+                0x0001da60                types
+                0x0001da7c                Clients_definitions
+ .data          0x0001da80       0x10 ./bin/grammar.o
+                0x0001da88                nameHint
+                0x0001da80                litteralHint
+ .data          0x0001da90      0x100 ./bin/init.o
+                0x0001da94                module
+                0x0001daa4                outfilename
+                0x0001da9c                echo
+                0x0001da90                input
+                0x0001dab0                clpLocal
+                0x0001daa0                infilename
+                0x0001da98                output
+ .data          0x0001db90       0x20 ./bin/input.o
+                0x0001dba0                lastBloc
+                0x0001db90                lexStart
+                0x0001db9c                bufEnd
+                0x0001db94                lexEnd
+                0x0001dba4                inFile
+                0x0001dba8                lineNo
+                0x0001db98                pos
+                0x0001dbac                incrementLineNo
+ .data          0x0001dbb0      0xeb0 ./bin/lex.o
+                0x0001dc10                DFADta
+                0x0001e99c                yy_accept
+                0x0001dbb0                KeyWords
+                0x0001ea54                identPresent
+ .data          0x0001ea60      0xd20 ./bin/rule.o
+                0x0001f680                RuleIdx
+                0x0001ea60                RulesTab
+ .data          0x0001f780       0x10 ./bin/semtools.o
+                0x0001f788                errorLastFile
+                0x0001f780                errorCount
+                0x0001f784                errorLastContext
+ .data          0x0001f790      0x1e0 ./bin/sr.o
+                0x0001f790                SrDta
+                0x0001f8ea                SrIdx
+ .data          0x0001f970       0x20 ./bin/stack.o
+                0x0001f970                stack
+ .data          0x0001f990       0x10 ./bin/tank.o
+                0x0001f990                tnkCurrChunk
+                0x0001f994                tnkLastpos
+ .data          0x0001f9a0       0x10 ./bin/ttree.o
+                0x0001f9a0                ttNodeAlloc
+ .data          0x0001f9b0      0x1c0 ./bin/shared/clp.o
+                0x0001fa90                clpDebug
+                0x0001fb60                clpOptions
+                0x0001f9b0                clpDefault
+ .data          0x0001fb70       0x20 ./bin/shared/debug.o
+                0x0001fb7c                DbMsk
+                0x0001fb78                stdebug
+                0x0001fb70                DbTop
+                0x0001fb8c                NOTRACE
+                0x0001fb88                DbNewLine
+                0x0001fb74                DbNoKey
+                0x0001fb80                DbLvl
+                0x0001fb84                DbPid
+ .data          0x0001fb90        0x4 g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(frame.o)
+ *fill*         0x0001fb94        0xc
+ .data          0x0001fba0       0x74 g:/djgpp/lib//libc.a(id_c.o)
+                0x0001fbda                __libc_sccs_ident
+                0x0001fba0                __libc_ident_string
+ *fill*         0x0001fc14        0xc
+ .data          0x0001fc20       0x10 g:/djgpp/lib//libc.a(crt1.o)
+                0x0001fc2c                __PROXY_LEN
+                0x0001fc20                __bss_count
+                0x0001fc24                __PROXY
+ .data          0x0001fc30       0x20 g:/djgpp/lib//libc.a(stderr.o)
+                0x0001fc30                __dj_stderr
+ .data          0x0001fc50        0x8 g:/djgpp/lib//libc.a(exit.o)
+                0x0001fc50                __atexit_ptr
+                0x0001fc54                __FSEXT_exit_hook
+ *fill*         0x0001fc58        0x8
+ .data          0x0001fc60       0x64 g:/djgpp/lib//libc.a(dpmiexcp.o)
+ *fill*         0x0001fcc4        0xc
+ .data          0x0001fcd0        0x8 g:/djgpp/lib//libc.a(malloc.o)
+ *fill*         0x0001fcd8        0x8
+ .data          0x0001fce0       0xa0 g:/djgpp/lib//libc.a(syserr3.o)
+                0x0001fd7c                sys_nerr
+                0x0001fce0                sys_errlist
+ .data          0x0001fd80        0xc g:/djgpp/lib//libc.a(abort.o)
+ *fill*         0x0001fd8c        0x4
+ .data          0x0001fd90      0x104 g:/djgpp/lib//libc.a(ct_lower.o)
+                0x0001fd90                __dj_ctype_tolower
+ *fill*         0x0001fe94        0xc
+ .data          0x0001fea0       0xbc g:/djgpp/lib//libc.a(getdos_v.o)
+ *fill*         0x0001ff5c        0x4
+ .data          0x0001ff60       0x14 g:/djgpp/lib//libc.a(putenv.o)
+                0x0001ff70                __environ_changed
+ *fill*         0x0001ff74        0xc
+ .data          0x0001ff80        0x4 g:/djgpp/lib//libc.a(frlist.o)
+                0x0001ff80                __file_rec_list
+ *fill*         0x0001ff84        0xc
+ .data          0x0001ff90       0x10 g:/djgpp/lib//libc.a(_use_lfn.o)
+ .data          0x0001ffa0        0x4 g:/djgpp/lib//libc.a(_main.o)
+ *fill*         0x0001ffa4        0xc
+ .data          0x0001ffb0      0x168 g:/djgpp/lib//libc.a(doprnt.o)
+ *fill*         0x00020118        0x8
+ .data          0x00020120        0x4 g:/djgpp/lib//libc.a(stdiohk.o)
+                0x00020120                __stdio_cleanup_hook
+ *fill*         0x00020124        0xc
+ .data          0x00020130      0x204 g:/djgpp/lib//libc.a(ct_flags.o)
+                0x00020130                __dj_ctype_flags
+ *fill*         0x00020334        0xc
+ .data          0x00020340      0x104 g:/djgpp/lib//libc.a(ct_upper.o)
+                0x00020340                __dj_ctype_toupper
+ *fill*         0x00020444        0xc
+ .data          0x00020450       0x20 g:/djgpp/lib//libc.a(stdout.o)
+                0x00020450                __dj_stdout
+ .data          0x00020470        0x4 g:/djgpp/lib//libc.a(fmode.o)
+                0x00020470                _fmode
+ *fill*         0x00020474        0xc
+ .data          0x00020480        0x4 g:/djgpp/lib//libc.a(write.o)
+                0x00020480                __libc_write_termios_hook
+ *fill*         0x00020484        0xc
+ .data          0x00020490        0x4 g:/djgpp/lib//libc.a(read.o)
+                0x00020490                __libc_read_termios_hook
+ *fill*         0x00020494        0xc
+ .data          0x000204a0       0x20 g:/djgpp/lib//libc.a(dosio.o)
+                0x000204bc                __file_handle_modes
+ .data          0x000204c0       0x20 g:/djgpp/lib//libc.a(stdin.o)
+                0x000204c0                __dj_stdin
+ .data          0x000204e0      0x468 g:/djgpp/lib//libc.a(syserr1.o)
+                0x0002066f                __syserr14
+                0x000206f2                __syserr19
+                0x0002073b                __syserr21
+                0x000208eb                __syserr35
+                0x0002082a                __syserr29
+                0x0002059c                __syserr06
+                0x00020623                __syserr11
+                0x00020538                __syserr03
+                0x000206a5                __syserr16
+                0x000204e9                __syserr01
+                0x00020899                __syserr32
+                0x00020919                __syserr37
+                0x000206bd                __syserr17
+                0x000205ea                __syserr09
+                0x000204e0                __syserr00
+                0x0002060e                __syserr10
+                0x000207ee                __syserr27
+                0x000208cd                __syserr34
+                0x00020753                __syserr22
+                0x00020810                __syserr28
+                0x00020797                __syserr24
+                0x0002092f                __syserr38
+                0x000205ce                __syserr08
+                0x00020714                __syserr20
+                0x00020776                __syserr23
+                0x0002050f                __syserr02
+                0x00020638                __syserr12
+                0x000205b8                __syserr07
+                0x000207b3                __syserr25
+                0x000208b9                __syserr33
+                0x00020901                __syserr36
+                0x00020877                __syserr31
+                0x000207ce                __syserr26
+                0x0002084a                __syserr30
+                0x00020557                __syserr04
+                0x00020689                __syserr15
+                0x000206da                __syserr18
+                0x00020572                __syserr05
+                0x0002064f                __syserr13
+ *fill*         0x00020948        0x8
+ .data          0x00020950        0x8 g:/djgpp/lib//libc.a(fsext.o)
+ *fill*         0x00020958        0x8
+ .data          0x00020960      0x100 g:/djgpp/lib//libc.a(doserr2e.o)
+ .data          0x00020a60       0x20 g:/djgpp/lib//libc.a(stdprn.o)
+                0x00020a60                __dj_stdprn
+ .data          0x00020a80       0x20 g:/djgpp/lib//libc.a(stdaux.o)
+                0x00020a80                __dj_stdaux
+ .data          0x00020aa0       0x34 g:/djgpp/lib//libc.a(lconv.o)
+ *fill*         0x00020ad4        0xc
+ .data          0x00020ae0        0x8 g:/djgpp/lib//libc.a(huge_val.o)
+                0x00020ae0                __dj_huge_val
+ *fill*         0x00020ae8        0x8
+ .data          0x00020af0        0x8 g:/djgpp/lib//libc.a(float_dx.o)
+                0x00020af0                __dj_double_max
+ *fill*         0x00020af8        0x8
+ .data          0x00020b00        0x4 g:/djgpp/lib//libc.a(fse_open.o)
+ *fill*         0x00020b04        0xc
+ *(.gnu.linkonce.d*)
+ *(.gcc_exc*)
+                0x00020b10                ___EH_FRAME_BEGIN__=.
+ *(.eh_fram*)
+                0x00020b10                ___EH_FRAME_END__=.
+                0x00020b10        0x4 LONG 0x0
+                0x00020b14                edata=.
+                0x00020b14                _edata=.
+ *fill*         0x00020b14       0xec
+                0x00020c00                .=ALIGN(0x200)
 
-.data1
- *(.data1)
-
-.eh_frame       0x0805da60        0x4
- *(.eh_frame)
- .eh_frame      0x0805da60        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
-
-.gcc_except_table
- *(.gcc_except_table)
-
-.dynamic        0x0805da64       0xc8
- *(.dynamic)
- .dynamic       0x0805da64       0xc8 /usr/lib/crt1.o
-                0x0805da64                _DYNAMIC
-
-.ctors          0x0805db2c        0x8
- *crtbegin.o(.ctors)
- *(EXCLUDE_FILE ( *crtend.o).ctors)
- .ctors         0x0805db2c        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- *(SORT(.ctors.*))
- *(.ctors)
- .ctors         0x0805db30        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
-
-.dtors          0x0805db34        0x8
- *crtbegin.o(.dtors)
- *(EXCLUDE_FILE ( *crtend.o).dtors)
- .dtors         0x0805db34        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- *(SORT(.dtors.*))
- *(.dtors)
- .dtors         0x0805db38        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
-
-.jcr
- *(.jcr)
-
-.got            0x0805db3c       0x9c
- *(.got.plt)
- .got.plt       0x0805db3c       0x98 /usr/lib/crt1.o
-                0x0805db3c                _GLOBAL_OFFSET_TABLE_
- *(.got)
- .got           0x0805dbd4        0x4 /usr/lib/crt1.o
-
-.sdata
- *(.sdata)
- *(.sdata.*)
- *(.gnu.linkonce.s.*)
-                0x0805dbd8                _edata = .
-                0x0805dbd8                PROVIDE (edata, .)
-                0x0805dbd8                __bss_start = .
-
-.sbss           0x0805dbd8        0x0
-                0x0805dbd8                PROVIDE (__sbss_start, .)
-                0x0805dbd8                PROVIDE (___sbss_start, .)
- *(.dynsbss)
- *(.sbss)
- *(.sbss.*)
- *(.gnu.linkonce.sb.*)
- *(.scommon)
-                0x0805dbd8                PROVIDE (__sbss_end, .)
-                0x0805dbd8                PROVIDE (___sbss_end, .)
-
-.bss            0x0805dbe0    0x10640
- *(.dynbss)
- .dynbss        0x0805dbe0      0x1fc /usr/lib/crt1.o
-                0x0805dbe0                stderr@@GLIBC_2.0
-                0x0805dbe8                sys_errlist@@GLIBC_2.1
+.bss            0x00020c00    0x13800
+                0x00020c00                _object.2=.
+ *fill*         0x00020c00       0x18
+                0x00020c30                .=(.+0x18)
  *(.bss)
- .bss           0x0805dddc       0x18 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- *fill*         0x0805ddf4        0xc
- .bss           0x0805de00       0x80 ./bin/shared/debug.o
- *(.bss.*)
- *(.gnu.linkonce.b.*)
+ .bss           0x00020c18       0x10 g:/djgpp/lib/crt0.o
+ .bss           0x00020c28       0x80 ./bin/shared/debug.o
+ .bss           0x00020ca8        0x4 g:/djgpp/lib/gcc-lib/djgpp/2.952/libgcc.a(frame.o)
+ .bss           0x00020cac        0x4 g:/djgpp/lib//libc.a(npxsetup.o)
+ .bss           0x00020cb0        0x4 g:/djgpp/lib//libc.a(crt1.o)
+ .bss           0x00020cb4      0x5f4 g:/djgpp/lib//libc.a(dpmiexcp.o)
+ .bss           0x000212a8       0x78 g:/djgpp/lib//libc.a(malloc.o)
+ .bss           0x00021320        0x4 g:/djgpp/lib//libc.a(d0300_z.o)
+ .bss           0x00021324       0x58 g:/djgpp/lib//libc.a(frlist.o)
+ .bss           0x0002137c        0x4 g:/djgpp/lib//libc.a(_use_lfn.o)
+ .bss           0x00021380        0x8 g:/djgpp/lib//libc.a(fsext.o)
+ .bss           0x00021388       0x28 g:/djgpp/lib//libc.a(glob.o)
+ .bss           0x000213b0        0xc g:/djgpp/lib//libc.a(qsort.o)
  *(COMMON)
- COMMON         0x0805de80        0x4 ./bin/externs.o
+ COMMON         0x000213bc      0xc14 g:/djgpp/lib/crt0.o
                                   0x0 (size before relaxing)
-                0x0805de80                localImplements
- *fill*         0x0805de84       0x1c
- COMMON         0x0805dea0    0x10021 ./bin/input.o
+                0x000213bc                __djgpp_stack_limit
+                0x000213c0                __djgpp_memory_handle_size
+                0x000217c0                _stklen
+                0x000217c4                __djgpp_base_address
+                0x000217c8                __djgpp_memory_handle_list
+                0x00021fc8                __djgpp_selector_limit
+                0x00021fcc                _stubinfo
+ COMMON         0x00021fd0        0x4 ./bin/externs.o
                                   0x0 (size before relaxing)
-                0x0805dea0                toSave
-                0x0805dec0                bufStart
- *fill*         0x0806dec1        0x3
- COMMON         0x0806dec4        0x8 ./bin/lex.o
+                0x00021fd0                localImplements
+ COMMON         0x00021fd4    0x10008 ./bin/input.o
                                   0x0 (size before relaxing)
-                0x0806dec4                DFAOffs
-                0x0806dec8                lexInfo
- COMMON         0x0806decc        0x8 ./bin/stack.o
+                0x00021fd4                bufStart
+                0x00031fd8                toSave
+ COMMON         0x00031fdc        0x8 ./bin/lex.o
                                   0x0 (size before relaxing)
-                0x0806decc                temporary_stack_elem
- *fill*         0x0806ded4        0xc
- COMMON         0x0806dee0      0x104 ./bin/t2html.o
+                0x00031fdc                lexInfo
+                0x00031fe0                DFAOffs
+ COMMON         0x00031fe4        0x8 ./bin/stack.o
                                   0x0 (size before relaxing)
-                0x0806dee0                vlinks
-                0x0806dfe0                html
- *fill*         0x0806dfe4       0x1c
- COMMON         0x0806e000      0x104 ./bin/tank.o
+                0x00031fe4                temporary_stack_elem
+ COMMON         0x00031fec      0x104 ./bin/t2html.o
                                   0x0 (size before relaxing)
-                0x0806e000                tnkFirstChunk
- COMMON         0x0806e104        0x4 ./bin/ttree.o
+                0x00031fec                vlinks
+                0x000320ec                html
+ COMMON         0x000320f0      0x104 ./bin/tank.o
                                   0x0 (size before relaxing)
-                0x0806e104                the_void_node
- *fill*         0x0806e108       0x18
- COMMON         0x0806e120      0x100 ./bin/shared/debug.o
+                0x000320f0                tnkFirstChunk
+ COMMON         0x000321f4        0x4 ./bin/ttree.o
                                   0x0 (size before relaxing)
-                0x0806e120                DbNam
-                0x0806e1a0                DbStk
-                0x0806e220                . =  ALIGN (0x4)
-                0x0806e220                . =  ALIGN (0x4)
-                0x0806e220                _end = .
-                0x0806e220                PROVIDE (end, .)
-
-.stab           0x00000000     0xffa8
- *(.stab)
- .stab          0x00000000      0x78c /usr/lib/crt1.o
-                                0x7b0 (size before relaxing)
- .stab          0x0000078c     0x561c ./bin/all.o
-                               0x56a0 (size before relaxing)
- .stab          0x00005da8     0x1044 ./bin/compiler.o
-                               0x165c (size before relaxing)
- .stab          0x00006dec     0x1728 ./bin/context.o
-                               0x20a0 (size before relaxing)
- .stab          0x00008514      0x198 ./bin/debugram.o
-                                0x1a4 (size before relaxing)
- .stab          0x000086ac      0xe7c ./bin/externs.o
-                               0x17f4 (size before relaxing)
- .stab          0x00009528      0x150 ./bin/grammar.o
-                                0x1b0 (size before relaxing)
- .stab          0x00009678      0xd50 ./bin/init.o
-                               0x16c8 (size before relaxing)
- .stab          0x0000a3c8     0x10ec ./bin/input.o
-                               0x174c (size before relaxing)
- .stab          0x0000b4b4     0x1458 ./bin/lex.o
-                               0x1d34 (size before relaxing)
- .stab          0x0000c90c      0x150 ./bin/rule.o
-                                0x1b0 (size before relaxing)
- .stab          0x0000ca5c      0x810 ./bin/semtools.o
-                               0x1194 (size before relaxing)
- .stab          0x0000d26c      0x150 ./bin/sr.o
-                                0x1b0 (size before relaxing)
- .stab          0x0000d3bc      0x9cc ./bin/stack.o
-                               0x1344 (size before relaxing)
- .stab          0x0000dd88      0xca8 ./bin/t2html.o
-                               0x1620 (size before relaxing)
- .stab          0x0000ea30      0x72c ./bin/tank.o
-                               0x10a4 (size before relaxing)
- .stab          0x0000f15c      0xe4c ./bin/ttree.o
-                               0x17c4 (size before relaxing)
-
-.stabstr        0x00000000     0x992b
- *(.stabstr)
- .stabstr       0x00000000     0x992b /usr/lib/crt1.o
+                0x000321f4                the_void_node
+ COMMON         0x000321f8      0x100 ./bin/shared/debug.o
                                   0x0 (size before relaxing)
-
-.stab.excl
- *(.stab.excl)
-
-.stab.exclstr
- *(.stab.exclstr)
-
-.stab.index
- *(.stab.index)
-
-.stab.indexstr
- *(.stab.indexstr)
-
-.comment        0x00000000      0x36b
- *(.comment)
- .comment       0x00000000       0x23 /usr/lib/crt1.o
- .comment       0x00000023       0x23 /usr/lib/crti.o
- .comment       0x00000046       0x23 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .comment       0x00000069       0x23 ./bin/all.o
- .comment       0x0000008c       0x23 ./bin/compiler.o
- .comment       0x000000af       0x23 ./bin/context.o
- .comment       0x000000d2       0x23 ./bin/debugram.o
- .comment       0x000000f5       0x23 ./bin/externs.o
- .comment       0x00000118       0x23 ./bin/grammar.o
- .comment       0x0000013b       0x23 ./bin/init.o
- .comment       0x0000015e       0x23 ./bin/input.o
- .comment       0x00000181       0x23 ./bin/lex.o
- .comment       0x000001a4       0x23 ./bin/rule.o
- .comment       0x000001c7       0x23 ./bin/semtools.o
- .comment       0x000001ea       0x23 ./bin/sr.o
- .comment       0x0000020d       0x23 ./bin/stack.o
- .comment       0x00000230       0x23 ./bin/t2html.o
- .comment       0x00000253       0x23 ./bin/tank.o
- .comment       0x00000276       0x23 ./bin/ttree.o
- .comment       0x00000299       0x23 ./bin/shared/avl.o
- .comment       0x000002bc       0x23 ./bin/shared/clp.o
- .comment       0x000002df       0x23 ./bin/shared/debug.o
- .comment       0x00000302       0x23 ./bin/shared/mem.o
- .comment       0x00000325       0x23 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .comment       0x00000348       0x23 /usr/lib/crtn.o
-
-.debug
- *(.debug)
-
-.line
- *(.line)
-
-.debug_srcinfo
- *(.debug_srcinfo)
-
-.debug_sfnames
- *(.debug_sfnames)
-
-.debug_aranges
- *(.debug_aranges)
-
-.debug_pubnames
- *(.debug_pubnames)
-
-.debug_info
- *(.debug_info)
- *(.gnu.linkonce.wi.*)
-
-.debug_abbrev
- *(.debug_abbrev)
-
-.debug_line
- *(.debug_line)
-
-.debug_frame
- *(.debug_frame)
-
-.debug_str
- *(.debug_str)
-
-.debug_loc
- *(.debug_loc)
-
-.debug_macinfo
- *(.debug_macinfo)
-
-.debug_weaknames
- *(.debug_weaknames)
-
-.debug_funcnames
- *(.debug_funcnames)
-
-.debug_typenames
- *(.debug_typenames)
-
-.debug_varnames
- *(.debug_varnames)
-OUTPUT(slang elf32-i386)
-
-.note           0x00000000      0x1f4
- .note          0x00000000       0x14 /usr/lib/crt1.o
- .note          0x00000014       0x14 /usr/lib/crti.o
- .note          0x00000028       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .note          0x0000003c       0x14 ./bin/all.o
- .note          0x00000050       0x14 ./bin/compiler.o
- .note          0x00000064       0x14 ./bin/context.o
- .note          0x00000078       0x14 ./bin/debugram.o
- .note          0x0000008c       0x14 ./bin/externs.o
- .note          0x000000a0       0x14 ./bin/grammar.o
- .note          0x000000b4       0x14 ./bin/init.o
- .note          0x000000c8       0x14 ./bin/input.o
- .note          0x000000dc       0x14 ./bin/lex.o
- .note          0x000000f0       0x14 ./bin/rule.o
- .note          0x00000104       0x14 ./bin/semtools.o
- .note          0x00000118       0x14 ./bin/sr.o
- .note          0x0000012c       0x14 ./bin/stack.o
- .note          0x00000140       0x14 ./bin/t2html.o
- .note          0x00000154       0x14 ./bin/tank.o
- .note          0x00000168       0x14 ./bin/ttree.o
- .note          0x0000017c       0x14 ./bin/shared/avl.o
- .note          0x00000190       0x14 ./bin/shared/clp.o
- .note          0x000001a4       0x14 ./bin/shared/debug.o
- .note          0x000001b8       0x14 ./bin/shared/mem.o
- .note          0x000001cc       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .note          0x000001e0       0x14 /usr/lib/crtn.o
+                0x000321f8                DbNam
+                0x00032278                DbStk
+ COMMON         0x000322f8        0x8 g:/djgpp/lib//libc.a(npxsetup.o)
+                                  0x0 (size before relaxing)
+                0x000322f8                __emu387_load_hook
+                0x000322fc                _8087
+ COMMON         0x00032300       0x14 g:/djgpp/lib//libc.a(crt1.o)
+                                  0x0 (size before relaxing)
+                0x00032300                environ
+                0x00032304                __crt0_argc
+                0x00032308                __crt0_argv
+                0x0003230c                __dos_argv0
+                0x00032310                _crt0_startup_flags
+ COMMON         0x00032314     0x1f40 g:/djgpp/lib//libc.a(exceptn.o)
+                                  0x0 (size before relaxing)
+                0x00032314                exception_stack
+ COMMON         0x00034254       0x28 g:/djgpp/lib//libc.a(infostrc.o)
+                                  0x0 (size before relaxing)
+                0x00034254                _go32_info_block
+ COMMON         0x0003427c        0x4 g:/djgpp/lib//libc.a(errno.o)
+                                  0x0 (size before relaxing)
+                0x0003427c                errno
+ COMMON         0x00034280        0x2 g:/djgpp/lib//libc.a(d0e01.o)
+                                  0x0 (size before relaxing)
+                0x00034280                __dpmi_error
+ *fill*         0x00034282        0x2
+ COMMON         0x00034284        0x6 g:/djgpp/lib//libc.a(d0300_z.o)
+                                  0x0 (size before relaxing)
+                0x00034284                __dpmi_int_sp
+                0x00034286                __dpmi_int_ss
+                0x00034288                __dpmi_int_flags
+ *fill*         0x0003428a        0x2
+ COMMON         0x0003428c        0x4 g:/djgpp/lib//libc.a(osmajor.o)
+                                  0x0 (size before relaxing)
+                0x0003428c                _osmajor
+ COMMON         0x00034290        0x4 g:/djgpp/lib//libc.a(osminor.o)
+                                  0x0 (size before relaxing)
+                0x00034290                _osminor
+ COMMON         0x00034294        0x4 g:/djgpp/lib//libc.a(setmode.o)
+                                  0x0 (size before relaxing)
+                0x00034294                __setmode_stdio_hook
+ COMMON         0x00034298        0x4 g:/djgpp/lib//libc.a(open.o)
+                                  0x0 (size before relaxing)
+                0x00034298                __djgpp_share_flags
+ COMMON         0x0003429c        0x4 g:/djgpp/lib//libc.a(osflavor.o)
+                                  0x0 (size before relaxing)
+                0x0003429c                _os_flavor
+ COMMON         0x000342a0        0x4 g:/djgpp/lib//libc.a(doserrno.o)
+                                  0x0 (size before relaxing)
+                0x000342a0                _doserrno
+                0x000342a4                end=.
+                0x000342a4                _end=.
+ *fill*         0x000342a4      0x15c
+                0x00034400                .=ALIGN(0x200)
+OUTPUT(slang.exe coff-go32)

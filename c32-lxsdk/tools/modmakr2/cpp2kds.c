@@ -12,10 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 #define AUTOSIZE 0
-#include <global.h>
-#include <list.h>
-#include <modmaker.h>
-#include <kdsdef.h>
+#include "global.h"
+#include "list.h"
+#include <sys/kdsdef.h>
+#include "modmaker.h"
+
 
 #define MAX_PATH_LEN 256
 #define MAX_SYM_LEN 256
@@ -46,7 +47,7 @@ char *tank;
 /** install a name within the namespace tree.
  *  we directly use PATH to get the name.
  */
-void nsInsert(nstree* parent, int lvl, coffSymTable *symbol)
+void nsInsert(nstree* parent, int lvl, SymTable *symbol)
 {
   nstree *t;
   if (lvl) {
@@ -102,7 +103,7 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
   for (syms=t->symbols;syms;syms=lCdr(syms)) {
     koList *__sym=(koList*) lCar(syms);
     char *name=(char*)lCar(__sym);
-    coffSymTable *symbol=(coffSymTable*) lCdr(__sym);
+    SymTable *symbol=(SymTable*) lCdr(__sym);
     sign("%s ",name);
     *(writeTo++)=(kdefSyms){KDSX_SYMPORT, offset + tank_offset, symbol->relocs};
     for(replace=name;*replace;replace++) 
@@ -122,7 +123,7 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
 /*! oh, well, for the same price, let's walk the tree, etc.
  *  just returns the address of the automatic imports.
  */
-ulong nsProcess(coffSectionInfo *link, coffsummary *sum) 
+ulong nsProcess(SectionInfo *link, summary *sum) 
 {  
   void *data;
   ulong entry;
@@ -170,7 +171,7 @@ char *ComputeDepth(char* input, int* depth) {
 
 /*! better suited to __<depth>(<size><namespace-path-item>)*$<name>)
  */
-kStatus extern_convert(char *name, coffSymTable *symbol)
+kStatus extern_convert(char *name, SymTable *symbol)
 {
   int depth,i,len;
   char *trail;
@@ -219,7 +220,7 @@ kStatus extern_convert(char *name, coffSymTable *symbol)
  *  "_name__<depth>(<size><namespace-path-item>)*".
  * \see extern_convert
  */
-kStatus convert(char *name, coffSymTable* symbol)
+kStatus convert(char *name, SymTable* symbol)
 {
   char *trail, *tmp;
   int depth,i;

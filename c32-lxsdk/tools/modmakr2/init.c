@@ -8,6 +8,7 @@
  ********************************************************************/
 
 #include "global.h"
+#include "modmaker.h"
 
 extern clpSet clpLocal;
 extern clpSet clpDebug;

@@ -8,8 +8,6 @@
 #include "global.h"
 #define AUTOSIZE 0
 
-typedef void (kdsProcPtr)(void *server_data,void* message);
-
 #include <sys/kdsdef.h>
 #include "modmaker.h"
 

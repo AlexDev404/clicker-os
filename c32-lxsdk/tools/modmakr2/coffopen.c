@@ -7,12 +7,15 @@
 
 #define __NEEDS_EXECUTABLE_FILE__
 #define __NEEDS_AOUT_HEADER__
-
+#define AUTOSIZE 0
 #include "global.h"
 #include "coff.h"
+#include <sys/kdsdef.h>
 #include "modmaker.h"
 
+
 #define readError() error("error reading input file")
+
 CFhead coffhead;
 AOUTHDR aouthead;
 
@@ -67,7 +70,7 @@ static char *coff_symbolname(FILE* f,SYMENT *s)
 }
 
 //! extract the adress of a symbol
-static ulong coff_symbolvalue(coffsummary *sum, int idx)
+static ulong coff_symbolvalue(summary *sum, int idx)
 {
   if(idx>=0 && sum->symbols[idx].addr!=-1)
     return sum->symbols[idx].addr;
@@ -89,17 +92,17 @@ static ulong coff_symbolvalue(coffsummary *sum, int idx)
  *  \param base: holds the virtual address of each section, used for reloc.
  *  \param externs: pointer that will receive the list of unresolved symbols.
  */
-static coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb, 
+static SymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb, 
 			       ulong base[], int nscn, 
 			       koList **externs)
 {
-  coffSymTable *tgt;
+  SymTable *tgt;
   koList *unresolved=NULL;
   SYMENT temp;
   int i,j;
   enter(DBFILE,"coff::loadSymbols");
   sign("allocating memory...\n");
-  tgt=(coffSymTable *)calloc(sizeof(coffSymTable),nb);
+  tgt=(SymTable *)calloc(sizeof(SymTable),nb);
   sign("moving to table...\n");
   fseek(f,offset,SEEK_SET);
 
@@ -150,9 +153,9 @@ static coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb,
 }
 
 
-static coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
+static SectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
 {
-  coffSectionInfo *me=(coffSectionInfo*)calloc(sizeof(coffSectionInfo),1);
+  SectionInfo *me=(SectionInfo*)calloc(sizeof(SectionInfo),1);
   void* data;
   long currPos;
 
@@ -177,8 +180,8 @@ static coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
   me->data=data;
   sign("keeping a copy of the whole information.\n");
     
-  me->coff=(SCNHDR*)calloc(SCNHSZ,1);
-  memcpy(me->coff,s,SCNHSZ);
+  me->header=(SCNHDR*)calloc(SCNHSZ,1);
+  memcpy(me->header,s,SCNHSZ);
   sign("moving back to sections\n");
   fseek(f,currPos,SEEK_SET);
   leave();
@@ -194,17 +197,17 @@ static coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s)
  *  - loads (and create) the symbol table
  *  - find the symbols _reset and _init (if they exist) and store their address
  */
-coffsummary *coff_analyse(FILE *f)
+summary *coff_analyse(FILE *f)
 {
   ushort nbs;          // how much SECTIONS do we have (?)
   ulong symp,symn;     // where are symbols and how many are they ?
-  coffsummary *sum;
+  summary *sum;
   struct external_scnhdr sect;
   int i;
 
   enter(DBSUB,"analyse input coff file");
 
-  sum=(coffsummary*)calloc(sizeof(coffsummary),1);
+  sum=(summary*)calloc(sizeof(summary),1);
   sum->entry=aouthead.entry;
   sum->init=INVALID_ADDR;
   sum->reset=INVALID_ADDR;
@@ -308,8 +311,8 @@ coffsummary *coff_analyse(FILE *f)
 /*! - checks that the offset is not too big for 'next' encoding
  *  - checks that 'next' is not too big too.
  */ 
-static void coff_relocate_external(coffsummary *sum, coffSectionInfo *s,
-			    RELOC r, coffSymTable *sym)
+static void coff_relocate_external(summary *sum, SectionInfo *s,
+			    RELOC r, SymTable *sym)
 {
   union {
     struct kmodXReloc xr;
@@ -342,8 +345,8 @@ static void coff_relocate_external(coffsummary *sum, coffSectionInfo *s,
  *  target address (relative) must be 0 (don't forget the jump is 
  *  taken with IP already incremented, hence the "+sizeof(ulong)"
  */
-static void coff_relocate_external_relative(coffsummary *sum, coffSectionInfo *s,
-			    RELOC r, coffSymTable *sym)
+static void coff_relocate_external_relative(summary *sum, SectionInfo *s,
+			    RELOC r, SymTable *sym)
 {
   union {
     struct kmodXReloc xr;
@@ -376,13 +379,13 @@ static void coff_relocate_external_relative(coffsummary *sum, coffSectionInfo *s
  *  Instead, relocation addresses will be reported to the symbol's description
  *  structure
  */
-void coff_relocate(FILE* f,coffsummary *sum,coffSectionInfo *s,ulong target) {
+void coff_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
   RELOC temp;
   enter(DBSUB,"coff::relocate");
   sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
-  fseek(f,s->coff->s_relptr,SEEK_SET);
-  for (i=0;i<s->coff->s_nreloc;i++) {
+  fseek(f,s->header->s_relptr,SEEK_SET);
+  for (i=0;i<s->header->s_nreloc;i++) {
     fread(&temp,RELSZ,1,f);
     sign("relocation type=%i, vaddr=%x, symbol %i\n",
 	 temp.r_type,temp.r_vaddr,temp.r_symndx);
