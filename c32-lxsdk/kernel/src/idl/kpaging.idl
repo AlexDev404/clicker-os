@@ -90,7 +90,7 @@ service sys.paging {
    */
   interface frameViewer {
     vaddr_t map(mmAddr_t tomap;) mapped;
-    void unmap(vaddr_t start; pgfList *unmap;);
+    void unmap(vaddr_t at; mmAddr_t mapped;);
   }
   
 }
