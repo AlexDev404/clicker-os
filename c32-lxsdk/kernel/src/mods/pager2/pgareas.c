@@ -26,7 +26,7 @@ typedef struct pgAreaSet {
   avlTree *byAddr; //!< another tree to sort regions by base address
   kSemaphore *lock; //!< make sure operations are atomic
   cmControl *alloc; //!< cell manager to create new regions descriptors
-  moClass *owner;   //!< memory class that will ownz the page tables.
+  //  moClass *owner;   //!< memory class that will ownz the page tables.
 } pgAreaSet;
 
 typedef struct pgAreaKey {

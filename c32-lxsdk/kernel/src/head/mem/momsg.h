@@ -53,6 +53,7 @@ enum moMessageQuery {
 
 //! extract the message type
 #define MOMSG_TYPE(m) ((m.code) & MOMSG_ERROR)
+#define MOMSG_TYPE_I(m) ((m.code) >> 30)
 
 //! extracts the message's code
 #define MOMSG_CODE(m) ((m.code) & ~MOMSG_ERROR)
