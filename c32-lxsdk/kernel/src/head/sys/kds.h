@@ -333,6 +333,8 @@ void kdsRemoveServer(kdsService* me, char* server);
 kdsError kdsSend(kdsService *svc, char *code, void *msg);
 kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
 			kdsProcPtr **tbl);
+kdsClient *kdsLazyClient(kdsService *svc,char *interface, char **names,
+			 kdsProcPtr **tbl);
 #endif
 #define _kds(x) kdsLookup(NULL,x,NULL)
 #define _kds_(x,y) kdsLookup(_kds(x).set,y,NULL)

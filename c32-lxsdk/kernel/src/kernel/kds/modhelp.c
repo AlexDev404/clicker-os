@@ -377,8 +377,11 @@ kStatus modRegisterOneClient(kdefClient *c)
   mthtbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
   sign("got %x",mthtbl);
   sign("adding client..."); anykey();
-  if (!(*(c->target)=kdsAddClient(svc,c->interface,
-				  c->names,(kdsProcPtr**)mthtbl)))
+  if (*(c->target) == KDS_DEFER_LINK &&
+      (*(c->target)=kdsLazyClient(svc,c->interface,c->names,
+				  (kdsProcPtr**)mthtbl)));
+  else if (!(*(c->target)=kdsAddClient(svc,c->interface,
+				       c->names,(kdsProcPtr**)mthtbl)))
     fail("cannot register client\n");
   sign("ok\n");
   anykey();

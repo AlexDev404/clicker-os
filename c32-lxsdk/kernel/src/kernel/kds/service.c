@@ -400,6 +400,35 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
   return intleave(errn);
 }
 
+//-------------------------------------------------------
+//! this is an alternate constructor for clients.
+/*! the client is created according to the interface,
+ *  but the actual linking (i.e. client::refresh) is
+ *  delayed until one of the client's function is called.
+ *///----------------------------------------------------
+kdsClient *kdsLazyClient(kdsService *svc,char *interface, char **names,
+			 kdsProcPtr **tbl)
+{
+  kdsClient *me=NULL;
+  kdsInterface *itf=NULL;
+  
+  enter(DBKDS,"service::addLazyClient");
+ 
+  sign("retrieving interface...\n");
+  if( (itf=kdsGetInterface(svc, interface, KDSS_GETREAD)) ) {
+    sign("got interface @%x\n",itf);
+    sign("building Client.\n");
+    if (!tbl) {
+      int nbmth=itf->nbmethods;
+      tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
+    }
+    me=kdsClientCtor(svc->dom,itf,names,tbl);
+    if (me) me->stat=KDSC_DEFERRED;
+    kReleaseRead(&(itf->sharer));
+  }
+  return xleave(kdsClient*,me);
+}
+
 
 //----------------------------------------------------------------------------
 //! Registers a "regular" client
@@ -429,8 +458,8 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
     sign("got interface @%x\n",itf);
     sign("building Client.\n");
     if (!tbl) {
-	int nbmth=itf->nbmethods;
-	tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
+      int nbmth=itf->nbmethods;
+      tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
     }
     me=kdsClientCtor(svc->dom,itf,names,tbl);
 
@@ -527,9 +556,10 @@ static koList* _defRemove(koList *ilist, kdsImplement *item)
 static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
 {
   koList *ilist=itf->implist;
+  kdsImplement *available=(ilist?ilist->data:NULL);
   enter(DBMISC|DBKDS,"DefaultPolicy::select");
   anykey();
-  return xleave(kdsImplement*,(ilist?ilist->data:NULL));
+  return xleave(kdsImplement*,available);
 }
 
 
