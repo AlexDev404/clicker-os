@@ -40,6 +40,7 @@ enum debugmasks
   DBSYNC=4096, // process synchronisation
   DBALLOC=8192, // resource allocation (mem, etc.)
   DBEVENT=16384, //!< event processing.
+  DBIO=32678, //!< input/output subsystem.
 };
 
 #define DEBUG_NBCLASSES 14

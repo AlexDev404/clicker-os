@@ -7,8 +7,40 @@
  *******************************************************/
 
 #include <sys/global.h>
-#include <sys/io.h>
 #include <api/kernel.api>
+
+#include <sys/io.h>
+#include <koLib/avl.h>
+
+struct ioHolder {
+  struct avlNode pointers;
+  ioResource *res;
+}
+
+
+int ioCompare(void* k1, void* k2)
+{
+  ioResource **r1=k1, **r2=k2;
+
+  enter(DBIO|DBSTORE,"io::compare");
+  if (*r1->clss!=*r2->clss) return r1->clss - r2->clss;
+  switch(r1->clss) {
+  case IO_MEMORY:
+    if (*r1->req.mem.lo > *r2->req.mem.hi) return intleave(1);
+    if (*r2->req.mem.lo > *r1->req.mem.hi) return intleave(-1);
+    return intleave(0);
+  case IO_PORTS:
+    if (*r1->req.ports.lo > *r2->req.ports.hi) return intleave(1);
+    if (*r2->req.ports.lo > *r1->req.ports.hi) return intleave(-1);
+    return intleave(0);
+  case IO_DMACHANNEL:
+    return intleave((int)r1->req.dma-(int)r2->req.dma);
+  case IO_IRQCHANNEL:
+    return intleave((int)r1->req.irq-(int)r2->req.irq);
+  }
+  return intleave(0);
+}
+
 
 
 char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
@@ -79,9 +111,14 @@ int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
   return FAIL;
 }
 
+avlTree *check[IO_MAXCLASS];
+
+
 void ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 {
-  // add code to check if no resource conflict occurs ...
+
+
+
   ((ioResource *)obj)->uid=serial;
 }
 
@@ -109,8 +146,11 @@ kStatus init()
 	errsign(0,"cannot register recognizer for system.io.%s",classes[i]);
     }
     
+    for (i=IO_INVALID+1; i<IO_MAXCLASS; i++) {
+      if (!(check[i]=avlCtor(sizeof(ioHolder),sizeof(ioResource*),ioCompare)))
+	errsign(0,"cannot create resources checker for system.io");
+    }
   }
-
 
   return intleave(SUCCESS);
 }
