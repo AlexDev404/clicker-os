@@ -145,13 +145,15 @@ export("map")
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(void*,x) //#
 void* //#!type
-//! creates a temporary buffer to access pages of PagesList between [offset .. offset+size-1]
+//! creates a temporary buffer to access pages of PagesList.
+/*! only pages between between [offset .. offset+size-1] are actually mapped.
+ */
 ioBufferMap(ioPagesList *pl, dword offset, dword size)
 {
   dword strt=offset+pl->offset;
   dword stop=offset+pl->offset+size-1;
   void* buf=NULL;
-  int sframe=strt/PG_SIZE, eframe=stop/PG_SIZE;
+  int sframe=strt/PG_SIZE, eframe=stop/PG_SIZE;//+((stop%PG_SIZE)?1:0);
 
   koList *pages=NULL;
 
@@ -159,8 +161,10 @@ ioBufferMap(ioPagesList *pl, dword offset, dword size)
   if (eframe>pl->npages) errsign(KERR_PARAM,"out of pages list");
   
   sign("mapping [%i..%i]",sframe,eframe);
-  for (;eframe>=sframe;eframe--) 
+  for (;eframe>=sframe;eframe--) {
+    sign("(%x)",pl->frames[eframe]);
     pages=lCons(pages,(void*)pl->frames[eframe]);
+  }
   buf=(void*)pgMapList(pages);
   if (buf) buf+=offset;
   lDiscard(pages);

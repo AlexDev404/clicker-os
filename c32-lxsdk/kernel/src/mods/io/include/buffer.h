@@ -32,6 +32,9 @@ typedef void* ioMemory;
 /*! the ioPagesList is a snapshot of the page tables in a given 
  *  address space at a given time, that will be locked as long
  *  as this structure exists.
+ *
+ *  it is a variable-sized structure, as there is one extra dword
+ *  per npages.
  */
 typedef struct ioPagesList {
   dword npages;

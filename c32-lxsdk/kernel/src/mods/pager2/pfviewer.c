@@ -64,6 +64,7 @@ moClass pgFrameViewer=(moClass){
  *  (highest 20 bits of physical addresses).
  * if nb==1, the number of the page frame to view is given directly
  * if nb>1, the pageFrames to be viewed are contiguous and we give the first.
+ *
  */
 
 kError pfvMap(void *s, register struct pgFVMsg *m)
@@ -76,8 +77,7 @@ kError pfvMap(void *s, register struct pgFVMsg *m)
   if (m->nb==0) {
     m->nb=lLength(m->pages.all); mm=MAP_LIST;
     sign("list\n");
-  }
-  else {
+  } else {
     if (m->nb==1) mm=MAP_ONE;
     sign("bloc\n");
   }
