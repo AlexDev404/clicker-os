@@ -18,6 +18,7 @@
 #include <api/kernel.api>
 #include <api/iobasics.api>
 #include <api/iobroker.api>
+#include <api/ioman.sym>
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
@@ -45,7 +46,6 @@ import("koLib.cellProvider")
 /*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
  *  if the system doesn't know it ;)
  */
-import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
 group("system.io")
 group("port")
 objexp("IDE0") 
@@ -130,10 +130,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("selecting driver:");
   anykey();
-  if (!_waitFor(ctrl, STATUS_BSY,0)) 
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
     errsign(KERR_HARDWARE,"controller not ready");
   outb(ldh_init(drive),ctrl->base+REG_LDH);
-  if (!_waitFor(ctrl, STATUS_BSY,0))
+  if (!ataWaitFor(ctrl, STATUS_BSY,0))
     errsign(KERR_HARDWARE,"drive not ready");
 
   sign("sending the command byte.\n");

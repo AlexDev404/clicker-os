@@ -11,6 +11,11 @@
 #ifndef __IO_BUFFER_H
 #define __IO_BUFFER_H
 
+//! describes a list of pages that cover some memory
+/*! the ioPagesList is a snapshot of the page tables in a given 
+ *  address space at a given time, that will be locked as long
+ *  as this structure exists.
+ */
 typedef struct ioPagesList {
   dword npages;
   dword offset;

@@ -24,6 +24,7 @@
 #include <api/kernel.api>
 #include <api/iobasics.api>
 #include <api/iobroker.api>
+#include <api/ioman.sym>
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
@@ -36,6 +37,8 @@
 
 
 symbols
+import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
+
 group("ksyms.io")
 group("ata")
      
@@ -90,39 +93,41 @@ export("write")
       *  target block address has been set up.
       */
 
-kStatus ataDoWrite(ioAtaController *ctrl, ioBuffer* io)
+kStatus ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword from)
 {
     word *buf;
     unsigned int i;
 
     enter(DBIO,"ata::doWrite");
-    sign("%i bytes at block %i: bytes_this_mult = %i\n",
-	 SECTOR_SIZE, /*req->params.ata_command.cmd.block*/0,
-	 /*extra->bytes_this_mult*/0);
 
-    if (!(buf = ioBufferMap(io)))
+    if (!(buf = ioBufferMap(io,from, SECTOR_SIZE)))
       errlog(KLOG_ERROR,0,"cannot map memory for diskwrite");
     
     sign("buffer mapped @%x",buf);
     for (i=0;i<SECTOR_SIZE/2;i++)
       outw(buf[i],ctrl->base + REG_DATA);
     
-    ioBufferUnmap(io,buf);
-    /*
-      io->length += SECTOR_SIZE;
-      req->params.ata_command.cmd.block++;
-      extra->bytes_this_mult += SECTOR_SIZE;
-    */
+    ioBufferUnmap(io,buf,SECTOR_SIZE);
     return intleave(SUCCESS);
 }
 
 export("read")
      //! reads datas from the disk.
 
-kStatus ataDoRead(ioAtaController *ctrl, ioBuffer* io)
+kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
 {
+  word *buf;
+  unsigned int i;
   enter(DBIO,"ata::doRead");
 
+  if (!(buf=ioBufferMap(io, from, SECTOR_SIZE)))
+    errlog(KLOG_ERROR,0,"cannot map memory for diskread");
+
+  sign("buffer mapped @%x",buf);
+  for (i=0;i<SECTOR_SIZE/2;i++)
+    buf[i]=inw(ctrl->base + REG_DATA);
+  
+  ioBufferUnmap(io,buf, SECTOR_SIZE);
   return intleave(SUCCESS);
 }
 
