@@ -199,7 +199,7 @@ export("register")
      //! set up a new event handler for the current process.
      /*! we will expect the caller to fill in a "handler" structure at a 
       *  good memory location (KMEM_USER), so that all we have to do is
-      *  w->handler == handler. Some default parameters filling might
+      *  w->handler = *handler. Some default parameters filling might
       *  be used, anyway :)
       *
       *  \arg key: identifies the "class" of store we want to address
@@ -220,7 +220,7 @@ export("register")
       *
       *  \error KTE_EVENTS_NOSTORE: if no store can be found for registration
       */
-kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
+kStatus eRegister(eId from, eId to, eOptions opts, eHandler *hndlr, char* key)
 {
   eDefinition *def=NULL;
   eStore *target=NULL;
@@ -247,7 +247,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
     sign(".");
   sign("%s\n",target?"<found>":"<not found>");
 
-  if (!target && (prio&EOPT_CREATE)) {
+  if (!target && (opts&EOPT_CREATE)) {
     target=_newStore(sg->thread->pnfo,key,0);
     target->more=sg->events->proc->store;
     sg->events->proc->store=target;
@@ -258,7 +258,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   
   sign("creating definition for event [%x..%x]",from,to);
   anykey();
-  if ((prio&EOPT_REUSE)) {
+  if ((opts&EOPT_REUSE)) {
     eKey k={from,to};
     sign("checking if the event already exists");
     if (avlFind(target->store,&k)) return intleave(SUCCESS);
@@ -267,7 +267,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   if (!(def=_newDefinition(from,to))) return intleave(FAIL);
   
   def->handler=*hndlr;
-  def->priority=prio&EPRIO_MASK;
+  def->priority=opts&EPRIO_MASK;
   sign("definition set up at %x\n",def);
   anykey();
 
@@ -277,7 +277,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
     ok=SUCCESS;
 
 #ifdef __SUPPORTS_EOPT_OVERRIDE__
-  else if (prio&EOPT_OVERRIDE) {
+  else if (opts&EOPT_OVERRIDE) {
     eDefinition *old=avlFind(target->store,def);
     sign("trying to override %x",old);
 
@@ -286,7 +286,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
 	   old->key.from, old->key.to, def->key.from, def->key.to);
       _disposeDefinition(def);
       old->handler=hndlr;
-      old->priority=prio&EPRIO_MASK;
+      old->priority=opts&EPRIO_MASK;
     } else 
       if (old) {
       avlDel(target->store,old);

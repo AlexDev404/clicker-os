@@ -12,6 +12,9 @@ my $QUIET=! $ENV{PPP_VERBOSE};
 my $WAITK=$ENV{PPP_WAITKEY};
 my @lastlineno=();
 
+$ENV{CMPLUGINS}="$ENV{CLICKER}/kernel/plugins" 
+  if !exists $ENV{CMPLUGINS};
+
 push @INC, "$ENV{CLICKER}/tools/misc";
 #print STDERR "path @INC";
 
@@ -168,7 +171,45 @@ sub print_output {
   }
 }
 
+# STEP 0 : gather line from input 
+#returns the current line of the current file.
+# we process directives on the fly
+sub get_input {
+  my $fh=$files[-1];
+  my $ln=<$fh>;
+  
+  while (!defined $ln && @files) {
+#    $QUIET or print STDERR "switching to input file $files[-1]\n";
+    $fh=pop @files;
+    $ln=<$fh>;
+  }
+  chomp $ln if defined $ln;
 
+  $ln =~ /^\@plugin[\s\t]+(".*")$/ and do {
+    my @toload=split /,/,$1;
+    
+    foreach (@toload) {
+      s/"(.*)"/$1/;
+      -r "$ENV{CMPLUGINS}/$_" or die "### no such plugin $_";
+      $QUIET or print STDERR "[processing plugin $_: ";
+      do "$ENV{CMPLUGINS}/$_" or die "### plugin $_ cannot be applied ($!, $@)";
+      $QUIET or print STDERR "ok]\n";
+    }
+    $ln=&get_input();
+  };
+
+  $ln =~ /^\@include "(.*)"$/ and -r $1 and do {
+    $fh=new IO::Handle;
+    open($fh,"<$1") or die "### cannot include file $1";
+    push @files,$fh;
+    $QUIET or print STDERR "[including file $1]\n";
+    $ln=&get_input();
+  };
+
+  return $ln;
+}
+
+#STEP 1
 # this is a dirty-work part. This function receives a line of
 # input and will extract 'long tokens' appart (like strings, 
   # character constants, etc), returning them as the 'insert'.
@@ -209,7 +250,7 @@ sub parse_input {
       }
 
       if ($suffix=~/^"(.*)/) {
-	return ($prefix,'""',$2);
+	return ($prefix,'""',$1);
       } else {
 	$suffix=~/(.*?[^\\])"(.*)/;
 	return ($prefix, "\"$1\"", $2);
@@ -231,45 +272,7 @@ sub parse_input {
 }
 
 
-#returns the current line of the current file.
-# we process directives on the fly
-sub get_input {
-  my $fh=$files[-1];
-  my $ln=<$fh>;
-  
-  while (!defined $ln && @files) {
-#    $QUIET or print STDERR "switching to input file $files[-1]\n";
-    $fh=pop @files;
-    $ln=<$fh>;
-  }
-  chomp $ln if defined $ln;
-
-  $ln =~ /^\@plugin[\s\t]+(".*")$/ and do {
-    my @toload=split /,/,$1;
-    
-    foreach (@toload) {
-      s/"(.*)"/$1/;
-      -r "$ENV{CLICKER}/kernel/plugins/$_" or die "### no such plugin $_";
-      $QUIET or print STDERR "[processing plugin $_: ";
-      do "$ENV{CLICKER}/kernel/plugins/$_" or die "### plugin $_ cannot be applied ($!, $@)";
-      $QUIET or print STDERR "ok]\n";
-    }
-    $ln=&get_input();
-  };
-
-  $ln =~ /^\@include "(.*)"$/ and -r $1 and do {
-    $fh=new IO::Handle;
-    open($fh,"<$1") or die "### cannot include file $1";
-    push @files,$fh;
-    $QUIET or print STDERR "[including file $1]\n";
-    $ln=&get_input();
-  };
-    
-#  $QUIET or print STDERR "IN: $ln\n";
-  return $ln;
-}
-
-
+# STEP 2
 #every time we have 'clean' string on the input, we call this
 # to translate them into tokens, and eventually process those tokens.
 sub process {
@@ -278,28 +281,24 @@ sub process {
   my $l;
   while ($input) {
 
-    #    print STDERR "$input>>";
+
     $input =~ s/^[\s\t]+//;
     $l = length $input;
     # each 'word' is extracted and check for hooks.
-    if ($input =~ s/^([a-zA-Z_@][0-9a-zA-Z_]*)[\s\t]*//) {
+    if ($input =~ s/^([a-zA-Z_@\$][0-9a-zA-Z_]*)[\s\t]*//) {
       my $handler = &lookup_hooks($1);
       if ($handler) {
 	
-# 	print STDERR "detected hook for $1\n";
 	push @tagged, [$$handler[0], $$handler[1], $#running+1];
 	push @running, {type=>'TAGG', content=>$1, entry=>$#tagged};
       } else {
 	push @running, {type=>'WORD', content=>$1};
       }
-#      print STDERR "left: $input\n";
     }
 
     #nothing special to be done with numbers ...
     push @running, {type=>'NUMB', content=>$1} if
       $input =~ s/^([0-9]x?[0-9a-fA-F\.]*L?)[\s\t]*//;
-
-
 
 
     # marks that we have a start of list ...
@@ -371,7 +370,7 @@ sub process {
       push @{$context->{body}}, "@lineno\n" if $flat; 
 #&& ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
 #      @lastlineno=$tokens?():@lineno;
-      push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"");
+      push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"\n");
     }
 
 
@@ -410,6 +409,7 @@ sub process {
       # things in such cases ...
       &process_tags('EBLCK') if @tagged;
       push @{$context->{body}}, $indent . &flatten(\@running);
+      &{$context->{whendone}} if exists $context->{whendone};
 
       #      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
       push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"

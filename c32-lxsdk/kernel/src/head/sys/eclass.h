@@ -20,26 +20,6 @@
 #define private static
 #endif
 
-//! additionnal options for eRegister.
-typedef enum eOptions {
-  EOPT_RESERVED=EPRIO_MASK+1, //!< EOPT_RESERVED < EPRIO_NCLASS
-  EOPT_MASK=~(EOPT_RESERVED-1),
-  EOPT_CREATE=EOPT_RESERVED*2, 
-  /*!< if set, a missing key will be interpreted as a request for 
-   *   creation of a new store with that key.
-   */
-
-  EOPT_OVERRIDE=EOPT_CREATE*2,
-  /*!< if set, the handler will replace a older one if conflict occurs
-   *   the principle of overriding is to split the old[ol,oh] into 
-   *   old [ol,nl-1], new [nl,nh], old [nh+1,oh].
-   */
-
-  EOPT_REUSE=EOPT_OVERRIDE*2,
-  /*!< if set, an already registered event is not an error, we just
-   *   reuse its definition.
-   */
-} eOptions;
   
 
 typedef struct eMsg {
