@@ -43,7 +43,7 @@ enum debugmasks
   DBIO=32678, //!< input/output subsystem.
 };
 
-#define DEBUG_NBCLASSES 14
+#define DEBUG_NBCLASSES 16
 
 //====== VARIABLES ===========================================================
 #ifndef __MODULE__

@@ -1,4 +1,4 @@
-
+/* -- slang -- */
 /********************************************************
  ** Input/Output subsystem ... 
  ** IO resources manager. 
@@ -8,8 +8,10 @@
 
 #include <sys/global.h>
 #include <api/kernel.api>
-
 #include <sys/io.h>
+#include <sys/kds.h>
+#include <sys/kdsobj.h>
+#include <koLib/strbuff.h>
 #include <koLib/avl.h>
 
 struct ioHolder {
@@ -42,7 +44,6 @@ int ioCompare(void* k1, void* k2)
 }
 
 
-
 char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 {
   int n;
@@ -71,6 +72,7 @@ char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 dword ioLookup(kdsRecognizer* oracle, kdsObject obj, 
 	       char *path, byte *type)
 {
+  dword v;
   static char *fields[]={"lo","hi","channel",NULL};
   ioResource* res=obj;
   byte tp=KDS_INVALID;
@@ -78,24 +80,24 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
   switch(*path) {
   case '*':
     v=(dword) acCtor(fields);
-    tp=KDS_POINTER;
+    tp=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'l':
     if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
       v=res->req.mem.lo;
-      tp=KDS_ATOMIC|KDSA_INTEGER;
+      tp=KDS_ATOMIC|KDSA_INT;
     }
     break;
   case 'h':
     if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
       v=res->req.mem.hi;
-      tp=KDS_ATOMIC|KDSA_INTEGER;
+      tp=KDS_ATOMIC|KDSA_INT;
     }
     break;
   case 'c':
     if (res->clss == IO_DMACHANNEL || res->clss==IO_IRQCHANNEL) {
       v=res->req.dma;
-      tp=KDS_ATOMIC|KDSA_INTEGER;
+      tp=KDS_ATOMIC|KDSA_INT;
     }
     break;
   default:
@@ -107,7 +109,7 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
 
 int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
 {
-  log(LOG_ERROR,KERR_NOIMP,"operation %s not implemented on system.io.*");
+  log(KLOG_ERROR,KDSE_NOIMP,"operation %s not implemented on system.io.*");
   return FAIL;
 }
 
@@ -129,11 +131,11 @@ kStatus init()
 
   static kdsRecognizer recognizer = kdsRecognizerInit(io);
 
-  kdsNamer *system=kdsLookup(NULL,"system",NULL);
+  kdsNamer *system=kdsLookup(NULL,"system",NULL).set;
   kdsNamer *io=NULL;
   enter(DBINIT,"iomanager::init");
   
-  if (io=kdsRegister(system,"io",KSET(NULL))) {
+  if (io=(kdsNamer*)kdsRegister(system,"io",KSET(NULL))) {
     int i;
     kdsNamer *store;
 

@@ -244,7 +244,7 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
 
   if (*key=='*') {
     val=(dword)vsetMap(target->store);
-    tp=KDS_POINTER;
+    tp=KDS_ATOMIC|KDSA_POINTER;
     goto getout;
   } 
 

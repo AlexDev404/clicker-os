@@ -428,12 +428,21 @@ static void elf_relocate_external(summary *sum, SectionInfo *s,
 
   enter(DBSUB,"elf::external");
   convert(sym->name,sym);
-  place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
+  sign("converted name %s: done\n",sym->name);
 
+  if (r.r_offset > s->size) {
+    fprintf(stderr,
+	    "error: relocation for symbol %s at %x is out of section %s\n",
+	    sym->name, r.r_offset, s->name);
+  }
+  place.d=*((ulong*)(s->data+(r.r_offset/* - s->base*/)));
+  sign("reloc offset is %x (%x - %x) in section %s [val=%x]\n",
+       (r.r_offset - s->base), r.r_offset, s->name,
+       s->name,place.d);
   if ((place.xr.next != 0 && place.xr.next != -1) || 
       place.xr.offset == -0x800) {
     fprintf(stderr,
-	    "error: relocation for symbol %s at %x has too big offset %x",
+	    "error: relocation for symbol %s at %x has too big offset %x\n",
 	    sym->name,r.r_offset,place.d);
     App.errors++;
   } else 
@@ -464,7 +473,9 @@ static void elf_relocate_external_relative(summary *sum, SectionInfo *s,
   enter(DBSUB,"elf::external(r)");
   convert(sym->name,sym);
   place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
-  
+  sign("reloc offset is %x (%x - %x) in section %x [val=%x]\n",
+       (r.r_offset - s->base), r.r_offset, s->base,
+       s->data,place.d);
   if (((int) place.d+sizeof(ulong))!=0) {
     fprintf(stderr,"error: invalid relative relocation to %s + %x\n"
 	    "   target address is %x in section %s (start @%x)\n"

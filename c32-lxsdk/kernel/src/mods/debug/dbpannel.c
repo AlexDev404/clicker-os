@@ -47,7 +47,7 @@ char * debugClasses[DEBUG_NBCLASSES]={
   "DBINIT","DBSUB","DBFILE","DBMISC",
   "DBINT","DBMEM","DBKDS","DBSTORE",
   "DBPROC","DBNFO","DBPAGE","DBSCALL",
-  "DBSYNC","DBALLOC",
+  "DBSYNC","DBALLOC","DBEVENT","DBIO"
 };
 
 char * logClasses[]={

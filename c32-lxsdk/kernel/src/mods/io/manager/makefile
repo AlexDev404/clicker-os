@@ -1,19 +1,17 @@
 include ../../../makefile.$(OSTYPE)
-modsources=test.c
-module=kds2
+
+modsources=./ioman.c ./arrays.c
+module=ioman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
 moddir=../..
-modothers=namespce.o
-modname=KDS2-tester
+
+modname=IO-manager
 modtarget=0x200000
-modtype=kernal --x-auto -dblevel 15 -dbmask 255
+modtype=kernal --x-auto -dblevel 15
 
 slang-extra=-dblevel 0
 
-%.o: %.cpp
-	@echo compiling C++ $<
-	@gcc -c $< $(CFLAGS) -I$(moddir)/../head/ -O3
 include ../../makemod.$(OSTYPE)
 
 all: $(targetdir)/$(module).kmd

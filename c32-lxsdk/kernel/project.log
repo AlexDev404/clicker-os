@@ -1711,3 +1711,38 @@ Hmm...	I'm adding the "kdsDomain" stuff. A bug has just been patched in
 @ 0 o @ end disappeared ? ... if anyone has a rationale explaination on this
   ( )-  other than 'your computer wanted you to watch "the ring" with your
     	sweetheart' i would be pleased to hear it ...
+
+11.02.03
+ !!!!!	That was just a mis-sized "glocals" structure from kernel.asm.
+@ 0 0 @	Now that structure is moved to init.c and everything behaves fine...
+ =( )=	Let's things going on ...
+
+
+13.02.03
+ |||||	weird enough, when i try to compile the new module (ioManager),
+@ . . @	modman complains about invalid relocations (
+ _( )	
+	error: invalid relative relocation to sign__5ksyms + 1000095
+	   target address is 99 in section .text (start @0)
+	error: relocation for symbol kfree__5ksyms at 54 has too big offset 
+	   75c08510 2 pending errors...
+
+	This seems to be an error in elfOpen.C , which tried to substract the
+	section base from a section-relative offset :-/
+
+ |||||	The former bug from 10.02.03 was simply due to MEGS=16 instead of
+@ + + @	MEGS=32 in my linux@home config X-p
+ u( ) 	I should really enforce the available-memory check ...
+
+
+16.02.03
+wash ..	The IO manager module has a bug that prevent it from being loaded.
+	Something about the relocations, afaik. I had to change the relocation
+	code so that a reference to .text can be done from .data (it has 		problems doing it otherwise : the offset was computed as if the value
+	was absolute but it is in fact section-relative...
+
+	Another strange thing is that once that buggy ioman.kmd is loaded,
+	no other module can be loaded properly (a "missing symbol" occur)
+	
+
+	

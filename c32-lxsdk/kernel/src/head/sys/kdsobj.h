@@ -8,7 +8,10 @@
 #ifndef __KDS_OBJECTS_H
 #define __KDS_OBJECTS_H
 
+#include <sys/naming.h>
+
 typedef void* kdsObject;
+struct kdsRecognizer;
 
 typedef char* (kdsToStringFct)(struct kdsRecognizer*, kdsObject);
 typedef void (kdsSetIdFct)(struct kdsRecognizer*, kdsObject, int serial);
@@ -79,6 +82,6 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
 			      kdsToStringFct* tostring,
 			      kdsSetIdFct* setid);
 
-#define kdsRecognizerInit(prefix) (kdsRecognizer){_class:#prefix, toString:prefix##ToString, lookup:prefix##Lookup, execute:prefix##Execute, setid:prefix##SetId}
+#define kdsRecognizerInit(prefix) (kdsRecognizer){_class:#prefix, tostring:prefix##ToString, lookup:prefix##Lookup, execute:prefix##Execute, setid:prefix##SetId}
 
 #endif

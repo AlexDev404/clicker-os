@@ -56,7 +56,7 @@ typedef struct ioResource {
     io_channel dma;
     io_interrupt irq;
   } req;
-};
+} ioResource;
   
 typedef struct ioOwner {
   void* object;

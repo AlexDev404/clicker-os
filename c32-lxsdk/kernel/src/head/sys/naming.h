@@ -59,7 +59,7 @@ typedef union {
 #define KSTR(x) KDS_ATOMIC|KDSA_ALPHA,(kdsValue){str:x}
 #define KPTR(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:x}
 #define KSET(x) KDS_SET,(kdsValue){set:x}
-#define KMKSET(flags, sizehint) KDS_SET,(kdsValue){i:(sizehint<<8)|(flags&0xff)
+#define KMKSET(flags, sizehint) KDS_SET,(kdsValue){i:(sizehint<<8)|(flags&0xff)}
 #define KOBJ(x) KDS_OBJECT,(kdsValue){ptr:x}
 #define kdsNil (kdsValue){i:0}
 
