@@ -116,6 +116,8 @@ sub write_implements {
     my @interfaces=split /,/,$exports{$s};
     my @prefixes  =split /,/,$exports{"prefix-$s"};
 
+    push @declarations, $exports{"details-decls-$s"};
+
     foreach $i (@interfaces) {
       my @methods=split /,/,$kdsidl{$i};
       my $nrmethods=$#methods+1;
@@ -130,7 +132,6 @@ sub write_implements {
       shift @prefixes;
       $imp++;
     }
-
 
     print OUT "@declarations\nstruct {\n@structure\n kdefImplement end;\n} $s ={\n@value\nend:{}\n};\n";
   }
@@ -216,8 +217,9 @@ sub write_servers {
   foreach $s (@servers) {
     $s or next;
     $exports{$s}=~/([a-zA-Z0-9\.-]+):([a-zA-Z0-9-]+)/;
-    print OUT "{id:{name:\"$s\"}, service:{name:\"$1\"}, ".$exports{"details-$s"}
-      ." imps: (kdefImplement*) & $s},\n";
+    print OUT "{id:{name:\"$s\"}, service:{name:\"$1\"}, ";
+    print OUT $exports{"details-$s"}.", " if $exports{"details-$s"};
+    print OUT " imps: (kdefImplement*) & $s},\n";
   }
 }
 

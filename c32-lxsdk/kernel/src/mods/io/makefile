@@ -32,4 +32,5 @@ clean:
 	$(cleanall)
 
 $(srcpath)/src/head/api/%.api: %.idl
-	@ perl $(toolpath)/misc/tidy.pl $< >$@
+	@ perl $(toolpath)/misc/tidy.pl $@ $< 
+

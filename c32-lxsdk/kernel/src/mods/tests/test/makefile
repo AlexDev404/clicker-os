@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=test.c
+modsources=.test.c
 module=test
 
 targetdir=$(disk)
@@ -16,6 +16,9 @@ slang-extra=-dblevel 0
 include ../../makemod.$(OSTYPE)
 
 all: $(targetdir)/$(module).kmd
+
+exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
 
 clean: modclean
 	@ $(clean_backup)

@@ -57,6 +57,8 @@ sub write_back_exports {
   foreach (keys %kdefServer) {
     $exports{$_}=join ',', @{$kdefServer{$_}->{interface}};
     $exports{"prefix-$_"}=join ',', @{$kdefServer{$_}->{prefix}};
+    $exports{"details-$_"}=join ',', @{$kdefServer{$_}->{details}};
+    $exports{"details-decls-$_"}=join "\n", @{$kdefServer{$_}->{"details-decls"}};
   }
     
   print STDERR keys %kdefClient;
@@ -141,8 +143,51 @@ sub server_hook {
   }
 }
 
-sub server_control_hook {
 
+# now we have 'on <control method> (<args>);' or 
+#             'on <control method> (<args>) { <code> }'
+sub server_control_hook {
+  my %controls=(
+		wakeup=>'wk', sleep=>'slp',
+		open=>'open',	close=>'close',
+		respawn=>'respawn'
+	       );
+
+  my %ctrltypes=(
+		 wakeup=>'void', 
+		 sleep=>'void',
+		 open=>'kStatus',	close=>'kStatus',
+		 respawn=>'kStatus'
+	       );
+  
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  
+  if ($mode eq 'BLOCK') {
+    my $servicename=$context->{upper}->{servicename};
+    my $servername=$context->{upper}->{servername};
+
+    if ($code->match(0,qw(THIS FUNC LIST))) {
+      my $event=$code->content(1);
+
+      print STDERR "processing declaration of event $event for $servername\n";
+
+      exists $controls{$event} or 
+	die "invalid on-event statement ".$code->show;
+      push @{$kdefServer{$servername}->{details}},
+	$controls{$event}.":__$servername\_$event";
+
+      push @{$kdefServer{$servername}->{"details-decls"}},
+	"$ctrltypes{$event} __$servername\_$event();";
+
+      $code->content(0,$ctrltypes{$event},"__$servername\_$event");
+#      $context->{name}="event: $event";
+    } else {
+      die "invalid construct with 'on'".$code->show;
+    }
+  } else {
+    die "cannot use 'on' in '$mode' mode".$code->show;
+  }
 }
 
 # now we have 'implements <interface> { ... }
