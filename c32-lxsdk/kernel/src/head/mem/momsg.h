@@ -47,9 +47,9 @@ enum moMessageCommand {
   MOCMD_WELCOMESPACE, //!< Class importing request (when duplicating space)
   MOCMD_PREPARESPACE, //!< serializes an object and prepares for cloning
   MOCMD_RESTORE,      //!< ask the class to recreate an object from a moSerialized
-  MOCMD_CLEANUP,    //!< kill all objects of the memory class...
-  /*!< the message will hold the address of the related pgEntry */
-  MOCMD_TERMINATE,  //!< release all memory, including the class descriptor
+  MOCMD_TERMINATE,  //!< release an object to destroy the address space.
+  /*!< the message data contains the 'area' of the object to be destroyed */
+
   MOCMD_SWAPIN,     //!< get back a page that lies on disk.
   MOCMDCOUNT
 };

@@ -508,12 +508,19 @@ kStatus newSpaceJob(struct kMsg *job)
 
 kStatus killProcessJob(struct kMsg *job)
 {
-#ifdef __OBSOLETE__
+
   kProcess *proc=job->data[0];
   procKillLastChanceFct *lastchance=(procKillLastChanceFct*)job->data[1];
   kPid pid=(kPid)job->data[2];
-
+  bits tables[bitarray(PG_TBL_ENTRIES,1)];
+  
   enter(DBPROC,"killProcessJob");
+  memset(tables,0,bitarray(PG_TBL_ENTRIES,1)*sizeof(bits));
+  /* protect system areas */
+  bitSet(tables,0,1);
+  bitSet(tables,PG_TBL_ENTRIES-2,1);
+  
+#ifdef __PARANOIA__
   {
     kProcess* trueproc;
 
@@ -524,43 +531,57 @@ kStatus killProcessJob(struct kMsg *job)
 	proc,pid,trueproc);
       return intleave(FAIL);
     }
-
-    if (!avlFind(addressSpaces,(void*)&(proc->space->pdbr_copy)))
-      log(KLOG_WARNING,0,"Address space %x isn't registered!",
-	  proc->space->pdbr_copy);
-
   }
+#endif
+  if (!avlFind(addressSpaces,(void*)&(proc->space->pdbr_copy)))
+    log(KLOG_WARNING,0,"Address space %x isn't registered!",
+	proc->space->pdbr_copy);
+  
   sign("moving into the new address space (pdbr=%x)...\n",proc->space->pdbr_copy);
   pgSwitchSpace(proc->space);
   sign("PDBR is now %x\n",pgGetDirectoryAddress());
-
+  
   if (lastchance && lastchance(proc)) {
     pgSpace *space=proc->space;
+    avlCursor *cur=NULL;
+    setcursor_move *move=NULL;
     int i;
-
+    
     sign("cleaning up address space:\n");
-    for (i=PG_TBL_ENTRIES-1;i>0;i--) {
-	moClass *mc=space->infos[i].moClass;
-	if (mc) {
-	  sign("memory class detected for table #%i\n",i);
-	  anykey();
-	}
-	if (mc && mc->handler) {
-	  sign("sending the CLEANUP command to %ac\n",4,mc->id.name);
-	  mc->handler(mc,NULL,MOCMD(CLEANUP,space->directory+i));
-	}
-	if (mc && mc->handler && (mc->flags&MO_HANDLE_TERMINATE)) {
-	  sign("sending the TERMINATE command\n");
-	  mc->handler(mc,NULL,MOCMD(TERMINATE,space->directory+i));
-	} else if (pgIsPresent(space->directory[i])) {
-	  sign("[DANGEROUS] default termination for page table #%i:\n",i);
-	  // as classes and objects are allocated in KMEM_USER memory,
-	  // we just don't need to worry about them :-)
-	  anykey();
-	  pgFreeTable(space,i);
-	}
-    }
+    
+    if (!(cur=(avlCursor*)avlMap(from->areas->byAddr)))
+      errsign(0,"failed to create a cursor on pgAreas");
+    move=cur->_class->move;
+    
+    for (i=0, area=move(cur,SET_SEEKBOF);area;
+	 area=move(cur,SET_SEEKNEXT),i++) {
+      moObject *owner=area->k.uid->owner;
+      
+      if (!owner || !owner->_class)
+	errsign(0,"invalid object %x for area [%x..%x]\n",
+		owner, area->k.base, area->k.limit);
+      
+      if (owner->_class->mode!=MOCLASS_SINGLETON) {
+	sign("terminating %s@%x [%x..%x]",owner->_class->pname,owner,
+	     owner->base,owner->base+owner->size);
+	
+	if (moSend(owner, MOCMD(TERMINATE,area))) sign(" ok\n");
+	else errsign(0," failed\n");
+	setRangeBits(tables, PG_DIRIDX(owner->base), 
+		     PG_DIRIDX(owner->base+owner->size), 1);
 
+      } else sign("ignoring singleton %s\n",owner->_class->pname);
+    }
+    
+    sign("releasing page tables\n");
+    for (i=0; i<PG_TBL_ENTRIES; i++) {
+      if (bitGet(tables,i)) {
+	mmAddr_t frame;
+	sign("[%i]",i);
+	frame=pgFrameNo(directory[i]);
+	mmPage(frame,MM_FREE,MM_PAGED);
+      }
+    }
 
 
     // okay, now nearly everything is done, let's just turn back to a 'safe'
