@@ -12,14 +12,14 @@
 #include <sys/naming.h>
 
 ioOwner ioBasicsModule;
-
-ioResource PIT={
-  clss:IO_PORTS, 
-  owner:&ioBasicsModule,
-  req: {ports: {lo: 0x40, hi: 0x4f}}
-};
+symbols group("system.io")
+ objexp("port.PIT")
+     ioResource PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
+  end
+end
 
 kStatus init()
 {
   return kdsRegister(NULL,"system.io.port.PIT",KOBJ(&PIT));
 }
+

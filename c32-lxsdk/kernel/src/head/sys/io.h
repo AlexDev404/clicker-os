@@ -44,6 +44,8 @@ typedef unsigned io_addr;
 typedef unsigned char io_channel;
 typedef unsigned char io_interrupt;
 
+#define IO_PORTS_DEF(l,h,o) {clss:IO_PORTS, owner:o, req:{ports:{lo:l, hi:h}}}
+
 typedef struct ioResource {
   enum ioResourceClass clss; //!< describes the class of resource.
   int uid;  //!< key for the resource.
