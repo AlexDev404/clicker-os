@@ -1,6 +1,7 @@
 -- Linux Environment
 [x] all tools compile
-    ! updating modmaker for ELF support. modmaker don't compile for now :(
+    ! updating modmaker for ELF support.
+    the module maker don't include the "autosyms" list
 [x] kernel compiles
 [-] all modules compile
     	we're still missing a modmaker for ELF
@@ -9,6 +10,8 @@
 [-] all tools compile
         should be okay
 [-] kernel compiles
+    	i suspect something is wrong with src/mods/module.ld (link section
+relocated at bss + sizeof(bss) !?
     	not checked
 [-] all modules compile
     	guess it ;)

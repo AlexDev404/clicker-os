@@ -129,27 +129,27 @@ ulong nsProcess(SectionInfo *link, summary *sum)
   ulong entry;
   kdefSyms* walked;
 
-  if (tank_size!=0 || nsentries!=0)
-
-  data=calloc(1,link->size + tank_size + (nsentries+1)*sizeof(kdefSyms));
-  memcpy(data,link->data, link->size);
-  entry = link->size;
-  walked=(void*)(data + link->size);
-  tank=(char*)(data + link->size + (nsentries+1)*sizeof(kdefSyms));
-  *((kdefSyms*)nsWalk(nsroot.subs,walked,
-		      link->base+link->size + (nsentries+1)*sizeof(kdefSyms)))
-    =(kdefSyms){KDSX_END};
-
-  link->data=data;
-
-  ((kdefModule*)(link->data + (sum->entry-link->base)))->autosyms=
-    link->size+link->base+App.target;
-  link->relocs=lCons(sum->entry + 7*sizeof(ulong), link->relocs);
-  link->nbreloc++;
-  link->size+=(tank_size + (nsentries+1)*sizeof(kdefSyms));
-
-  
-  return entry;
+  if (tank_size!=0 || nsentries!=0) {
+    data=calloc(1,link->size + tank_size + (nsentries+1)*sizeof(kdefSyms));
+    memcpy(data,link->data, link->size);
+    entry = link->size;
+    walked=(void*)(data + link->size);
+    tank=(char*)(data + link->size + (nsentries+1)*sizeof(kdefSyms));
+    *((kdefSyms*)nsWalk(nsroot.subs,walked,
+			link->base+link->size + (nsentries+1)*sizeof(kdefSyms)))
+      =(kdefSyms){KDSX_END};
+    
+    link->data=data;
+    
+    ((kdefModule*)(link->data + (sum->entry-link->base)))->autosyms=
+      link->size+link->base+App.target;
+    link->relocs=lCons(sum->entry + 7*sizeof(ulong), link->relocs);
+    link->nbreloc++;
+    link->size+=(tank_size + (nsentries+1)*sizeof(kdefSyms));
+    
+    
+    return entry;
+  } else return 0;
 }
 
 

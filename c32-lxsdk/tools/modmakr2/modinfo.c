@@ -5,8 +5,14 @@
  ***********************************************************************/
 
 #include "global.h"
-#include "coff.h"
+//#include "debug.h"
+
+#define AUTOSIZE 0
+#include <sys/kdsdef.h>
+
+//#include "coff.h"
 #include "modmaker.h"
+
 
 extern clpSet clpDebug;
 struct appParams App={ options:&clpDebug};
@@ -24,7 +30,8 @@ kmod_open(char *name) {
   if (!(f=fopen(name,"r"))) error("cannot open input file");
   if (fread(&sfs,SFSHSZ,1,f)!=1) error("cannot read headers");
   if (fread(&mod,MODHSZ,1,f)!=1) error("cannot read headers");
-  fclose(f);
+  App.inFile=f;
+
 }
 
 sfs_analyse(sfsHeader *h)
@@ -48,6 +55,26 @@ sfs_analyse(sfsHeader *h)
   leave();
 }
 
+kds_analyse() {
+  
+  kdefModule kmd;
+  enter(DBFILE,"kmod::kds_analyze");
+  sign("moving to %x",sfs.entry+mod.body);
+  fseek(App.inFile,sfs.entry+mod.body,SEEK_SET);
+  if (fread(&kmd,sizeof(kmd),1,App.inFile)!=1) 
+    error("cannot read LINK section");
+  sign("[%ac]",sizeof(kmd),&kmd);
+  printf("magic field %s\n",kmd.magic);
+  if (strncmp(kmd.magic,MOD_LINK_MAGIC,sizeof(int)))
+    error("bad magic for link session");
+  
+  printf("init function  @ %x\n",kmd.init);
+  printf("reset function @ %x\n",kmd.reset);
+  printf("autosyms list  @ %x\n",kmd.autosyms);
+  leave();
+}
+
+
 
 kmod_analyse() {
   enter(DBFILE,"kmod::analyse");
@@ -58,7 +85,10 @@ kmod_analyse() {
     if (mod.type > MOD_ENDLEVEL)
       error ("unrecognised module type");
     printf("type : %s module\n",modClasses[mod.type]);
-    if (mod.vermaj!=KMOD_VERSION_MAJOR || mod.vermin!=KMOD_VERSION_MINOR)
+
+    
+    if (mod.vermaj<KMOD_VERSION_MAJOR || 
+	(mod.vermaj==KMOD_VERSION_MAJOR && mod.vermin!=KMOD_VERSION_MINOR))
       error ("cannot map old modules");
 
     printf("------------- file map -------------\n");
@@ -74,6 +104,11 @@ kmod_analyse() {
     printf("%08x .. %08x : link (temporary)\n",mod.target+mod.bodysz,
 	   mod.target+sfs.lsize);
     printf("\n");
+
+    if (mod.vermaj==KMOD_VERSION2_MAJOR) {
+      printf("KDS2 module detected : \n");
+      kds_analyse();
+    }
     
   } else error("not a module !");
 }
@@ -88,6 +123,6 @@ main(int argc, char *argv[])
   App.inName=argv[1];
   kmod_open(App.inName);
   kmod_analyse();
-
+  close(App.inFile);
   leave();
 }

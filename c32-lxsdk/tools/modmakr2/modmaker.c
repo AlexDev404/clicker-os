@@ -65,8 +65,8 @@ void mod_check(summary *info)
 void mod_writeheaders(FILE *f,summary *info,modType type)
 {
   sfsHeader h={magic:SFS_MODULE_MAGIC};
-  modHeader h2={vermaj:KMOD_VERSION_MAJOR,
-		vermin:KMOD_VERSION_MINOR,
+  modHeader h2={vermaj:App.autoImported?KMOD_VERSION2_MAJOR:KMOD_VERSION_MAJOR,
+		vermin:App.autoImported?KMOD_VERSION2_MINOR:KMOD_VERSION_MINOR,
 		type:type};
   enter(DBFILE,"mod::writeheaders");
   
