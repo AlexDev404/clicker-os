@@ -3,7 +3,7 @@ include ../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-SUBDIRS=debug memobjs pager2 tests modman user procman process
+SUBDIRS=debug memobjs pager2 tests modman user procman process pgdebug
 modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
 mods-start=debug pager2 memobjs pgdebug
 mods-more=modman
