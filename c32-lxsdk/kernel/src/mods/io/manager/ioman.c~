@@ -7,18 +7,11 @@
  *******************************************************/
 
 #include <sys/global.h>
-<<<<<<< ioman.c
 #include <api/kernel.api>
-=======
-#include <api/kernel.api>
-
->>>>>>> 1.5
 #include <sys/io.h>
-<<<<<<< ioman.c
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
-=======
 #include <koLib/avl.h>
 
 struct ioHolder {
@@ -50,8 +43,6 @@ int ioCompare(void* k1, void* k2)
   return intleave(0);
 }
 
-
->>>>>>> 1.5
 
 char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 {

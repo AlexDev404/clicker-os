@@ -10,7 +10,8 @@ modname=IO-manager
 modtarget=0x200000
 modtype=kernal --x-auto -dblevel 15
 
-slang-extra=-dblevel 0
+#slang-extra=-dblevel 0
+slang-extra=-dbfile debug.out
 
 include ../../makemod.$(OSTYPE)
 

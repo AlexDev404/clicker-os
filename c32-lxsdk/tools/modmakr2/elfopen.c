@@ -436,9 +436,8 @@ static void elf_relocate_external(summary *sum, SectionInfo *s,
 	    sym->name, r.r_offset, s->name);
   }
   place.d=*((ulong*)(s->data+(r.r_offset/* - s->base*/)));
-  sign("reloc offset is %x (%x - %x) in section %s [val=%x]\n",
-       (r.r_offset - s->base), r.r_offset, s->name,
-       s->name,place.d);
+  sign("reloc offset is %x in section %s [val=%x]\n",
+       (r.r_offset), s->name, place.d);
   if ((place.xr.next != 0 && place.xr.next != -1) || 
       place.xr.offset == -0x800) {
     fprintf(stderr,
@@ -451,8 +450,8 @@ static void elf_relocate_external(summary *sum, SectionInfo *s,
       App.errors++;
     } else {
       place.xr.next=sym->relocs;
-      sym->relocs=r.r_offset;
-      *((ulong*)(s->data+(r.r_offset - s->base)))=place.d;
+      sym->relocs=r.r_offset+s->base;
+      *((ulong*)(s->data+(r.r_offset/* - s->base*/)))=place.d;
     }
   leave();
 }
@@ -472,10 +471,9 @@ static void elf_relocate_external_relative(summary *sum, SectionInfo *s,
 
   enter(DBSUB,"elf::external(r)");
   convert(sym->name,sym);
-  place.d=*((ulong*)(s->data+(r.r_offset - s->base)));
-  sign("reloc offset is %x (%x - %x) in section %x [val=%x]\n",
-       (r.r_offset - s->base), r.r_offset, s->base,
-       s->data,place.d);
+  place.d=*((ulong*)(s->data+(r.r_offset /*- s->base*/)));
+  sign("reloc offset is %x in section %s [val=%x]\n",
+        r.r_offset, s->name, place.d);
   if (((int) place.d+sizeof(ulong))!=0) {
     fprintf(stderr,"error: invalid relative relocation to %s + %x\n"
 	    "   target address is %x in section %s (start @%x)\n"
@@ -489,8 +487,8 @@ static void elf_relocate_external_relative(summary *sum, SectionInfo *s,
     } else {
       place.xr.offset=0x800;
       place.xr.next=sym->relocs;
-      sym->relocs=r.r_offset;
-      *((ulong*)(s->data+(r.r_offset - s->base)))=place.d;
+      sym->relocs=r.r_offset+s->base;
+      *((ulong*)(s->data+r.r_offset))=place.d;
     }
   }
   leave();

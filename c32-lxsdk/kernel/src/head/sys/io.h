@@ -1,6 +1,8 @@
 #ifndef __IO_H
 #define __IO_H
 
+#include <koLib/avlnode.h>
+
 //! macro for describing "out..." inline functions (regardless of arg size)
 /*! "sname" is size-suffix to be used in the function name,
     "sins" is the suffix for the instruction 
@@ -58,6 +60,12 @@ typedef struct ioResource {
   } req;
 } ioResource;
   
+
+struct ioHolder {
+  struct avlNode pointers;
+  ioResource *res;
+};
+
 typedef struct ioOwner {
   void* object;
   kStatus (*release)(struct ioOwner *,struct ioResource*);
