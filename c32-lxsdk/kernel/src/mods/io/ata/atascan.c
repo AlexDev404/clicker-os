@@ -143,15 +143,7 @@ ioAtaDeviceNfo* _createDeviceNfo(struct ataIdentify *info)
   _strswapb(nfo->serial, info->serial, ATA_NFO_SERIAL_SIZE);
   _strswapb(nfo->model, info->model, ATA_NFO_MODEL_SIZE);
   _strswapb(nfo->firmware, info->firmware, ATA_NFO_MODEL_SIZE);
- /* memcpy(nfo->serial,info->serial,ATA_NFO_SERIAL_SIZE);
-  memcpy(nfo->model,info->model,ATA_NFO_MODEL_SIZE);
-  sign("- characters of the model name needs swapping\n");
-  for (p=nfo->model;
-       p<nfo->model+ATA_NFO_MODEL_SIZE-1; p+=2) {
-    char t=p[0]; p[0]=p[1]; p[1]=t;
-  }
-  memcpy(nfo->firmware,info->firmware,ATA_NFO_FIRMWARE_SIZE);
- */ 
+
   sign("- copying geometry CHS=(%i, %i, %i)\n",info->cylinders,info->heads, info->sectors);
   nfo->geo->pcylinders=info->cylinders;
   nfo->geo->psectors=info->sectors;
@@ -472,11 +464,7 @@ kStatus init()
   anykey();
   kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(NULL));
   ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set;
-  /*
-    n=(kdsNamer*)kdsRegister(n,"events.io-ata",KSET(NULL));
-    ataTimeOutEvent=kdsRegister(n,"timeout",KSERIAL());
-    ataCtrlCompleteEvent=kdsRegister(n,"ctrl-complete",KSERIAL());
-  */
+
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
@@ -492,14 +480,10 @@ kStatus init()
 
   _removable.serial= kdsRegister(ioFeatures,"ataARMD",KDS_REUSE|KSERIAL());
   _hasIORDY.serial=  kdsRegister(ioFeatures,"ataIORDY",KDS_REUSE|KSERIAL());
-  _hasLBA.serial= kdsRegister(ioFeatures,"ataLBA",KDS_REUSE|KSERIAL());
-  _hasLBA.extra= 32;
-  _hasUDMA.serial=  kdsRegister(ioFeatures,"ataUDMA",KDS_REUSE|KSERIAL());
+  _hasLBA.serial=    kdsRegister(ioFeatures,"ataLBA",KDS_REUSE|KSERIAL());
+  _hasLBA.extra=32;
+  _hasUDMA.serial=   kdsRegister(ioFeatures,"ataUDMA",KDS_REUSE|KSERIAL());
 
-
-  /*  ataPrimary.lock=ksemNew(1);
-      ataSecondary.lock=ksemNew(1);
-  */
   sign("initializing...\n");
   anykey();
   ataInitController(&ataPrimary);

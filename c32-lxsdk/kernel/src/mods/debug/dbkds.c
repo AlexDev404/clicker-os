@@ -14,7 +14,6 @@
 ** Last Debug : -nope-						       **
 ** Last Change: -nope-						       **
 ************************************************************************/
-//#define __MODULE__
 #include <api/kernel.api>
 
 
@@ -25,7 +24,6 @@
 #include <sys/kds.h>
 #include <koLib/cursor.h>
 #include <koLib/strbuff.h>
-//#include <usemod.h>
 #include <slang.h>
 
 
@@ -36,7 +34,6 @@ end
 end
 
 #define kdsMain _Main
-//extern kdsNamer* kdsMain;
 
 #ifdef __KALLOC_BUFFERS__
 char *path=NULL;		// current full path
@@ -137,7 +134,6 @@ void dbknRefreshAll()
     sign("namer->store=%x\n",currNamer->store);
     sign("namer->active store class=%x\n",currNamer->store->active);
     sign("namer->active set = %x\n",currNamer->store->set);
-//    c=vsetMap(currNamer->store);
     sign("suffix is now [%s]",suffix);
     c=kdsLookup(currNamer,suffix,NULL).ptr;
     if (c) {

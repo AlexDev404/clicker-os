@@ -62,6 +62,8 @@ typedef enum kError {
   KERR_LOCK,
   //---- multitasking errors (0x60..0x7f) ----
   KERR_PROC=96,
+  //---- i/o subsystem errors (0x80 .. 0xff) ----
+  KERR_IOERROR=128, //!< (see sys/io.h)
 } kError;
 
 

@@ -1897,3 +1897,14 @@ c00l    fi><ed a few bugs in the timer subsystem (io/basics) and finally
 
         I guess this worth a release :)
 
+
+27.5.3
+gee	i had many trouble with my main computer ... including melting
+	GPU chip, buggy fan, etc. Well, now things should start working
+	better and i can code a bit more. I've patched a bunch of stuff
+	so that the kernel can also be compiled on my SuSE 8.2 penguin
+	B0>< ...
+
+	Err, btw, when one tries to enter the "master" kdsObject in
+	system.device.disk.ide0.*, it raises an invalid page table :-/
+

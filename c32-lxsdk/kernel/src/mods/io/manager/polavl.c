@@ -145,7 +145,7 @@ newPolInfo()
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kdsImplement*,x) //#
 kdsImplement* //#!type
-_devSendMsg(koList *ilist, void *msg, int no, void** tgt)
+_devSendMsg(koList *ilist, void *msg, void** tgt, void **next)
 {
    ioPolicyInfo *pol=(ioPolicyInfo*)ilist;  
    struct ioPolicyEntry *p;
@@ -157,6 +157,7 @@ _devSendMsg(koList *ilist, void *msg, int no, void** tgt)
      p=cache_lookup(pol,m->id);
      sign("selected implementation %x",p->imp);
      if (tgt) *tgt=p->drv;
+     if (next) *next=NULL;
      return xleave(kdsImplement*, p->imp);
    }
    errlog(KLOG_WARNING,KDSE_NOSERVER,

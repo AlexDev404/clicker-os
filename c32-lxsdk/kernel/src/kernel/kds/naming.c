@@ -155,8 +155,8 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
  *///====================================================================
 kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
 {
-  kdsBinding b;      // liaison à construire
-  char *key;         // clé terminale
+  kdsBinding b;      // liaison ,A`(B construire
+  char *key;         // cl,Ai(B terminale
   kdsNamer *target;  // namer terminal
   kdsNamer *built=NULL;
   kStatus ok;
@@ -224,8 +224,8 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
  *///------------------------------------------------------------------
 kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
 {
-  kdsBinding b;      // reçoit la liaison.
-  char *key;         // clé terminale
+  kdsBinding b;      // re,Ag(Boit la liaison.
+  char *key;         // cl,Ai(B terminale
   kdsNamer *target;  // namer terminal
   dword val=0;
   byte tp=KDS_INVALID;
@@ -251,7 +251,8 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
   b.key.full=key;
   b.key.hash=kdsHash(key);
   if (vsetFind(target->store,&b,&b)) {
-    if (b.key.kdsFlags==KDS_OBJECT && target->oracle) {
+    if (b.key.kdsFlags==KDS_OBJECT) {
+      /** _objectLookup will have to check the oracle is present. */
       val=_objectLookup(target->oracle, b.value.ptr, 
 			 _nextToken(key),&tp);
     } else {
@@ -273,7 +274,7 @@ getout:
  *///------------------------------------------------------------
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val)
 {
-  kdsBinding b;      // liaison à construire
+  kdsBinding b;      // liaison ,A`(B construire
   kdsNamer *target;
   char *key;
   byte type;

@@ -13,6 +13,7 @@
 #include <koLib/list.h>
 #include <koLib/share.h>
 #include <slang.h>
+#include <sys/io.h>
 #include "policy.h"
 
 #ifdef DEVPOL_ARRAYS
@@ -31,7 +32,7 @@ kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
    kStatus ok=SUCCESS;
    struct ioPolicyEntry *p=kalloc(KMEM_KERNEL,sizeof(struct ioPolicyEntry));
    enter(DBIOSTORE,"policy.device::addInstance"); 
-   if (!p) errsign("cannot allocate ioPolicyEntry");
+   if (!p) errsign(KERR_NOMEM,"cannot allocate ioPolicyEntry");
    
    p->id=instance->id;
    p->drv=instance;
@@ -110,7 +111,7 @@ newPolInfo()
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kdsImplement*,x) //#
 kdsImplement* //#!type
-_devSendMsg(koList *ilist, void *msg, int no, void** tgt)
+_devSendMsg(koList *ilist, void *msg, void** tgt, void **next)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)ilist;
   struct ioPolicyEntry *p;
@@ -120,9 +121,12 @@ _devSendMsg(koList *ilist, void *msg, int no, void** tgt)
   if (pol) {
     struct ioPolicyEntry* p;
     p=krtLookup(&(pol->tbl),m->id);
-    sign("selected implementation %x",p->imp);
-    if (tgt && p) *tgt=p->drv;
-    if (p) return xleave(kdsImplement*, p->imp);
+    if (p) {
+      sign("selected implementation %x",p->imp);
+      if (tgt) *tgt=p->drv;
+      if (next) *next=NULL;
+      return xleave(kdsImplement*, p->imp);
+    } else sign("no implementation found\n");
   }
   errlog(KLOG_WARNING,KDSE_NOSERVER,
 	 "no driver to handle request to device %i",m->id);
@@ -192,14 +196,17 @@ koList* _devRemove(koList *ilist, kdsImplement *imp)
    if (pol) {
       imp->server->sleep(imp,pol);
       if (imp->methods[0]) 
-         errlog(KLOG_WARNING,0, "cannot remove server: %i remaining devices",
+         errlog(KLOG_WARNING, KERR_IO_DEVICESLEFT, 
+		"cannot remove server: %i remaining devices",
                 imp->methods[0]);
-      cache_flush(pol);
+      
+      sign("looking for %x in implementations list\n",imp);
       for (itm=pol->implst,prev=NULL;(itm!=NULL) && (itm->data!=imp);
            prev=itm,itm=lCdr(itm));
+      sign("removing %x->%x",itm,prev);
       if (itm && prev) prev->next=itm->next;
-      if (itm) { itm->next=NULL; lDiscard(itm); }
-   }
+      if (itm) { sign("releasing list entry"); itm->next=NULL; lDiscard(itm); }
+   } else errlog(KLOG_DEBUG,KERR_NOENT, "cannot operate on NULL policy object");
    return xleave(koList*, pol);
 }
 //#!!

@@ -1,8 +1,8 @@
 #ifndef __IO_MANAGER_DEVICE_POLICY
 #define __IO_MANAGER_DEVICE_POLICY
 
-#define DEVPOL_CACHED_AVL
-
+//#define DEVPOL_CACHED_AVL
+#define DEVPOL_ARRAYS
 
 typedef unsigned ioDevID;
 
@@ -45,8 +45,9 @@ struct ioPolicyEntry {
 #define __PS_DECL\
   kRefTable tbl;  
 
-#endif
+#else
 #error "no policy implementation selected."
+#endif
 #endif
 
 

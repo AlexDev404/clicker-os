@@ -373,7 +373,7 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     return (dword) obj;
   case '$':
     sign("calling toString()\n");
-    if (oracle->tostring) {
+    if (oracle && oracle->tostring) {
       *type=KDS_ATOMIC|KDSA_ALPHA;
       return (dword) oracle->tostring(oracle,obj);
     } else {
@@ -386,14 +386,14 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     break;
   case '.':
     sign("calling lookup()\n");
-    if (oracle->lookup) 
+    if (oracle && oracle->lookup) 
       return oracle->lookup(oracle, obj, action+1, type);
-    log(KLOG_WARNING,0,"kds lookup (.) operator not yet supported");
+    else 
+      log(KLOG_DEBUG, KERR_NOENT, "missing oracle to handle lookup %x:%s",obj,action);
     break;
   }
   *type=KDS_INVALID;
   return 0;
-
 }
 
 #define KOLIST_ITEM_TYPE char*
