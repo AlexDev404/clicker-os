@@ -34,7 +34,7 @@ kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
 {
    kStatus ok=SUCCESS;
    struct ioPolicyEntry *p=kalloc(KMEM_KERNEL,sizeof(struct ioPolicyEntry));
-   enter(DBIOSTORE,"policy.device::addInstance"); 
+   enter(DBIO,"policy.device::addInstance"); 
    if (!p) errsign(KERR_NOMEM,"cannot allocate ioPolicyEntry");
    
    p->id=instance->id;
@@ -60,7 +60,7 @@ kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance)
    struct ioPolicyEntry *p=NULL;
    kStatus ok=SUCCESS;
    
-   enter(DBIOSTORE,"policy.device::delInstance");
+   enter(DBIO,"policy.device::delInstance");
    sign("[LOCK]");
    ksemWait(pol->lock);
    p=krtLookup(&(pol->tbl),instance->id);
@@ -123,9 +123,10 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   ioMessage *m=msg;
   kStatus ok;
 
-  enter(DBIOSTORE,"policy.device::send");
+  enter(DBIO,"policy.device::send");
 
   sign("device %i: ",m->id);
+  anykey();
   if (pol) {
     struct ioPolicyEntry* p;
     p=krtLookup(&(pol->tbl),m->id);
@@ -135,6 +136,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
       if (next) *next=NULL;
       return xleave(kdsImplement*, p->imp);
     } else sign("no implementation found\n");
+    anykey();
   }
 
   /* something was wrong ... */
@@ -148,6 +150,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   kAccessRead(&itf->sharer);
   if (ok) {
     log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
+    anykey();
     return xleave(kdsImplement*, _devSendMsg(itf,msg,tgt,next));
   }
   return xleave(kdsImplement*, NULL);

@@ -9,6 +9,8 @@
 using "dev.net":packet as net;
 using "dev.net":nic as nic ;
 
+#include <sys/thread.h> // for kCurrentTask()
+
 #include <eth.h>
 #include <ne2k.h>
 #include <pci.h>
@@ -30,27 +32,39 @@ server "dev.net" {
 
    implements packet {
       method transmit(ne2kDevice *dev, message m){
-         kprint("Trying to transmit a packet [%s]...\n",m->data) ;
-         return KDSE_OK;
+	enter(DBIO,"ne2k::xmit");
+	sign("Trying to transmit a packet [%s]...\n",m->data) ;
+	anykey();
+	return intleave(KDSE_OK);
       }
       method receive(){
-         return KERR_IO_UNKNOWN;
+	return KERR_IO_UNKNOWN;
       }
    }
 
    on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
-      policy_ptr=pol;
-      server_ptr=imp;
-      kprint("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
+     skiplevel=-1;
+     DbPid=kCurrentTask();
+     enter(DBIO,"ne2k::wakeup");
+     policy_ptr=pol;
+     server_ptr=imp;
+     sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
+     anykey();
+     leave();
    }
 }
 
 kStatus attachDevice(ioDeviceNfo *dev)
 {
   ne2kDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ne2kDevice));
-  d->dev=dev ;
+  enter(DBIO,"ne2k::attachDevice");
+  d->dev=dev;
+  d->pci=dev->data;
+  d->head.id=d->pci->ID;
+  sign("adding instance for net#%i",d->head.id);
+  anykey();
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
-  return SUCCESS;
+  return intleave(SUCCESS);
 }
 
 ioDriverControl driver={
@@ -61,11 +75,15 @@ ioDriverControl driver={
 
 kStatus init()
 {
+  skiplevel=-1;
+  DbPid=kCurrentTask();
+  enter(DBIO,"NE2k::init");
+  anykey();
   if (!(netService=kdsLookup(NULL,"services.dev.net",NULL).ptr))
   {
     kprint("failed to find services.dev.net\n") ;
-    return FAIL;
+    return intleave(FAIL);
   }
-  return (kStatus) &driver;
+  return intleave((kStatus) &driver);
 }
 
