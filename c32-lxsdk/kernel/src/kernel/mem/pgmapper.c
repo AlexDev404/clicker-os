@@ -37,37 +37,40 @@
 
 // defines which architecture bits should be cleared to implement attribute mode [i]
 dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
-  0xffffffff,             // unmapped
-  PG_USER,    // system
-  PG_WRITABLE,            // readonly
-  0,                      // read-write
-  PG_WRITABLE,            // execute
-  PG_PRESENT,             // auto-zero
-  PG_WRITABLE,            // copy-on-write
-  PG_USER|PG_WRITABLE,    // system, copy-on-write
-  0,                      // simply allow writes
+  [PGMAP_UNMAPPED]=        0xffffffff,
+  [PGMAP_UNCHANGED]=       0,
+  [PGMAP_SYSTEM]=          PG_USER,
+  [PGMAP_READONLY]=        PG_WRITABLE,
+  [PGMAP_READWRITE]=       0,          
+  [PGMAP_EXECUTE]=         PG_WRITABLE,
+  [PGMAP_AUTOZERO]=        PG_PRESENT, 
+  [PGMAP_COPYONWRITE]=     PG_WRITABLE,
+  [PGMAP_SYSCOPYONWRITE]=  PG_USER|PG_WRITABLE,
+  [PGMAP_ALLOWRITES]=      0,                  
 };
 
 // defines which architecture bits should be set to implement attribute mode [i].
 dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
-  0,
-  PG_PRESENT|PG_WRITABLE, // system (but writable to system :)
-  PG_PRESENT,
-  PG_PRESENT|PG_USER|PG_WRITABLE,
-  PG_PRESENT|PG_USER,
-  PG_ZERO,
-  PG_PRESENT|PG_USER,//|PG_MIRROR,
-  PG_PRESENT,
-  PG_PRESENT|PG_WRITABLE,
+  [PGMAP_UNMAPPED]=        0,
+  [PGMAP_UNCHANGED]=       0,
+  [PGMAP_SYSTEM]=          PG_PRESENT|PG_WRITABLE, 
+  [PGMAP_READONLY]=        PG_PRESENT,
+  [PGMAP_READWRITE]=       PG_PRESENT|PG_USER|PG_WRITABLE,
+  [PGMAP_EXECUTE]=         PG_PRESENT|PG_USER,
+  [PGMAP_AUTOZERO]=        PG_ZERO,
+  [PGMAP_COPYONWRITE]=     PG_PRESENT|PG_USER,//|PG_MIRROR,
+  [PGMAP_SYSCOPYONWRITE]=  PG_PRESENT,
+  [PGMAP_ALLOWRITES]=      PG_PRESENT|PG_WRITABLE,
 };
 
 dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={
-  0,
-  PG_PRESENT,
-  PG_PRESENT|PG_USER,
-  PG_PRESENT|PG_USER|PG_WRITABLE,
-  PG_PRESENT|PG_USER,
-  PG_PRESENT|PG_USER|PG_WRITABLE,
+  [PGMAP_UNMAPPED]=   0,
+  [PGMAP_UNCHANGED]=  0,
+  [PGMAP_SYSTEM]=     PG_PRESENT,
+  [PGMAP_READONLY]=   PG_PRESENT|PG_USER,
+  [PGMAP_READWRITE]=  PG_PRESENT|PG_USER|PG_WRITABLE,
+  [PGMAP_EXECUTE]=    PG_PRESENT|PG_USER,
+  [PGMAP_AUTOZERO]=   PG_PRESENT|PG_USER|PG_WRITABLE,
 };
 
 symbols

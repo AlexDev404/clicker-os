@@ -9,6 +9,7 @@
  **  pype - 20.05.02 - updated for modules dependencies.
  ** Last debug :
  **  pype - 21.04.02 - enforcing GROUP command use group names :)
+ **  pype - 07.05.04 - allow automagic linking to objects.
  *****************************************************************************/
 
 #include <koLib/strbuff.h>
@@ -162,9 +163,9 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
 
   enter(DBKDS|DBINIT|DBSUB,"mod::auto-importOne");
   v=kdsLookup(lCar(modNamers),def->name,&type);
-  if (!(type&KDS_ATOMIC)) {
+  if (type==KDS_INVALID||type==KDS_SET) {
     errlog(KLOG_ERROR,KERR_SYMMISS,
-	   "missing/bad-typed mandatory symbol %s",def->name);
+	   "missing/bad-typed mandatory symbol '%s'",def->name);
   }
   sign("returned value %x",v.ptr);
   if (type==(KDS_ATOMIC|KDSA_POINTER))

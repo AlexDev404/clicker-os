@@ -148,9 +148,14 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
 //! get an alias on a physical page frame.
 /*! this implementation is limitted to single frame mapping.
  */
-kError pfv_Map(void *s, register struct pfv_map_msg *m)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kError,x) //#
+kError //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+pfv_Map(void *s, register struct pfv_map_msg *m)
 {
-  unsigned free;
+  unsigned free=PG_NIL;
   pgfList lst={from:m->tomap, to:m->tomap+1, next:NULL};
   vaddr_t mapped;
 
@@ -162,44 +167,50 @@ kError pfv_Map(void *s, register struct pfv_map_msg *m)
   firstFreePage=pfvTable[free].h.next;
 
   sign("page[%i] removed from the free list\n",free);
-  if (free==PG_NIL) {
-    pgUnlockMap();
-    m->mapped=INV_VADDR;
+  if (free==PG_NIL)
     errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %x",m->tomap);
-  }
+
   mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
 
   m->mapped=mapped;
   sign("mapping frame %x @%x\n",m->tomap, mapped);
-  if (!pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM)) {
-    sign("failed. returning page to the free list\n");
-    m->mapped=INV_VADDR;
-    pfvTable[free].h.next=firstFreePage;
-    firstFreePage=free;
-  
-  }
+  if (!pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM))
+    errsign(0,"failed. returning page to the free list\n");
+
   pgUnlockMap();
   return intleave(KDSE_OK);
+
+ fail:
+  if (free!=PG_NIL) {
+    pfvTable[free].h.next=firstFreePage;
+    firstFreePage=free;
+  }
+  pgUnlockMap();
+  m->mapped=INV_VADDR;
+  return errno;
 }
 
-kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kError,x) //#
+kError //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
 {
   mmAddr_t real=MM_NOTFOUND;
   unsigned tofree;
   enter(DBPAGING,"pfv::unmap");
 
+  pgLockMap();
+
   if (m->at < 0xffc00000 + PFV_RESERVED) 
     errsign(KERR_PARAM,"invalid 'at' parameter %x",m->at);
 
-
-  pgLockMap();
-
   sign("Releasing frame %x mapped at %x\n",m->mapped,m->at);
-  if (!pgGetMap(m->at,m->at+PG_SIZE,&real) || real!=m->mapped) {
-    pgUnlockMap();
+  if (!pgGetMap(m->at,m->at+PG_SIZE,&real) || real!=m->mapped)
     errlog(KLOG_ERROR,KERR_PARAM,"Physical address mismatch %x should be %x\n",
 	   m->mapped, real);
-  }
+
   sign("physical address confirmed: unmapping\n");
   pgSetMap(m->at,m->at+PG_SIZE,NULL,PGMAP_UNMAPPED);
   
@@ -215,8 +226,77 @@ kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
   sign("all done\n");
   
   return intleave(KDSE_OK);
+ fail:
+  pgUnlockMap();
+  return errno;
 }
 
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(kError,x) //#
+kError //#!type
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+pfv_Replace(void *s, register struct pfv_replace_msg *m)
+{
+  unsigned free=PG_NIL;
+  mmAddr_t frame=MM_NOTFOUND;
+  pgfList lst={next:NULL};
+  vaddr_t mapped;
+  
+
+  enter(DBPAGING,"pfv::replace");
+  pgLockMap();
+
+  // we do not update the list of free page since the allocation
+  // is local to this function :P
+  free=firstFreePage;
+
+  if (!pgGetMap(m->addr,m->addr+PG_SIZE,&(m->old)))
+    errsign(KERR_PARAM,"cannot extract old address for %x", m->addr);
+
+  sign("page[%i] removed from the free list\n",free);
+  if (free==PG_NIL)
+    errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to replace %x",m->addr);
+
+  mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
+
+  sign("allocating replacing page\n");
+  frame=mmAlloc(MM_PAGED);
+
+  sign("mapping frame %x @%x\n",frame, mapped);
+  lst.from=frame;
+  lst.to=frame+1;
+  if (!pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM))
+    errsign(0,"failed. returning page to the free list\n");
+
+  sign("copying bits...\n");
+  memcpy(a2l(mapped),a2l(m->addr),PG_SIZE);
+
+  sign("unmapping temporary address\n");
+  pgSetMap(mapped,mapped+PG_SIZE,NULL,PGMAP_UNMAPPED);
+  
+  sign("changing current mapping ...\n");
+  lst.from=frame;
+  lst.to=frame+1;
+  if (!pgSetMap(m->addr,m->addr+PG_SIZE, &lst, PGMAP_UNCHANGED))
+    errlog(KLOG_ERROR,0,"unexpected replacement failure. undo may fail");
+
+
+  pgUnlockMap();
+  return intleave(KDSE_OK);
+
+ fail:
+  if (frame!=MM_NOTFOUND) mmPage(frame,MM_FREE,MM_PAGED);
+  pgUnlockMap();
+  m->old=MM_NOTFOUND;
+  return errno;
+}
+
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 /*! @} */
 
@@ -225,17 +305,10 @@ kError pfv_Unmap(void *s, register struct pfv_unmap_msg *m)
  */
 kStatus pageFrameViewerInit(int counters)
 {
-  //  int i;
-  //  pgEntry body=pgMkEntry(PG_FREE,0,0);
-
   enter(DBINIT|DBPAGING,"pageFrameViewer::init");
   
   pfvSetupPagePool(counters);
 
-  //  pgMapTable(pgCurrSpace(),PG_TBL_ENTRIES-1,&FrameViewer);
-  //  pgCurrSpace()->infos[PG_TBL_ENTRIES-1].moClass=&pgFrameViewer;
-  //  FrameViewer.single=PG_NIL;
-  //  sign("got table mapping @ %x",FrameViewer.datas);
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
   moRegisterClass((moClass*)&pfvClass);
   return intleave(SUCCESS);

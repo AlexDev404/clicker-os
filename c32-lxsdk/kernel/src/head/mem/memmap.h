@@ -108,32 +108,42 @@ typedef struct mmManager {
  *  \see mmAttribute
  */
 typedef struct mmRegion {
-  char *pname; //!< a symbolic name for this region.
-  mmAddr_t base; //!< where does it begin
-  mmAddr_t limit; //!< where does it end
-  mmAttribute attr; //!< what kind of region is this
-  mmManager *man; //!< who desserve this memory region ?
+  char *pname;         //!< a symbolic name for this region.
+  mmAddr_t base;       //!< where does it begin
+  mmAddr_t limit;      //!< where does it end
+  mmAttribute attr;    //!< what kind of region is this
+  mmManager *man;      //!< who desserve this memory region ?
   /*!< this will be initialized by mmRegionRegister */
-  int free; //!< how much free pages remaining ?
+
+  int free;             //!< how much free pages remaining ?
   /*!< this field will be initialized by the init() method of mmManager
    *   and can be dynamicly updated by the manager. it's just read by
    *   the memory regions manager.
    */
-  mmRegionState *state; //!< region internal state (this structure is manager-dependent)
+  mmRegionState *state; //!< region internal state 
+  /*!< this structure is manager-dependent 
+   */
+
   struct mmRegion *next;
 } mmRegion;
 
+/** registering API **/
+
 //! install a new manager.
 kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man);
-//! get informations a given region.
-kStatus mmRegionLookup(mmAddr_t where, mmRegion *result);
 
-void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr);
-void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr);
-mmAddr_t mmAlloc(mmAttribute);
-kStatus mmChunked(mmAttribute, mmPages_t size, dword  *pages, dword mask);
+//! get informations a given region.
+kStatus mmRegionLookup  (mmAddr_t where, mmRegion *result);
+
+/** basic API **/
+void       mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr);
+void       mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr);
+mmAddr_t   mmAlloc(mmAttribute);
+
+/** multi-frames API **/
+kStatus         mmChunked(mmAttribute, mmPages_t size, dword  *pages, dword mask);
 struct pgfList* mmAllocMulti(mmAttribute, mmPages_t);
-void mmList(struct pgfList *frames, mmUsage_t used, mmAttribute attr);
+void            mmList(struct pgfList *frames, mmUsage_t used, mmAttribute attr);
 
 #ifdef __MEMMAP_C
 #include <sys/mutex.h>

@@ -122,10 +122,10 @@ struct kProcessClass {
 
 //! well-known messages that can be sent to the Mr Hyde (through hydePostJob)
 enum hydeManagerMessages{
-  HYDE_NEWPROCESS=1,  //!< create a new address space
-  HYDE_KILLPROCESS, //!< destroys an address space
-  HYDE_KILLTHREAD,  //!< terminate a thread
-  HYDE_MESSAGE=255, //!< only 255 available message: bits 15..8 are for options
+  HYDE_NEWSPACE=1,   //!< create a new address space
+  HYDE_KILLSPACE,    //!< destroys an address space
+  HYDE_KILLTHREAD,   //!< terminate a thread
+  HYDE_MESSAGE=255,  //!< only 255 available message: bits 15..8 are for options
   HYDE_SIGNALWHENDONE=256, //!< Should we signal on the semaphore when done ?
   HYDE_EXTRAFLAGS=0xffff0000,
 };

@@ -57,20 +57,30 @@ avlTree *addressSpaces;
 /*! those singleton classes may offer memory management required
  *  for storing local clones of memory classes or vaddr areas
  *  descriptors.
+ *
+ *  /!\ singleton naturally share their tables accross address
+ *      spaces. If one doesn't wish that property, it will have
+ *      to patch the directory on its own ...
+ *  
+ *      Once the WELCOME message has returned successfully, the
+ *      range of tables defined by the mos entry will be tagged
+ *      as 'fresh' automatically...
  */
 static 
-kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos)
+kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos,
+			  bits tables[])
 {
   int i;
   moClass *clss=NULL;
   moObject *obj=NULL;
-  enter(DBMEM|DBPAGING|DBMISC,"pager2::restore");
+  enter(DBMEM|DBPAGING|DBMISC,"pager2::restore(singleton)");
 
   for (i=0;i<nbmos;i++) {
     clss=moFindSystemClass(mos[i].classname);
     if (!clss || clss->mode!=MOCLASS_SINGLETON) continue;
     sign("[%i]: detected singleton class %s",i,clss->pname);
     anykey();    
+
     /* on a singleton class, 'RESTORE' command simply returns the 
      * singleton object.
      */
@@ -78,26 +88,38 @@ kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos)
     sign("%s::RESTORE => %x",clss->pname,obj);
     if (!obj) errlog(KLOG_ERROR,0,"cannot re-create singleton object %s",
 		     clss->pname);
+
     /* so we got a singleton memory class. No 'class importation' is
      * actually required nor object rebuilding. All we do is sending
      * a 'WELCOME_SPACE' command.
      */
-    
     if (!moSend(obj,MOCMD(WELCOMESPACE,mos+i)))
       errlog(KLOG_ERROR,0,"cannot welcome singleton object %s@%x",
 	     clss->pname,obj);
     sign(" done\n");
     mos[i].classname=MO_DESERIALIZED_SINGLETON_MAGIC;
     mos[i].args=obj;
+
+    sign("marking tables %i .. %i refreshed\n",PG_DIRIDX(mos[i].base),
+	 PG_DIRIDX(mos[i].base+mos[i].size));
+    setRangeBits(tables, PG_DIRIDX(mos[i].base), 
+		 PG_DIRIDX(mos[i].base+mos[i].size), 1);
   }
-  
+  anykey();
   return intleave(SUCCESS);
 }
 
 extern moClass moPoolClass;
 
+/*!
+ *  /!\ before sending the 'restore' command to the object, we 
+ *      will check if any of the table that is covered by an  
+ *      object has been 'refreshed' or not and create a local 
+ *      copy of that table
+ */
 static 
-kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
+kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos, 
+		       bits tables[])
 {  
   int i;
   moClass *moc=NULL;
@@ -107,9 +129,24 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
 
   for (i=0;i<nbmos;i++) {
     if (mos[i].classname == MO_DISCARDED_MAGIC) {
+      /** discarded object will be inserted as POOL space. **/
       moo=NULL;
       moc=&moPoolClass;
     } else if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+      int t;
+      /* make sure any page table has been properly cloned before
+       * attempting to hack on the pages.
+       */
+      for (t=PG_DIRIDX(mos[i].base);t<=PG_DIRIDX(mos[i].base+mos[i].size);t++) {
+	if (bitGet(tables,t)) {
+	  if (!pgViewerReplace(PG_VADDR(PG_TBL_ENTRIES-2,t,0))==MM_NOTFOUND)
+	    errlog(KLOG_ERROR,0,"failed to check table %i for class %s\n",t,
+		   mos[i].classname);
+	  sign("marking table [%i] refreshed\n",t);
+	  bitSet(tables,t,1);
+	}
+      }
+
       sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
       anykey();
       
@@ -130,6 +167,7 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
 	errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
 	       mos[i].base);
     } else {
+      /** singleton objects have already been restored. **/
       moo=mos[i].args;
       moc=moo->_class;
     }
@@ -216,7 +254,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
 
   sign("delegating address space init to process manager...\n");
   anykey();
-  hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->mode&PG_SPACEMODE),
+  hydePostJob(HYDE_NEWSPACE|HYDE_EXTRA(m->mode&PG_SPACEMODE),
 	      me,getSysGlocals()->thread->pnfo,m->init,
 	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
   pgViewerUnmap(l2a(newtbl),dirframe);
@@ -260,7 +298,7 @@ kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
     fatal("get a request to kill system address space");
   }
   m->process->stat=KPROC_KILLED;
-  hydePostJob(HYDE_KILLPROCESS,tokill,lastchance,(void*)m->pid,
+  hydePostJob(HYDE_KILLSPACE,tokill,lastchance,(void*)m->pid,
 	      HYDE_SYNC);
   return intleave(KDSE_OK);
   
@@ -310,7 +348,7 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
 
     sign("sending 'prepare' messages ...\n");
     for (i=0, area=move(cur,SET_SEEKBOF);area;
-	 area=move(cur,SET_SEEKNEXT)) {
+	 area=move(cur,SET_SEEKNEXT),i++) {
       moObject *owner=area->k.uid->owner;
       
       if (!owner) continue;
@@ -357,19 +395,19 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
  */
 kStatus newSpaceJob(struct kMsg *job)
 {
-  //  pgTableNfo* temp=NULL,*old_infos;
-  //  int *moClasses=NULL;
-  //  int *moFlags=NULL;
-
   moSerialized *mos=NULL;
-  int nbmos;//,i;
+  int nbmos,i;
 
   pgSpace *newSpace=(pgSpace*)job->data[0];
   kProcess *parent=(kProcess*)job->data[1];
   pgSpaceInitFct* pinit=(pgSpaceInitFct*)job->data[2];
   enum pgSpaceCopyMode copyMode=job->code>>16;
 
-  
+  bits tables[bitarray(PG_TBL_ENTRIES,1)];
+  memset(tables,0,bitarray(PG_TBL_ENTRIES,1)*sizeof(bits));
+  /* protect system areas */
+  bitSet(tables,0,1);
+  bitSet(tables,PG_TBL_ENTRIES-2,1);
 
   enter(DBPAGING,"pager2::newprocess(job)");
 
@@ -394,16 +432,26 @@ kStatus newSpaceJob(struct kMsg *job)
 
   anykey();
 
-  if (!_restoreSingleton(mos,newSpace,nbmos)) 
+  if (!_restoreSingleton(mos,newSpace,nbmos,tables)) 
     errsign(0,"failed to restore singleton classes\n");
-
 
   sign("creating new area set for the new address space");
   if (!(newSpace->areas=pgAreaSetCreate()))
     errlog(KLOG_ERROR,0,"failed to build another area set");
 
-  if (!_restoreOthers(mos,newSpace,nbmos))
+  if (!_restoreOthers(mos,newSpace,nbmos,tables))
     errsign(0,"failed to restore memory classes");
+
+  sign("now releasing unneeded page tables:");
+  anykey();
+
+  for (i=0;i<PG_TBL_ENTRIES;i++) {
+    if (!bitGet(tables,i)) {
+      sign("[%i]",i);
+      anykey();
+      newSpace->directory[i].raw=0;
+    }
+  }
 
   if (pinit && !(pinit(job)))
     errlog(KLOG_ERROR,0,"custom initialisation failed\n");

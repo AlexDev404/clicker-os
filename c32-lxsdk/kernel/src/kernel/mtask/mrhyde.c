@@ -207,10 +207,10 @@ kStatus hydeInitJobs()
   }
   
   
-  if (kdsRegister(mrHydeJobs,"newProcess",KDS_SERIAL,kdsNil)
-      !=HYDE_NEWPROCESS ||
-      kdsRegister(mrHydeJobs,"killProcess",KDS_SERIAL,kdsNil)
-      !=HYDE_KILLPROCESS
+  if (kdsRegister(mrHydeJobs,"newSpace",KDS_SERIAL,kdsNil)
+      !=HYDE_NEWSPACE ||
+      kdsRegister(mrHydeJobs,"killSpace",KDS_SERIAL,kdsNil)
+      !=HYDE_KILLSPACE
       || kdsRegister(mrHydeJobs,"killThread",KDS_SERIAL,kdsNil)
       !=HYDE_KILLTHREAD)
     return intleave(FAIL);
@@ -230,7 +230,7 @@ kStatus hydeInit()
   ktInit managerInit;
   kThread *manager;
 
-  enter(DBINIT,"process::init");
+  enter(DBINIT,"MrHyde::init");
   sign("joblist for Mr Hyde :");
 
   hyde_internal_lock=kownNew();

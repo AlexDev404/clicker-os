@@ -140,7 +140,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
 	      {proc,proc->lastchance,(void*)proc->pid}};*/
       sign("sending HYDE_KILLPROCESS back\n");
       /*      kmsgPut(mrHydeJobList,&m,NULL); */
-      hydePostJob(HYDE_KILLPROCESS,proc,proc->lastchance,(void*) proc->pid,hc);
+      hydePostJob(HYDE_KILLSPACE,proc,proc->lastchance,(void*) proc->pid,hc);
     }
 
   } else errsign(KERR_NOENT,"No such thread !");

@@ -294,8 +294,8 @@ void procKill(kProcess* proc, procKillLastChanceFct *lc)
   enter(DBPROC,"proc::kill");
   proc->stat=KPROC_KILLED;
   proc->lastchance=lc?lc:procLastChance;
-  sign("sending PROC_KILLPROCESS back\n");
-  hydePostJob(HYDE_KILLPROCESS,proc,lc?:procLastChance,(void*)proc->pid,
+  sign("sending PROC_KILLSPACE back\n");
+  hydePostJob(HYDE_KILLSPACE,proc,lc?:procLastChance,(void*)proc->pid,
 	      HYDE_SYNC);
   leave();
 }

@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*************************************************************
  ** Complex operations on bitfields.                        **
  **---------------------------------------------------------**
@@ -9,12 +10,16 @@
 
 #include <sys/global.h>
 #include <koLib/bitfield.h>
+#include <slang.h>
+
+symbols
+export("koLib.bitsrange")
 
 //! change a collection of bits in the array
 /*! this is only appliable on arrays whose fieldwidth is 1
  *  array[sidx..eidx] will be set to value.
  */
-void setRangeBits(dword array[], int sidx, int eidx, int value)
+void setRangeBits(bits array[], int sidx, int eidx, bits value)
 {
   dword sstart=(sidx%dword_width);
   dword eend=(eidx%dword_width);
@@ -29,8 +34,8 @@ void setRangeBits(dword array[], int sidx, int eidx, int value)
     dword mask2=(0xffffffff)>>(dword_width - eend);
     
     sign("using mask [%x] on dword %i\n",mask1&mask2,sidx);
-    if (value) b[sidx]|=(mask1&mask2);
-    else b[sidx]&=(~(mask1&mask2));
+    if (value) array[sidx]|=(mask1&mask2);
+    else array[sidx]&=(~(mask1&mask2));
     
   } else {
       dword filler=(value)?0xffffffff:0x00000000;
@@ -38,19 +43,20 @@ void setRangeBits(dword array[], int sidx, int eidx, int value)
       if (sstart) {
 	dword premask=(0xffffffff)<<sstart;
 	sign("we need a premask [%x] on dword %i\n",premask,sidx);
-	if (value) b[sidx]|=premask;
-	else b[sidx]&=(~premask);
+	if (value) array[sidx]|=premask;
+	else array[sidx]&=(~premask);
 	sidx++;
       }
       if (eend) {
 	dword postmask=(0xffffffff)>>(dword_width - eend);
 	sign("we need a postmask [%x] on dword %i\n",postmask,eidx);
-	if (value) b[eidx]|=postmask;
-	else b[eidx]&=(~postmask);
+	if (value) array[eidx]|=postmask;
+	else array[eidx]&=(~postmask);
       }
       sign("filling dwords [%x .. %x[ with %x\n",sidx,eidx,filler);
-      while (sidx<eidx) b[sidx++]=filler;
+      while (sidx<eidx) array[sidx++]=filler;
   }
     
   leave();
 }
+end

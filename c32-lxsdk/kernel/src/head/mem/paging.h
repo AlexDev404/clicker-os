@@ -28,23 +28,17 @@ typedef struct pgSpace pgSpace;
 
 //! available basic 'modes' for pages.
 typedef enum pgAttributes {
-  //! unmapped addresses. Any access (both kernel&user) is illegal
-  PGMAP_UNMAPPED, 
-  PGMAP_SYSTEM,   //!< system pages. Any user access is illegal.
-  //! user read-only pages. Write and execution are prohibited from user.
-  PGMAP_READONLY, 
-  //! user data pages. Read and writes are granted. Execution is not.
-  PGMAP_READWRITE,
-  //! user code pages. Read and executes are granted, execution denied.
-  PGMAP_EXECUTE,  
-  //! virtual pages. Any access (user/kernel) will call MOCMD_ZERO.
-  PGMAP_AUTOZERO, 
-  //! shared pages. User writes lead to page duplication.
-  PGMAP_COPYONWRITE, 
-  //! system readonly page, will trigger a COW event if accessed.
-  PGMAP_SYSCOPYONWRITE,
-  //! allow writes, keeping other bits untouched.
-  PGMAP_ALLOWRITES,
+
+  PGMAP_UNMAPPED,        //!< unmapped addresses. Any access (both k&u) is illegal
+  PGMAP_UNCHANGED,       //!< keep the current attributes.
+  PGMAP_SYSTEM,          //!< system pages. Any user access is illegal.
+  PGMAP_READONLY,        //!<  Write and execution are prohibited from user.
+  PGMAP_READWRITE,       //!< Read and writes are granted. Execution is not.
+  PGMAP_EXECUTE,         //!< Read and executes are granted, writing denied.
+  PGMAP_AUTOZERO,        //!< virtual pages. Any access will call MOCMD_ZERO.
+  PGMAP_COPYONWRITE,     //!< shared pages. User writes lead to page duplication.
+  PGMAP_SYSCOPYONWRITE,  //!< system readonly page.
+  PGMAP_ALLOWRITES,      //! allow writes, keeping other bits untouched.
   PGMAP_ATTRIBUTES_COUNTER,
 } pgAttributes;
 

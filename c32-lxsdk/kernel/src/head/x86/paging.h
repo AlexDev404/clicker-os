@@ -35,13 +35,17 @@
 //! the exception number that corresponds to the page fault
 #define PG_FAULT_EXC CPU_PAGE_FAULT
 
+#define PG_VADDR(dir,tbl,offset) (((dir)<<22)|((tbl)<<12)|offset)
+
 //! given a virtual address x, what's the directory entry that maps it ?
 #define PG_DIRIDX(x) ((x)>>22)
+
 //! given a virtual address, what's the entry in its page table that maps it ?
 #define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
 
 //! given a virtual address x, what's the lowest address in the same page ?
 #define PG_ALNDN(x) (void*)(((dword)x)&~(PG_SIZE-1))
+
 //! what's the start address of the page that is just after (x-1)'s page ?
 #define PG_ALNUP(x) (void*)((!((dword)x)&(PG_SIZE-1))?(x):(PG_ALNDN(x)+PG_SIZE))
 

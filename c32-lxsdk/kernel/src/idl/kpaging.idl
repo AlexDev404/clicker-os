@@ -56,13 +56,14 @@ service sys.paging {
     void mrelease(pgfList* list;);
   }
 
+
   /** access the Copy-On-Write helper.
-   *  share(from,to) can be used to declare a given region is
+   * -  share(from,to) can be used to declare a given region is
    *     going to be shared by Copy-On-Write with another 
    *     process. Pages counts will be incremented and protection
    *     rights will be updated ...
-   *  take(addr) asks for a private copy of the frame under addr.
-   *  release(from, to) tells the system the frames under [from..to]
+   * - take(addr) asks for a private copy of the frame under addr.
+   * - release(from, to) tells the system the frames under [from..to]
    *     can be released (i.e. one process detach from them)
    */
   interface cow {
@@ -88,10 +89,19 @@ service sys.paging {
    *  other address space's directories, etc.
    *  The legacy 'frameviewer' itf is limitted to single page mappings.
    *  look for extensions if you're concerned about multi-pages linear mapping
+   *
+   *  
+   *  
    */
   interface frameViewer {
     vaddr_t map(mmAddr_t tomap;) mapped;
     void unmap(vaddr_t at; mmAddr_t mapped;);
+
+    // picks a new frame and substitute the current one by the new one.
+    /* the old frame is returned (just in case), and the new one still
+     * holds the content of the old one (e.g. we do a copy of it :)
+     */
+    mmAddr_t replace(vaddr_t addr;) old;
   }
   
 }

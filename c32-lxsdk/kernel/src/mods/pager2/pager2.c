@@ -165,6 +165,7 @@ end
 implements("frameViewer")
      method("map") pfv_Map();
      method("unmap") pfv_Unmap();
+     method("replace") pfv_Replace();
 end
 
 end
@@ -175,6 +176,6 @@ client("sys.process","pidTable") pidClient=KDS_DEFER_LINK;
 client("sys.error","log") logClient;
 
 service("sys.paging","default")
-     interface("frameViewer",{"map","unmap"});
+     interface("frameViewer",{"map","unmap","replace"});
      interface("space",{"create","destroy"});
 end
