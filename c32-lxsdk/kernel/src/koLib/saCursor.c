@@ -240,16 +240,18 @@ typedef struct item {
 /**** modinit_h ****/
 kStatus avlcTest()
 {
-#ifdef __TEST_COMPONENTS__
 #define TESTSIZE 16
- 
+  item test[TESTSIZE];
+
+#ifdef __TEST_COMPONENTS__
   avlTree *tree;
   avlCursor *c;
-  item test[TESTSIZE]={};
   item *p;
   int i;
 
   enter(DBSTORE|DBMISC,"avlcTest");
+
+  memset(test,0,TESTSIZE*sizeof(item));
 
   anykey();
   anykey();

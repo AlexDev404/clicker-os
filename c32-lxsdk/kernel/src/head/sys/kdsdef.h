@@ -169,7 +169,7 @@ typedef struct kdefClient{
   char *service; //!< identifies the service we'd like to receive.
   char *interface; //!< what interface are we interrested in ?
   kdsClient **target; //!< where should we store the result ?
-  char *names[0]; //!< NULL-terminated list of the requested methods.
+  char *names[AUTOSIZE]; //!< NULL-terminated list of the requested methods.
   /*!< if names is NULL, then the whole interface is used by the client
    *  and the method order is the one of interface definition (this is
    *  mainly used for WELL_KNOWN interfaces).

@@ -172,7 +172,7 @@ struct kdsImplement {
 #ifndef __NO_ASYNC_SERVERS__
   struct kQueue *messages;  //!< wait queue (for asynchronous servers)
 #endif
-  kdsProcPtr *methods[0];   //!< methods table
+  kdsProcPtr *methods[AUTOSIZE];   //!< methods table
   /*!< The entry 0 of the implementation's method table holds a pointer 
    *   to the private datas of the server and defines the "server state".
    */
@@ -236,12 +236,12 @@ typedef enum kdsError {
 } kdsError;
 
 struct kdsExchange{}; //pour plus tard, quand le message devra traverser
-// diff,Ai(Brents espaces d'adressage.
+// diffeBrents espaces d'adressage.
 
 struct kdsMessage {
   byte len;  //!< message length
   struct kdsExchange from; //!< sender information (where to copy answers)
-  byte data[0];     //!< message body
+  byte data[AUTOSIZE];     //!< message body
 };
 
 //! loadable module descriptor

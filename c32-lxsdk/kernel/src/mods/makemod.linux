@@ -1,4 +1,3 @@
-=======
 # -*- makefile -*-
 # include this file to be able to fast-compile kernel modules
 #expects :
@@ -72,4 +71,3 @@ modclean:
 	@ -$(rm) *.d
 	@ -$(rm) *.mo
 	@ -$(rm) exports.c
->>>>>>> 1.10

@@ -9,7 +9,11 @@
 #ifndef __GLOBAL_H
 #define __GLOBAL_H
 
+#ifndef __GCC3__
 #define AUTOSIZE 0
+#else
+#define AUTOSIZE
+#endif
 
 #define DEFAULT_SHORT_ENUMS 1
 //#define __PARANOIA__

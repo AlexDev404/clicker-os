@@ -10,11 +10,14 @@
 #ifdef __NO_SLANG__
 
 #undef symbols
-#undef export(x)
+#undef export
+//(x)
 #undef end
-#undef server(x,y)
+#undef server
+//(x,y)
 #undef endserver
-#undef group(x)
+#undef group
+//(x)
 #undef endgroup
 #undef _open_
 #undef _close_
@@ -22,15 +25,23 @@
 #undef _sleep_
 #undef _wakeup_
 #undef _private_
-#undef const(x,y)
-#undef service(x,y)
-#undef interface(x,a...)
+#undef const
+//(x,y)
+#undef service
+//(x,y)
+#undef interface
+//(x,a...)
 #undef clean
-#undef extends(x)
-#undef implements(x)
-#undef method(x)
-#undef import(x)
-#undef client(x,y...)
+#undef extends
+//(x)
+#undef implements
+//(x)
+#undef method
+//(x)
+#undef import
+//(x)
+#undef client
+//(x,y...)
 #undef __NO_SLANG__
 
 #else

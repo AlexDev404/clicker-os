@@ -8,7 +8,7 @@ SECTIONS {
 	. = ALIGN(0x10);
   }
   .data (ADDR(.text) + SIZEOF(.text)) : {
-	*(.rodata)
+	*(.rodata*)
 	*(.data)
 	. = ALIGN(0x10);
   }
