@@ -19,7 +19,7 @@
 #include <koLib/setavl.h>
 #include <drivers.h>
 #include <resource.h>
-#include "arrays.h"
+#include <koLib/arrays.h>
 #include <slang.h>
 
 int ioCompare(void* k1, void* k2)

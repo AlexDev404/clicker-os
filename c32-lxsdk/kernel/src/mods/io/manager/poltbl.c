@@ -16,6 +16,7 @@
 #include <resource.h>
 #include <koLib/list.h>
 #include <koLib/share.h>
+#include <koLib/arrays.h>
 #include <slang.h>
 #include <sys/io.h>
 #include "policy.h"

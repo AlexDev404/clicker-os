@@ -117,17 +117,19 @@ kdsNamer *kdsModules=NULL;
 /*! This tree is mainly defined by the content of the toAdd[] array
  *///-----------------------------------------------------------------
 /**** modinit_h ****/
-void modCreateDefaultSets()
+kStatus modCreateDefaultSets()
 {
   int i;
-  enter(DBKDS|DBINIT,"mod::createDefaults");
+  enter(DBINIT,"mod::createDefaults");
   kdsFlushInterner(&kdsMain);
 
   for (i=0;*(toAdd[i].name);i++) {
     char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
     sign("registering %s -",s);
     anykey();
-    kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value);
+    if (!kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value)
+	&& errno!=KDSE_SYMDUP)
+      errlog(KLOG_SEVERE,0,"cannot register %s",toAdd[i].name);
   }
   sign("all registrations performed\n");
   kdsPolicies=(kdsNamer*)
@@ -139,7 +141,7 @@ void modCreateDefaultSets()
   kdsRegister(NULL,"services-var.sys.kds.root",KPTR(kdsMain.root));
   kdsRegister(NULL,"services-var.sys.kds.domains.root",KPTR(&kdsMain));
   anykey();
-  leave();
+  return intleave(SUCCESS);
 }
 
 #include "kds/modhelp.c"
@@ -326,14 +328,16 @@ kStatus modInit()
   rmodInit();
   sign("exporting symbols...\n");
   anykey();
-  ok=modExportSymbols(&microKernel,export_symbols,KMOD_STAGE_BOOT);
+  if(!modExportSymbols(&microKernel,export_symbols,KMOD_STAGE_BOOT))
+    errsign(0,"cannot export symbols");
+
   sign("processing services definitions...\n");
   kprint("\nservices: ");
   anykey();
   for (svc=define_services;ok && svc->name;) {
     kprint("[%s",svc->name);
-    svc=modServiceLoad(svc);
-    ok=(svc!=NULL);
+    if (!(svc=modServiceLoad(svc)))
+      errsign(0,"failed to create service %s",svc->name);
     anykey();
     kprint("%c",ok?']':'!');
   }
@@ -344,7 +348,8 @@ kStatus modInit()
   for (srv=export_servers;ok && srv->id.name;srv++) {
     sign("server %s...",srv->id.name);
     anykey();
-    ok=modLoadServer(&microKernel,srv);
+    if (!modLoadServer(&microKernel,srv))
+      errsign(0,"failed to create server %s",srv->id.name);
     sign("%b\n",ok,"done","fail");
     kprint("%c",ok?'#':'!');
   }
@@ -359,17 +364,20 @@ kStatus modInit()
 
   sign("registering clients...\n");
   anykey();
-  if (ok)
-    ok&=modRegisterClients(&microKernel,define_clients,0);
-  if (ok)
-    ok&=kdsRegister(kdsModules,"microKernel",
-		    KDS_OBJECT,(kdsValue){ptr:&microKernel});
-  sign("registering module recognizer");
+  if (!modRegisterClients(&microKernel,define_clients,0))
+    errsign(0,"failed to register clients");
+
+  if (!(kdsRegister(kdsModules,"microKernel",
+		    KDS_OBJECT,(kdsValue){ptr:&microKernel})))
+    errsign(0,"failed to register microkernel module");
+
+  sign("registering module recognizer\n");
   anykey();
   kdsRegister(NULL,"system.modules.?",KPTR(&kModRecognizer));
 
-  sign("adding system KEXT handlers");
-  if (ok) ok&=modInitKexts();
+  sign("adding system KEXT handlers\n");
+  if (!modInitKexts())
+    errsign(0,"failed to initialize KEXTs");
 
   log(KLOG_DEBUG,0,"internal KDS system ready");
 

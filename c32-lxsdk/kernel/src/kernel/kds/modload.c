@@ -288,11 +288,17 @@ kStatus modKextMdep(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
 
 kStatus modInitKexts(void)
 {
-  if (( kextByName=kdsLookup(NULL,"services-var.sys.kds.kext",NULL).set )
-      && kdsRegister(kextByName,"INFO",KPTR(modKextInfo))
-      && kdsRegister(kextByName,"MDEP",KPTR(modKextMdep))
-      ) return SUCCESS;
-  return FAIL;
+  enter(DBINIT,"kext::init");
+  sign("getting the namer ...");
+  kextByName=kdsLookup(NULL,"services-var.sys.kds.kext",NULL).set;
+  sign("%x\n",kextByName);
+
+  if (!kextByName) errsign(KERR_NOENT,"no kds.kext.*!");
+  if (!kdsRegister(kextByName,"INFO",KPTR(modKextInfo)))
+    errsign(0,"cannot register INFO kext");
+  if (!kdsRegister(kextByName,"MDEP",KPTR(modKextMdep)))
+    errsign(0,"cannot register MDEP kext");
+  return intleave(SUCCESS);
 }
 
 

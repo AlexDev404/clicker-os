@@ -55,7 +55,9 @@ void *acMove(setcursor_object *obj, setMove move)
 setcursor_class arraycursor_class=setcursor_init(0, NULL, kfree, NULL, acMove);
 
 symbols
-group("koLib.set.array")
+group("koLib")
+group("set")
+group("array")
      export("map")
 //! creates an enumerator for the given array.
 /*! in order to make the destruction easier, the item and setcursor_object
@@ -79,5 +81,5 @@ setcursor_object *acNew(char **array)
 }
 end
 end
-  
-  
+end
+end

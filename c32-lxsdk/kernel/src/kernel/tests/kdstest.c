@@ -12,11 +12,11 @@ typedef struct _entry {
 #define SET KDS_SET
 #ifdef __TEST_COMPONENTS__
 _entry testAdd[]={
-  {"system",SET},
-  {"system.name",STR(SYSTEM_NAMESTRING)},
-  {"system.version",INT(SYSTEM_VERSION)},
-  {"system.evolution",INT(SYSTEM_EVOLUTION)},
-  {"system.release",INT(SYSTEM_RELEASE)},
+  {"systest",SET},
+  {"systest.name",STR(SYSTEM_NAMESTRING)},
+  {"systest.version",INT(SYSTEM_VERSION)},
+  {"systest.evolution",INT(SYSTEM_EVOLUTION)},
+  {"systest.release",INT(SYSTEM_RELEASE)},
   {""}
 };
 #endif
@@ -45,10 +45,10 @@ kStatus kdsTest()
   anykey();
   
   kprint("Welcome to %s version %i.%i.%i\n KDS system activated\n",
-	  kdsLookup(NULL,"system.name",NULL),
-	  kdsLookup(NULL,"system.version",NULL), 
-	  kdsLookup(NULL,"system.evolution",NULL),
-	  kdsLookup(NULL,"system.release",NULL));
+	  kdsLookup(NULL,"systest.name",NULL),
+	  kdsLookup(NULL,"systest.version",NULL), 
+	  kdsLookup(NULL,"systest.evolution",NULL),
+	  kdsLookup(NULL,"systest.release",NULL));
   leave();
 #endif
   return SUCCESS;
