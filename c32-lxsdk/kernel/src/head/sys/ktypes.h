@@ -150,7 +150,7 @@ typedef dword vaddr_t;
  */
 #ifndef __TOOLS__
 //! a2l(INV_VADDR) == NULL
-#define INV_VADDR (-(vaddr_t)code32a)
+#define INV_VADDR ((vaddr_t)code32a)
 
 // code32a is declared in memops.h
 

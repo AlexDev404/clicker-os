@@ -12,18 +12,15 @@
 
 #define __PAGER2__
 #define __CLUSTER_C
-//#define __NO_DEBUG__
 #include <api/kernel.api>
 #include <sys/global.h>
-//#include <api/paging.h>
 #include <api/kpaging.api>
 
-//#include <mem/memobj.h>
 #include <mem/moclass.h>
 #include <sys/interrpt.h>
 #include <mem/cellman.h>
 #include <sys/display.h>
-//#include <mem/pager2.h>
+
 
 #include <mem/ppos.h>
 #include <slang.h>

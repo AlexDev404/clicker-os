@@ -135,16 +135,6 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
   return intleave(FAIL);
 }
 
-#ifdef __OBSOLETE__
-moClass pgFrameViewer=(moClass){
-	id:{name:"PFV-"},
-	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_SHARE|MO_HANDLE_TERMINATE,
-	handler:pfvHandler,
-};
-#endif
-
-
 
 /*! \addtogroup modpager2
  *  @{
@@ -156,7 +146,7 @@ moClass pgFrameViewer=(moClass){
 kError pfvMap(void *s, register struct pfv_map_msg *m)
 {
   unsigned free;
-  pgfList lst={from:m->tomap, to:m->tomap, next:NULL};
+  pgfList lst={from:m->tomap, to:m->tomap+1, next:NULL};
   vaddr_t mapped;
 
 
@@ -169,6 +159,7 @@ kError pfvMap(void *s, register struct pfv_map_msg *m)
   sign("page[%i] removed from the free list\n",free);
   if (free==PG_NIL) {
     pgUnlockMap();
+    m->mapped=INV_VADDR;
     errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %x",m->tomap);
   }
   mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
@@ -222,108 +213,6 @@ kError pfvUnmap(void *s, register struct pfv_unmap_msg *m)
 }
 
 
-#ifdef __PORTED__
-
-//! Get an alias on physical page frames
-/*! if nb==0, physical frames to view are given as a koList of pages number
- *  (highest 20 bits of physical addresses).
- * if nb==1, the number of the page frame to view is given directly
- * if nb>1, the pageFrames to be viewed are contiguous and we give the first.
- *
- */
-
-kError pfvMap(void *s, register struct pgFVMsg *m)
-{
-  dword got;
-  enum mappingMode mm=MAP_GROUP;
-  
-  enter(DBPAGING,"frameViewer::map");
-  sign("* detecting arguments mode...");
-  if (m->nb==0) {
-    sign("list@%x...",m->pages.all);
-    m->nb=lLength(m->pages.all); mm=MAP_LIST;
-    sign(" %i entries",m->nb);
-  } else {
-    if (m->nb==1) mm=MAP_ONE;
-    sign("bloc\n");
-  }
-  sign("* allocating logical zone...");
-  got=pgGetZone(&FrameViewer,m->nb);
-  sign("%x\n",got);
-  if (got!=-1) {
-    int log;
-    m->logical=(dword)a2l((void*)((FrameViewer.idx<<22)+(got<<12)));
-    log=m->logical;
-    
-    if (mm==MAP_LIST) {
-#define KOLIST_ITEM_TYPE int
-      int i;
-      koList *lst=m->pages.all;
-
-      sign("* mapping list to logical zone");
-      for (i=got;i<got+m->nb;i++,lst=lCdr(lst)) {
-	FrameViewer.datas[i].ia=
-	  (IA_pte){flags:PG_PRESENT, frame_addr:lCar(lst)};
-	sign(".");
-	pgFlushOneTlb((void*)log);
-	log+=PG_SIZE;
-      }
-      sign("done\n");
-#undef KOLIST_ITEM_TYPE
-    } else {
-      int frame,n,i;
-      sign("* mapping bloc [%x .. %x] to logical zone",m->pages.first,
-	   m->pages.first+m->nb-1);
-      for(frame=m->pages.first,n=m->nb,i=got;n;frame++,n--,i++) {
-	FrameViewer.datas[i].ia=
-	  (IA_pte){flags:PG_PRESENT, frame_addr:frame};
-	sign(".");
-	pgFlushOneTlb((void*)log);
-	log+=PG_SIZE;
-      }
-      sign("done\n");
-    }
-
-    sign("* returning logical position %x",m->logical);
-    return intleave(KERR_OK);
-  } else {
-    sign("X cannot allocate requested zone\n");
-    return intleave(KERR_NOMEM);
-  }
-}
-
-//! removes a PFV alias
-/*! this will make the logical pages used for the alias free again and
- *  will break the alias.
- */
-kError pfvUnmap(void *s, register struct pgFVMsg *m)
-{
-  dword first=(dword)l2a((void*)m->logical);
-  int i;
-  dword fe;
-  enter(DBPAGING,"frameViewer::unmap");
-
-  fe=(first & 0x3fffff)>>12;
-  sign("checking region...");
-  if ((first>>22)==PG_TBL_ENTRIES-1 &&
-      (fe+m->nb<=PG_TBL_ENTRIES)) {
-    sign("ok\n");
-    sign("marking those pages as no more present...");
-    for (i=fe;i<fe+m->nb;i++)
-      FrameViewer.datas[i].raw&=(~PG_PRESENT);
-    sign("freeing...");
-    pgFreeZone(&FrameViewer,fe,m->nb);
-    sign("done\n");
-    return intleave(KERR_OK);
-  } else {
-    log(KLOG_ERROR,KERR_PARAM,
-	"attemp to unmap a region not covered by frameViewer [%x .. %x]",
-		first,first+(m->nb<<12));
-    return intleave(KERR_PARAM);
-  }
-}
-#endif
-
 /*! @} */
 
 //! initializes frame viewer service.
@@ -357,32 +246,30 @@ kStatus pageFrameViewerInit(int counters)
  */
 kStatus pageFrameViewerTest()
 {
-#ifdef __PORTED__
-  dword *alias;
-  dword phy;
-  //  pgTable sys;
-  struct pgFVMsg msg;
-
-  dword *reference=(dword*)a2l((void*)(((dword)code32a)&0xfffff000));
+  vaddr_t va=(l2a(&pfvClass))&0xFFFFF000;
+  mmAddr_t frame;
+  dword *alias=NULL;
+  struct pfv_map_msg msg={};
+  dword* reference=a2l(va);
 
   enter(DBPAGING,"frameViewer::test");
-  pgMapTable(pgCurrSpace(),0,&sys);
-  phy=sys.datas[((dword)code32a)>>12].ia.frame_addr;
-  pgUnmapTable(&sys);
+  pgGetMap(va,va+PG_SIZE,&frame);
+  if (frame==MM_NOTFOUND) errlog(KLOG_ERROR,0,"cannot get mapping for logical %x",va);
+  msg.tomap=frame;
+  if (pfvMap(NULL,&msg)!=KDSE_OK)
+    errlog(KLOG_ERROR,0,"cannot map the page");
 
-  msg.nb=1;
-  msg.pages.first=phy;
-  pfvMap(NULL,&msg);
-
-  if (alias=(dword*)msg.logical) {
+  if (( alias=a2l(msg.mapped) )) {
     int i;
-    for (i=0;i<1024;i++)
+    struct pfv_unmap_msg m2={at:msg.mapped,mapped:msg.tomap};
+    sign("checking %x vs %x[",reference,alias);
+    for (i=0;i<1024;i++) {
       if (*alias!=*reference) 
 	errlog(KLOG_ERROR,0,"alias error in page frame viewer test: %x != %x",
-	    *alias,*reference);
-    pfvUnmap(NULL,&msg);
+	       *alias,*reference);
+      sign(".");
+    }
+    pfvUnmap(NULL,&m2);
   } else errlog(KLOG_ERROR,0,"impossible to create the alias\n");
   return intleave(SUCCESS);
-#endif
-  return intleave(FAIL);
 }
