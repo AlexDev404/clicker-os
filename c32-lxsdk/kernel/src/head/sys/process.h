@@ -102,9 +102,7 @@ struct kProcess {
   struct kresSegment *resources; //!< the resources segment.
   struct kThread *zombies;       //!< list of "defunc" threads.
   struct pgCluster *userSpace;   //!< memory-level pages allocator
-#ifdef __USE_EVENTS__
   struct eProcVars *events;     //!< known events, allocator, etc.
-#endif
   procKillLastChanceFct *lastchance;
 };
 

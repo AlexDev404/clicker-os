@@ -86,7 +86,6 @@ typedef struct ia32Tss {
 
 
 #ifdef __XLR8__
-//*********** XLR8 EXTENSION - NOT YET FINISHED - DO NOT USE ****************
 /*! this structures describes what needs to be stored in a thread to 
  *  restore the execution context of that thread into a given TSS.
  */
