@@ -44,8 +44,7 @@ extern bmClass bmCoreClass;
 /***
  * IMPLEMENTS moClass
  */
-kStatus phpHandler(moClass* class, moObject *it, moMessage msg);
-kStatus phpFind(moClass *class, void *addr, moObject **res);
+kStatus pvHandler(moClass* class, moObject *it, moMessage msg);
 
 // XXX : what's this object's role ?
 bmObject *ppoCtrl;
@@ -117,12 +116,17 @@ void _doCloneFakeController(struct ppoEntry *p)
 extern bmObject sysHeap, *esysHeap;
 
 moClass phpClass={
-  pname:"private heap",
+  pname:"pvheap",
   mode:MOCLASS_SINGLETON,
   super:&moRootClass,
+  handler:pvHandler,
   implements: { 
     each: {
-      cmd: MOCLASS_UNPACKED(MOCMD_CLONE,MOCMD_TERMINATE, MOCMD_ZEROPAGE),
+      cmd: MOCLASS_UNPACKED(MOCMD_PREPARESPACE,
+			    MOCMD_RESTORE,
+			    MOCMD_WELCOMESPACE,
+			    MOCMD_TERMINATE, 
+			    MOCMD_ZEROPAGE),
       qry: MOCLASS_NONE,
       err: MOCLASS_UNPACKED(MOERR_NOWRITE),
     }
@@ -249,41 +253,30 @@ kStatus phpFlush(moClass *class,struct moImportMessage *cmsg)
 
 
 
-#ifdef __OBSOLETE__
-//! defines the memory class "PRIVATE HEAP"
-moClass phpClass=(moClass){
-  id:{name:"PHP-"}, ver:mkVersion(0,1),
-  flags:MO_NORMAL|MO_KERNEL|MO_HANDLE_CLASS_IMPORT|
-	MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_CUSTOM,
-  new:NULL,kill:NULL,find:phpFind,handler:phpHandler,
-};
-
-moClass envClass=(moClass){
-  id:{name:"ENV-"}, ver:mkVersion(0,1),
-  flags: MO_NORMAL|MO_KERNEL|MO_HANDLE_CLASS_IMPORT|
-  MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_CUSTOM,
-  new:NULL, kill:NULL, find:phpFind, handler:phpHandler,
-};
-
-
-//! regular memory class "find" method.
-kStatus phpFind(moClass *class, void *addr, moObject **res)
-{
-  moKey k={addr,0};
-  enter(DBMEM|DBMISC,"privateHeap::find");
-  *res=(moObject*)moFindObject(&phpClass,&k);
-  return intleave(res!=NULL);
-}
-#endif
 
 
 //! handles system messages for Private HeaP
 /*! currently, it just supports MOCMD_IMPORT message.
  */
-kStatus phpHandler(moClass* class, moObject *it, moMessage msg)
+kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
 {
   
   enter(DBMEM|DBMISC,"privateHeap::handler");
+
+  switch (msg.code) {
+  case MOMSG_COMMAND|MOCMD_RESTORE:
+    return intleave((int)&pvHeap);
+  case MOMSG_COMMAND|MOCMD_PREPARESPACE:
+    sign("<prepare>");
+    ppoPreClone();
+    sign("</prepare>");
+    return intleave(SUCCESS);
+  case MOMSG_COMMAND|MOCMD_WELCOMESPACE:
+    sign("<welcome>");
+    ppoCloneAll();
+    sign("</welcome>");
+    return intleave(SUCCESS);
+  }
   return intleave(FAIL);
 }
 
@@ -296,12 +289,13 @@ kStatus pvHeapInit()
   int i;
 
   enter(DBINIT,"privateHeap::init");
-#ifdef __OBSOLETE__
-  sign("allocating page table #1...");
-  idx=pgNewTable(NULL,&phpClass);
-  if (idx==-1)
+  /*#ifdef __OBSOLETE__
+    sign("allocating page table #1...");
+    idx=pgNewTable(NULL,&phpClass);
+    if (idx==-1)
     errlog(KLOG_SEVERE,0,"Cannot request page table #1 for PVHEAP");
-#endif
+    #endif
+  */
 
   fake.lost=a2l(PVHEAP_ADDR);
 
@@ -354,8 +348,8 @@ kStatus pvHeapInit()
      anykey();
   }
 
-  /*  moRegisterClass(&phpClass);
-      moRegisterClass(&envClass);*/
+  moRegisterClass(&phpClass);
+  /*  moRegisterClass(&envClass);*/
   sign("all done\n");
 
 

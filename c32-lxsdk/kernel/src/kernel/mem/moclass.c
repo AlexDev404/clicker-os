@@ -74,10 +74,39 @@ export("Pack")
 
 kStatus moPackVtable(moClass *me)
 {
-  
+  int i,j,max,nbits;
+  struct moImplemented *imp=NULL;
+  dword *packed=NULL;
+  static char* pnames[]={"cmd","qry","err"};
 
-
-
+  enter(DBMEM|DBINIT|DBMISC,"moclass::pack");
+  for (i=0;i<3;i++) {
+    imp=&(me->implements.all[i]);
+    if (imp->max==MOCLASS_UNPACKED_MAGIC) {
+      skiplevel=-1;
+      sign("packing up %s:%s ...\n",me->pname,pnames[i]);
+      anykey();
+      /* let's sweep the tags, looking for the maximum */
+      for (j=0,max=0;imp->bits[j]!=0;j++) {
+	sign("[%i]",imp->bits[j]);
+	if (imp->bits[j]>max) max=imp->bits[j];
+      }
+      sign("higest value is %i\n",max);
+      anykey();
+      nbits=(max/32)+((max%32)?1:0);
+      packed=kalloc(me->mode>MOCLASS_KREFERENCE?KMEM_USER:KMEM_KERNEL,nbits*sizeof(int));
+      memset(packed,0,nbits*sizeof(int));
+      sign("starting encoding at %x:\n",packed);
+      for (j=0;imp->bits[j]!=0;j++) {
+	setSetBits(packed,imp->bits[j],1,1);
+      }
+      sign("successfully encoded [%ax]\n",nbits,packed);
+      anykey();
+      imp->max=max+1;
+      imp->bits=packed;
+    }
+  }
+  return intleave(SUCCESS);
 }
 
 export("RegisterClass")
@@ -96,6 +125,8 @@ kStatus moRegisterClass(moClass *me)
   kdsNamer *where=NULL;
   moObject *owner=NULL;
   enter(DBMEM|DBMISC,"moclass::register");
+
+  if (!moPackVtable(me)) return intleave(FAIL);
 
   switch(me->mode) {
   case MOCLASS_SINGLETON:
@@ -151,13 +182,14 @@ kStatus moSend(moObject *obj, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
-  enter(DBMEM|DBSYNC,"mo::send");
+  enter(DBMEM/*|DBSYNC*/,"mo::send");
   for (clss=obj->_class; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements.all[type].max==-1 ||
 	(code < clss->implements.all[type].max && 
-	 bitGet(clss->implements.all[type].bits, type))) {
-      ok=clss->handler(clss, obj, msg);
+	 bitGet(clss->implements.all[type].bits, code))) {
+      if (!clss->handler) log(KLOG_WARNING,0,"%s has no handler",clss->pname);
+      else ok=clss->handler(clss, obj, msg);
       sign(ok?"ok\n":"fail\n");
       break;
     } else sign("delegates\n");
@@ -178,16 +210,22 @@ kStatus moClassSend(moClass *cls, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
- enter(DBMEM|DBSYNC,"moclass::send");
+  enter(DBMEM/*|DBSYNC*/,"moclass::send");
   for (clss=cls; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements.all[type].max==-1 ||
 	(code < clss->implements.all[type].max && 
-	 bitGet(clss->implements.all[type].bits, type))) {
+	 bitGet(clss->implements.all[type].bits, code))) {
       ok=clss->handler(clss, NULL, msg);
       sign(ok?"ok\n":"fail\n");
       break;
-    } else sign("delegates\n");
+    } else {
+      sign("delegates");
+      if (code >= clss->implements.all[type].max)
+	sign("(oob %i >= %i)\n",code,clss->implements.all[type].max);
+      else sign("!%i in [%ax]\n",code,(clss->implements.all[type].max/32)+1,
+		clss->implements.all[type].bits);
+    }
   }
   return intleave(ok);
 }

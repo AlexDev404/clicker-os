@@ -101,7 +101,7 @@ kStatus listCheck(cmBlocHead *list)
 //-------------------------------------------------------------
 void cmUnlinkBloc(cmObject *me,cmBlocHead *b)
 {
-  enter(DBMEM|DBMISC,"cellman.bloc::unlink");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::unlink");
   sign("unlinking %x<-%x->%x...\n",b->prev,b,b->next);
   if (b->next) b->next->prev=b->prev;
   if (b->prev) b->prev->next=b->next;
@@ -119,7 +119,7 @@ void cmPrepareBloc(cmObject *me,cmBlocHead *b)
 {
   cmCell *c,*prev;
 
-  enter(DBMEM|DBMISC,"cellman.bloc::prepare");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::prepare");
 
   sign("me=%x, b=%x\n",me,b);
   b->prev=NULL;
@@ -146,7 +146,7 @@ void cmPrepareBloc(cmObject *me,cmBlocHead *b)
  *///----------------------------------------------------------------
 static void _giveBloc(cmObject *me,cmBlocHead *b)
 {
-  enter(DBMEM|DBMISC,"cellman.bloc::give");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::give");
   sign("o removing from the blocs list\n");
   cmUnlinkBloc(me,b);
   sign("o unregistering\n");
@@ -176,7 +176,7 @@ static cmBlocHead *_getBloc(cmObject *me)
 {
   cmBlocHead *b;
 
-  enter(DBMEM|DBMISC,"cellman.bloc::get");
+  enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::get");
   sign("allocating a new bloc.");
   if (!(b=kealloc(me->prop|KMEM_ALIGNED,me->bloc.size,me->bloc.size)))
     log(KLOG_SEVERE,0,"no more blocs to provide cells");

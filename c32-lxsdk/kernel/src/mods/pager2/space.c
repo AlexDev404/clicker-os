@@ -44,6 +44,98 @@
 //! tree holding every address space descriptor
 avlTree *addressSpaces;
 
+#undef __FAIL_RETURN(x)
+#define __FAIL_RETURN(x) return x
+
+//! restore singleton classes in the current address space.
+/*! those singleton classes may offer memory management required
+ *  for storing local clones of memory classes or vaddr areas
+ *  descriptors.
+ */
+static 
+kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos)
+{
+  int i;
+  moClass *clss=NULL;
+  moObject *obj=NULL;
+  enter(DBMEM|DBPAGING|DBMISC,"pager2::restore");
+
+  for (i=0;i<nbmos;i++) {
+    clss=moFindSystemClass(mos[i].classname);
+    if (!clss || clss->mode!=MOCLASS_SINGLETON) continue;
+    sign("[%i]: detected singleton class %s",i,clss->pname);
+    anykey();    
+    /* on a singleton class, 'RESTORE' command simply returns the 
+     * singleton object.
+     */
+    obj=(moObject*)moClassSend(clss,MOCMD(RESTORE,mos+i));
+    sign("%s::RESTORE => %x",clss->pname,obj);
+    if (!obj) errlog(KLOG_ERROR,0,"cannot re-create singleton object %s",
+		     clss->pname);
+    /* so we got a singleton memory class. No 'class importation' is
+     * actually required nor object rebuilding. All we do is sending
+     * a 'WELCOME_SPACE' command.
+     */
+    
+    if (!moSend(obj,MOCMD(WELCOMESPACE,mos+i)))
+      errlog(KLOG_ERROR,0,"cannot welcome singleton object %s@%x",
+	     clss->pname,obj);
+    sign(" done\n");
+
+  }
+  
+  return intleave(SUCCESS);
+}
+
+static 
+kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos)
+{  
+  int i;
+  moClass *moc=NULL;
+  moObject *moo=NULL;
+
+  enter(DBMEM|DBPAGING|DBMISC,"pager2::restore");
+
+  for (i=0;i<nbmos;i++) {
+    sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
+    anykey();
+
+    /* first we need to make sure the memory class is in the new
+     * address space too, possibly creating another CLONED from 
+     * the REFERENCE structure.
+     */
+    if (!(moc=moFindClass(mos[i].classname)))
+      errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
+    sign("- class structure @%x",moc);
+
+    /* we then need the memory object to be reconstructed from the
+     * arguments stored in the moSerialized structure. no 'args'
+     * means no object restored.
+     */
+    if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
+    if (!moo && mos[i].args) 
+      errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
+	     mos[i].base);
+    
+    sign("[%i ]adding mo@%x of class@%x [%x#%x]",
+	 i,moo,moc,mos[i].base,mos[i].size);
+    anykey();
+    /* finally, the object is added to the new pgAreas tree and greeted.
+     */
+    if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
+      errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
+	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
+
+    if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
+      errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
+
+    sign("done\n");
+  }
+  return intleave(SUCCESS);
+}
+
+
+
 //-------------------------------------------------------------------
 //! Builds a new address space
 /*! Needs a copy mode (hint for class about how "clean" the new space
@@ -156,8 +248,8 @@ kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
 }
 
 
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) {x; goto fail;}
+#undef __FAIL_RETURN //#
+#define __FAIL_RETURN(x) {x; goto fail;} //#!error
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(moSerialized *,x) //#
@@ -192,7 +284,7 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
     sign("%i areas needs to be serialized", nbareas);
     if (!(mos=kalloc(KMEM_KERNEL,sizeof(moSerialized)*nbareas))) 
       errsign(0,"failed to create room for serialized moObjects");
-    
+    sign("mos@%x\n",mos);
     if (!(cur=(avlCursor*)avlMap(from->areas->byAddr)))
       errsign(0,"failed to create a cursor on pgAreas");
     move=cur->_class->move;
@@ -232,6 +324,7 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
+
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
  *  every memory class (except for those which delegated that task
@@ -248,7 +341,7 @@ kStatus newProcessJob(struct kMsg *job)
 
   pgSpace *newSpace=(pgSpace*)job->data[0];
   kProcess *parent=(kProcess*)job->data[1];
-  pgSpaceInitFct* init=(pgSpaceInitFct*)job->data[2];
+  pgSpaceInitFct* pinit=(pgSpaceInitFct*)job->data[2];
   enum pgSpaceCopyMode copyMode=job->code>>16;
 
 
@@ -274,47 +367,19 @@ kStatus newProcessJob(struct kMsg *job)
 
   anykey();
 
+  if (!_restoreSingleton(mos,newSpace,nbmos)) 
+    errsign(0,"failed to restore singleton classes\n");
+
+
   sign("creating new area set for the new address space");
   if (!(newSpace->areas=pgAreaSetCreate()))
     errlog(KLOG_ERROR,0,"failed to build another area set");
 
-  for (i=0;i<nbmos;i++) {
-    moClass *moc=NULL;
-    moObject *moo=NULL;
-    sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
-    anykey();
+  if (!_restoreOthers(mos,newSpace,nbmos))
+    errsign(0,"failed to restore memory classes");
 
-    /* first we need to make sure the memory class is in the new
-     * address space too, possibly creating another CLONED from 
-     * the REFERENCE structure.
-     */
-    if (!(moc=moFindClass(mos[i].classname)))
-      errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
-    sign("- class structure @%x",moc);
+  if (pinit) pinit(job);
 
-    /* we then need the memory object to be reconstructed from the
-     * arguments stored in the moSerialized structure. no 'args'
-     * means no object restored.
-     */
-    if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
-    if (!moo && mos[i].args) 
-      errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
-	     mos[i].base);
-    
-    sign("[%i ]adding mo@%x of class@%x [%x#%x]",
-	 i,moo,moc,mos[i].base,mos[i].size);
-    anykey();
-    /* finally, the object is added to the new pgAreas tree and greeted.
-     */
-    if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
-      errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
-	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
-
-    if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
-      errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
-
-    sign("done\n");
-  }
     
   return intleave(SUCCESS);
 

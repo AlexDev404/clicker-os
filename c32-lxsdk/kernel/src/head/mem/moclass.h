@@ -18,6 +18,9 @@ typedef enum moClassMode {
    *   structure for the whole system and therefore require no per-process
    *   class-wide storage. Note that any other class that have the same 
    *   requirement may wear the SINGLETON mode aswell...
+   *
+   *   There is only one class structure and one object structure per
+   *   MOCLASS_SINGLETON. Every process shares the same one.
    */
   MOCLASS_KREFERENCE, //!< the moClass is a system-wide reference
   MOCLASS_EREFERENCE, //!< the moClass is a environment-wide reference
