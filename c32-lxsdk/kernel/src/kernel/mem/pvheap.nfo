@@ -59,6 +59,56 @@ About Persistent Private Objects
 	# time the object is cloned, nothing guarantees an allocator will
 	# be available for KMEM_USER.
 
+
+--------------------------------------
+ Re-implementation considerations ...
+--------------------------------------
+
+	1. Private objects may need a snapshot information to be collected
+	   in the 'preclone' and restored through the 'backup'.
+	2. As snapshots are different from one system to another, the
+	   table of snapshots needs to be local to the current cloning job
+	3. PPO objects exists *everywhere* by design. there's no such thing
+	   like PPO that could exist in P but not in Q. 
+
+
+	In order to 'allocate' PPO objects in the address space, the
+	PPO manager needs to be passed a memory allocator that will
+	be able to give the very same address pattern if given the
+	same ordered list of requests.
+
+	That memory manager (=fake=) uses the lowest part (4KB) of the
+	private heap. As one can see, that makes little space for PPO
+	objects. The 'fake' controller is used to provide memory for
+	blocman internals aswell (e.g. the bmObject of the pvheap).
+
+	As soon as the 'blocman' object has been inserted, the 'fake'
+	controller itself is moved within the PPO objects. It can be
+	rebuilt using =_fakenew()=
+
+
+	&fake[.lost = PVHEAP_ADDR]
+
+
+PVHEAP
+	+------------------------------------------------------------+
+	|_<bmObj>_|_<fake>_
+	|
+	|
+	|____________________________________________________________|
++PG_SIZE|## here comes the 'freely allocatable' region of pvheap ####|
+	|############################################################|
+	=                                                            =
+	|############################################################|
+	+------------------------------------------------------------+
+
+
+
+
+
+	
+
+
 ---------------------------------------------------------------
  What objects provide generic storage in Clicker microkernel ?
 ---------------------------------------------------------------

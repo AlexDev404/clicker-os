@@ -159,8 +159,13 @@ kStatus pvHeapCtor(bmObject** blocman,bmClass *blocmanclass)
   {
     pgfList *frames=NULL;
 
-    if (!pgaSetup(NULL,PVHEAP_ADDR,PVHEAP_ADDR+PVHEAP_SIZE,&pvHeap))
-      errlog(KLOG_SEVERE,0,"page area initialisation failure for PVHEAP");
+    /** page areas set up must be performed ahead of this.
+     *  it makes no sense to have it in the function that 
+     *  is called to revive the private heap after a clone,
+     *  since the private heap *IS* the place where the 
+     *  page areas are stored.
+     */
+    
     pgSetMap(PVHEAP_ADDR+PG_SIZE,PVHEAP_ADDR+PVHEAP_SIZE,NULL,PGMAP_AUTOZERO);
     sign("allocating first page ...");
     frames=pgListPush(frames,mmAlloc(MM_PAGED),1);
@@ -279,18 +284,23 @@ kStatus pvHandler(moClass* class, moObject *it, moMessage msg)
     sign("</prepare>");
     return intleave(SUCCESS);
   }
-  case MOMSG_COMMAND|MOCMD_WELCOMESPACE:
+  case MOMSG_COMMAND|MOCMD_WELCOMESPACE: {
     /** make a fresh new private heap and then restore
      *  PPO objects in it
      */
-    sign("clearing the current page table [1]=%x",pgCurrSpace()->directory[1].raw);
+    bmObject *bm=NULL;
+    
+    sign("> clearing the current page table [1]=%x",pgCurrSpace()->directory[1].raw);
     anykey();
     pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_UNMAPPED);
-
+    
     /** no really cleaner way to deal with this :( */
     pgCurrSpace()->directory[1].raw=0;
-
-    pgSetMap(mos->base, mos->base+mos->size, NULL, PGMAP_AUTOZERO);
+    
+    sign("done\n> re-creating a pvheap instance...");
+    if (!pvHeapCtor(&bm,&bmCoreClass))
+      errlog(KLOG_SEVERE,0,"PVHEAP building aborted");
+        
     sign("<welcome>");
     ppoCloneAll();
     sign("</welcome>");
@@ -308,6 +318,7 @@ kStatus pvHeapInit()
   int i;
 
   enter(DBINIT,"privateHeap::init");
+
   /*#ifdef __OBSOLETE__
     sign("allocating page table #1...");
     idx=pgNewTable(NULL,&phpClass);
@@ -318,6 +329,8 @@ kStatus pvHeapInit()
 
   fake.lost=a2l(PVHEAP_ADDR);
 
+  if (!pgaSetup(NULL,PVHEAP_ADDR,PVHEAP_ADDR+PVHEAP_SIZE,&pvHeap))
+    errlog(KLOG_SEVERE,0,"page area initialisation failure for PVHEAP");
 
   if (!pvHeapCtor(&bm,&bmCoreClass))
     errlog(KLOG_SEVERE,0,"PVHEAP building aborted");
