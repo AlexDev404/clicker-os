@@ -22,11 +22,7 @@
 #include <mem/lostzone.h>
 
 #ifdef __PARANOIA__
-#define ERROR(cause , args...) \
-{ log(KLOG_ERROR,0,"lzCheck(%x, %s) [%i: @%x #%x] " cause,\
-    me, message, i, me->box[i].first, me->box[i].max, ##args);\
-  fatal("assertion failed");\
-}
+#define ERROR(cause , args...) { log(KLOG_ERROR,0,"lzCheck(%x, %s) [%i: @%x #%x] " cause, me, message, i, me->box[i].first, me->box[i].max, ##args); fatal("assertion failed");}
 //! internal checker.
 /*! Perform extensive checks on the internal state and validate it:
  *  + check each BOX only holds cells of its box (no external memory

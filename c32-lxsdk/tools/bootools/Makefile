@@ -4,18 +4,24 @@ sos = fsos.exe
 cfg= 
 kernel-image=$(CLICKER)/kernel/kernel.kof
 disk-image=$(CLICKER)/kernel/ramdisk.sfs
-all: $(tools) disk.bin
+all: $(tools) $(kernel-image) $(disk-image) disk.bin
+
+kernel.kof: $(kernel-image)
+	rm kernel.kof
+	ln -s $(CLICKER)/kernel/kernel.kof kernel.kof
+
+ramdisk.sfs: $(disk-image)
+	rm ramdisk.sfs
+	ln -s $(CLICKER)/kernel/ramdisk.sfs ramdisk.sfs
 
 
 $(sos):
 	@echo get fsos.exe with make floppy
 	@echo or download it at http://prdownloads.sourceforge.net/clicker/fsos.exe?download
 
-disk.bin: bootsect.bin sos.bin $(tools)
+disk.bin: bootsect.bin sos.bin $(kernel-image) $(disk-image) $(tools)
 	@echo "making disk.bin"
 	cp bootsect.bin disk.bin
-	ln -s $(CLICKER)/kernel/kernel.kof kernel.kof
-	ln -s $(CLICKER)/kernel/ramdisk.sfs ramdisk.sfs
 	./config $(cfg)| ./pad2 $(BLOCKSIZE) >>disk.bin
 	./pad $(BLOCKSIZE) 34 >>disk.bin
 	cat sos.bin >>disk.bin
@@ -62,3 +68,4 @@ linux-clean:
 	@-rm toload.ash 2>/dev/null
 	@-rm *.bin 2>/dev/null
 	@-rm $(tools) 2>/dev/null
+	@-rm kernel.kof ramdisk.sfs

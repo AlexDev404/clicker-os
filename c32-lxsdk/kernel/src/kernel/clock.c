@@ -6,7 +6,8 @@
 #include <sys/error.h>
 #include <sys/io.h>
 
-#define __FAST_CLOCK__
+//#define __FAST_CLOCK__
+#define __PARANOIA__
 
 irqHandler clockHandler;
 
@@ -45,22 +46,25 @@ static int _handler(int no, void *data)
   pgNbFaults=0;
 #ifdef __PARANOIA__
   /** flash the upper-left corner of the screen */
-  (*(char*)a2l((char*)0xB8001))++;
+  (*(char*)a2l((char*)0xB8003))++;
 #endif
 }
 /**** modinit_h ****/
 kStatus clockInit()
 {
+  enter(DBINIT,"clock setup");
+  sign("installing interrupt handler");
   irqSetHandler(irq(0),&clockHandler,
 		_handler,NULL,
 		IRQ_ACTIVE|IRQ_LEVELBLOCK,1);
 #ifdef __FAST_CLOCK__
+  sign("speeding up to 1KHz");
   ticks=100;
   outb(0x36,0x43);
   outb(1193%256,0x40);
   outb(1193/256,0x40);
 #endif
-  return SUCCESS;
+  return intleave(SUCCESS);
 }
 
 

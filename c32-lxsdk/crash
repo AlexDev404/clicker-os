@@ -1,0 +1,123 @@
+internal modules
+	 symbols import/export  .. [v]
+	 service definition ...... [v]
+	 servers installation .... [v]
+	 registering clients ..... [v]
+	 modules recognizer ...... [v]
+	 loading test module .....
+	 	 ? service definitions @ 86ac8 == symbols == servers == clients
+		 def @ 86cc8, init() @86bd8, 
+		 
+		 fatal error in modServiceLoad : invalid argument to kprint(%S)
+		 
+
+Linux-generated module :
+Kernel Module-- load=3e0        alloc=400       entry=200
+KMOD version 2.0
+name : TestModule
+type : system module
+------------- file map -------------
+       0 ..       40 : headers
+       40 ..      220 : body
+       220 ..      420 : link
+       420 ..      530 : reloc
+		       
+----------- process map ------------
+		       00800000 .. 008001e0 : body image
+		       008001e0 .. 00800200 : bss 
+		       00800200 .. 008003e0 : link (temporary)
+		       
+		       KDS2 module detected : 
+		       magic field LINK
+		       init function  @ 800110
+		       reset function @ 0
+		       autosyms list  @ 0
+		       
+working module : 
+Kernel Module-- load=3b0        alloc=3d0       entry=1d0
+KMOD version 2.0
+name : TestModule
+type : system module
+------------- file map -------------
+       0 ..       40 : headers
+       40 ..      1f0 : body
+       1f0 ..      3f0 : link
+       3f0 ..      500 : reloc
+		       
+		       ----------- process map ------------
+		       00800000 .. 008001b0 : body image
+		       008001b0 .. 008001d0 : bss 
+		       008001d0 .. 008003b0 : link (temporary)
+		       
+		       KDS2 module detected : 
+		       magic field LINK
+		       init function @ 800170
+		       reset function @ 0
+		       autosyms list  @ 0
+		       	
+the coff-generated module works fine.
+
+------------
+
+GPF : 
+kInit > privateHeap::init > pvHeap::pvHeap >paging::getZone > GPF Handler
+
+bochs says "load_seg_reg ds,es : LDT : index > limit
+05593708316i[CPU  ] protected mode
+05593708316i[CPU  ] CS.d_b = 32 bit
+05593708316i[CPU  ] SS.d_b = 32 bit
+05593708316i[CPU  ] | EAX=00003082  EBX=00000006  ECX=0002ab74  EDX=0002b2e0
+05593708316i[CPU  ] | ESP=fffff5a4  EBP=fffff5bc  ESI=00000005  EDI=fffff628
+05593708316i[CPU  ] | IOPL=3 NV UP DI PL ZR NA PE NC
+05593708316i[CPU  ] | SEG selector     base    limit G D
+05593708316i[CPU  ] | SEG sltr(index|ti|rpl)     base    limit G D
+05593708316i[CPU  ] |  DS:0010( 0002| 0|  0) 00015d40 000fffff 1 1
+05593708316i[CPU  ] |  ES:0010( 0002| 0|  0) 00015d40 000fffff 1 1
+05593708316i[CPU  ] |  FS:0010( 0002| 0|  0) 00015d40 000fffff 1 1
+05593708316i[CPU  ] |  GS:0018( 0003| 0|  0) 00000000 000fffff 1 1
+05593708316i[CPU  ] |  SS:0010( 0002| 0|  0) 00015d40 000fffff 1 1
+05593708316i[CPU  ] |  CS:0008( 0001| 0|  0) 00015d40 000fffff 1 1
+05593708316i[CPU  ] | EIP=00008414 (00008414)
+05593708316i[CPU  ] >> 8d
+05593708316i[CPU  ] >> 65
+05593708316i[CPU  ] >> e8
+05593708316i[CPU  ] >> : lea ESP, |MOD1|REG4|RM5| SS:[EBP + e8]
+
+-- kernel panic --
+
+cs 0008 eip 0001984 (irqSetDefaults) eflags 00013082
+cr0 e0000011 cr2 ff804ff8 cr3 003fe000
+ds es ss fs 10 gs 18
+a ffffffff b 291b0 c 4af9c00 d 2ab84
+s 13 d fffff6a8 s fffff65c b fffff69c
+exc d err 14f0
+
+"1984" is the midle of "mov ecx,1f0000" (might be relocated) ... sure this
+is due to a bad jump or something alike ...
+
+paging::getZone
+requested magnitude 22
+looking up for right class...
+	paging::choose_class
+	looking in table -758 for a sufficient class (size=1024)
+	seek loop ended, t=0
+	selected 0:(magn=127, flags=3d6b)
+	already in a 'better' class
+got 0
+preparing allocation
+allocating zone in 0, size fff
+initial : 0000000 allocated 00000bff new size = bff limit = 4000
+>GPF<
+
+__kprintf_internal(mgs=25ae0, target=1910) called from
+kprints(buffer=1910, size=113, msg=25ae0) called from
+modToString(...)
+
+was due to a mis-initialization of sCurrent. -- patched.
+
+
+-------------
+page fault : 
+eip = 5714 cr2 = ff804ff8
+a bfff b bff c fff d ff7eb2c0
+s 0 d ff7eb2c0 s f-6dc b f-718

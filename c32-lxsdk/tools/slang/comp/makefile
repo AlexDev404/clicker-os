@@ -15,13 +15,15 @@ all: $(OBJECTS)
 	@ $(MAKE) -C misc all
 	@ $(MAKE) -C data all
 
-test:all
+test:all ../$(outname)
 	@ echo '* comp.test'
+../$(outname): $(BINDIR)/*.o $(BINDIR)/shared/*.o
+
 	@ echo linking
-	@ $(CC) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o $(outname) \
+	@ $(CC) $(BINDIR)/*.o $(BINDIR)/shared/*.o -o ../$(outname) \
 		$(DEBUG) -L $(DJDIR)/lib/ -Xlinker -Map -Xlinker slang.map
-	@ echo 'copying with $(cp)'
-	@ $(cp) $(outname) ..
+#	@ echo 'copying with $(cp)'
+#	@ $(cp) $(outname) ..
 
 $(BINDIR)/%.o: %.c $(HEADERS) 
 	@ echo "  Generating object from $< ..."

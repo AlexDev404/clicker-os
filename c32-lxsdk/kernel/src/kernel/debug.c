@@ -485,6 +485,15 @@ void fatal(char *cause)
 	    location,cause);
 
   }
+#ifdef __DEBUG_STATUS__
+    kprintc(&(banners[1]),"%C<ERR>",CON_GOTO(0,0));
+#endif
+	if (irqEnabled()) {
+		while (dspTestKey(sc(SPACE)));
+		while (! dspTestKey(sc(SPACE)));
+		if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
+	} else {
+	}
   {
     int i;
 
@@ -496,6 +505,15 @@ void fatal(char *cause)
   if (initLevel >= INIT_STAGE4)
 	threadCrashRecovery();
 #endif
+#ifdef __DEBUG_STATUS__
+    kprintc(&(banners[1]),"%C<OUT>",CON_GOTO(0,0));
+#endif
+	if (irqEnabled()) {
+		while (dspTestKey(sc(SPACE)));
+		while (! dspTestKey(sc(SPACE)));
+		if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
+	}
+	
   SystemCrash=1;
   SOS_crash();
 }

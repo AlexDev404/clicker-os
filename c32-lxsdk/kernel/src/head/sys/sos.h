@@ -169,12 +169,21 @@ __inline__ void SOS_exit()
 
 extern int SystemCrash;
 
-
+#ifndef __PARANOIA__
 __inline__ void SOS_crash()
 {
   SystemCrash=1;
   asm volatile("jmp *%0" :: "m" (Sapi.crash));
 }
+#else
+__inline__ void SOS_crash()
+{
+  while (1) {
+    asm volatile("sti ; hlt");
+  }
+}
+#endif
+
 
 #endif /* __IA32__ */
 

@@ -250,6 +250,9 @@ kStatus modInit()
 
   enter(DBKDS|DBINIT,"mod::init");
 
+  sign("preparing modToString glocal buffer ...\n");
+  sSetup();
+
   sign("requesting a new semaphore:");
   if (moduleSemaphore=ksemNew(1))
     sign("%x",moduleSemaphore);

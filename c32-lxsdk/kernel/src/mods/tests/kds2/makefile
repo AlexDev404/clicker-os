@@ -9,7 +9,7 @@ modname=KDS2-tester
 modtarget=0x200000
 modtype=kernal --x-auto -dblevel 15 -dbmask 255
 
-slang-extra=-dblevel 15
+slang-extra=-dblevel 0
 
 %.o: %.cpp
 	@echo compiling C++ $<

@@ -1675,3 +1675,8 @@ Fine.   There was several little problems (missing/mispelled kds names,
         and its DPL=3, which made a GPF ...
         Fixed, xlr8 works with userlevel test. This will be released as
         0.8.3 :)
+
+17.11.02
+shhh	Now, the SDK works fine. full compilation under linux ... starts
+	in BOCHS (but BOCHS hangs after IRQ0 has been set up ?)
+	releasing :)

@@ -59,6 +59,10 @@ static __inline__ void sMergeDown() {
   if (prev) sAppend(prev,sString(*sb));
 }
 
+static __inline__ void sSetup() {
+  getSysGlocals()->kdsToString=NULL;
+}
+
 static __inline__ kStringBuffer* sCurrent() {
   return getSysGlocals()->kdsToString;
 }
