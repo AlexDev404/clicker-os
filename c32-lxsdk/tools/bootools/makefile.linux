@@ -7,6 +7,9 @@ kernel-image=$(CLICKER)/kernel/kernel.kof
 disk-image=$(CLICKER)/kernel/ramdisk.sfs
 all: $(tools) $(kernel-image) $(disk-image) disk.bin
 
+misc/%.o: misc/%.c misc/*.h
+	$(CC) -c $< -Imisc -o $@
+
 tools: $(tools)
 
 kernel.kof: $(kernel-image)
@@ -54,7 +57,7 @@ pad: pad.c
 	@echo "making tool $<"
 	$(CC) -o pad pad.c
 
-exe2boot: mzexe.c
+exe2boot: mzexe.c misc/debug.o
 	@echo "making tool $<"
 	$(CC) -o exe2boot mzexe.c misc/debug.o -I misc/ -g
 

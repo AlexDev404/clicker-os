@@ -30,14 +30,13 @@
  ***********************************************************/
 
 
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
 
-//#define __MODULE__
-//#define __USE_PAGER2__
-//#define __USE_PROCMAN__
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/shower.h>
-#include <sys/display.h>
+#include <api/display.api>
+
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 //#include <einstein.h>
@@ -47,7 +46,7 @@
 pgSpace *space;
 
 client("sys.showinfo","basic") nfoClient;
-client("display","box") boxClient;
+client("display","box") printClient;
 
 symbols group("ksyms")
      export("dbPagingExtra") nfoDisplayCallback *extraDisplay=NULL;
@@ -226,7 +225,7 @@ void dbpgShowTable(console *con,pgEntry *mapped, int selected)
     }
   }
   datas[selected]=240;
-  printarea(con,table_shower);
+  print_area(con,table_shower);
   kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
   dbpgDetails(con,&(mapped[selected]));
   leave();
@@ -309,17 +308,17 @@ declare_rmi_console_and_char(to_table);
 void dbPaging_map(console *con)
 {
   enter(DBMISC|DBNFO,"dbpaging::Map");
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,19,80,199,182,196);
-  printvline(con,66,2,17,209,193,179);
+  print_box(con,0,2,80,22,bigBox);
+  print_hline(con,0,19,80,199,182,196);
+  print_vline(con,66,2,17,209,193,179);
   kprintc(con,"%CDirectory",CON_GOTO(67,3));
   map_draw(con);
-  nfoSetAction(sc(HOME),__map_refresh);
-  nfoSetAction(sc(MVUP),__map_move);
-  nfoSetAction(sc(MVDN),__map_move);
-  nfoSetAction(sc(MVLF),__map_move);
-  nfoSetAction(sc(MVRG),__map_move);
-  nfoSetAction(sc(ENTER),__to_table);
+  nfo_setAction(sc(HOME),__map_refresh);
+  nfo_setAction(sc(MVUP),__map_move);
+  nfo_setAction(sc(MVDN),__map_move);
+  nfo_setAction(sc(MVLF),__map_move);
+  nfo_setAction(sc(MVRG),__map_move);
+  nfo_setAction(sc(ENTER),__to_table);
   leave();
 }
 
@@ -334,8 +333,8 @@ void table_draw(console *con)
   if (pgIsPresent(map)) {
   dbpgShowTable(con,(pgEntry*)a2l((0xFF800000+(pde_selected<<12))),
 		pte_selected);
-  nfoSetAction(sc(ENTER),__show_page);
-  nfoSetAction(sc(END),__show_two_pages);
+  nfo_setAction(sc(ENTER),__show_page);
+  nfo_setAction(sc(END),__show_two_pages);
   }
   else kprintc(con,"%C%C -- table not present --",
 		CON_GOTO(20,12),CON_COLOR(WHITE,BLACK));
@@ -422,11 +421,11 @@ void display_content(console *con, int start, int x)
 	datasize:1,colpad:0,color:LGREY
   };
 
-  printbox(con,x-2,3,36,18,bigBox);
+  print_box(con,x-2,3,36,18,bigBox);
   kprintc(con,"%C%x - %x",CON_GOTO(x-1,3),start,start+127);
 
-  printarea(con,hex_view);
-  printarea(con,ascii_view);
+  print_area(con,hex_view);
+  print_area(con,ascii_view);
 }
 
 void leave_zoom(console *con,char k)
@@ -475,11 +474,11 @@ void show_page(console *con,char k)
   if (pgIsPresent(*this_page)) {
 	page_displayed=1;
 	display_content(con,page_start,25);
-	nfoSetAction(sc(ENTER),__leave_zoom);
-	nfoSetAction(sc(PGUP),__zoom_up);
-	nfoSetAction(sc(PGDN),__zoom_down);
+	nfo_setAction(sc(ENTER),__leave_zoom);
+	nfo_setAction(sc(PGUP),__zoom_up);
+	nfo_setAction(sc(PGDN),__zoom_down);
   } else {
-    printbox(con,30,10,20,3,smallBox);
+    print_box(con,30,10,20,3,smallBox);
     kprintc(con,"%CPAGE NOT PRESENT",CON_GOTO(32,11));
   }
   leave();
@@ -497,11 +496,11 @@ void show_two_pages(console *con,char k)
 	page_displayed=2;
 	display_content(con,page_start,3);
 	display_content(con,second_page_start,41);
-	nfoSetAction(sc(ENTER),__leave_zoom);
-	nfoSetAction(sc(PGUP),__zoom_up);
-	nfoSetAction(sc(PGDN),__zoom_down);
+	nfo_setAction(sc(ENTER),__leave_zoom);
+	nfo_setAction(sc(PGUP),__zoom_up);
+	nfo_setAction(sc(PGDN),__zoom_down);
   } else {
-    printbox(con,30,10,20,3,smallBox);
+    print_box(con,30,10,20,3,smallBox);
     kprintc(con,"%CPAGE NOT PRESENT",CON_GOTO(32,11));
   }
   leave();
@@ -516,17 +515,17 @@ declare_rmi_console_and_char(to_map);
 void dbPaging_table(console *con)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::paging");
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,19,80,199,182,196);
-  printvline(con,66,2,17,209,193,179);
+  print_box(con,0,2,80,22,bigBox);
+  print_hline(con,0,19,80,199,182,196);
+  print_vline(con,66,2,17,209,193,179);
   kprintc(con,"%CPageTable",CON_GOTO(67,3));
   table_draw(con);
-  nfoSetAction(sc(HOME),__table_refresh);
-  nfoSetAction(sc(MVUP),__table_move);
-  nfoSetAction(sc(MVDN),__table_move);
-  nfoSetAction(sc(MVLF),__table_move);
-  nfoSetAction(sc(MVRG),__table_move);
-  nfoSetAction(sc(HOME),__to_map);
+  nfo_setAction(sc(HOME),__table_refresh);
+  nfo_setAction(sc(MVUP),__table_move);
+  nfo_setAction(sc(MVDN),__table_move);
+  nfo_setAction(sc(MVLF),__table_move);
+  nfo_setAction(sc(MVRG),__table_move);
+  nfo_setAction(sc(HOME),__to_map);
   if (extraDisplay) extraDisplay(con);
   leave();
 }
@@ -563,7 +562,7 @@ kStatus dbpgInit()
   sign("registering paging-viewMap\n");
   sign("nfoClient = %x",nfoClient);
   anykey();
-  pgPannel1=nfoRegister("paging-viewMap",__dbPaging_map);
+  pgPannel1=nfo_register("paging-viewMap",__dbPaging_map);
   kprint("Map-viewer bound to pannel %i",pgPannel1);
   sign("registering paging-viewTable\n");
   anykey();
