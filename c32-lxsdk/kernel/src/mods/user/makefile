@@ -9,7 +9,7 @@ moddir=..
 
 modname=userlevel
 modtarget=0x200000
-modtype=kernal --x-auto
+modtype=kernal --x-auto --x-mihdr MDEP process
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

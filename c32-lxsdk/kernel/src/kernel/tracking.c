@@ -5,12 +5,20 @@
  ** This component allows to keep track of what's being done*
  ** in a long action and what will have to be undone if the**
  ** action is cancelled.                                   **
+ **                                                        **
+ ** kActions framework also allows the LOG to be more effi-**
+ ** -cient, keeping track of things that happen during a   **
+ ** given action in an action-dedicated buffer that can be **
+ ** simply dismissed if the action succesfully completes.  **
  **--------------------------------------------------------**
  ** Initial release: pype@25.04.08                         **
  ************************************************************/
 
 
 #include <sys/global.h>
+
+#define __SYS__ERROR_LOG_PREFIX(x) log##x
+#include <api/display.api>
 
 #include <sys/tracking.h>
 #include <slang.h>
@@ -35,6 +43,9 @@ void kDiscardAction(void)
     cmFree(kolistCellProvider,list);
     list=next;
   }
+
+  if (current->log[0] || current->log[1]) 
+    logActionDiscarded(current);
 }
 //#!!
 #undef KOLIST_ITEM_TYPE  //#
@@ -47,8 +58,13 @@ void kCancelAction(void)
 {
   kAction *current=kGetAction();
   koList *list=current->undo;
-  
-  log(KLOG_ERROR,0,"%s cancelled on %x:%x (%i)",current->pname, errno); 
+
+  if (current->log[0] || current->log[1]) 
+    logActionCancelled(current);
+  else  
+    log(KLOG_ERROR,0,"%s %s cancelled on %x:%x (%i)",
+	current->_class, current->pname, 
+	current->object, current->_class,errno); 
 
   while(list) {
     kOperation *op=lCar(list);

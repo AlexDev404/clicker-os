@@ -169,7 +169,7 @@ kdsClient InitialBlocmanClient={
   stat:KDSC_OK,methods:memmapInitMethods
 };
 
-int _log(void *s, register logLogMsg *m);
+int _log(void *s, register struct log_log_msg *m);
 
 kdsProcPtr* logMethods[]={
   NULL,
@@ -297,7 +297,8 @@ service("sys.kds","default")
 end
 
 service("sys.error","default")
-     interface("log",{"log","backtrace","setLevel","getLevel"});
+     interface("log",{"log","backtrace","actionDiscarded","actionCancelled"});
+     interface("logcontrol",{"setLevel","getLevel"});
 end
 
 service("sys.scheduler","default")

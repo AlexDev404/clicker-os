@@ -16,12 +16,17 @@
  ** 3.7.3 : make sure the logBackTrace will not raise GPF.        **
  *******************************************************************/
 #include <sys/global.h>
+
+#define __SYS__ERROR_LOG_PREFIX(x) log##x
+#define __SYS__ERROR_LOGCONTROL_PREFIX(x) log##x
+#include <api/display.api>
 #include <slang.h>
 #include <sys/error.h>
 #include <sys/svcstruc.h>
 #include <sys/mutex.h>
 #include <sys/thread.h>
 #include <sys/sos.h>
+
 
 /*console logCon={
   (char*)0xba0a0,(char*)0xbaf00,NULL,
@@ -63,7 +68,7 @@ _open_ _logOpen() {
 implements("log")
 
 //! write a record in error log
-method("log") _log(void *s, register logLogMsg *m)
+method("log") _log(void *s, register struct log_log_msg *m)
 {
   int j=(int)&logCon;
   register sysGlocals *sg=getSysGlocals();
@@ -94,6 +99,7 @@ method("log") _log(void *s, register logLogMsg *m)
     kprintc(&logCon,"\n");
     logEntry++;
   }
+  return KDSE_OK;
 }
 
 //! display a stack backtrace starting at EBP
@@ -105,27 +111,49 @@ method("log") _log(void *s, register logLogMsg *m)
  */
 method("backtrace") _bt(void *s,dword *ebp){
   int i;
-  logLogMsg m={KLOG_LOG,0,"backtrace:",NULL};
+  struct log_log_msg m={KLOG_LOG,0,"backtrace:",NULL};
   dword lastebp=0;
 
   _log(NULL,&m);
   if (!ebp) asm volatile ("mov %%ebp,%0":"=g"(ebp));
   for (i=0;i<16 && (dword)ebp>0x10000 && *(ebp+1) && ((dword)ebp>lastebp);i++) {
+#ifdef __LOG_SHOWS_STACK__
     kprintc(&logCon,"(%x, eip=%x)",ebp,*(ebp+1));
+#else
+    kprintc(&logCon,"(%x)",*(ebp+1));
+#endif
     lastebp=(dword)ebp;
     if (lastebp==0xffffffff) break;
     ebp=(dword*)*ebp;
   }
   kprintc(&logCon,"\n");
+  return KDSE_OK;
 }
 
-method("setLevel") _logSetLevel(void *s,logLogMsg *m)
+method("actionDiscarded") _ad(void*s, struct log_actionDiscarded_msg *m) 
+{
+  log(KLOG_DEBUG,0,"%s %s completed",
+      m->action->_class, m->action->pname);
+  return KDSE_OK;
+}
+
+method("actionCancelled") _ac(void *s, struct log_actionCancelled_msg *m) 
+{
+  log(KLOG_SEVERE,0,"%s %s cancelled",
+      m->action->_class, m->action->pname);
+  return KDSE_OK;
+}
+end
+
+
+implements("logcontrol")
+method("setLevel") _logSetLevel(void *s, struct log_setLevel_msg *m)
 {
   logLevel=m->lvl;
   return KDSE_OK;
 }
 
-method("getLevel") _logGetLevel(void *s, logLogMsg *m)
+method("getLevel") _logGetLevel(void *s, struct log_getLevel_msg *m)
 {
   m->lvl=logLevel;
   return KDSE_OK;

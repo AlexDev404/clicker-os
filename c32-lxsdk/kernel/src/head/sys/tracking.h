@@ -14,6 +14,11 @@
 
 typedef kStatus (kResumeFct)(void* item);
 
+
+//! internal representation of data passed to kaPushUndo()
+/*! we hijack the cell allocator for this purpose, this is 
+ *  why we have a union with a koList...
+ */
 typedef union operation {
   koList l;
   struct {
@@ -33,10 +38,17 @@ typedef struct kAction {
   char *pname;          //!< a pretty name if we need to say 'cancelled'
   koList *undo;         //!< the list of kResumer's to be called if cancelled
   void *object;         //!< the 'master object' for the action.
-  void *_class;         //!< a pointer that identifies the 'type' of object
+  char *_class;         //!< a pointer that identifies the 'type' of object
   /*!< the _class is usually a structure/function name or whatever the
    *   push_undo can consult to see if the top object is what it expect
    *   to be so that it can consult/alter the object's state in some way
+   */
+  void* log[2]; //!< these pointers are for the log system.
+  /*!< the log[] pointers are opaque to kAction itself, it just helps the
+   *   logger to keep track of log entries related to the action. We 
+   *   simply guarantee that they'll be NULL for a new SetAction and
+   *   that the log will be notified on Discard/Cancel if the log[]
+   *   pointers are no longer NULL.
    */
 } kAction;
 
@@ -50,6 +62,7 @@ static inline void kSetAction(struct kAction *action, char *pname) {
   action->pname=pname;
   action->undo=NULL;
   action->_class=NULL;
+  action->log[0]=NULL; action->log[1]=NULL;
   sg->action=action;
 }
 
@@ -69,6 +82,7 @@ static inline void* kaGetObject(void *_class) {
   for (;act;act=act->prev) {
     if (act->_class==_class) return act->object;
   }
+  return NULL;
 }
 
 //! adds an operation to the 'undo list' of the current action.

@@ -58,7 +58,7 @@ typedef struct _entry {
 extern int uptime;
 extern int fastClock;
 
-char kActionModLoad[]="kdsModule";
+char kActionModLoad[]="loading kdsModule";
 
 //! definition of the core KDS tree
 /*! - system : all the infos about the running system are here.
@@ -437,7 +437,7 @@ kStatus modLoad(char *name, kdsModule **target)
 
   //---[1]--> loading & filetype checking <---------------------
   enter(DBFILE,"mod::load");
-  kSetAction(&loading,"loading module");
+  kSetAction(&loading,name);
   if (!target) ksemWait(moduleSemaphore);
   seterrno(0);
   sign("mapping file %s...",name);

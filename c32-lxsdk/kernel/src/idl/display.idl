@@ -1,5 +1,8 @@
 /* -*- C -*- */
 declare {
+#include <sys/args.h>
+#include <sys/error.h>
+#include <sys/tracking.h>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 } end
@@ -43,5 +46,18 @@ service sys.showinfo {
     void setAction(char key; showinfo_action action;);
     void unregister(char* name; int nb;);
     kStatus test(int nb;) active;
+  }
+}
+
+service sys.error {
+  interface log {
+    void log(kErrlevel lvl; kError code; char* format; va_list args;);
+    void backtrace(dword* ebp);
+    void actionCancelled(kAction* action;);
+    void actionDiscarded(kAction* action;);
+  }
+  interface logcontrol {
+    void setLevel(kErrlevel lvl);
+    kErrlevel getLevel() lvl;
   }
 }
