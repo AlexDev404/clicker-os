@@ -6,52 +6,83 @@
  ** Initial Release: Pype @ 01.06.03                        **
  *************************************************************/
 #define __DEBUG__
-#include <sys/global.h>
 #include <api/kernel.api>
+#include <sys/global.h>
+
 
 #define __DEV__DISK_BLOCK_PREFIX(x) io##x
 #define __DEV__DISK_SCHEDULE_PREFIX(x) ioq##x
 
 #include <api/disk.api>
 #include <api/ioman.sym>
-
+#include <api/atacore.sym>
 #include <sys/io.h>
 #include <drivers.h>
+#include <buffer.h>
 #include <sys/naming.h>
 #include <ata.h>
 
 #include <slang.h>
 
 
+ioDiskIssueRequestFct _issueRead;
+ioDiskProcessIrqFct _handleRead;
 
 
 
 /** enqueues a disk read request.
+ *
+ * -- todo -- 
+ * add code that check parameters and split large requests 
+ * according to the "burst" capacity of the drive.
  */
 int doRead(ataDevice *dev, register struct io_read_msg *m)
 {
   struct ioq_submit_msg mm;
-  
+  ioAtaDataRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest));
+  ioPagesList *pl=NULL;
+  dword at=(dword)l2a(m->target);
+
   enter(DBIO,"ide::read");
 
-  sign("received a read-request for %i, blocks [%i..%i[ -> %x",
+  sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
        m->dev,m->id,m->id+m->sectors, m->target);
-
   
-
+  if (!(pl=ioBufferLock(at, m->sectors*SECTOR_SIZE))) goto fail;
   
+  *rq=(ioAtaDataRequest) {
+    header: {
+      block:m->id,
+      requestor: getSysGlocals()->thread,
+      issue: _issueRead,
+      handle: _handleRead,
+    },
+    pages: pl,
+    count: m->sectors,
+    dev:dev,
+    completed: m->done,
+    failed: m->done,
+  };
+  
+  mm=(struct ioq_submit_msg){dev:m->id, rq:&rq->header};
+  kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm);
+
   return intleave(KDSE_OK);
-
+ fail:
+  if (pl) ioBufferUnlock(pl,at,m->sectors*SECTOR_SIZE);
+  if (rq) kfree(rq);
+  m->status=geterrno();
+  return intleave(KDSE_OK);
 }
 
 int doWrite(ataDevice *dev, register struct io_write_msg *m)
 {
-
+  return KERR_IO_UNKNOWN;
 }
 
 int doSync(ataDevice* dev, register struct io_sync_msg *m)
 {
-
+  return KERR_IO_UNKNOWN;
 }
 
 ioPolicyInfo *policy_ptr;
@@ -76,6 +107,63 @@ group("system.device.disk")
      import("ide1.controller") ioAtaController* secondary=NULL;
 end
 end
+
+kStatus _issueRead(void *c, struct ioDiskRequest* r)
+{
+  ioAtaController *ctrl=c;
+  ioAtaDataRequest *request=(ioAtaDataRequest*)r;
+  ataDevice *device=request->dev;
+
+  union {
+    ioDiskBlock lba;
+    struct {
+      unsigned sector:8;
+      unsigned cyl_lo:8;
+      unsigned cyl_hi:8;
+      unsigned ldh:8;
+    } chs;
+  } addr;
+
+  enter(DBIO,"idelba(kdrv)::issueRead");
+
+  addr.lba=request->header.block;
+  addr.chs.ldh&=0x0f;
+  addr.chs.ldh|=device->nfo->ldhDefault;
+  
+  sign("sending SCCH=%ac\n",4,&addr);
+  
+  if (ctrl->needReset) ataReset(ctrl);
+
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
+					      "controller not ready");
+
+  sign("sending head, drive & lba bit");
+  outb(addr.chs.ldh,ctrl->base+REG_LDH);
+
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
+					      "drive not ready");
+
+  outb(CTL_EIGHTHEADS,  ctrl->base+REG_CTL); // ??
+  outb(0,               ctrl->base + REG_PRECOMP);
+  outb(request->count,  ctrl->base + REG_COUNT);
+  outb(addr.chs.sector, ctrl->base + REG_SECTOR);
+  outb(addr.chs.cyl_lo, ctrl->base + REG_CYL_LO);
+  outb(addr.chs.cyl_hi, ctrl->base + REG_CYL_HI);
+
+  sign("sending read command");
+  anykey();
+  outb(CMD_READ,        ctrl->base + REG_COMMAND);
+
+
+  return intleave(SUCCESS);
+}
+
+
+kStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
+{
+  return intleave(SUCCESS);
+}
+
 
 
 kdsService *diskService;

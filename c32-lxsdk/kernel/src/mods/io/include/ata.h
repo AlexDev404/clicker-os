@@ -233,9 +233,9 @@ typedef struct ioAtaController {
  */
 typedef struct ioAtaDataRequest {  
   ioDiskRequest header;
-  struct ioPagesList pages; //!< memory location where we should start.
+  struct ioPagesList *pages; //!< memory location where we should start.
   ioDiskCount count; //!< how many blocks left to process.
-
+  struct ataDevice *dev; //!< information from the service instance.
   eId completed; //!< event to be sent when the command completes
   eId failed;    //!< event to be sent if the command fails.
 } ioAtaDataRequest;

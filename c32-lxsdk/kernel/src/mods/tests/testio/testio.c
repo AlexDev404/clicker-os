@@ -224,7 +224,7 @@ kError diskReadMbr(void* s, void*m)
 
   for (i=0;i<4;i++) {
     ioError err;
-    static byte sector[512];
+    static byte sector[2048];
     struct hdd_read_msg m={0,0,1,sector,event};
     kMutex interrupts;
 

@@ -28,6 +28,8 @@ dis: $(module).mo
 exports.o: exports.c
 	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
 	  -fno-builtin
+	@ perl $(toolpath)/misc/mkapi.pl atacore $(srcpath)/src/head/api/atacore.sym exports.c
+
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
 

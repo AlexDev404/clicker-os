@@ -34,7 +34,7 @@ struct ioDiskRequest;
 /*! should return FALSE if the operation cannot be handled. In that case, 
  *  the request is dropped by the controller.
  */
-typedef kStatus (ioDiskIssueRequestFct)(void*, struct ioDiskRequest*);
+typedef kStatus (ioDiskIssueRequestFct)(void* controller, struct ioDiskRequest*);
 
 //! completes an IO operation.
 /*! should return FALSE if the operation isn't complete. In that case, the
@@ -42,7 +42,7 @@ typedef kStatus (ioDiskIssueRequestFct)(void*, struct ioDiskRequest*);
  *  again. Instead, returning TRUE means that the request completed and that
  *  the controller should move to the next request in the queue.
  */
-typedef kStatus (ioDiskProcessIrqFct)(void*, struct ioDiskRequest*, byte);
+typedef kStatus (ioDiskProcessIrqFct)(void* controller, struct ioDiskRequest*, byte);
 
 
 //! a generic disk I/O request.

@@ -11,6 +11,19 @@
 #ifndef __IO_BUFFER_H
 #define __IO_BUFFER_H
 
+// for L2A definition.
+
+
+static inline void *l2a(void *p)
+{
+  return p+(int)code32a;
+}
+
+static inline void *a2l(void *p)
+{
+  return (void *)((int)p - (int)code32a);
+}
+
 //! a virtual memory location.
 typedef void* ioMemory;
 
@@ -26,7 +39,19 @@ typedef struct ioPagesList {
   dword frames[0];
 } ioPagesList;
 
-struct ioPagesList * ioBufferLock(dword logical, dword size);
+
+//! locks a list of pages for IO buffering.
+/*! we create a ioPagesList with enough entries and record the page frames
+ *  we found in it. Every page we read receives the "PG_IO" attribute, so
+ *  that any VM manager may learn it is actually locked and shouldn't be
+ *  swapped out or whatever.
+ *
+ *  if for any reason, the lock fails, we call unlock to restore a clean state.
+ *  \param absolute: the unsegmented address of the buffer
+ *  \param size: the amount of bytes to be locked. Note that we will protect
+ *     full pages that cover the absolute..absolute+size-1 area.
+ */
+struct ioPagesList * ioBufferLock(dword absolute, dword size);
 kStatus ioBufferUnlock(struct ioPagesList*, dword logical, dword size);
 
 void* ioBufferMap(struct ioPagesList*, dword from, dword to);
