@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************************
  ** Threads testings.                                                        **
  **--------------------------------------------------------------------------**
@@ -9,13 +8,10 @@
  **--------------------------------------------------------------------------**
  ** last change : pype@28.1.4 : moving to mrHyde() notification              **
  *****************************************************************************/
-
-#include <api/kernel.api>
+@plugin "client.pl"
 #include <sys/kvars.h>
-#include <sys/global.h>
 
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#include <api/kthread.api>
+client "sys.scheduler":default as thread;
 
 #include <sys/display.h>
 #include <koLib/share.h>
@@ -24,12 +20,14 @@
 #include <sys/sched.h>
 #include <glocals.h>
 
-#include <slang.h>
 
 //extern dword last_eip;
 
 char activity[]="|/-\\|/-\\";
 char activity2[]="]|[|";
+
+char* justfortests="this is a \"string";
+char* alsofortests="this is a string", *andnow="and another one";
 
 //extern console logCon;
 kSemaphore *sem;
@@ -104,46 +102,20 @@ irqHandler dispatchDebug_handler;
 kThread *t1;
 kThread *t2;
 
-//! Handler pour la commutation preemtpive.
-/* OBSOLETE
-   kStatus dispatchDebugHandler(int no,void* d)
-   {
-   int i;
-   excCpuState *stat=(excCpuState*)no;
-   kDispatcher *disp=(kDispatcher*) d;
-   dword *ebp;
-   
-   logBackTrace((dword*)stat->ebp);
-   kprintc(&logCon,"last interrupted eip:%x\n",last_eip);
-   return FAIL;
-   }
-*/
 
 
 
 /**** modinit_h ****/
 kStatus init()
 {
-  //  int i;
-  /*  kDispatcher *sysDispatcher=
-      kdsLookup(NULL,"services-var.sys.scheduler.dispatchers.CPU0",NULL).ptr;
-  */
   t1=threadCreate(NULL,test1,0,NULL);
   t2=threadCreate(NULL,test2,0,NULL);
 
   enter(DBINIT,"semaphoreDemo::Init");
-  //  sstkclass=moFindClass(((kid32){name:"SSTK"}).id);
 
   if (!t1 || !t2) goto fail;
 
   sign("got threads %x and %x",t1->id,t2->id);
-/* 
- if (sysDispatcher) {
-    irqSetHandler(exc(0x0e),&dispatchDebug_handler,
-		  dispatchDebugHandler,sysDispatcher,
-		  IRQ_ACTIVE|IRQ_EXCEPTION,6);
-  }
-*/
   sign("allocating a new semaphore...");
   sem=ksemNew(1000);
   if (!sem) goto fail;
@@ -173,17 +145,14 @@ kStatus reset()
   if (!threadKill(t1->id,HYDE_SYNC) ||
       !threadKill(t2->id,HYDE_SYNC))
     errlog(KLOG_WARNING,0,"error occured while releasing resources!");
-  //! make sure the kills have been handled completely ...
   log(KLOG_DEBUG,0,"termination completed");
   anykey();
   sign("all done.\n");
   anykey();
   sign("releasing semaphore");
   
-//  ksemKill(sem);
   anykey();
   return intleave(SUCCESS);
 }
 
 
-client("sys.scheduler","default") threadClient;

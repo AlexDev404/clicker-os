@@ -2,6 +2,7 @@
 # nettoyage
 cleaner: clean
 	@$(RM) bin/*.o
+	@$(RM) bin/$(RECODE)*.o
 
 
 clean:

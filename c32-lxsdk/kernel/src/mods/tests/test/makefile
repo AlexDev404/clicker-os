@@ -17,7 +17,7 @@ include ../../makemod.$(OSTYPE)
 
 all: $(targetdir)/$(module).kmd
 
-exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+.exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
 	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
 
 clean: modclean

@@ -20,8 +20,8 @@ SECTIONS {
   }
   .link(ADDR(.bss) + SIZEOF(.bss)) : {
 	C32_MODULE_TRAILER = .;
-	exports.o(.link)
-	exports.o(.strs)
+	.exports.o(.link)
+	.exports.o(.strs)
 	. = ALIGN(0x04);
   }
 }

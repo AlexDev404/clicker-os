@@ -18,20 +18,10 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
 rulebody=$(moddir)/rule.mak
 bin=.
 
+platformmodoptins=--x-dos
+
 _first: all
 	@echo $(module)
-
-$(targetdir)/$(module).drv: $(module).mo $(modmaker)
-	@ echo 'converting with $(modmaker)'
-
-	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) \
-	-t $(modtarget) --x-auto --x-hdr KDRV $(drvnfo) $(moddebug) --x-dos
-
-
-$(targetdir)/$(module).kmd: $(module).mo $(modmaker)
-	@ echo 'converting with $(modmaker)'
-
-	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) $(moddebug) --x-dos --x-auto
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker)
@@ -49,16 +39,6 @@ exports.c: $(slangsources) $(slang)
 	@ echo 'slang analyzing'
 	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m $(slang-extra)
 
-%.d:	%.c
-	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
-
--include $(deps)
-
-
 %.o: %.c $(moddir)/../head
 	@ echo 'compiling $< ... '
 	@ gcc $< -c $(cflags)
@@ -70,3 +50,5 @@ modclean:
 	@ -$(rm) a.out
 	@ -$(rm) exports.c
 	@ -$(rm) *.map
+
+include makemod.any

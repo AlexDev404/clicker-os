@@ -84,4 +84,5 @@ clean:
 	@$(MAKE) clean -C head
 	@$(MAKE) clean -C koLib
 	@$(MAKE) clean -C mods
+	@-$(rm) .exports.pag .exports.dir
 	@$(clean_backup)

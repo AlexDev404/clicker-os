@@ -267,15 +267,24 @@ sub parse_input {
       return ($prefix, "'$1'", $2);
     } elsif ($separator eq '"') {
       #string 
-      while (! ($suffix=~/^"/ || $suffix=~/(.*?[^\\])"(.*)/)) {
+      # this REGEXP has troubles whith "|/-\\|/-\\" ...
+      #      while (! ($suffix=~/^"/ || $suffix=~/(.*?[^\\])"(.*)/)) {
+      
+      # trick is to allow any escaped char (\\.) and to reject quote
+      # We also ne to reject escaping char from 'not quote' or the
+      # escaped char may not work for \" :P
+
+      while (! ($suffix=~/^"/ || $suffix=~/(([^"\\]|[\\].)*)"(.*)/)) {
 	$suffix.=&get_input();
       }
 
       if ($suffix=~/^"(.*)/) {
 	return ($prefix,'""',$1);
       } else {
-	$suffix=~/(.*?[^\\])"(.*)/;
-	return ($prefix, "\"$1\"", $2);
+#	$suffix=~/(.*?[^\\])"(.*)/;
+#	return ($prefix, "\"$1\"", $2);
+	$suffix=~/(([^"\\]|[\\].)*)"(.*)/;
+	return ($prefix, "\"$1\"", $3);
       }
     } elsif ($separator eq '//') {
       #single-line comment
