@@ -1,0 +1,17 @@
+-- Linux Environment
+[x] all tools compile
+[x] kernel compiles
+[-] all modules compile
+    	we're still missing a modmaker for ELF
+	
+-- DjGPP Environment
+[-] all tools compile
+    	not checked yet
+[-] kernel compiles
+    	not checked
+[-] all modules compile
+    	guess it ;)
+	
+-- Exectution environment
+[-] works from SOS.EXE under MS-DOS
+[-] works from a floppy boot
