@@ -168,8 +168,8 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
 	stack_switch(&(from->cpuState),&(to->cpuState));
       }
       switching--;
-
   }
+  eDoEventsProcessing();
 }
 
 
@@ -279,10 +279,7 @@ kStatus deferredHandlerClock(int no,void* d)
       kThread *me;
       sign("switching to %x",tss);
       farJmp(0,tss);
-#ifdef __USE_EVENTS__
-      me=getSysGlocals()->thread;
-      if (me->e_incoming) ePreprocess();
-#endif
+      eDoEventsProcessing();
   }
   return intleave(FAIL);
 }
