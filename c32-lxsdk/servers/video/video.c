@@ -10,6 +10,8 @@
 #include <api/iodisplay.api>
 #include <api/ioinput.api>
 
+#include "screen.h"
+
 #define STR(x) (unsigned)x,sizeof(x)
 #define WORD(__w) (__w[0]+256*__w[1]+65536*__w[2]+65536*256*__w[3])
 
@@ -30,6 +32,10 @@ void init()
   unsigned row,col;
   unsigned videomode=0;
 
+  extern struct screen_ops Screen24, Screen32;
+
+  struct screen_ops *screen;
+
   font_init();
 
   if (!video || !mouse || !modes) *((unsigned*)0xdeadbeaf)=1;
@@ -38,8 +44,13 @@ void init()
     unsigned success;
     asm volatile("int $0x31":"=a"(success),"=b"(videomode):
 		 "0"(modes+0x10000),"1"("l800x600x24-col"),"c"(sizeof("l800x600x24-col")));
+    if (success) screen=&Screen24;
+    else {
+      asm volatile("int $0x31":"=a"(success),"=b"(videomode):
+		   "0"(modes+0x10000),"1"("l800x600x32-col"),"c"(sizeof("l800x600x32-col")));
+      if (success) screen=&Screen32;
+    }
   }
-
   {
     struct dev__input_pointing_listen_msg m={
       dev:1,
@@ -74,8 +85,8 @@ void init()
     }
   }
 
-  stupid_test(vram,0,0,0);
-  font_test(vram);
+  screen->fillrect(vram,0,0,0,8,8);
+  font_test(vram,screen);
   {
     int i;
     int x=400,y=300;
@@ -88,24 +99,24 @@ void init()
       } 
 
       c=(code&128)?127:255;
-      stupid_test(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0);
+      screen->fillrect(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0,8,8);
       
       c=(d0&128)?127:255;
-      stupid_test(vram+16*3,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0);
+      screen->fillrect(vram+16*3,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
       
       c=(d1&128)?127:255;
-      stupid_test(vram+32*3,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0);
+      screen->fillrect(vram+32*3,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
 
       c=(extra&128)?127:255;
-      stupid_test(vram+48*3,(extra&4)?c:0,
+      screen->fillrect(vram+48*3,(extra&4)?c:0,
 		  (extra&2)?c:0,
-		  (extra&1)?c:0);
+		  (extra&1)?c:0,8,8);
       
       if (x<0) x=0;
       if (x>800) x=800;
       if (y<0) y=0;
       if (y>600) y=600;
-      stupid_test(vram+x*3+y*2400,255,i&255,i&255);
+      screen->fillrect(vram+x*3+y*2400,255,i&255,i&255,8,8);
     }
   }
 }

@@ -9,8 +9,8 @@ all: $(target)/video.prg
 %.o: %.asm
 	nasm -felf $< -o $@
 
-video.lo:video.o font_test.o embedding.o modlx.ld Makefile
-	 ld -T modlx.ld -o video.lo -n -s video.o font_test.o embedding.o -r
+video.lo:video.o font_test.o screen24.o screen32.o embedding.o modlx.ld Makefile
+	 ld -T modlx.ld -o video.lo -n -s video.o font_test.o embedding.o screen24.o screen32.o -r
 
 $(target)/video.prg: video.lo $(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX)
 	$(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX) -i $< -o $@ -dblevel 15 -dbmask 255
