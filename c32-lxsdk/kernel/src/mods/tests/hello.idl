@@ -1,0 +1,14 @@
+/* -*- C -*- */
+
+service hello {
+  interface default {
+    void hello(void);
+    void bye(void);
+  }
+}
+
+service test {
+  interface check {
+    void video(void);
+  }
+}
