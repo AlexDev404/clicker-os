@@ -66,6 +66,7 @@ koList *lRemove(koList *l,void *item)
 #define lCdr(x) x->next
 //! access current item (KOLIST_ITEM_TYPE SHOULD BE DEFINED)
 #define lCar(x) ((KOLIST_ITEM_TYPE)(x->data))
+#define lxCar(type,x) ((type)(x->data))
 #endif
 
 #endif

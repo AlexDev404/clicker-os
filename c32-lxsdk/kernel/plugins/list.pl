@@ -16,55 +16,47 @@
 
 use Tokens::Filter;
 
-print STDERR "using LIST plugin for $context->{name}\n";
+$ENV{C32QUIET} or print STDERR "[list.pl]";
+$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
-exists $context->{hooks}->{list} and die "'list' is already a keyword (".$context->{hooks}->{list}->[0];
+my $ctx=new Tokens::Context("LIST");
 
-$context->{hooks}->{list}=['LIST.DECL', \&list_declaration_hook];
+$ctx->sethook(\&list_declaration_hook,'@list');
+#$ctx->sethook(\&list_foreach_hook,'foreach');
+
 push @{$context->{init}},"#include <koLib/list.h>\n";
-
-if (exists $context->{hooks}->{foreach}) {
-  print STDERR "hooking FOREACH definition from ".$context->{hooks}->{foreach}->[0];
-  $foreach_hook=$context->{hooks}->{foreach}->[1];
-} else {
-  $foreach_hook=sub {
-    my $code=new Tokens::Filter((@_)[2,3]);
-    die "invalid construct".$code->show;
-  };
-}
-$context->{hooks}->{foreach}=['LIST.FOREACH', \&list_foreach_hook];
 
 true;
 
 #------------------------------------------------------
 # we saw a 'foreach <var> (<list>) { ... }' construct.
 # note that empty-body 'foreach' loops are not allowed.
-sub list_foreach_hook {
-  my ($mode, $tagname)=@_;
-  my $code=new Tokens::Filter((@_)[2,3]);
+# sub list_foreach_hook {
+#   my ($mode, $tagname)=@_;
+#   my $code=new Tokens::Filter((@_)[2,3]);
 
-  print STDERR "rewriting $tagname in $mode context ...\n";
+#   print STDERR "rewriting $tagname in $mode context ...\n";
 
-  die "cannot use $tagname in $mode mode" if $mode ne 'BLOCK';
+#   die "cannot use $tagname in $mode mode" if $mode ne 'BLOCK';
 
-  if ($code->match(0,qw(THIS WORD LIST))) {
-    my $varname=$code->content(1);
-    my $listname=$code->content(2);
+#   if ($code->match(0,qw(THIS WORD LIST))) {
+#     my $varname=$code->content(1);
+#     my $listname=$code->content(2);
 
-    exists $context->{hooks}->{$listname} or die "$listname has unknown type";
-    my $listtype=$context->{hooks}->{$listname}->[0];
+#     exists $context->{hooks}->{$listname} or die "$listname has unknown type";
+#     my $listtype=$context->{hooks}->{$listname}->[0];
 
-    push @{$context->{init}},
-      ("koList* __kolistptr;",
-       "for (__kolistptr=$listname;__kolistptr;__kolistptr=lCdr(__kolistptr)) {",
-       "   $listtype $varname=lCar($listtype,__kolistptr);");
-    push @{$context->{cleanup}},"}";
-    $context->{name}="";
-  } else {
-    $foreach_hook(@_);
-  }
-  return 1;
-}
+#     push @{$context->{init}},
+#       ("koList* __kolistptr;",
+#        "for (__kolistptr=$listname;__kolistptr;__kolistptr=lCdr(__kolistptr)) {",
+#        "   $listtype $varname=lCar($listtype,__kolistptr);");
+#     push @{$context->{cleanup}},"}";
+#     $context->{name}="";
+#   } else {
+#     $foreach_hook(@_);
+#   }
+#   return 1;
+# }
 
 #-------------------------------------------------------------------
 # this function gets called when the "list" token is seen somewhere.
@@ -77,7 +69,7 @@ sub list_declaration_hook
     print STDERR $code->show;
     print STDERR "rewriting $tagname in $mode context ...\n";
 
-    if ($code->match (0,qw(THIS:list LIST WORD))) {
+    if ($code->match (0,qw(THIS LIST WORD))) {
 	my $type=$code->content(1);
 	$context->{hooks}->{$code->content(2)}=[$type, \&list_use_hook];
 
@@ -90,7 +82,7 @@ sub list_declaration_hook
 		$code->content(1,"* ".$code->content(1));
 	    }
 	}
-    } elsif ($code->match (0,qw(THIS:list LIST FUNC))) {
+    } elsif ($code->match (0,qw(THIS LIST FUNC))) {
 	$context->{fct_retval}='koList*';
 	$context->{fct_retval_listtype}=$code->content(1);
 	$code->content(0,'koList *');
@@ -115,9 +107,9 @@ sub list_use_hook
     print STDERR $code->show."\n";
 
     if ($code->match(1,qw(WORD:cdr THIS))) {
-	$code->content(1,"lCdr(".$code->toString.")");
+	$code->content(0,"lCdr(",$code->toString.")");
     } elsif ($code->match(1,qw(WORD:car THIS))) {
-	$code->content(1,"lCar($tagname,".$code->toString.")");
+	$code->content(0,"lxCar($tagname,",$code->toString.")");
     }
 
     print STDERR "done: ".$code->show;

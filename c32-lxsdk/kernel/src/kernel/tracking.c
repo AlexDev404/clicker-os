@@ -12,7 +12,7 @@
  **--------------------------------------------------------**
  ** Initial release: pype@25.04.08                         **
  ************************************************************/
-@plugin "symbols.pl","client.pl"
+@plugin "symbols.pl","client.pl","list.pl"
 
 #include <sys/global.h>
 
@@ -26,16 +26,14 @@ client "sys.error":log as log;
 group "ksyms.kAction" {
      
 
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE koList*  //#!list
 void export("discard") kDiscardAction(void)
 {
   kAction *current=kDropAction();
-  koList *list=current->undo;
+  @list(kOperation*) list=current->undo;
 
   while(list) {
-    koList *cell=lCar(list);
-    koList *next=lCdr(list);
+    kOperation *cell=car list;
+    koList *next=cdr list;
 
     cmFree(kolistCellProvider,cell);
     cmFree(kolistCellProvider,list);
@@ -45,30 +43,25 @@ void export("discard") kDiscardAction(void)
   if (current->log[0] || current->log[1]) 
     logActionDiscarded(current);
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
 
 
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE kOperation*  //#!list
-
-void export("discard") kCancelAction(void)
+void export("cancel") kCancelAction(void)
 {
   kAction *current=kGetAction();
-  koList *list=current->undo;
+  @list(kOperation*) list=current->undo;
 
   if (current->log[0] || current->log[1]) 
     logActionCancelled(current);
   else  
-    log(KLOG_ERROR,0,"%s %s cancelled on %x:%x (%i)",
-	current->_class, current->pname, 
-	current->object, current->_class,errno); 
+    log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
+	current->_class?current->_class:"<init>", current->pname, 
+	current->object, errno); 
 
   while(list) {
-    kOperation *op=lCar(list);
-    koList *next=lCdr(list);
+    kOperation *op=car list;
+    koList *next=cdr list;
     
-    if (op->d.fct>PG_SIZE) op->d.fct(op->d.item);
+    if ((void*)op->d.fct>(void*)PG_SIZE) op->d.fct(op->d.item);
     else {
       log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
     }
@@ -77,7 +70,6 @@ void export("discard") kCancelAction(void)
     list=next;
   }
 
+  getSysGlocals()->action=current->prev;
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
 }

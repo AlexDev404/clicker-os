@@ -63,17 +63,25 @@ static inline void kSetAction(struct kAction *action, char *pname) {
   action->undo=NULL;
   action->_class=NULL;
   action->log[0]=NULL; action->log[1]=NULL;
+#ifdef __PARANOIA__
+  log(KLOG_DEBUG,0,"starting action %s as %x in thread %x",pname, action, sg->thread);
+#endif
   sg->action=action;
 }
 
+#include <sys/thread.h>
 
 //! attach a master object to the current action
 /*! you should only call this if an action has been defined.
  */
-static inline void kaSetObject(void *object, void *_class) {
+static inline void kaSetObject(void *object, char *_class) {
   struct sysGlocals *sg=getSysGlocals();
   sg->action->object=object;
   sg->action->_class=_class;
+#ifdef __PARANOIA__
+  log(KLOG_DEBUG,0,"attach object %x of class '%s' to action %s", 
+      object, _class, sg->action->pname);
+#endif
 }
 
 //! scans the 'current actions' stack for an object of a given class
@@ -126,6 +134,9 @@ static inline struct kAction* kDropAction(void)
 {
   struct sysGlocals *sg=getSysGlocals();
   struct kAction *act=sg->action;
+#ifdef __PARANOIA__
+  log(KLOG_DEBUG,0,"action %s (%x) completed",act?act->pname:"<noaction>",act);
+#endif
   if (act) sg->action=act->prev;
   return act;
 }
