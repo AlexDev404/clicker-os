@@ -243,7 +243,7 @@ kError diskReadMbr(void* s, void*m)
     ioError err;
     byte *sect;
     struct hdd_read_msg m={0,0,1,pl,512*i,event};
-    kMutex interrupts;
+    //    kMutex interrupts;
 
     memset(sector+512*i, 0,512);
 
@@ -295,7 +295,7 @@ kError diskReadMbr(void* s, void*m)
     }
   }
   ioBufferUnlock(pl,sector, 512*4);
-  intleave(KDSE_OK);
+  return intleave(KDSE_OK);
 }
 
 

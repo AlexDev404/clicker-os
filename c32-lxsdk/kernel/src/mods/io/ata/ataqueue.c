@@ -102,7 +102,8 @@ ioDiskRequest *ioDiskListSteal(ioDiskList *list, ioDiskRequest **tail)
 
 export("dqRestore")
 //! "restores" the whole list we stole earlier.
-ioDiskRequest *ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
+     /*ioDiskRequest **/
+void ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
 				 ioDiskRequest *tail)
 {
   kSysLock(&list->lock);

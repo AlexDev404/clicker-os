@@ -86,4 +86,8 @@ kdspSelectFct _devSelect;
  */
 typedef void (ioPolicyCallback)(kdsImplement*, ioPolicyInfo*);
 
+
+char* ioPrintFeatures(ioFeature* list);
+kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv);
+kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance);
 #endif

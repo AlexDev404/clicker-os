@@ -19,9 +19,9 @@
 #define __DEV__DISK_BLOCK_PREFIX(x) io##x
 #define __DEV__DISK_SCHEDULE_PREFIX(x) ioq##x
 
-#include <api/disk.api>
 #include <api/ioman.sym>
 #include <api/atacore.sym>
+#include <api/disk.api>
 #include <sys/io.h>
 #include <sys/thread.h>
 #include <drivers.h>
@@ -66,7 +66,7 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
 {
   struct ioq_submit_msg mm;
   ioAtaDataRequest *rq=NULL;
-  int count;
+  //  int count;
 
 
   enter(DBIO,"ide::read");
@@ -383,7 +383,7 @@ kStatus ataAddDevice(ioDeviceNfo *dev)
 
   if (d->queue) {
     d->queue->preferences=(void*)d->head.id;
-    ioAddInstance(policy_ptr, d, server_ptr);
+    ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
     return intleave(SUCCESS);
   } else errlog(KLOG_ERROR,KERR_NOENT,"cannot build client");
 }

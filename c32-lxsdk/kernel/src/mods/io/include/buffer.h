@@ -45,7 +45,7 @@ ioPagesList * ioBufferLock(void* logical, dword size);
 kStatus ioBufferUnlock(struct ioPagesList*, void* logical, dword size);
 
 void* ioBufferMap(struct ioPagesList*, dword from, dword to);
-void ioBufferUnMap(struct ioPagesList*, void* at, dword size);
+void ioBufferUnmap(struct ioPagesList*, void* at, dword size);
 
 
 #endif

@@ -103,7 +103,7 @@ void _printable_status(byte status, char *target)
  */
 static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
-  ioAtaController *ctrl=c;
+  //  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
@@ -216,7 +216,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
  */
 kStatus ataInitController(ioAtaController *ctrl)
 {
-  byte r;
+  //  byte r;
   kdsNamer *kdset=NULL;
   int i;
 
@@ -312,8 +312,8 @@ kStatus init()
 
   sign("- creating namespace");
   anykey();
-  kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(KDS_HAS_REVERSE_INDEX|
-						       KDS_COMMON_SERIALS));
+  kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KMKSET(KDS_HAS_REVERSE_INDEX|
+							 KDS_COMMON_SERIALS,0));
   kdsDisks->serial=1;
   sign("installing IRQ handlers for controller operations...\n");
   anykey();

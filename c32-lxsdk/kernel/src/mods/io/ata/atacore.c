@@ -24,15 +24,17 @@
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
 
+#include <api/ioman.sym>
 #include <api/iobasics.api>
 #include <api/iobroker.api>
-#include <api/ioman.sym>
+
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
 #include <sys/thread.h>
+#include <buffer.h>
 #include <drivers.h>
 #include <resource.h>
 #include <ata.h>

@@ -102,7 +102,8 @@ static __inline__ ioDiskRequest *ioDiskListGet(ioDiskList *list)
 
 void ioDiskListPut(ioDiskList *list, ioDiskRequest *item);
 ioDiskRequest *ioDiskListSteal(ioDiskList *list, ioDiskRequest **tail);
-ioDiskRequest *ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
+/*ioDiskRequest **/
+void ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
 				 ioDiskRequest *tail);
 
 
