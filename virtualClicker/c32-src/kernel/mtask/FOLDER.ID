@@ -1,239 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/kernel/mtask directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/kernel/mtask </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="defsched.c">defsched.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-extern, 
-schedulerLock, 
-void, 
-, 
-server(), 
-implements(), 
-method(), 
-_activate(), 
-, 
-method(), 
-_defaultSuspend(), 
-, 
-method(), 
-_defaultResched(), 
-end, 
-kDispatchParams, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="defsched.d">defsched.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="dispatch.c">dispatch.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-farptr, 
-word, 
-group(), 
-group(), 
-export(), 
-end, 
-, 
-, 
-, 
-static, 
-, 
-group(), 
-export(), 
-dispatchNext(), 
-end, 
-, 
-, 
-dispatch_handler, 
-dispatchHandlerClock(), 
-, 
-, 
-, 
-dispatchInit(), 
-, 
-client(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="dispatch.d">dispatch.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="events.c">events.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-void, 
-, 
-eProcess(), 
-, 
-ePreprocess(), 
-, 
-eDiscardAll(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="events.d">events.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="process.c">process.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-int, 
-symbols, 
-export(), 
-sysProcess, 
-, 
-server(), 
-implements(), 
-method(), 
-method(), 
-method(), 
-method(), 
-end, 
-void, 
-, 
-, 
-kStatus, 
-, 
-kThread, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="process.d">process.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="procman.c">procman.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>kQueue, 
-procManagerJobs, 
-pmJob, 
-group(), 
-export(), 
-procRegisterJob(), 
-, 
-export(), 
-procPostJob(), 
-, 
-export(), 
-procUnregisterJob(), 
-end, 
-, 
-procSaveContext(), 
-, 
-procRestoreContext(), 
-, 
-void, 
-, 
-kStatus, 
-, 
-kStatus, 
-, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="procman.d">procman.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="schshare.c">schshare.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-rwshare_class, 
-, 
-schedRelease(), 
-, 
-schedInit(), 
-, 
-struct, 
-, 
-kStatus, 
-, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="schshare.d">schshare.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="thread.c">thread.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-int, 
-threadKill(), 
-int, 
-kThread, 
-kMutex, 
-, 
-, 
-, 
-_prepareTss(), 
-, 
-_freeTss(), 
-, 
-_freeStack(), 
-, 
-static, 
-pnfo,, 
-, 
-, 
-void, 
-, 
-, 
-group(), 
-export(), 
-, 
-threadCreate(), 
-params), 
-, 
-export(), 
-threadShield(), 
-, 
-export(), 
-threadUnshield(), 
-, 
-export(), 
-threadKill(), 
-, 
-export(), 
-threadTerminate(), 
-end, 
-, 
-, 
-, 
-threadCrashRecovery(), 
-, 
-, 
-threadInit(), 
-, 
-group(), 
-group(), 
-export(), 
-group(), 
-export(), 
-end, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="thread.d">thread.d</a></td>
-<td> .d fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>
