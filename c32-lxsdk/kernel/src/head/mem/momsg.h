@@ -75,7 +75,7 @@ struct moCloneMessage {
 
 struct moFaultReportMessage {
   vaddr_t addr;
-  union pgEntry *direntry;
-  union pgEntry *tblentry;
+  union pgEntry *pde;
+  union pgEntry *pte;
 };
 #endif /* momsg.h */

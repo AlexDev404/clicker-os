@@ -1,3 +1,4 @@
+/* -- slang -- */
 /*************************************************************
  ** Pager v1.1                                              **
  **---------------------------------------------------------**
@@ -9,12 +10,14 @@
 
 #include <sys/global.h>
 #include <mem/paging.h>
+#include <mem/pgareas.h>
 #include <sys/kalloc.h>
 #include <sys/interrpt.h> // for the PageFault handler
 #include <mem/memmap.h>
 #include <einstein.h>     
 #include <sys/sos.h>      // for the "paging" flag
-#include <mem/memobj.h>
+#include <mem/momsg.h>
+#include <slang.h>
 
 //! the system address space descriptor.
 pgSpace sysSpace;
@@ -35,6 +38,16 @@ moMessageCode pgerrors[]={
   MOMSG_ERROR|MOERR_LOCKED,    /* P=0, mode==locked */
   MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
 };
+
+pgEntry *_mapEntry(register void* apos)
+{
+  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
+}
+
+pgEntry *_mapEntryNo(register mmAddr_t pos)
+{
+  return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
+}
 
 
 #ifdef PG_HAS_EXCEPTION
@@ -58,7 +71,8 @@ int irqPageHandler (int no, void *data)
   pgSpace *sp=pgCurrSpace();
   int pde;
   kStatus ok=FAIL;
-  moFaultReportMessage fault={
+  moObject *owner;
+  struct moFaultReportMessage fault={
     addr:pgGetPageFaultAddress(),
     pte:NULL,
     pde:NULL
@@ -84,7 +98,7 @@ int irqPageHandler (int no, void *data)
   sign("checking table %x presence",pde);
   if (!(pgIsPresent(sp->directory[pde]))) {
     sign(" missing page table ...\n");
-    ok=moSend(obj,MOERR(TABLE,&fault));
+    ok=moSend(owner,MOERR(TABLE,&fault));
   } else {
     int access = (PG_PRESENT|PG_WRITABLE|PG_USER) &
       fault.pde->ia.flags & fault.pte->ia.flags;
@@ -92,16 +106,25 @@ int irqPageHandler (int no, void *data)
      * will win. We simply report the error regardless it addresses the
      * table or the page.
      */
-    ok=moSend(obj, (moMessage) {code:pgerrors[access],&fault});
+    ok=moSend(owner, (moMessage) {code:pgerrors[access],&fault});
   }
 
   if (!ok) {
-    errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",vaddr_t);
+    errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",fault.addr);
     fatal("EXC 0E: page fault");
   }
 }
 #endif
 
+
+#define paging (SOS_env()->flags & KFLG_PAGING)
+
+symbols
+group("services-var.sys.paging")
+export("FirstTable") pgEntry *FirstTable=NULL;
+export("LastTable") pgEntry *LastTable=NULL;
+end
+end
 
 //! initializes the core of the paging system
 /*! - builds the paging directory
@@ -115,8 +138,6 @@ int irqPageHandler (int no, void *data)
 /**** modinit_h ****/
 kStatus pgCoreInit()
 {
-  pgEntry *FirstTable=NULL, *LastTable=NULL;
-
   enter(DBINIT,"paging::init");
   if (!paging) {
     kprint("not started");
@@ -128,17 +149,17 @@ kStatus pgCoreInit()
 
   sign("allocating memory\n");
   sign("directory...\n");
-  sysSpace.directory=_newTbl();
+  sysSpace.directory=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
   sign("first table...\n");
-  FirstTable=_newTbl();
+  FirstTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
   sign("last table...\n");
-  LastTable=_newTbl();
+  LastTable=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
 
   if (!sysSpace.directory || !FirstTable || !LastTable)
     errlog(KLOG_SEVERE,KERR_NOMEM,"can't prepare system address space");
 
   sign("directory: absolute %x\nfirstTable: absolute %x",
-       l2a(sysSpace.directory),l2a(sysSpace.FirstTable));
+       l2a(sysSpace.directory),l2a(FirstTable));
   anykey();
   sign("preparing table\n");
   

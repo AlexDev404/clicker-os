@@ -5,7 +5,7 @@
 #include <koLib/cursor.h>
 #include <koLib/share.h>
 #include <mem/cellman.h>
-#include <mem/memobj.h>
+#include <mem/moclass.h>
 
 
 //! structure for an area controller.

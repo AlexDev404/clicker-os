@@ -29,15 +29,6 @@
 #include <mem/paging.h>
 #include <einstein.h>
 
-pgEntry *_mapEntry(register void* apos)
-{
-  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
-}
-
-pgEntry *_mapEntryNo(register mmAddr_t pos)
-{
-  return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
-}
 int _getPage(dword page,void *d);
 symbols group("services-var.sys.paging")
      /*! Define the position of a callback used to define page fault 
