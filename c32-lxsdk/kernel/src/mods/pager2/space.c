@@ -324,17 +324,18 @@ kStatus newProcessJob(struct kMsg *job)
 	case MO_CLONE_CUSTOM: {
 	  struct moCloneMessage cm={newSpace->directory+i,temp+i,
 				    newSpace,copyMode};
-	  mc=moFindClass(moClasses[i]);
-	  sign("H(%x)",mc->handler);
-	  anykey();
-	  if (!mc->handler ||
-	      !mc->handler(mc,NULL,MOCMD(CLONE,&cm))) {
-	    log(KLOG_WARNING,0,
-		"newProcess: moClass %i (%s@%x-hnd=%x) cannot handle CLONE command.",
-		i,mc->id.name,mc,mc->handler);
-	    discardTable(newSpace->directory+i,temp+i);
-	    if (i<2) fail("custom cloning error");
-	  }
+	  if (( mc=moFindClass(moClasses[i]) )) {
+	    sign("H(%x)",mc->handler);
+	    anykey();
+	    if (!mc->handler ||
+		!mc->handler(mc,NULL,MOCMD(CLONE,&cm))) {
+	      log(KLOG_WARNING,0,
+		  "newProcess: moClass %i (%s@%x-hnd=%x) cannot handle CLONE command.",
+		  i,mc->id.name,mc,mc->handler);
+	      discardTable(newSpace->directory+i,temp+i);
+	      if (i<2) fail("custom cloning error");
+	    }
+	  }else log(KLOG_ERROR,0,"newProcess: moClass %i has CLONE without a handler",i);
 	  break;
 	}
 

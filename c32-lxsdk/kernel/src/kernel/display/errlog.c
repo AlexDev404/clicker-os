@@ -28,11 +28,14 @@
   160,23,LGREY
   };*/
 
-console logCon=CONSOLE(2,1,24,LGREY);
 
 int logEntry;
 symbols
 export("system.uptime") int uptime;
+group("services-var.error")
+     export("logcon")
+     console logCon=CONSOLE(2,1,24,LGREY);
+end
 end
 
 int logLevel=KLOG_LOG;
