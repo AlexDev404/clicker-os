@@ -155,7 +155,7 @@ typedef struct kdsDomain {
   struct kProcess *owner; //!< the process that contains the domain.
   /*!< owner is NULL for domains located in microkernel area.
    */
-  kport_id xchg;
+  unsigned xchg; //!< the port.
   
   struct kdsNamer* root; //!< the root namer for this domain.
   vset_class *vset; //!< the preference for storage classes

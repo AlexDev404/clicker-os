@@ -34,6 +34,25 @@ enum cpuException {
   CPU_SIMD_ERROR,       
 };
 
+typedef struct floatCpuState {
+  byte raw[108];
+} floatCpuState;
+
+static inline void floatCpuSave(floatCpuState* target)
+{
+  asm volatile("fnsave %0"::"m"(*target));
+}
+
+static inline void floatCpuInit()
+{
+  asm volatile("fninit");
+}
+
+static inline void floatCpuRestore(floatCpuState* target)
+{
+  asm volatile("frstor %0"::"m"(*target));
+}
+
 //! describes the stack structure in case of an exception.
 /*! shouldn't this be in x86/cpu.h ??
  */

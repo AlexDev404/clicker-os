@@ -116,6 +116,28 @@ int irqDispatchGpfHandler (int no, void *data)
   return intleave(FAIL);
 }
 
+irqHandler floatContext_handler;
+int irqSwitchFloatContextHandler(int no, void *data)
+{
+  static kThread* floatOwner=NULL;
+  if (floatOwner) {
+    floatCpuSave(floatOwner->floatState);
+  } else {
+    log(KLOG_WARNING,0,"no previous FPU owner. state dropped");
+  }
+  ccr0(CR0_TS);
+  floatOwner=getSysGlocals()->thread;
+  if (!floatOwner->floatState) {
+    log(KLOG_DEBUG,0,"creating initial FPU state for thread %4x.%4x",
+	floatOwner->pnfo->pid, floatOwner->id);
+    floatOwner->floatState=kalloc(KMEM_KERNEL,sizeof(*floatOwner->floatState));
+    floatCpuInit();
+  } else {
+    floatCpuRestore(floatOwner->floatState);
+  }
+}
+
+
 
 
 //-------------------------------------------------------------------
@@ -400,6 +422,14 @@ kStatus dispatchInit()
 		irqDispatchGpfHandler,NULL,
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
   dispatchGpf_handler.pname="dispatcher's GPF";
+
+  irqSetHandler(exc(CPU_NO_MATH),&floatContext_handler,
+		irqSwitchFloatContextHandler, NULL,
+		IRQ_ACTIVE|IRQ_EXCEPTION,IRQ_PNORMAL);
+  floatContext_handler.pname="FPU switch support";
+  
+  
+
   log(KLOG_LOG,0,"GPF handler installed");
 
 

@@ -127,7 +127,10 @@ _stack_switch:
 	mov [eax],esp
 	mov [eax+4],ss
 	lss esp,[edx]
-
+	mov eax,cr0
+	or eax,8     		;; set 'Task Switched' bit
+	mov cr0,eax
+	
 	popad
 	pop fs
 	popfd

@@ -197,34 +197,19 @@ void export("reset") ataReset(ioAtaController *ctrl)
 volatile extern unsigned uptime;
 
 
-/*! waits for a given amount of microsecond, assuming the amount of cycles
- *  needed for one microsecond has been stored in cpuspeed.
+/*! waits for a given amount of nanonsecond
  */
 void _nanosleep(unsigned count) 
 {
-  int i;
-#ifdef __MORE_ACCURATE_WAIT__
-  int nc=count/1000; //nc == amount of micro seconds to wait.
-  while (nc) {
-    // wait one whole microsecond
-    for (i=0;i<cpuspeed*(fastClock?:1);i++);
-    nc--;
-  }
+  unsigned usec=((count/1000)*1193)/1000;
+  byte lo,hi,lo2,hi2;
 
-  count=count%1000; // so we just have to wait for the remaining amount.
-  count=(cpuspeed*count)/1000;  // btw, let's translate it in cycles to waste
-  // this way, we're sure the computation remain accurate up to 4 000 000
-  // cycles per microsecond (that's 4THz :)
-  for (i=0;i<count;i++);
-#else
-
-  // we have a clock at 1Khz or even slower. If we make sure that
-  // we wait a whole clock tick, we'll at least wait for 100 or 400 ns
-
-  i=uptime;
-  while (i==uptime) if (irqEnabled()) asm("hlt");
-  i=uptime;
-  while (i==uptime) if (irqEnabled()) asm("hlt");
-#endif
-
+  do {
+    lo2=lo=inb(0x40);
+    hi2=hi=inb(0x40);
+    for (;lo==lo2 && hi==hi2;) {
+      lo2=inb(0x40);
+      hi2=inb(0x40);
+    }
+  } while (usec--);
 }

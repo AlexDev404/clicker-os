@@ -58,7 +58,7 @@ print DFILE $DEPS_RULE;
 
 if (substr ($basename,0,1) eq '.') {
   $basename=substr($basename,1);
-  print STDERR "checking plugin dependencies for $basename.c ...\n";
+#  print STDERR "checking plugin dependencies for $basename.c ...\n";
   open PLUGINS,"grep ^\@plugin $basename.c|";
   while (<PLUGINS>) {
     chomp;

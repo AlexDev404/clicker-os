@@ -135,6 +135,8 @@ typedef struct kThread {
   //--- message passing --------
   unsigned replyPort;
   struct kHolder mbox;
+  
+  floatCpuState *floatState;
 
 } kThread;
 
