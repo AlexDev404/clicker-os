@@ -34,7 +34,8 @@ true;
 
 sub write_back_exports {
   unshift @{$context->{init}}, "#include <sys/global.h>\n";
-  unshift @{$context->{init}}, "#include <api/kernel.api>\n";
+  unshift @{$context->{init}}, "#include <api/kernel.api>\n"
+    if exists $ENV{MODULE};
 
   dbmopen %exports, $export_file_name, 0600;
 

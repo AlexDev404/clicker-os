@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************
  ** Support code for the resource & errors tracking system **
  **--------------------------------------------------------**
@@ -13,24 +12,23 @@
  **--------------------------------------------------------**
  ** Initial release: pype@25.04.08                         **
  ************************************************************/
-
+@plugin "symbols.pl","client.pl"
 
 #include <sys/global.h>
 
-#define __SYS__ERROR_LOG_PREFIX(x) log##x
-#include <api/display.api>
+client "sys.error":log as log;
 
 #include <sys/tracking.h>
-#include <slang.h>
 
 
-symbols
-group("ksyms.kAction")
-     export("discard")
+
+
+group "ksyms.kAction" {
+     
 
 #undef KOLIST_ITEM_TYPE  //#
 #define KOLIST_ITEM_TYPE koList*  //#!list
-void kDiscardAction(void)
+void export("discard") kDiscardAction(void)
 {
   kAction *current=kDropAction();
   koList *list=current->undo;
@@ -53,8 +51,8 @@ void kDiscardAction(void)
 
 #undef KOLIST_ITEM_TYPE  //#
 #define KOLIST_ITEM_TYPE kOperation*  //#!list
-export("discard")
-void kCancelAction(void)
+
+void export("discard") kCancelAction(void)
 {
   kAction *current=kGetAction();
   koList *list=current->undo;
@@ -82,5 +80,4 @@ void kCancelAction(void)
 }
 //#!!
 #undef KOLIST_ITEM_TYPE  //#
-end
-end
+}

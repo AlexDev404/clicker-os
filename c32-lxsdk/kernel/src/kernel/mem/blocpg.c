@@ -11,7 +11,7 @@
  ** pype *.03.02 : adaptated to new memmap component.              **
  ********************************************************************/
 
-#include <sys/svcstruc.h>
+//#include <sys/svcstruc.h>
 #include <sys/error.h>
 #include <mem/memmap.h>
 

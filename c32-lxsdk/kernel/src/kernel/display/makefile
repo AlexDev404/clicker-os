@@ -6,7 +6,7 @@ aflags=-fcoff -i ../../head/
 cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
-objects=$(bin)/display.o $(bin)/showinfo.o $(bin)/$(RECODE)errlog.o
+objects=$(bin)/$(RECODE)display.o $(bin)/$(RECODE)showinfo.o $(bin)/$(RECODE)errlog.o
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 

@@ -8,6 +8,7 @@
  ******************************************************************/
 #ifndef __SETS_H
 #define __SETS_H
+#define __COMPARE_H
 
 //! compare function for items in a kolib::set.
 /*! this function will return 0 if *key1 and *key2 are identical,

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /********************************************************************
  ** Describes services provided by the microkernel.                **
  **----------------------------------------------------------------**
@@ -21,10 +20,13 @@ using "display":box as _print;
 using "display":banner as _banner;
 using "sys.paging":blocman as pgb;
 using "sys.kds":modulex as _mod;
+using "sys.error":log as log;
 
-
-client "sys.files":map as sys_files;
-client "sys.paging":zero as pgZero;
+client "sys.paging":zero as pgz;
+/*
+  client "sys.files":map as sfs;
+  client "sys.paging":zero as pgZero;
+*/
 
 //#include <sys/svcstruc.h>
 #include <sys/kds.h>
@@ -156,11 +158,11 @@ kdsClient InitialBlocmanClient={
   stat:KDSC_OK,methods:memmapInitMethods
 };
 
-int _log(void *s, register struct log_log_msg *m);
+int _log_log(void *s, register struct log_log_msg *m);
 
 kdsProcPtr* logMethods[]={
   NULL,
-  (kdsProcPtr*) _log,
+  (kdsProcPtr*) _log_log,
   NULL,
 };
 

@@ -8,9 +8,9 @@ cflags=-I head/ -I core/head/ -fno-builtin -O2 -g
 subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
 	kernel/mtask kernel/display
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
-slangsources=$(shell $(slangfilter) $(fullsources))
+# slangsources=$(shell $(slangfilter) $(fullsources))
 pppsources=$(shell $(pppfilter) $(fullsources))
-components=$(patsubst %.c,-i %.c,$(slangsources))
+# components=$(patsubst %.c,-i %.c,$(slangsources))
 
 #slangflags=-dblevel 15 -dbmask 255 
 #-dbfile debug.out -dbnokey
@@ -48,22 +48,22 @@ autoinit.c: $(fullsources)
 
 exports: $(exports) head/api/kernel.sym
 	@echo "kds-exports done"
-$(exports): exports.c
+$(exports): .exports.c
 	@ echo "compiling kds-exports ..."
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
 #generates name translations.
 #usage : mkapi.pl <module name> <output file> {<input files>}
-head/api/kernel.sym: exports.c
-	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
+#head/api/kernel.sym: exports.c
+#	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
 
 .exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
 	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
 	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o))
 
-exports.c : $(slangsources) $(slang)
-	@ echo "rebuilding kds-exports ..."
-	$(slang) $(components) -o exports.c $(slangflags) 
+#exports.c : $(slangsources) $(slang)
+#	@ echo "rebuilding kds-exports ..."
+#	$(slang) $(components) -o exports.c $(slangflags) 
 #-dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
 
 

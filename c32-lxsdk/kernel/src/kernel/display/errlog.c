@@ -14,11 +14,11 @@
  ** Last debug:                                                   **
  ** 3.7.3 : make sure the logBackTrace will not raise GPF.        **
  *******************************************************************/
-@plugin "client.pl"
+@plugin "client.pl","symbols.pl"
 
 #include <sys/global.h>
 
-extern kdsClient initialLogClient;
+extern struct kdsClient initialLogClient;
 client "sys.error":log as log=&initialLogClient;
 client "sys.error":logcontrol as log;
 
@@ -106,7 +106,7 @@ server "sys.error" {
       struct log_log_msg lm={KLOG_LOG,0,"backtrace:",NULL};
       dword lastebp=0;
       
-      _log(NULL,&lm);
+      _log_log(NULL,&lm);
       if (!m->ebp) asm volatile ("mov %%ebp,%0":"=g"(m->ebp));
       for (i=0;i<16 && (dword)m->ebp>0x10000 && *(m->ebp+1) && ((dword)m->ebp>lastebp);i++) {
 #ifdef __LOG_SHOWS_STACK__
@@ -163,17 +163,19 @@ group "ksyms" {
   void public log(kErrlevel lvl, kError code,char *format,...)
     {
       va_list args;
-      logLogMsg m;
+      //      log_log_msg m;
       va_start(args,format);
       kSysLock(&logLock);
       if (code) seterrno(code);
-      m=(logLogMsg){lvl,code,format,args};
-      kdsInvoque(logClient,1,&m);
+      logLog(lvl,code,format,args);
+      //      m=(log_log_msg){lvl,code,format,args};
+      //      kdsInvoque(logClient,1,&m);
       kSysUnlock(&logLock);
     }
 }
 
 void logBackTrace(dword *ebp)
 {
-  _bt(NULL,ebp);
+  struct log_backtrace_msg m={ebp};
+  _log_backtrace(NULL,&m);
 }

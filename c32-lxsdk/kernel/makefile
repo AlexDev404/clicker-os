@@ -14,36 +14,43 @@ sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
 kernelname=bin/test.o
 kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
 
+# object files that have not been recoded.
+AsmObjs=bin/kernel.o bin/config.o bin/control.o bin/setBtree.o
+
 # core kernel object files
-CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
-	bin/interrpt.o bin/display.o\
+CoreObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/memmap.o bin/interrpt.o bin/display.o\
 	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
-	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o
+	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o)
 #bin/mutex.o \ not found ...
 
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o
 
-DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o bin/tracking.o
-# bin/dbkds.o bin/dbpannel.o
+DebugObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/showinfo.o bin/debug.o bin/hardebug.o bin/tracking.o)
 
-MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
+MemObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
 	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o\
-	bin/pgmapper.o bin/pvheap.o bin/pgzone.o
+	bin/pgmapper.o bin/pvheap.o bin/pgzone.o)
 
-KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
-	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
-	  bin/rwshare.o bin/compare.o bin/bitfield.o bin/.arrays.o
+KoLibObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/setAvl.o bin/saCursor.o bin/sbCursor.o\
+	bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
+	bin/rwshare.o bin/compare.o bin/bitfield.o bin/arrays.o)
 
-KdsObjs=bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
-	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o
+KdsObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
+	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o)
 
-TaskObjs=bin/thread.o bin/dispatch.o bin/defsched.o bin/events.o bin/process.o\
-	bin/schshare.o bin/mrhyde.o
+TaskObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/thread.o bin/dispatch.o bin/defsched.o bin/events.o bin/process.o\
+	bin/schshare.o bin/mrhyde.o bin/evtclass.o bin/evtapi.o)
 #bin/resource.o
 
-kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) $(KdsObjs) \
-	   $(AutoObjs) $(TaskObjs)
+kernelobjs=$(AsmObjs) $(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
+	$(KdsObjs) $(AutoObjs) $(TaskObjs)
 
 # building executable files
 all:  sos kernel modules

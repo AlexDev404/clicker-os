@@ -30,20 +30,26 @@ sub write_back_exports {
   dbmopen %exports, $export_file_name ,0600;
   $QUIET or print STDERR "writing exports for $context->{name}\n";
 
+  # write the name of the ".sym" file in the %exports
   if (exists $context->{symbols_filename}) {
     !$exports{__target_filename} 
       or $exports{__target_filename} eq $context->{symbols_filename}
 	or die ".exports is already bound to $exports{__target_filename}, cannot rebind to $context->{symbols_filename}";
     $exports{__target_filename}=$context->{symbols_filename}
-  } else {
-    print STDERR "no 'symbols ...' defined\n";
   }
+
+
 
   @building=();
   &write_exports_for(\%groups,"");
 
+  # write back symbol list and declaration list contributions
   $exports{"symbols-$context->{name}"}=join ",\n  ",@building;
-  $exports{"decls-$context->{name}"}=join "\n",@decls;
+  my $ifname="\U$context->{name}\E";
+  $ifname=~ s/\.C/_H/;
+  $exports{"decls-$context->{name}"}="\n".
+    "#ifndef __$ifname\n".join("\n",@decls).
+      "\n#endif";
   @decls=();
   %groups=();
   %export_symbols=();

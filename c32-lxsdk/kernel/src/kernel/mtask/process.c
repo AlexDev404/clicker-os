@@ -54,10 +54,10 @@ group "ksyms" {
 
 server "sys.process" {
   implements pidTable {
-    method newPid(void* s, message m) {
+    method new(void* s, message m) {
       return KDSE_NOIMP;
     }
-    method storeProcess(void* s, message m) {
+    method store(void* s, message m) {
       return KDSE_NOIMP;
     }
     method enumerate(void* s, message m) {
