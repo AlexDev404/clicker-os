@@ -56,8 +56,8 @@ group("kRefTable")
 /*! WARNING: memory allocation for kREfTable structure
  *  is done by the caller
  *///--------------------------------------------------
-export("CTOR")
-kStatus krt_new(kRefTable *me)
+export("NEW")
+kStatus krtNew(kRefTable *me)
 {
   enter(DBMEM|DBMISC,"kRefTable::kRefTable");
   sign("initializing krt @%x\n",me);
@@ -73,8 +73,8 @@ kStatus krt_new(kRefTable *me)
 //-----------------------------------------------------
 //! uninitialiser (push the table back)
 //-----------------------------------------------------
-export("DTOR")
-void krt_kill(kRefTable *me)
+export("KILL")
+void krtKill(kRefTable *me)
 {
   enter(DBMEM|DBMISC,"kRefTable::~kRefTable");
   kfree(me->data);

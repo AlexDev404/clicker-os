@@ -16,16 +16,18 @@
 #include <mem/cellman.h>
 #include <mem/memobj.h>
 
-typedef struct pgArea {
-  char *pname; //! the logical name of this area.
-  dword base;
-  dword limit;
-  avlTree *bySize;
-  avlTree *byAddr;
-  kSemaphore *lock;
-  cmControl *alloc;
-  moClass *owner;
-} pgAreaKey;
+
+//! structure for an area controller.
+typedef struct pgAreaSet {
+  char *pname; //!< the logical name of this area.
+  dword base;  //!< where does the area comes from ?
+  dword limit; //!< and up to where does it go ?
+  avlTree *bySize; //!< a tree to sort regions by size
+  avlTree *byAddr; //!< another tree to sort regions by base address
+  kSemaphore *lock; //!< make sure operations are atomic
+  cmControl *alloc; //!< cell manager to create new regions descriptors
+  moClass *owner;   //!< memory class that will ownz the page tables.
+} pgAreaSet;
 
 static inline dword pgakBase(pgAreaKey *key) {return key->k[0];}
 static inline dword pgakLimit(pgAreaKey *key) {return key->k[1];}
@@ -115,7 +117,7 @@ int pgaCompareByAddr(void *key1, void *key2)
 /*! this call will be used to declare available regions.
  *  checks are performed to make sure the area info fits within the covered area.
  */
-kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
+kStatus _pgaInsert(pgAreaSet* pga, pgAreaInfo *nfo)
 {
   kStatus ok=FAIL;
   enter(DBPAGING|DBSTORE|DBALLOC,"pgarea::insert");
@@ -124,11 +126,13 @@ kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
     errlog(KLOG_ERROR,KLOG_NOENT,"missing argument (pga=%x, nfo=%x)", pga,nfo);
 
   if (pgaBase(nfo)>pga->limit || pgaLimit(nfo)<pga->base)
-    errlog(KLOG_ERROR,KERR_PARAMS,"attempt to insert invalid [%x..%x] in area %s [%x..%x]",
+    errlog(KLOG_ERROR,KERR_PARAMS,
+	   "attempt to insert invalid [%x..%x] in area %s [%x..%x]",
 	   pgaBase(nfo), pgaLimi(nfo), pga->pname, pga->base, pga->limit);
   
   if (nfo->ad.k.uid!=nfo || nfo->sz.k.uid!=nfo) 
-    errlog(KLOG_ERROR,KERR_PARAMS,"malformed area links (nfo@%x, ad->%x, sz->%x)",
+    errlog(KLOG_ERROR,KERR_PARAMS,
+	   "malformed area links (nfo@%x, ad->%x, sz->%x)",
 	   nfo,nfo->ad.k.uid,nfo->sz.k.uid);
 
   sign("inserting [%x..%x] into %s [%x..%x]\n",
@@ -142,8 +146,10 @@ kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
       sign("both insertion succeeded.\n");
     } else {
       sign("bySize insertion failed. Removing byAddr\n");
-      if (!avlDel(pga->byAddr,&(nfo->sz))) 
+      if (!avlDel(pga->byAddr,&(nfo->sz))) {
+	ksemSignal(pga->lock);
 	errlog(KLOG_PANIC,0,"cannot remove badly inserted area %x",nfo);
+      }
     }
   }
 
@@ -158,26 +164,39 @@ kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(pgArea*,x) //#
-pgArea* //#!type
-pgAreaCreate(dword base, dword limit, moClass* owner) 
+#define __FAIL_LEAVE(x) xleave(pgAreaSet*,x) //#
+pgAreaSet* //#!type
+//! builds an area manager.
+/*! We declare that the are [base .. limit] is used by memory class 'owner'.
+ *  It will then be available to allocate smaller regions in this area.
+ *
+ *  The "base" and "limit" fields should be multiple of 4Mb so that we can 
+ *  tag full page tables with the memory class owner.
+ */
+pgAreaSetCreate(dword base, dword limit, moClass* owner) 
 {
-  pgArea me=NULL;
+  pgAreaSet *me=NULL;
   
-  enter(DBMEM|DBALLOC,"pgArea::pgArea()");
+  enter(DBMEM|DBALLOC,"pgAreaSet::pgAreaSet()");
   
-  if (!(me=kalloc(KMEM_USER,sizeof(pgArea))))
+  if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
     errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
 
   me->base=base;
   me->limit=limit;
 
   me->lock=ksemNew(1);
+
+  /**-- TODO --
+   * we assume that there is a service that can retrieve a cell
+   * allocator based on the size of the cells we wish.
+   */
   me->alloc=cmReuseBySize(sizeof(pgAreaInfo));
 
 
 
  error:
+  if (me->lock) ksem
   if (me) kfree(me);
 }  
 

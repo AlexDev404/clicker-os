@@ -17,7 +17,7 @@
  *  if a given address belongs to the set or not.
  *  Mainly used by cmControl structure (cell allocator)
  */
-typedef struct kRefTable {
+typedef struct kRefTable_object {
   int nb;          //!< how much addresses are valid
   int free;        //!< how much solts are still available
   int **data;       //!< effective datas
@@ -43,8 +43,8 @@ void* krtLookup(kRefTable *t, int id)
   return (id < t->nb)?t->data[id]:NULL;
 }
 
-kStatus krt_new(kRefTable *me);
-void krt_kill(kRefTable *me);
+kStatus krtNew(kRefTable *me);
+void krtKill(kRefTable *me);
 int krtRegister(kRefTable *me,int *addr);
 void krtUnregister(kRefTable *me,int *addr);
 kStatus krtReplace(kRefTable *me, int *addr, int n);

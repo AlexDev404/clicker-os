@@ -55,7 +55,7 @@ symbols
 group("koLib.share")
 group("kQueue")
 
-export("CTOR")
+export("NEW")
      //! creates a new message queue with a given amount of slots.
 kQueue* kmsgNew(int places, void *xbase, int xsize)
 {
@@ -83,7 +83,7 @@ kQueue* kmsgNew(int places, void *xbase, int xsize)
   return xleave(kQueue*,me);
 }
 
-export("DTOR")
+export("KILL")
 void kmsgKill(kQueue *q)
 {
   enter(DBSYNC,"kQueue::~kQueue");

@@ -145,7 +145,7 @@ void ksemSignal(kSemaphore *s)
 }
 
 
-export("CTOR")
+export("NEW")
 //! builds a new kernel semaphore
 kSemaphore* ksemNew(int count)
 {
@@ -160,7 +160,7 @@ kSemaphore* ksemNew(int count)
   return __FAIL_LEAVE(me);
 }
 
-export("DTOR")
+export("KILL")
 //-------------------------------------------------------------------
 //! destroys a semaphore 
 /*! If threads are still waiting, they should receive a SYSCALL_ABORT

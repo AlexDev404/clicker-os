@@ -228,7 +228,7 @@ moObject *cellManNew(moClass *class,cmInit *p)
       (mo=kalloc(p->ctrlp,sizeof(moObject)))) {
     sign("o making validator\n");
     anykey();
-    krt_new(&(ctrl->auth));
+    krtNew(&(ctrl->auth));
 
     sign("o initializing controler\n");
     anykey();
@@ -295,7 +295,7 @@ kStatus cellManKill(moClass *class,moObject *mo)
   sign("o removing memory object\n");
   moDelObject(class,me->mo);
   sign("o releasing control memory\n");
-  krt_kill(&(me->auth));
+  krtKill(&(me->auth));
   kfree(me->mo);
   kfree(me);
   leave();
