@@ -29,6 +29,14 @@ typedef struct irqInfo
   unsigned int tss:16;    //!< receiver task if IRQ_USER is set
 } irqInfo;
 
+typedef enum irqPriority {
+  IRQ_PUSER=0,
+  IRQ_PLOW=4,
+  IRQ_PNORMAL=8,
+  IRQ_PHIGH=12,
+  IRQ_PMAX=15,
+} irqPriority;
+
 //! the priority level at which IRQ will be listened again (if sti)
 #define IRQ_UNLOCK_PRIORITY 8
 

@@ -37,17 +37,31 @@ segInfo *gdtInfos=NULL;
 
 #ifdef GENERAL_PROTECTION_FAILURE
 #include <sys/interrpt.h>
+#include <sys/sos.h>
 //! Handler descriptor for segmentation faults.
 irqHandler gpfHandler;
+
 
 //! Segmentation faults handler.
 int irqGpfHandler (int no, void *data)
 {
+  excCpuState *cpu=(excCpuState*)no;
+
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);
-  log(KLOG_PANIC,0,"General Protection Failure");
-  irqDumpState((struct excCpuState*) no);
-  fatal("GPF");
+
+/*  if (cpu->eip > task_switch && cpu->eip < stack_switch) {
+    log(KLOG_PANIC,0,"GPF @ %4x while switching to %4x",
+	cpu->eip, cpu->errcode);
+    dbDisableThreadRecovery=1;
+    irqDumpState((struct excCpuState*) no);
+    SOS_exit();
+  } else {
+*/
+    log(KLOG_PANIC,0,"General Protection Failure");
+    irqDumpState((struct excCpuState*) no);
+    fatal("GPF");
+//  }
   return intleave(FAIL);
 }
 #endif

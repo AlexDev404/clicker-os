@@ -55,6 +55,73 @@ static void dumpDispatcher()
 
 int switching;
 void resume_switch();
+void stack_switch(void*, void*);
+void task_switch(int, int, void*);
+//extern int dbDisableThreadRecovery;
+irqHandler dispatchGpf_handler;
+#include <x86/descrtbl.h>
+#include <sys/sos.h>
+
+void dumpThread(kThread *t)
+{
+  ia32_descriptor *tss;
+
+  if (t!=NULL) {
+
+    kprint("#%4x in process %4x\n",t->id,t->pid);
+    kprint("running on stack %4x in TSS %4x\n",t->stack, t->TSS_ID);
+
+    if (t->TSS_ID) {
+      int type=segGetType(t->TSS_ID);
+      switch(type) {
+      case IATYPE_BUSYTSS:
+	kprint("BUSY task, backlink = %4x",t->ptrTss->back.raw);
+	break;
+      case IATYPE_TSS:
+	kprint("task, backlink = %4x",t->ptrTss->back.raw);
+	break;
+      default:
+	kprint("unknown type %2x",type);
+	break;
+      }
+      kprint("\n");
+    } else kprint("<NO TSS>\n");
+  } else {
+    kprint("<NULL THREAD>\n");
+  }
+}
+
+int irqDispatchGpfHandler (int no, void *data)
+{
+  excCpuState *cpu=(excCpuState*)no;
+
+  enter(DBMAIN,"GPF Handler (while switching task)");
+  sign("caught %2x",no);
+
+  if (cpu->eip > (dword) task_switch && cpu->eip < (dword) stack_switch) {
+    log(KLOG_PANIC,0,"GPF @ %4x while switching to %4x",
+	cpu->eip, cpu->errcode);
+    irqDumpState((struct excCpuState*) no);
+    kprint("------------------------------\n"
+	   "Dispatcher Report for CPU%i\n",sysDispatcher.cpuId);
+    kprint("current thread @%x\n",sysDispatcher.curr);
+    dumpThread(sysDispatcher.curr);
+
+    kprint("urgent  thread @%x\n",sysDispatcher.urg);
+    dumpThread(sysDispatcher.urg);
+
+    kprint("queued  thread @%x\n",sysDispatcher.queue);
+    dumpThread(sysDispatcher.queue);
+
+    kprint("last    thread @%x\n",sysDispatcher.old);
+    dumpThread(sysDispatcher.old);
+
+
+    SOS_exit();
+  }
+  return intleave(FAIL);
+}
+
 
 
 //-------------------------------------------------------------------
@@ -118,8 +185,9 @@ symbols group("ksyms.thread")
 void dispatchNext(kDispatcher *me, int backme)
 {
   kThread *old=me->curr;
+  me->old=old;
   enter(DBDISPATCH,"dispatch::next");
-  if (old && backme) {
+  if (old && old!=haltTask && backme) {
     sign("pushing back thread %x ",old->TSS_ID);
     me->curr->quantum=me->quantum;
     me->sched->pushBack(old);
@@ -143,10 +211,11 @@ void dispatchNext(kDispatcher *me, int backme)
       me->quantum=me->sched->quantum;
     } else {
       me->quantum=1;
-      me->curr=NULL;
+      me->curr=haltTask;
       sign("oops. no successor !?\n");
       DbPid=8;
-      do_switch(me,old,haltTask);
+      if (old!=haltTask)
+	do_switch(me,old,haltTask);
       leave();
       return;
     }
@@ -276,6 +345,14 @@ kStatus dispatchInit()
 
   sign("setting clock handler\n");
   haltTask=threadCreate(&sysProcess,_haltTask,KT_MAKECPUSTATE,NULL);
+
+  sign("installing GPF handler\n");
+  irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&dispatchGpf_handler,
+		irqDispatchGpfHandler,NULL,
+		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
+  log(KLOG_LOG,0,"GPF handler installed");
+
+
   log(KLOG_LOG,0,"halt task is %4x",haltTask->TSS_ID);
   irqSetHandler(irq(0),&dispatch_handler,
 		dispatchHandlerClock,&sysDispatcher,

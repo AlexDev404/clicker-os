@@ -18,6 +18,8 @@
 #include <sys/error.h>
 #include <glocals.h>
 
+#include <sys/thread.h>
+
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
@@ -130,6 +132,10 @@ void kinit()
 		CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok.\n");
 //    DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBPROC);
+  kprint("press ESC now");
+  while(!dspTestKey(1)) {
+  }
+   threadSuspend();
 
   leave();
 }

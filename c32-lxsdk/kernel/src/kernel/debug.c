@@ -74,6 +74,9 @@ int skiplevel=-1;
  */
 console debugCon=CONSOLE(1,1,25,LGREY);
 
+
+int dbDisableThreadRecovery=0;
+
 void indent()
 { 
   int cnt; 
@@ -502,7 +505,7 @@ void fatal(char *cause)
       kprintc (&debugCon,"%2i:%s\n",i,DbNam[i]?DbNam[i]:NOTRACE);
   }
 #ifndef __NO_CRASH_RECOVERY__
-  if (initLevel >= INIT_STAGE4)
+  if (initLevel >= INIT_STAGE4 && dbDisableThreadRecovery)
 	threadCrashRecovery();
 #endif
 #ifdef __DEBUG_STATUS__
