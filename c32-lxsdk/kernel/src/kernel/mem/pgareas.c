@@ -24,25 +24,51 @@
 //! search function for 'bysize' tree.
 /*! keys in the 'by size' tree are first sorted by owner, then by size
  *  and finally by UID.
+ *
+ *  we expect that k1.uid is initialized with something that will have
+ *  an "owner" field with the searched group id.  
+ *
+ *  k1.best is initialized to 0.
+ *
  *  locate the best zone and store its identifier in 'k1.uid' and 
  *    its size in 'k1.best'.
  *
- *  WARNING: this comparer modifies KEY1 and should be used with care.
+ *  WARNING: 
+ *  - this comparer modifies KEY1 and should be used with care.
+ *  - this comparer never returns 'AVL_FOUND', so all the search will appear
+ *    to fail. Just check the 'best' value in the search key to know if the
+ *    search was successful (a non-null value is a success) and use the updated
+ *    uid field of the search key to locate the item the search has found.
+ *
+ *  NOTE:
+ *    We cannot assume that, because we discovered an area X with the correct
+ *    owner, all the future keys will also have the correct owner. This means
+ *    the complete check (owner,size,best) must be performed at each comparison
  */
 int pgaBestFitBySize(void *searched_key, void *found_key)
 {
   pgAreaSKey *k1=searched_key, *k2=found_key;
 
+  // we have no proposed area yet. Do the full search
   if (k1->uid->owner != k2->uid->owner)
-    return (int)k1->uid->owner - (int)k2->uid->owner;
-  
-  if (k1->size < k2->size) 
+    return (k2->uid->owner < k1->uid->owner)?AVL_SEARCH_BIGGER:AVL_SEARCH_SMALLER;
+  // we reached a stage where all keys have the correct owner.
+  // now, we look for an area which will have at least the requested size.
+  if (k2->size < k1->size) 
     return AVL_SEARCH_BIGGER; 
-  else {
-    if (k2->size < k1->best) {
+
+  // the current found key has a fitting size.
+  // If we already have a fitting zone referred by k1.uid and which is of size
+  // k1.best. Now let's look if we can find a 'smaller' fitting zone.
+  if (!k1->best || k2->size < k1->best) {
       k1->best=k2->size;
       k1->uid =k2->uid;
-    } else return 0;
+      return AVL_SEARCH_SMALLER;
+  } 
+  // we have an area that fits (k2->size >= k1->size), but which is not better
+  // than the current 'best' area. Let's look if we can find something smaller.
+  return AVL_SEARCH_SMALLER;
+
 }
 
 //! search function for 'bysize' tree.
@@ -52,7 +78,7 @@ int pgaBestFitBySize(void *searched_key, void *found_key)
 int pgaLocateSizeUID(void *key1, void *key2)
 {
   pgAreaSKey *k1=key1, *k2=key2;
-  
+  if (k1->uid->owner != 
   if (k1->size!=k2->size) 
     return (k1->size > k2->size)?1:-1;
   else return ((int)k1->uid - (int) k2->uid);
