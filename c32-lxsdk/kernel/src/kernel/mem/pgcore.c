@@ -176,7 +176,6 @@ kStatus pgCoreInit()
   anykey();
   sysSpace.pdbr_copy=l2a(sysSpace.directory);
 
-  sign("created area controller @%x",sysSpace.areas);
   //  sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
 
   sign("- clearing tables...");
@@ -251,6 +250,8 @@ kStatus pgMoreInit()
   enter(DBPAGING|DBINIT,"pg::moreinit");
   sysSpace.areas=pgAreaSetCreate();
   if (!sysSpace.areas) errlog(KLOG_SEVERE,0,"cannot create root area set");
+
+  sign("created area controller @%x",sysSpace.areas);
 
   sign("giving [01000000..FF7FFFFF] as free vaddr_t...");
   pgaSetup(NULL,0x01000000,0xFF7FFFFF,&moDefaultPool);

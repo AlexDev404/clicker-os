@@ -2161,3 +2161,8 @@ woops	there was a procRemoveThread() call missing when the thread was not
 	owning its TSS in threadKill() ... fixed.
 	procman module has also be made resistent to the case where no pid()
 	server can be located, in which case only sysProcess is displayed.
+
+3.2.4
+w8rd    i'm adding moclass inspection in the pgdebugger, but all the objects
+	appear to have no class !? either stkObject and moObject doesn't match
+	or there's something veryweird that happens ...

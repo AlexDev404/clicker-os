@@ -27,6 +27,11 @@
 #include <slang.h>
 #include "noexport.h"
 
+/*! can't really remember why this one has been introduced.
+ */
+pgAreaInfo null_area={
+  owner: &moInvalidObject,
+};
 
 
 #ifdef __MORE_PARANOIA__
@@ -177,8 +182,11 @@ int pgaCompareByAddr(void *key1, void *key2)
     fatal("PGA tree structure");
   }
 #endif
-  
-  if ((int)k1->uid) { // find by ID
+
+  sign("k1=(uid:%x, %x..%x) vs k2=(uid:%x, %x..%x)\n",
+       k1->uid,l1,h1,k2->uid,l2,h2);
+
+  if ((int)k1->uid && (int)k1->uid!=&null_area) { // find by ID
     if (l1==l2 && h1==h2) return ((int)k1->uid) - ((int)k2->uid);
   } else {
     if (h1<l2) return -1;
@@ -251,7 +259,12 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   enter(DBPAGING,"pga::alloc");
 
   if (!set) set=pgCurrSpace()->areas;
-
+  if (!requestor || !requestor->_class) {
+    log(KLOG_SEVERE,KERR_PARAM,
+	"cannot allocate %x from %x for %x (class%x)",
+	size,pool,requestor, requestor?requestor->_class:-1);
+    fatal("invalid moObject");
+  }
   if (!pool) pool=&moDefaultPool;
 
   search.owner=pool;
@@ -313,12 +326,12 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   return NULL;
 }
 
+
+
+
 export("areaLookup")
 pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 {
-  static pgAreaInfo null_area={
-    owner: &moInvalidObject,
-  };
   pgAreaAKey key={
     base:at,
     limit:at,
@@ -329,15 +342,19 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 
   if (!set) set=pgCurrSpace()->areas;
   if (set) {
-    sign("operating on set %x",set);
+    sign("operating on set %x...",set);
     ksemWait(set->lock);
     area=(pgAreaInfo*)avlFind(set->byAddr,&key);
     ksemSignal(set->lock);
-    sign("search for %x returned %x",at,area);
+    sign("search for %x returned %x\n",at,area);
   } else sign("empty set");
   if (!area) area=&null_area;
-  sign("returning [%x..%x] owned by %s@%x",area->ad.k.base,area->ad.k.limit,
-       area->owner->_class->pname,area->owner);
+  sign("returning [%x..%x] owned by %s@%x",area->ad.k.base,
+       area->ad.k.limit,
+       area->owner?
+       (area->owner->_class?area->owner->_class->pname:"no class")
+       :"no owner"
+       ,area->owner);
   return xleave(pgAreaInfo*,area);
 
 }

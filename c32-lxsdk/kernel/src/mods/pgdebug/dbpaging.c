@@ -39,6 +39,7 @@
 #include <api/shower.h>
 #include <sys/display.h>
 #include <mem/paging.h>
+#include <mem/pgareas.h>
 //#include <einstein.h>
 #include <slang.h>
 
@@ -352,6 +353,14 @@ void table_draw(console *con)
   kprintc(con,"%Cmap@%x",CON_GOTO(67,13), pgAddress(map));
 
   kprintc(con,"%CAS@ %x",CON_GOTO(67,15),space);
+  
+  if (pgCurrSpace()==space) {
+    moObject *owner=pgaLookup(NULL,(pte_selected<<12)|(pde_selected<<22))->owner;
+    kprintc(con,"%Cmc=%s%Cmo= %x",
+	    CON_GOTO(67,16),(owner->_class)?owner->_class->pname:"unknown",
+	    CON_GOTO(67,17),owner);
+  }
+
   /*  kprintc(con,"%Cmo= %x%Cfr= %x%Csg= %x",
       CON_GOTO(67,16),space->infos[pde_selected].moClass,
       CON_GOTO(67,17),space->infos[pde_selected].free,
