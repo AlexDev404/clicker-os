@@ -79,3 +79,53 @@
 ----------------------------------
 
 	
+----------------------------------------
+ How can i know when mrHyde() is done ?
+----------------------------------------
+
+	mrHyde() uses 3 system glocal variables to be able to notify
+	requestors from job completion: 
+	- sg->pending_ops_mask, which tells, for each possible message
+	  whether a notification is wished or not by this thread
+
+	- sg->pending_ops_counts, which tells how many non-acknowledged
+	  jobs are in mrHyde's queue for this thread
+
+	- sg->pending_ops, which is a semaphore used by mrHyde to inform
+	  the client about jobs completion.
+
+	When you submit a job, mrHyde() checks if it should notify you
+	from the job's completion (using pending_ops_mask). If so, it
+	will retrieve the pending_ops semaphore and places it in the
+ 	alternative queue that comes with the message queue. The semaphore
+	is created on demand by hydePostJob().
+
+	Everytime a job is completed, mrHyde()'s main loop check if the
+	message carries the HYDE_SIGNALWHENDONE flag, and if so, it will
+	use the notifier (from the alt queue) to ksemSignal() it.
+
+	The client can call hydeWaitJobs() to insert a wait point. This
+	function will wait on the notifier semaphore as long as 
+	sg->pending_ops_count is non-null. 
+
+	# note:
+	# the system glocals variable sounds a bit hackish... it makes 
+	# quite complicated to write a synchronous call for a single
+	# event. It imposes that thread-killing function release that
+	# semaphores, and things alike.
+	#
+	# Having it for the 'mask' is bothersome. I would prefer something
+	# like
+	# [code]hydePostJob(code,options, HYDE_NOWAIT);[/code]
+	# for pure asynchronous calls, 
+	# [code]hydePostJob(code, options, HYDE_SYNC);[/code]
+	# for pure synchronous calls (or 0 as HYDE_SYNC), and
+	# [code]
+	#   hydeContext hc=hydeContextInit();
+	#   for (i=0;i<n;i++) hydePostJob(code, options[i], &hc);
+	#   hydeWaitJobs(hc);
+	# [/code]
+	# to wait for a collection of jobs to be done.
+
+
+	

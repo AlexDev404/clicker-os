@@ -2144,3 +2144,15 @@ hmm	i have difficulties designing the space clone call. i'd need copy-
 	[ ] semdemo and the others use a very nasty trick to be notified of
 	    procman jobs results. Let's use events instead.
 	[ ] pager2 and io framework modules should be reactivated.
+
+28.1.4
+HMM   	i'm currently reviewing mrHyde() (procman's new name, to avoid
+	confusion with the process manager module). There's something
+	that suxx: we have system glocal variable. Fine. We can lazy-initialize
+	them, too ... fine. We can't have modules (and execution environment)
+	define more and initialize more sysglocals ... poor, and more important,
+	we have nothing to reclaim things we put there... So when the thread dies,
+	all of its belonging will stay in KMEM_USER memory (assuming the best case
+	of correctly-written stuff that did *not* allocate KMEM_KERNEL stuff bound
+	to a single thread (which of course breaks with semaphores and the like).
+	
