@@ -17,7 +17,8 @@
  ** pype - 11.02.02 - PID management and process operations moved to   **
  **         the "user" module.                                         **
  ** pype - 14.06.02 - keep KT_OWNERTSS flags when killing.             **
- ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.     **
+ ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.      **
+ ** pype - 08.06.04 - reducing the size of syslocked-regions in rmth   **
  ***********************************************************************/
 
 #include <sys/global.h>
@@ -113,11 +114,18 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
 {
   kThread *th;
   enter(DBPROC,"process::removeThread");
+
+
   kSysLock(&proc->lock);
   sign("removing thread %x...",id);
   if (( th=(kThread*)avlDel(proc->threads,&id) )) {
     sign("done\n");
     proc->nbthreads--;
+  }
+  kSysUnlock(&proc->lock);
+
+
+  if (th) {
     /* insert here thread resources management */
 
     /* Destroying the TSS and removing the thread from active list
@@ -126,22 +134,26 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
     if (proc->flags & KPROC_DONTKEEPZOMBIES) {
       if (self) {
 	sign("delegating thread %4x termination to process manager.",th->id);
+	anykey();
 	hydePostJob(HYDE_KILLTHREAD,pgCurrSpace(),th,NULL,hc);
       }
       else threadTerminate(th);
     } else {
       sign("new zombie thread.\n");
+      anykey();
+      kSysLock(&proc->lock);
       th->next=proc->zombies;
       proc->zombies=th;
+      kSysUnlock(&proc->lock);
       /* insert the emission of a "ZOMBIE" event to the process */
     }
     if (proc->stat==KPROC_KILLED && proc->nbthreads==0) {
       sign("sending HYDE_KILLPROCESS back\n");
+      anykey();
       hydePostJob(HYDE_KILLSPACE,proc,proc->lastchance,(void*) proc->pid,hc);
     }
 
   } else errsign(KERR_NOENT,"No such thread !");
-  kSysUnlock(&proc->lock);
   return intleave(SUCCESS);
 }
 

@@ -560,7 +560,7 @@ kStatus killSpaceJob(struct kMsg *job)
      * warn everybody that needs it that the address space is 
      * being TERMINATEd
      **/
-
+    
     for (i=0, area=move(cur,SET_SEEKBOF);area;
 	 area=move(cur,SET_SEEKNEXT),i++) {
       moObject *owner=area->k.uid->owner;
@@ -574,7 +574,7 @@ kStatus killSpaceJob(struct kMsg *job)
       anykey();
       if (moSend(owner, MOCMD(TERMINATE,area))) sign(" ok\n");
       else errsign(0," failed\n");
-     
+      
       //
     }
 
@@ -594,11 +594,12 @@ kStatus killSpaceJob(struct kMsg *job)
 	setRangeBits(tables, PG_DIRIDX(area->k.base), 
 		     PG_DIRIDX(area->k.limit), 1);
       } else sign("ignoring singleton %s\n",owner->_class->pname);
-
+    }
+    
     /** PASS THREE: 
-     *  destroy remaining 
+     *  destroy remaining pages tables.
      */
-
+    
     sign("releasing page tables\n");
     anykey();
     for (i=0; i<PG_TBL_ENTRIES; i++) {
@@ -610,7 +611,7 @@ kStatus killSpaceJob(struct kMsg *job)
 	mmPage(frame,MM_FREE,MM_PAGED);
       }
     }
-
+    
 
     // okay, now nearly everything is done, let's just turn back to a 'safe'
     // place.

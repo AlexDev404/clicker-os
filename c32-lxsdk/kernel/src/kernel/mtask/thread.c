@@ -660,6 +660,7 @@ kStatus threadKill(threadID_t id,hydeContext *hc)
       return intleave(SUCCESS);
     } else {
       sign("task %x : self-killing", th->id);
+      anykey();
       kSysLock(&trashLock);
       if (!(th->stat & KT_TSSOWNER)) {
 	((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;

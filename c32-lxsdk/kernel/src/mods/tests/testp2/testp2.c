@@ -214,7 +214,7 @@ kStatus st3init(struct kMsg *m)
   kProcess *proc=NULL;
   kThread *thr=NULL;
   enter(DBMISC,"proccreate test init");
-  skiplevel=-1;
+  //  skiplevel=-1;
   log(KLOG_LOG,0,"O_O new address space ready. building process.");
   sign("creating process ...");
   anykey();

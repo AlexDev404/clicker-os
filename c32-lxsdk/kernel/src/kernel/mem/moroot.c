@@ -130,6 +130,7 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     ok=SUCCESS;
     break;
   }
+  }
   return intleave(ok);
 }
 
