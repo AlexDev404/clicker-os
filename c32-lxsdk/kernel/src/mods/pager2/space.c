@@ -130,63 +130,76 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos,
 
   for (i=0;i<nbmos;i++) {
     if (mos[i].classname == MO_DISCARDED_MAGIC) {
-      /** discarded object will be inserted as POOL space. **/
-      moo=NULL;
-      moc=&moPoolClass;
-    } else if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
-      int t;
-      /* make sure any page table has been properly cloned before
-       * attempting to hack on the pages.
-       */
-      for (t=PG_DIRIDX(mos[i].base);t<=PG_DIRIDX(mos[i].base+mos[i].size);t++) {
-	if (bitGet(tables,t)) {
-	  if (!pgViewerReplace(PG_VADDR(PG_TBL_ENTRIES-2,t,0))==MM_NOTFOUND)
-	    errlog(KLOG_ERROR,0,"failed to check table %i for class %s\n",t,
-		   mos[i].classname);
-	  sign("marking table [%i] refreshed\n",t);
-	  bitSet(tables,t,1);
-	}
-      }
+      /** discarded object will be inserted as POOL space. 
+       *  The only way to have the area 'merged' with other available
+       *  areas is to 'release' it, but this implies that it must first
+       *  belong to the tree under an object.
+       **/
+      static moClass tmpc={pname:"tmp" __FUNCTION__ };
+      static moObject tmpo={_class:&tmpc};
 
-      sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
-      anykey();
-      
-      /* first we need to make sure the memory class is in the new
-       * address space too, possibly creating another CLONED from 
-       * the REFERENCE structure.
-       */
-      if (!(moc=moFindClass(mos[i].classname)))
-	errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
-      sign("- class structure @%x",moc);
-      
-      /* we then need the memory object to be reconstructed from the
-       * arguments stored in the moSerialized structure. no 'args'
-       * means no object restored.
-       */
-      if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
-      if (!moo && mos[i].args) 
-	errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
-	       mos[i].base);
+      if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, &tmpo))
+	  || !(pgaRelease(newSpace->areas,mos[i].base,mos[i].base+mos[i].size,
+			  &tmpo, NULL)))
+	errlog(KLOG_ERROR,0,"cannot release %x .. %x for <discarded>@%x",
+	       mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
     } else {
-      /** singleton objects have already been restored. **/
-      moo=mos[i].args;
-      moc=moo->_class;
-    }
-    sign("[%i ]adding mo@%x of class@%x [%x#%x]",
-	 i,moo,moc,mos[i].base,mos[i].size);
-    anykey();
-    /* finally, the object is added to the new pgAreas tree and greeted.
-     */
-    if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
-      errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
-	     mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
-    if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC &&
-	mos[i].classname != MO_DISCARDED_MAGIC) {
-      if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
-	errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
-    }      
-    sign("done\n");
+      if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+	int t;
+	/* make sure any page table has been properly cloned before
+	 * attempting to hack on the pages.
+	 */
+	for (t=PG_DIRIDX(mos[i].base);t<=PG_DIRIDX(mos[i].base+mos[i].size);t++) {
+	  if (bitGet(tables,t)) {
+	    if (!pgViewerReplace(PG_VADDR(PG_TBL_ENTRIES-2,t,0))==MM_NOTFOUND)
+	      errlog(KLOG_ERROR,0,"failed to check table %i for class %s\n",t,
+		     mos[i].classname);
+	    sign("marking table [%i] refreshed\n",t);
+	    bitSet(tables,t,1);
+	  }
+	}
+	
+	sign("[%i] restoring %s@%x...\n",i,mos[i].classname,mos[i].base);
+	anykey();
+	
+	/* first we need to make sure the memory class is in the new
+	 * address space too, possibly creating another CLONED from 
+	 * the REFERENCE structure.
+	 */
+	if (!(moc=moFindClass(mos[i].classname)))
+	  errlog(KLOG_ERROR,0,"failed to recover class %s",mos[i].classname);
+	sign("- class structure @%x",moc);
+	
+	/* we then need the memory object to be reconstructed from the
+	 * arguments stored in the moSerialized structure. no 'args'
+	 * means no object restored.
+	 */
+	if (mos[i].args) moo=(moObject*)moClassSend(moc,MOCMD(RESTORE,mos+i));
+	if (!moo && mos[i].args) 
+	  errlog(KLOG_ERROR,0,"failed to recover object %s:%x",mos[i].classname,
+		 mos[i].base);
+      } else {
+	/** singleton objects have already been restored. **/
+	moo=mos[i].args;
+	moc=moo->_class;
+      }
+      /** singletons and 'regular' objects. no 'discarded' here... **/
 
+
+      sign("[%i ]adding mo@%x of class@%x [%x#%x]",
+	   i,moo,moc,mos[i].base,mos[i].size);
+      anykey();
+      /* finally, the object is added to the new pgAreas tree and greeted.
+       */
+      if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, moo)))
+	errlog(KLOG_ERROR,0,"cannot setup %x .. %x for %s@%x",
+	       mos[i].base,mos[i].base+mos[i].size, mos[i].classname,moo);
+      if (mos[i].classname != MO_DESERIALIZED_SINGLETON_MAGIC) {
+	if (!(moSend(moo,MOCMD(WELCOMESPACE,mos+i))))
+	  errlog(KLOG_ERROR,0,"cannot send greeting to the memory object");
+      }      
+      sign("done\n");
+    }
   }
   return intleave(SUCCESS);
 }

@@ -50,6 +50,7 @@ char *logClass[]={
   "<debug>",
 };
 
+extern int nestedexc;
 
 server("microKernel","sys.error")
 _open_ _logOpen() { 
@@ -69,7 +70,9 @@ method("log") _log(void *s, register logLogMsg *m)
   register int* p;
   int start;
 
-  sign("log entry %x : [%s]",logEntry,m->format);
+  if (!nestedexc)
+    kprintc(&(banners[2]),"%Clog %x, err %i : [%s]",
+	    CON_GOTO(0,0),logEntry,errno,m->format);
 
   if (m->lvl <= logLevel) {
 
