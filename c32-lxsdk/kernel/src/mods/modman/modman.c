@@ -57,6 +57,35 @@ extern char *loadfailmsg[];
 client("sys.kds","module",{"load","remove"}) ModulesClient;
 client("sys.files","map",{"map"}) kFilesClient;
 
+symbols
+export("services-var.sys.kds.kext.WARN")
+     kStatus kextWarnings(struct kmodExtension* kext, 
+			  kdefModule* def, kdsModule* mod)
+{
+  char row[41], *txt=kext->data, rowno;
+  int len;
+
+  printBox(PannelConsole,19,5,42,10,bigBox);
+  kprintc(PannelConsole,"%C%C WARNING %C",
+	  CON_GOTO(36,5), CON_COLOR(WHITE,BLACK), CON_COLOR(LGREY,BLACK));
+  for (len=kext->size,rowno=6;len>40 && rowno<13;
+       len-=40, rowno++, txt+=40) {
+    memcpy(row,txt,40);
+    row[40]=0;
+    kprintc(PannelConsole,"%C%s",CON_GOTO(20,rowno),row);
+  }
+  if (rowno<13 && len>0) {
+    kprintc(PannelConsole,"%C%s",CON_GOTO(20,rowno),txt);
+  } else kprintc(PannelConsole,"%C%C<truncated>%C",
+		 CON_COLOR(BLACK,LGREY), CON_GOTO(50,13),
+		 CON_COLOR(LGREY,BLACK));
+  kprintc(PannelConsole,"%C<no interactive cancel in this version>",
+	  CON_GOTO(20,14));
+
+  return SUCCESS;
+}
+end
+
 extern int DbPid;
 
 int strcmp(char *s1, char* s2)
@@ -284,6 +313,7 @@ kStatus init()
   }
   sign("refreshing active modules list...\n");
   modmanRefreshList();
+  
 
   return intleave(SUCCESS);
 

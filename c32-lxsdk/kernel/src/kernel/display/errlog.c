@@ -47,7 +47,7 @@ char *logClass[]={
   "\x2\x0f""ERROR: \x2\x7",
   "Warning: ",
   "",
-  "<debug>",
+  "\x2\x08",
 };
 
 extern int nestedexc;
@@ -76,7 +76,8 @@ method("log") _log(void *s, register logLogMsg *m)
 
   if (m->lvl <= logLevel) {
 
-    kprintc(&logCon,"%4x (%4x, %i):> %s",
+    kprintc(&logCon,"%C%4x (%4x, %i):> %s",
+	    CON_COLOR(LGREY,BLACK),
 	    logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
     /* kprintc should have handled null sg->dsp_buffer */
     p=&(sg->dsp_ptr);

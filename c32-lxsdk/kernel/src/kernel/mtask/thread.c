@@ -854,8 +854,13 @@ export("self-owned")
 end
 group("queue")
      export("default") kQueue* _defaultQueueCtor() {
-     return kmsgNew(10,NULL,0);
-   }
+  return kmsgNew(10,NULL,0);
+}
+export("nolock") kQueue* _nolockQueueCtor() {
+  kQueue *q=kmsgNew(10,NULL,0);
+  if (q) q->mode=KMSG_DROPNLOG;
+  return q;
+}
 end
 end
 end
