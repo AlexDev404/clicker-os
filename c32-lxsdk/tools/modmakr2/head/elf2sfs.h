@@ -61,3 +61,7 @@ typedef struct elfimage{
 #define _analyse elf_analyse
 #define _relocate elf_relocate
 #define _bin_SectionHeader Elf32_Shdr
+
+
+#define MOD_INIT_MAGIC "init"
+#define MOD_RESET_MAGIC "reset"

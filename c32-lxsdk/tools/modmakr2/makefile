@@ -1,7 +1,7 @@
 include ../config.$(OSTYPE)
 CC=gcc
 OBJF=$(subst coff,__USING_COFF__, $(subst elf,__USING_ELF__, $(objformat)))
-CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head -D$(OBJF)
+CFLAGS=-c -g -I head $(envcflags) -I $(srcpath)/src/head -D$(OBJF)
 
 
 
@@ -12,17 +12,17 @@ all: misc modmaker$(EXE_SUFFIX) modview$(EXE_SUFFIX) cfrename$(EXE_SUFFIX)
 misc:
 	@ $(MAKE) -C misc all
 
-bin/%.o:
+bin/%.o: misc/%.c head/%.h
 	@ $(MAKE) -C misc all
 
 modmaker$(EXE_SUFFIX): modmaker.o init.o $(objformat)open.o cpp2kds.o bin/debug.o bin/clp.o
-	$(CC) -o $@ $? $(CFLAGS)
+	$(CC) -o $@ modmaker.o init.o $(objformat)open.o cpp2kds.o bin/debug.o bin/clp.o
 
 modview$(EXE_SUFFIX): modinfo.o bin/*.o
-	$(CC) $< -o $@ bin/*.o $(CFLAGS)
+	$(CC) $< -o $@ bin/*.o
 
 cfrename$(EXE_SUFFIX): cfrename.o bin/*.o
-	$(CC) $< -o $@ bin/*.o $(CFLAGS)
+	$(CC) $< -o $@ bin/*.o
 
 %.o : %.c head/*.h
 

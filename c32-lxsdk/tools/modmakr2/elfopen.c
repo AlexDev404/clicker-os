@@ -104,63 +104,91 @@ static ulong coff_symbolvalue(summary *sum, int idx)
  *  \param base: holds the virtual address of each section, used for reloc.
  *  \param externs: pointer that will receive the list of unresolved symbols.
  */
-static SymTable* elf_loadsymbols(FILE *f,ulong offset, ulong nb, 
-			       ulong base[], int nscn, 
+/**static SymTable* elf_loadsymbols(FILE *f,ulong offset, ulong nb, 
+   ulong base[], int nscn, 
 			       koList **externs)
+*/
+/*sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
+  &(sum->unresolved));
+*/
+//      elf_loadsymbols(f,sect,elfsections+sect->sh_link,sum);
+static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
+				 summary *sum)
 {
-#ifdef PORTED
+#ifndef PORTED
   SymTable *tgt;
+  char *strings=NULL;
   koList *unresolved=NULL;
-  SYMENT temp;
+  Elf32_Sym temp;
   int i,j;
-  enter(DBFILE,"coff::loadSymbols");
-  sign("allocating memory...\n");
-  tgt=(SymTable *)calloc(sizeof(SymTable),nb);
+  enter(DBFILE,"elf::loadSymbols");
+  
+  sign("loading %i bytes string table in memory ...", strtab->sh_size);
+  strings=calloc(strtab->sh_size,1);
+  fseek(f,strtab->sh_offset,SEEK_SET);
+  if (fread(strings,1,strtab->sh_size,f)!=strtab->sh_size) readError();
+  
+  sign("allocating memory for %i symbols...\n", symtab->sh_size/symtab->sh_entsize);
+  tgt=(SymTable *)calloc(sizeof(SymTable),symtab->sh_size/symtab->sh_entsize);
   sign("moving to table...\n");
-  fseek(f,offset,SEEK_SET);
+  fseek(f,symtab->sh_offset,SEEK_SET);
 
+  for (i=0;i<symtab->sh_size/symtab->sh_entsize;i++) {
+    if (fread(&temp,1,sizeof(temp),f)!=sizeof(temp)) readError();
+    sign("%i : \t%x (%i) class=%i\t",
+	 i,temp.st_value,temp.st_shndx,temp.st_info);
 
-  for (i=0;i<nb;i+=(temp.e_numaux+1)) {
-    fread(&temp,sizeof(SYMENT),1,f);
-    sign("%i : \t%x (%i) class=%i\t",i,temp.e_value,temp.e_scnum,temp.e_sclass);
-
-    tgt[i].name=coff_symbolname(f,&temp);
-    /** new **/
-    tgt[i].fromsection=temp.e_scnum;
+    tgt[i].name=(temp.st_name?strings+temp.st_name:"**NONAME**");
+    tgt[i].fromsection=temp.st_shndx;
     sign("\"%s\"\t",tgt[i].name);
 
-    if (temp.e_scnum>0 && temp.e_scnum<=nscn) {
-      switch(temp.e_sclass) {
-      case C_AUTO:
-      case C_REG:
-      case C_MOS ... C_FIELD:
-      case C_BLOCK ... C_EFCN:
-	tgt[i].addr=INVALID_ADDR;
-	sign("<TAGGED INVALID>");
-	break;
-      default:
-	if (!(temp.e_sclass==C_STAT && temp.e_type==T_NULL))
-	  tgt[i].addr=base[temp.e_scnum-1]+temp.e_value;
-	else tgt[i].addr=temp.e_value; // section ;)
-	sign("<%x>",tgt[i].addr);
+    tgt[i].addr=INVALID_ADDR;
+
+    switch(ELF32_ST_TYPE(temp.st_info)){
+    case STT_NOTYPE:
+      // externs have TYPE = NOTYPE and BIND = GLOBAL
+      if (temp.st_info==0) {
+	sign("-- informative only --\n");
 	break;
       }
-    }
-    else if (temp.e_scnum==0 && strncmp(tgt[i].name,".file",5) &&
-	     strncmp(tgt[i].name,".absolut",8)) {
-      if(!App.autoImported) {
-      	fprintf(stderr,"unexpected extern symbol [%s] (section %i)\n",
-		tgt[i].name,temp.e_scnum);
-	App.errors++;
+    case STT_OBJECT:
+    case STT_FUNC:
+      if (temp.st_shndx>0 && temp.st_shndx<=sum->nbSections && 
+	  ELF32_ST_BIND(temp.st_info)==STB_GLOBAL) {
+	//	if (!(temp.e_sclass==C_STAT && temp.e_type==T_NULL))
+	tgt[i].addr=sum->sectionsBase[temp.st_shndx-1]+temp.st_value;
+	//	else tgt[i].addr=temp.e_value; // section ;)
+	sign("<%x>\n",tgt[i].addr);
       } else {
-	unresolved=lCons(i,unresolved);
+	//	sign("Elf32_Sym [%ac]",sizeof(temp), &temp);
+	if(!App.autoImported) {
+	  fprintf(stderr,"unexpected extern symbol [%s] (section %i)\n",
+		  tgt[i].name,temp.st_shndx);
+	  App.errors++;
+	} else {
+	  unresolved=lCons(i,unresolved);
+	  sign("left for KDS autolink\n");
+	}
+	break;
+      case STT_SECTION:
+      case STT_FILE:
+	fprintf(stderr,"dunno what to do with %s related to section %i\n",
+		tgt[i].name, temp.st_shndx);
+	break;
       }
+      /*
+          else if (temp.st_shndx==0 && strncmp(tgt[i].name,".file",5) &&
+	     strncmp(tgt[i].name,".absolut",8)) {
+      */
     }
-    sign("\taux = %i",temp.e_numaux);
-    fseek(f,(long)temp.e_numaux*sizeof(SYMENT),SEEK_CUR);
-    *externs=unresolved;
-    sign("\n");
+    //    sign("\taux = %i",temp.e_numaux);
+    //    fseek(f,(long)temp.e_numaux*sizeof(SYMENT),SEEK_CUR);
+    //    *externs=unresolved;
+    //    sign("\n");
   }
+  sign("symbol table completed\n");
+  sum->symbols=tgt;
+  sum->unresolved=unresolved;
   leave();
   return tgt;
 #else
@@ -171,25 +199,24 @@ static SymTable* elf_loadsymbols(FILE *f,ulong offset, ulong nb,
 /**
  * load a whole section (data bits) plus header in memory.
  */
-static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s)
+static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s, char *strs)
 {
   SectionInfo *me=(SectionInfo*)calloc(sizeof(SectionInfo),1);
   void* data;
   long currPos;
-#ifdef PORTED
-  enter(DBFILE,"coff::loadSection");
-  sign("keeping old position\n");
-  currPos=ftell(f);
-  sign("loading section %s...\n",s->s_name);
-  sign("  load location is %x\n",s->s_paddr);
-  me->base=s->s_paddr;
-  sign("  size is %x\n",s->s_size);
-  me->size=s->s_size;
-  if (s->s_flags!=STYP_BSS) {
+
+  enter(DBFILE,"elf::loadSection");
+
+  sign("loading section %s...\n",strs+s->sh_name);
+  sign("  load location is %x\n",s->sh_addr);
+  me->base=s->sh_addr;
+  sign("  size is %x\n",s->sh_size);
+  me->size=s->sh_size;
+  if (s->sh_type==SHT_PROGBITS) {
     sign("reading raw datas...\n");
     data=(void*)calloc(1,me->size);
-    fseek(f,s->s_scnptr,SEEK_SET);
-    fread(data,1,me->size,f);
+    fseek(f,s->sh_offset,SEEK_SET);
+    if (fread(data,1,me->size,f)!=me->size) readError();
   }
   else {
     sign("no datas in BSS section\n");
@@ -198,13 +225,15 @@ static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s)
 
   me->data=data;
   sign("keeping a copy of the whole information.\n");
-    
-  me->header=(void*)calloc(SCNHSZ,1);
-  memcpy(me->header,s,SCNHSZ);
-  sign("moving back to sections\n");
-  fseek(f,currPos,SEEK_SET);
+  
+  //  me->header=(void*)calloc(SCNHSZ,1);
+  //  memcpy(me->header,s,SCNHSZ);
+  //  sign("moving back to sections\n");
+  me->header=s;
+  //  fseek(f,currPos,SEEK_SET);
+
   leave();
-#endif
+
   return me;
 }
 
@@ -220,7 +249,7 @@ static SectionInfo *elf_loadsection(FILE *f,Elf32_Shdr *s)
 summary *elf_analyse(FILE *f)
 {
   ushort nbs;          // how much SECTIONS do we have (?)
-  ulong symp,symn;     // where are symbols and how many are they ?
+  ulong symn;     // how many symbols are there ?
   summary *sum;
   int i;
 
@@ -265,35 +294,41 @@ summary *elf_analyse(FILE *f)
   sign("--- INSPECTING SECTIONS HEADERS ---\n");
   for (i=0;i<nbs;i++) {
     Elf32_Shdr *sect=elfsections+i;
+    char *name=secnames+sect->sh_name;
     sign("\nsection %i :",i);
 
     sum->sectionsBase[i]=sect->sh_addr;
     sign("name = %s, flags=%x ",secnames+sect->sh_name,sect->sh_flags);
-    if (sect->sh_type==SHT_PROGBITS) {
-      char *name=secnames+sect->sh_name;
+    switch(sect->sh_type) {
+    case SHT_PROGBITS: {
       if (!strcmp(name,".data")) {
 	sign("-- DATA SECTION FOUND\n");
-	sum->data=elf_loadsection(f,sect);
+	sum->data=elf_loadsection(f,sect,secnames);
       }
       else if (!strcmp(name,".text")) {
 	sign("-- TEXT SECTION FOUND\n");
-	sum->text=elf_loadsection(f,sect);
-      }
-      else if (!strcmp(name,".bss")) {
-	sign("-- BSS SECTION FOUND\n");
-	sum->bss=elf_loadsection(f,sect);
+	sum->text=elf_loadsection(f,sect,secnames);
       }
       else if (!strcmp(name,".link")) {
 	sign("-- LINK SECTION FOUND\n");
-	sum->link=elf_loadsection(f,sect);
+	sum->link=elf_loadsection(f,sect,secnames);
       }
-      else sign("-- SKIPPING UNKNOWN SECTION\n");
+      else error("unknown section carrying program bits!");
+      break;
     }
-
+    case SHT_NOBITS: 
+      if (!strcmp(name,".bss")) {
+	sign("-- BSS SECTION FOUND\n");
+	sum->bss=elf_loadsection(f,sect,secnames);
+      }
+      break;
+    case SHT_SYMTAB:
+      sign("-- loading symbols ...");
+      elf_loadsymbols(f,sect,elfsections+sect->sh_link,sum);
+      symn=sect->sh_size/sect->sh_entsize;
+      break;
+    }
   }
-  /*sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections,
-    &(sum->unresolved));
-  */
 
   
   sign("looking for init/reset");
@@ -329,9 +364,9 @@ summary *elf_analyse(FILE *f)
   
   leave();
   return sum;
-}  
+  }  
 
-#ifndef __PORTED__
+#ifdef PORTED
 //! do what has to be done in order to add a relocation entry to the symbol
 /*! - checks that the offset is not too big for 'next' encoding
  *  - checks that 'next' is not too big too.

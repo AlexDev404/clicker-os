@@ -61,4 +61,9 @@ typedef struct coffimage{
 #define _bin_SectionHeader SCNHDR
 #define _relocate coff_relocate
 
+
+#define MOD_INIT_MAGIC "_init"
+#define MOD_RESET_MAGIC "_reset"
+
+
 typedef struct external_filehdr CFhead;
