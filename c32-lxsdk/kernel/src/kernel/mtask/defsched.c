@@ -7,6 +7,7 @@
  **----------------------------------------------------------**
  ** Initial release : Pype - 17.04.01                        **
  ** Pype - 10.06.02 - updated for XLR8 architecture.         **
+ ** PYpe - 10.03.03 - added the "event" command.             **
  *************************************************************/
 
 #include <sys/global.h>
@@ -38,11 +39,17 @@ void _defaultPushBack(kThread *it)
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
 
+#ifdef __PARANOIA__
+  /** detects thread that are activated with 'unusual' states.
+   *  among others, it logs the very first use of the thread
+   * (state was KT_BUILD) and threads that have something 
+   * events-related.
+   */
   if ((it->stat&~KT_TSSOWNER)!=KT_SLEEP && 
       (it->stat&~KT_TSSOWNER)!=KT_RUNNING)
     log(KLOG_LOG,0,"pushback: target thread has unusual state\n"
 	" --> %4x.%4x - state=%x",it->pnfo->pid,it->id,it->stat);
-  
+#endif  
 
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
@@ -90,6 +97,11 @@ _activate(void *sdata, void *thread)
 method("event")
      //------------------------------------------------------------------
      //! schedules a thread in the "emergency" queue.
+     /*! the state of the thread will be turned to "KT_PENDINGEVENT" and
+      *  the e_prev/e_next pointers are used, leaving the "normal" prev/next
+      *  pointers free for another usage.
+      *  Threads that were already in an 'emergency' queue are dropped
+      */
      _evtactivate(void *sdata, void* thread)
 {
   kThread* it=thread;
@@ -97,9 +109,10 @@ method("event")
    
   kSysLock(&schedulerLock);
 
+#ifdef __PARANOIA__
   log(KLOG_DEBUG,0,"scheduler.event: event request for thread %4x.%4x",
       it->pnfo->pid,it->id);
-    
+#endif    
   /** XLR8: select the TSS for that thread 
    **/
   if (!(it->stat & KT_TSSOWNER)) {
@@ -116,24 +129,24 @@ method("event")
   it->stat=(it->stat&(~KT_EVENTMASK))|KT_PENDINGEVENT;
   if (sysDispatcher.urg) {
     kThread *tail=sysDispatcher.urg->e_prev;
-    log(KLOG_DEBUG,0,"queuing %x after %x",it->TSS_ID,tail->TSS_ID);
+    sign("queuing %x after %x",it->TSS_ID,tail->TSS_ID);
     tail->e_next=it;
     it->e_prev=tail;
     sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
     sysDispatcher.urg->e_prev=it;
   } else {
-    log(KLOG_DEBUG,0,"starting a new queue for %x...",it);
+    sign("starting a new queue for %x...",it);
     it->e_prev=it;
     sysDispatcher.urg=it;
     sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
   }
-
+#ifdef __PARANOIA__
   log(KLOG_DEBUG,0,"enqueued event thread Q[%4x] %4x<%4x>%4x",
       (sysDispatcher.urg?sysDispatcher.urg->id:0),
       ((it && it->e_prev)?it->e_prev->id:0),
       (it?it->id:0),
       ((it && it->e_next)?it->e_next->id:0));
-
+#endif
   kSysUnlock(&schedulerLock);
   leave();
 }
@@ -153,16 +166,20 @@ _defaultSuspend(void* Sdata,kThread* t)
     sign("remote-suspend detected. state=%x\n",t->stat&KT_STATEMASK);
     if ((t->stat&KT_STATEMASK)==KT_READY) {
       kSysLock(&schedulerLock);
+#ifdef __PARANOIA__
       log(KLOG_LOG,0,"unlinking remote thread %x(n=%x,p=%x)\n"
 	  "sysDispatcher.queue=%x",
 	  t,t->next,t->prev,sysDispatcher.queue);
       _dumpQueue(&sysDispatcher);
+#endif
       if (t->prev->next==t) t->prev->next=t->next;
       if (t->next) t->next->prev=t->prev;
       else sysDispatcher.queue->prev=t->prev;
       if (sysDispatcher.queue==t)
 	sysDispatcher.queue=t->next;
+#ifdef __PARANOIA__
       _dumpQueue(&sysDispatcher);
+#endif
       sign("done.\n");
       kSysUnlock(&schedulerLock);
     }
