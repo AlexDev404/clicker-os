@@ -5,6 +5,7 @@
  **------------------------------------------------------------**
  ** Initial release : pype @ ??.04.01                          **
  ** Last change : pype @ 30.05.02 - ready for xlr8 ?           **
+ ** pype @ 22.04.04 - moved ia32Flags to x86/cpu.h             **
  ****************************************************************/
 
 
@@ -14,6 +15,8 @@
 
 #define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
 #define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
+
+#include <x86/cpu.h>
 
 typedef unsigned int bit;
 
@@ -29,27 +32,6 @@ typedef union ia32Selector {
 } ia32Selector;
 
 
-//! defines the 'machine status' flags.
-typedef enum ia32Flags {
-  IA32_INITFLAGS=         2,   //!< default eFlags value
-  IA32_CARRY=             1,
-  IA32_PARITY=            4,
-  IA32_AUXILIARY=      0x10,
-  IA32_ZERO=           0x40,
-  IA32_SIGN=           0x80,
-  IA32_TRAP=          0x100,   //!< step by step mode
-  IA32_INTERRUPT=     0x200,   //!< interrupts disable
-  IA32_DIRRECTION=    0x400,
-  IA32_OVERFLOW=      0x800,
-  IA32_IOPL=         0x3000,
-  IA32_NESTED=       0x4000,   //!< nested task call (i.e. a retf or iret will switch tasks)
-  IA32_RESUME=      0x10000,  
-  IA32_V86=         0x20000,   //!< virtual mode engaged.
-  IA32_ALIGN=       0x40000,   //!< enable alignment check memory references
-  IA32_VIF=         0x80000,   //!< virtual interrupt flag (image of IF)
-  IA32_VIP=        0x100000,   //!< pending virtual interrupt
-  IA32_ID=         0x200000,   //!< supports CPUID if modifiable.
-} ia32Flags;
 
 
 

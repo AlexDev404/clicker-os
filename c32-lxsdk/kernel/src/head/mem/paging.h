@@ -52,6 +52,10 @@ typedef enum pgAttributes {
 
 //! informations about an address space.
 /*! the current space is a glocal that can be obtained with pgCurrSpace macro.
+ *
+ *  *** WARNING*** do not change the place where 'pdbr_copy' stands without
+ *                 changing core/head/einstein.ash aswell. This should be 
+ *                 updated for cleaner design ASAP.
  */
 struct pgSpace {
   struct avlNode pointers;

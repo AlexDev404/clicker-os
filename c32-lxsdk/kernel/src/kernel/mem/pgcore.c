@@ -206,7 +206,11 @@ kStatus pgCoreInit()
 
   sign("done\nactivating paging...");
   anykey();
-  enablePaging();
+  /** this calls a piece of ASM stuff 
+      enablePaging();
+  **/
+  wcr3(sysSpace.pdbr_copy);
+  scr0(CR0_PG);
   pgActivated=1;
   kprint("Paging %CEnabled!%C",CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok\n"); anykey();

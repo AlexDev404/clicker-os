@@ -8,6 +8,7 @@
  **-----------------------------------------------------------------**
  ** Initial release : pype - 27.04.01 - extracted from microkernel  **
  ** Last debug : error status was not correctly forwarded in CLUSTER**
+ ** Last Change : pype - 22.04.04 enabling SYS COW                  **
  *********************************************************************/
 
 #define __PAGER2__
@@ -22,7 +23,7 @@
 #include <sys/interrpt.h>
 #include <mem/cellman.h>
 #include <sys/display.h>
-
+#include <x86/cpu.h>
 
 #include <mem/ppos.h>
 #include <slang.h>
@@ -132,7 +133,21 @@ kStatus init()
   enter(DBINIT,"pager2::pager2");
 
   level=0;
-  //  _init();
+  kprint("enabling system Copy On Write support...");
+
+  scr0(0x10000);
+
+  /*
+  
+  {
+    dword cr0;
+    asm volatile("mov %%cr0,%0":"=r"(cr0));
+    
+    cr0|=0x10000; // toggle the CR0.wp flag...
+    asm volatile("mov %0,%%cr0"::"r"(cr0));
+  }
+  */
+
   level++;
   /*#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
     localCellClass=moFindClass(CELL_MAGIC);
@@ -145,7 +160,7 @@ kStatus init()
     level++;
     #endif
   */
-  kprint("initialising page frame viewer...");
+  kprint("ok\ninitialising page frame viewer...");
   anykey();
 
   kprint("ok\ninitialising page frame counter...");

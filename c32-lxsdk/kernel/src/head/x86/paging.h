@@ -9,6 +9,7 @@
  ** Initial release : pype - 4.3.1                                   **
  ** Last change: pype - 2.8.1 - write access modifiers.              **
  ** pype - 1.10.3 : more comments and virtual address macros         **
+ ** pype - 22.4.4 : use x86/cpu.h for accessing cr* registers        **
  *********************************************************************/
 
 
@@ -18,6 +19,8 @@
 #ifndef __IA32__
 #error "Wrong Architecture"
 #endif
+
+#include <x86/cpu.h>
 
 // Architecture dependent constants.
 //! size in bytes of a page
@@ -175,24 +178,26 @@ static __inline__
 //! get back the absolute address that led to PAGEFAULT exception
 vaddr_t pgGetPageFaultAddress()
 {
-  dword ret;
-  asm volatile("mov %%cr2,%0":"=r"(ret));
-  return ret;
+  //  dword ret;
+
+  //  asm volatile("mov %%cr2,%0":"=r"(ret));
+  return rcr2();
 }
 
 static __inline__
 //! get the page directory address (physical)
 dword pgGetDirectoryAddress()
 {
-  dword ret;
-  asm volatile("mov %%cr3,%0":"=r"(ret));
-  return ret;
+  //  dword ret;
+  //  asm volatile("mov %%cr3,%0":"=r"(ret));
+  return rcr3(); //ret;
 }
 
 static __inline__
 void pgSetDirectoryAddress(dword pdbr)
 {
-  asm volatile("mov %0,%%cr3"::"r"(pdbr));
+  scr3(pdbr);
+  //  asm volatile("mov %0,%%cr3"::"r"(pdbr));
 }
 
 //=====================================================================
