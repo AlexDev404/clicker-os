@@ -31,6 +31,7 @@ void init()
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
   unsigned videomode=0;
+  unsigned pixwidth, pitch;
 
   extern struct screen_ops Screen24, Screen32;
 
@@ -43,11 +44,11 @@ void init()
   {
     unsigned success;
     asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-		 "0"(modes+0x10000),"1"("l800x600x24-col"),"c"(sizeof("l800x600x24-col")));
+		 "0"(modes+0x10000),"1"("800x600x24-col"),"c"(sizeof("800x600x24-col")));
     if (success) screen=&Screen24;
     else {
       asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-		   "0"(modes+0x10000),"1"("l800x600x32-col"),"c"(sizeof("l800x600x32-col")));
+		   "0"(modes+0x10000),"1"("800x600x32-col"),"c"(sizeof("800x600x32-col")));
       if (success) screen=&Screen32;
     }
   }
@@ -73,11 +74,26 @@ void init()
       vram=m.vram;
   }
   if (!video) *((unsigned*)0xdeadbeaf)=2;
+
+
   
-  {
+  if (screen==&Screen24) {
     unsigned char *vr=vram;
+    pixwidth=3;
+    pitch=2400;
     for (row=0;row<600;row++) {
-      for (col=0;col<800;col++,vr+=3) {
+      for (col=0;col<800;col++,vr+=pixwidth) {
+	vr[0]=255;
+	vr[1]=(row+col)/12;
+	vr[2]=44+row/22;
+      }
+    }
+  } else {
+    unsigned char *vr=vram;
+    pixwidth=4;
+    pitch=3200;
+    for (row=0;row<600;row++) {
+      for (col=0;col<800;col++,vr+=pixwidth) {
 	vr[0]=255;
 	vr[1]=(row+col)/12;
 	vr[2]=44+row/22;
@@ -102,13 +118,13 @@ void init()
       screen->fillrect(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0,8,8);
       
       c=(d0&128)?127:255;
-      screen->fillrect(vram+16*3,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
+      screen->fillrect(vram+16*pixwidth,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
       
       c=(d1&128)?127:255;
-      screen->fillrect(vram+32*3,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
+      screen->fillrect(vram+32*pixwidth,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
 
       c=(extra&128)?127:255;
-      screen->fillrect(vram+48*3,(extra&4)?c:0,
+      screen->fillrect(vram+48*pixwidth,(extra&4)?c:0,
 		  (extra&2)?c:0,
 		  (extra&1)?c:0,8,8);
       
@@ -116,7 +132,7 @@ void init()
       if (x>800) x=800;
       if (y<0) y=0;
       if (y>600) y=600;
-      screen->fillrect(vram+x*3+y*2400,255,i&255,i&255,8,8);
+      screen->fillrect(vram+x*pixwidth+y*pitch,255,i&255,i&255,8,8);
     }
   }
 }

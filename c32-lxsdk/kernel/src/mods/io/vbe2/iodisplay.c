@@ -140,8 +140,18 @@ server "dev.display" {
 
       enter(DBIO|DBINIT,"display:modes::setMode");
       in.x.ax=0x4f02;
-      in.x.bx=0x4000|m->mode;
+      in.x.bx=m->mode;
       vmi=vbeGetModeInfo(m->mode);
+
+      if (!(vmi->attributes&32)) {
+	log(KLOG_WARNING,0,"switching to non-linear mode\n"
+	    "  attr=%2x, bank=%iKB, screen=%iKB",
+	    (unsigned)vmi->attributes, (unsigned)vmi->bank_size,
+	    (vmi->pitch*vmi->Yres)/1024);
+	sign("non-linear mode requested !?\n");
+	skiplevel=-1;
+	anykey();
+      }
 
       if (vmi) {
 	struct pgfList pf={
@@ -218,8 +228,7 @@ kStatus vbeAddDevice(ioDeviceNfo *dev)
 	static char* memmodel[]={
 	  "txt","cga","her","pln","pck","xxx","col","yuv","inv"
 	};
-	kprints(modename,sizeof(modename),"%s%ix%ix%i-%s",
-		vmi->attributes&32?"l":"b",// Linear or Banked framebuffer ?
+	kprints(modename,sizeof(modename),"%ix%ix%i-%s",
 		vmi->Xres, vmi->Yres, vmi->bpp,
 		memmodel[vmi->memory_model>7?8:vmi->memory_model]);
 
