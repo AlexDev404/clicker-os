@@ -38,13 +38,13 @@ autoinit.c: $(fullsources)
 	@echo "rebuilding autoinit.c ..."
 	$(mkinit) $(fullsources) >autoinit.c
 
-exports: $(exports) head/api/kernel.api
+exports: $(exports) head/api/kernel.sym
 	@echo "kds-exports done"
 $(exports): exports.c
 	@ echo "compiling kds-exports ..."
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
-head/api/kernel.api: exports.c
+head/api/kernel.sym: exports.c
 	@ perl $(toolpath)/misc/mkapi.pl kernel $< >$@
 
 exports.c : $(slangsources) $(slang)

@@ -58,5 +58,6 @@
 #define implements(x)
 #define method(x) int
 #define import(x)
+#define objexp(x)
 #define client(x,y...) kdsClient*
 #endif
