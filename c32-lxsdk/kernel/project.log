@@ -1999,3 +1999,11 @@ hey.	Started the development of the EE subsystem. for the sake of ease
 | ## |
 +----+	Still have something weird with the registration of 'ENV-' memory class
 	should be deeper investigated...
+	
+3.10.3
+Hmm     I need a new way to handle memory areas, and i also need a technique
+	to reuse cell allocators (so that you just say "give me the cell 
+	allocator that has the properties X in this address space, and the
+	system would find it.
+	
+	

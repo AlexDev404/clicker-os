@@ -75,9 +75,9 @@ moClass * moFindSystemClass(int id)
   return xleave(moClass*,ref);
 }
 
-symbols group("ksyms")
+symbols group("ksyms.mo")
      /*! \addtogroup einstein @{ */
-export("moCompare")
+export("Compare")
 //! comparison function to retreive objects from a same class.
 /*! This function must allow to retreive an object wich covers
  *  a given address from the base address and the size of the
@@ -93,7 +93,7 @@ int moCompare(moKey *key1, moKey *key2)
   return intleave(0);
 }
 
-export("moRegisterClass")
+export("RegisterClass")
 //! register a memory class.
 /*! stores the class structure in the current process' classes tree.
  *  If the common class namer has been enabled and this class is
@@ -114,7 +114,7 @@ kStatus moRegisterClass(moClass *me)
   return intleave(avlAdd(pgCurrSpace()->moClasses,me,NULL));
 }
 
-export("moCloneClass")
+export("CloneClass")
 //! the regular class descriptor cloning.
 /*! in addition to allocate memory and copying datas, this function
  *  also clears the neighbourghood pointers so that you can safely
@@ -146,7 +146,7 @@ moClass* moCloneClassDescriptor(moClass *mc)
 }
 
 
-export("moFindClass")
+export("FindClass")
 //! get a memory class from it's symbolic identifier
 /*! The ID is first searched within the local classes tree of the
  *  current address space. If this operation fails, the class is
@@ -169,6 +169,8 @@ moClass *moFindClass(int id)
       mc=moCloneClassDescriptor(ref);
       if (mc->handler) mc->handler(mc,NULL,MOCMD(IMPORT,NULL));
       anykey();
+    } else {
+      log(KLOG_ERROR,KERR_NOENT,"sorry, cannot import memory class %s",ref->id.name);
     }
   }
   return xleave(moClass*,mc);
