@@ -3,7 +3,23 @@
 #include <sys/eclass.h>
 #include <mem/cellman.h>
 
-struct cmControl *messages=NULL;
+/*!
+ * \class eMsg
+ * Events messages. This has code to generate and free message objects.
+ * don't forget to
+ */
+
+
+
+extern moClass cmClass;
+cmControl *messages=NULL;
+cmInit messagesInit = {
+  KMEM_KERNEL,
+  KMEM_KERNEL,
+  sizeof(eMsg),
+  4096,
+  16
+};
 
 static eMsg* _newMsg(eId id, dword data1, dword data2) 
 {
@@ -26,3 +42,11 @@ static void _disposeMsg(eMsg *m)
   leave();
 }
 
+static kStatus _initMsgClass() {
+  moObject *it=NULL;
+  if (it=cmClass.new(&cmClass,&messagesInit)) {
+    messages = (cmControl*) it->controller;
+    return SUCCESS;
+  }
+  return FAIL;
+}
