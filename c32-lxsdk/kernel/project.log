@@ -1697,3 +1697,11 @@ Aargh.	I'm giving events engine a try, and some parameters seems not
 	
 c00l    The first event has been received correctly (after a lot of
         missing assignments have been patched :)... 
+
+05.02.03
+Hmm...	I'm adding the "kdsDomain" stuff. A bug has just been patched in
+	modules modnamers=(lCons(NULL,NULL)) led to NULL->domain at the
+	root of the naming system, which wasn't fair :)
+	
+	The basic behaviour of KDS naming system has been restored except
+	for the KDS debugging module, which actually displays nothing ...

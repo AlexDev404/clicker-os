@@ -265,9 +265,7 @@ kStatus modInit()
   else return intleave(FAIL);
 
 
-  // reminder: if an operation gets NULL as namer, it will use
-  // the GLOBAL (root) namer.
-  modNamers=lCons(NULL,NULL);
+  modNamers=lCons(kdsMain.root,NULL);
   kdsFlushInterner(&kdsMain);
   modCreateDefaultSets();
 
