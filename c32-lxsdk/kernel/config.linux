@@ -28,10 +28,10 @@ zip=zip
 
 # main pathes:
 # where did you put the sources ??
-srcpath=$(HOME)/C32
+srcpath=$(CLICKER)/kernel
 
 # where did you put the tools (slang, modmaker ...)
-toolpath=$(HOME)/C32/othermisc
+toolpath=$(CLICKER)/tools
 
 objformat=elf
 objextension=elf

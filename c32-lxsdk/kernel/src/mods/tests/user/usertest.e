@@ -12,6 +12,236 @@
 
  
 # 1 "../../../head/api/kernel.api" 1
+ 
+
+
+
+ 
+ 
+
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+
+ 
+
+ 
+ 
+ 
+
+
+
+
+
+
+
+ 
+ 
+
+
+
+
+
+ 
+ 
+ 
+
+
+
+ 
+ 
+
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+ 
+
+
+
+
+
+ 
+ 
+
+
+
+
+
+ 
+ 
+
+ 
+ 
+
+
+ 
+ 
+ 
+
+
+
+
+
+
+ 
+ 
+
+
+
+
+ 
+ 
+
+
+
+ 
+ 
+ 
+ 
+
+
+ 
+ 
+
+
+
+
+
+
+
+
+
+
+ 
+ 
+ 
+
+
+
+
+ 
+ 
+ 
+ 
+
+
+
+
+ 
+ 
+ 
+ 
+ 
+
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+
+
+
+
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+ 
+
+
+
+ 
+ 
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+ 
+ 
+
+ 
+ 
+ 
+ 
+
+ 
+
+ 
+ 
+ 
+ 
+
+ 
+ 
+
+
+
+
+ 
+ 
+ 
+
+ 
+ 
+
+ 
+ 
+ 
+ 
+
+
+
+
+
+
+ 
+ 
+
+
 # 13 "usertest.c" 2
 
 # 1 "../../../head/api/process.api" 1
@@ -98,10 +328,10 @@ static void* memscan(const void* src,int c,int n);
 static int strlen(const char *s);
 
 
-extern void *code32a asm("code32a");
 
 
 
+extern void *code32a__5ksyms;
 
 
 
@@ -333,12 +563,12 @@ enum debugmasks
 
  
 
-extern int DbMsk;     
-extern int DbLvl;     
-extern int DbPid;     
+extern int mask__Q25ksyms5debug ;     
+extern int level__Q25ksyms5debug ;     
+extern int pid__Q25ksyms5debug ;     
 extern int DbTop;     
-extern int DbStk[];   
-extern char *DbNam[]; 
+extern int stack__Q25ksyms5debug [];   
+extern char * names__Q25ksyms5debug []; 
 # 62 "../../../head/sys/debug.h"
 
 # 85 "../../../head/sys/debug.h"
@@ -352,12 +582,12 @@ extern char *DbNam[];
 
 
 
-void enter(int mask, char *name);
-void leave();
+void enter__5ksyms (int mask, char *name);
+void leave__5ksyms ();
 void dump_array(int nb,void *pos,char type);
-void sign(char *s,...);
-void anykey(void);
-int  intleave(int r);
+void sign__5ksyms (char *s,...);
+void anykey__5ksyms (void);
+int  intleave__5ksyms (int r);
 
 
 # 117 "../../../head/sys/debug.h"
@@ -370,8 +600,8 @@ int  intleave(int r);
 
 
 
-void fatal(char *cause);
-void error(char *cause);
+void fatal__5ksyms (char *cause);
+void error__5ksyms (char *cause);
 
 
 # 52 "../../../head/sys/global.h" 2
@@ -644,7 +874,7 @@ void seterrno(kError x)
  
 
 
-void log(kErrlevel lvl, kError code,char *format,...);
+void log__5ksyms (kErrlevel lvl, kError code,char *format,...);
 
 
  
@@ -668,13 +898,13 @@ void log(kErrlevel lvl, kError code,char *format,...);
 
 extern int interrupting;
 extern int unlocked;
-extern int DbPid;
+extern int pid__Q25ksyms5debug ;
 extern int skiplevel;
-extern int uptime;
+extern int uptime__6system ;
 extern int pgNbFaults;
 extern int initLevel;
 extern int pgActivated;
-extern int cpuCount;
+extern int cpuCount__Q312services$var3sys9scheduler ;
 
 
 
@@ -1220,10 +1450,10 @@ void vsetUninit(vset_object *me)
 
 
 
-comparer setWordCompare;
-comparer setIntCompare;
-comparer setStrCompare;
-comparer setByteCompare;
+comparer word__Q25koLib7compare ;
+comparer int__Q25koLib7compare ;
+comparer string__Q25koLib7compare ;
+comparer byte__Q25koLib7compare ;
 
 
 
@@ -1245,7 +1475,7 @@ comparer setByteCompare;
 
 
 
-extern struct avl_class setAvlClass;
+extern struct avl_class avl__Q25koLib3set ;
 extern struct setcursor_class setcAvlClass;
 
 
@@ -1306,22 +1536,7 @@ typedef avlcursor_object avlCursor;
 typedef kStatus(avl_delMethod)(avl_object*,void*);
 typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
 
-
-
-avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-void avlDtor(avlTree *me);
-kStatus avlAdd(avlTree *me,void *item,void *key);
-avlNode* avlDel(avlTree *me,void *key);
-void* avlFind(avlTree *me,void *key);
-avlcursor_object* avlMap (avlTree *me);
-
-
-
-
-
-
-
-
+# 77 "../../../head/koLib/setavl.h"
 
 
 
@@ -1525,9 +1740,9 @@ struct moClass {
 
 
 
-int moCompare(void *key1, void* key2);
+int moCompare__5ksyms (void *key1, void* key2);
 void moSetKey(void *dst, void *key);
-moClass* moCloneClassDescriptor(moClass *mc);
+moClass* moCloneClass__5ksyms (moClass *mc);
 
 
 
@@ -1555,7 +1770,7 @@ static inline kStatus moAddObject(moClass *_class,moObject *object)
 {
   kStatus ok;
   { dword __flags; asm volatile("pushf;cli;pop %0":"=g"(__flags)) ;
-  ok=avlAdd(&(_class->objects),object,(void*)0L );
+  ok= avl__Q25koLib3set .add (&(_class->objects),object,(void*)0L );
   asm volatile("push %0;popf"::"g"(__flags)); } ;
   return ok;
 }
@@ -1565,7 +1780,7 @@ static inline moObject* moDelObject(moClass *_class,moObject *me)
   moKey *k=(moKey*)&(me->base);
   moObject *ret;
   { dword __flags; asm volatile("pushf;cli;pop %0":"=g"(__flags)) ;
-  ret=(moObject *)avlDel(&(_class->objects),k);
+  ret=(moObject *)avl__Q25koLib3set .del (&(_class->objects),k);
   asm volatile("push %0;popf"::"g"(__flags)); } ;
   return ret;
 }
@@ -1574,14 +1789,14 @@ static inline moObject *moFindObject(moClass *_class, moKey *key)
 {
   moObject *m;
   { dword __flags; asm volatile("pushf;cli;pop %0":"=g"(__flags)) ;
-  m=(moObject*)avlFind(&(_class->objects),key);
+  m=(moObject*)avl__Q25koLib3set .find (&(_class->objects),key);
   asm volatile("push %0;popf"::"g"(__flags)); } ;
   return m;
 }
 
 
-kStatus moRegisterClass(moClass *me);
-moClass *moFindClass(int id);
+kStatus moRegisterClass__5ksyms (moClass *me);
+moClass * moFindClass__5ksyms (int id);
 
 
 
@@ -1646,14 +1861,14 @@ typedef struct kmemBlocHeader {
  
 
 
-void* kalloc(kmemProp p,int size);
-void* kealloc(kmemProp p,int size,int extra);
-kStatus kfree(void *ptr);
-kStatus kmRegister(char *name,kmemProp p, void* base, dword size, void* manager,
+void* kalloc__5ksyms (kmemProp p,int size);
+void* kealloc__5ksyms (kmemProp p,int size,int extra);
+kStatus kfree__5ksyms (void *ptr);
+kStatus kmRegister__5ksyms (char *name,kmemProp p, void* base, dword size, void* manager,
 		   kmem_allocFct *alloc, kmem_freeFct *free);
 kmemManInfo *kmFindA(void* addr);
 kmemManInfo *kmFindP(kmemProp p);
-void kmSetFull(void *man,int full);
+void kmSetFull__5ksyms (void *man,int full);
 
 
 # 15 "../../../head/mem/prog.h" 2
@@ -1758,11 +1973,11 @@ typedef struct kSemaphore{
 
 
 
-void ksemWait(kSemaphore *s);
-kStatus ksemTry(kSemaphore *s);
-void ksemSignal(kSemaphore *s);
-kSemaphore* ksemNew(int count);
-void ksemKill(kSemaphore *me);
+void wait__Q35koLib5share10kSemaphore (kSemaphore *s);
+kStatus try__Q35koLib5share10kSemaphore (kSemaphore *s);
+void signal__Q35koLib5share10kSemaphore (kSemaphore *s);
+kSemaphore* CTOR__Q35koLib5share10kSemaphore (int count);
+void DTOR__Q35koLib5share10kSemaphore (kSemaphore *me);
 
 
 
@@ -1805,10 +2020,10 @@ typedef struct kQueue {
 
 
 
-kQueue* kmsgNew(int places, void *xbase, int size);
-void kmsgKill(kQueue *q);
-void kmsgGet(kQueue *q,struct kMsg *target, void* xitem);
-void kmsgPut(kQueue *q,struct kMsg *message, void* xitem);
+kQueue* CTOR__Q35koLib5share6kQueue (int places, void *xbase, int size);
+void DTOR__Q35koLib5share6kQueue (kQueue *q);
+void get__Q35koLib5share6kQueue (kQueue *q,struct kMsg *target, void* xitem);
+void put__Q35koLib5share6kQueue (kQueue *q,struct kMsg *message, void* xitem);
 
 
 
@@ -2037,16 +2252,16 @@ typedef struct kdsNamer {
 
 
 
-kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user);
-kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val);
-kdsValue kdsLookup(kdsNamer *n, char *path, byte *type);
-char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
-kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
-kStatus kdsUnregister(kdsNamer *n, char *path);
+kdsNamer* findpath__Q25ksyms3kds (kdsNamer *from, char *path, char **terminal, int user);
+kStatus register__Q25ksyms3kds (kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val);
+kdsValue lookup__Q25ksyms3kds (kdsNamer *n, char *path, byte *type);
+char* rlookup__Q25ksyms3kds (kdsNamer *n, char *path,int uid, byte *type);
+kStatus update__Q25ksyms3kds (kdsNamer *n, char *path, kdsValue val);
+kStatus unregister__Q25ksyms3kds (kdsNamer *n, char *path);
 
-char *kdsIntern(char *ext);
-char* kdsValidate(char *i);
-void kdsDiscard(char*i);
+char * intern__Q25ksyms3kds (char *ext);
+char* validate__Q25ksyms3kds (char *i);
+void discard__Q25ksyms3kds (char*i);
 
 
 
@@ -2119,10 +2334,10 @@ kStatus krtCheck(kRefTable *t,int *x)
 }
 
 
-kStatus krt_new(kRefTable *me);
-void krt_kill(kRefTable *me);
-int krtRegister(kRefTable *me,int *addr);
-void krtUnregister(kRefTable *me,int *addr);
+kStatus CTOR__Q35koLib4misc9kRefTable (kRefTable *me);
+void DTOR__Q35koLib4misc9kRefTable (kRefTable *me);
+int register__Q35koLib4misc9kRefTable (kRefTable *me,int *addr);
+void unregister__Q35koLib4misc9kRefTable (kRefTable *me,int *addr);
 
 # 17 "../../../head/mem/cellman.h" 2
 
@@ -2718,15 +2933,15 @@ kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp);
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[]);
 void kdsImplementDtor(kdsImplement *me);
 void kdsRegisterClient(kdsImplement *me, kdsClient *client);
-void kdsUnregisterClient(kdsClient *me);
+void unregisterClient__Q25ksyms3kds (kdsClient *me);
 
  
 kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[]);
 void kdsClientDtor(kdsClient *me);
-kdsError kdsInvoque(kdsClient *me, int no, void *m);
+kdsError invoque__Q25ksyms3kds (kdsClient *me, int no, void *m);
 kStatus kdsClientRefresh(kdsClient *me);
-kdsError kdsLock(kdsClient *me);
-void kdsUnlock(kdsClient *me);
+kdsError lock__Q25ksyms3kds (kdsClient *me);
+void unlock__Q25ksyms3kds (kdsClient *me);
 
  
 kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
@@ -2742,8 +2957,8 @@ kStatus kdsAddInterface(kdsService *svc, char *name, kdsInterface *itf);
 kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode);
 kStatus kdsAddServer(kdsService *svc, kdsServer *me, kdefImplement implementations[],struct kQueue *msgqueue);
 void kdsRemoveServer(kdsService* me, char* server);
-kdsError kdsSend(kdsService *svc, char *code, void *msg);
-kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
+kdsError send__Q25ksyms3kds (kdsService *svc, char *code, void *msg);
+kdsClient * addClient__Q25ksyms3kds (kdsService *svc,char *interface,char **names,
 			kdsProcPtr **tbl);
 
 
@@ -3270,7 +3485,7 @@ struct pcontext {
   kProcess pnfo;
 };
 
-extern struct kProcess sysProcess;
+extern struct kProcess sysProcess__5ksyms ;
 
 
 # 21 "../../../head/sys/thread.h" 2
@@ -3450,11 +3665,11 @@ enum kThreadError {
 extern struct kdsClient* SchedulerClient;
 
 void farCall(dword offset, word segment);
-kThread *threadCreate(kProcess *pnfo,void *entry,
+kThread * create__Q25ksyms6thread (kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
-void threadShield();
-void threadUnshield();
-kStatus threadKill(threadID_t id);
+void shield__Q25ksyms6thread ();
+void unshield__Q25ksyms6thread ();
+kStatus kill__Q25ksyms6thread (threadID_t id);
 
 
 enum scheduler_methods{
@@ -3705,39 +3920,39 @@ extern kdsClient *clusterClient;
 static inline pgCluster* pgClusterNew(moClass *cls)
 {
   struct pgCNMsg m={_class:cls};
-  if (kdsInvoque(clusterClient,1,&m)==KDSE_OK) return m.cluster;
+  if (invoque__Q25ksyms3kds (clusterClient,1,&m)==KDSE_OK) return m.cluster;
   else return (void*)0L ;
 }
 
 static inline void pgClusterKill(pgCluster *cl)
 {
   struct pgCNMsg m={cluster:cl};
-  kdsInvoque(clusterClient,2,&m);
+  invoque__Q25ksyms3kds (clusterClient,2,&m);
 }
 
 static inline dword pgClusterGet(pgCluster *cl, int size)
 {
   struct pgCGMsg m={cluster:cl,size:size};
-  if (kdsInvoque(clusterClient,3,&m)==KDSE_OK) return m.base;
+  if (invoque__Q25ksyms3kds (clusterClient,3,&m)==KDSE_OK) return m.base;
   else return 0;
 }
 
 static inline void pgClusterFree(pgCluster *cl, dword base, int size)
 {
   struct pgCGMsg m={cluster:cl, base:base, size:size};
-  kdsInvoque(clusterClient,4,&m);
+  invoque__Q25ksyms3kds (clusterClient,4,&m);
 }
 
 static inline kStatus pgClusterRegion(pgCluster *cl, dword b, int s)
 {
   struct pgCGMsg m={cluster:cl, base:b, size:s};
-  return (kdsInvoque(clusterClient,5,&m)==KDSE_OK);
+  return (invoque__Q25ksyms3kds (clusterClient,5,&m)==KDSE_OK);
 }
 
 static inline kStatus pgClusterSetMode(pgCluster *cl, int mode)
 {
   struct pgCGMsg m={cluster:cl, size:mode};
-  return (kdsInvoque(clusterClient,6,&m)==KDSE_OK);
+  return (invoque__Q25ksyms3kds (clusterClient,6,&m)==KDSE_OK);
 }
 
 
@@ -3757,7 +3972,7 @@ extern struct kdsClient* frameViewerClient;
 static inline dword pgMap(int n, dword first)
 {
   struct pgFVMsg m={nb:n, pages:{first:first}};
-  if (kdsInvoque(frameViewerClient,1,&m)==KERR_OK)
+  if (invoque__Q25ksyms3kds (frameViewerClient,1,&m)==KERR_OK)
     return m.logical;
   else return 0;
 }
@@ -3771,7 +3986,7 @@ static inline dword pgMap(int n, dword first)
 static inline void pgUnmap(int n,dword logical)
 {
   struct pgFVMsg m={nb:n,logical:logical};
-  kdsInvoque(frameViewerClient,2,&m);
+  invoque__Q25ksyms3kds (frameViewerClient,2,&m);
 }
 
 
@@ -3784,14 +3999,14 @@ extern kdsClient *spaceClient;
 static inline void spaceCtor(enum pgSpaceCopyMode md,processInitType *init)
 {
   struct pgSNMsg m={copyMode:md, init:init};
-  kdsInvoque(spaceClient,1,&m);
+  invoque__Q25ksyms3kds (spaceClient,1,&m);
 };
 
 static inline pgSpace* spaceSearch(dword pdbr)
 {
   struct pgASMsg m={key:pdbr};
   
-  if (kdsInvoque(spaceClient,3,&m)==KDSE_OK) return m.descriptor;
+  if (invoque__Q25ksyms3kds (spaceClient,3,&m)==KDSE_OK) return m.descriptor;
   else return (void*)0L ;
 }
 
@@ -3866,14 +4081,14 @@ enum process_pidtable_methods {
 static inline kProcess *pidLookup(int pid)
 {
   struct pidmsg m={pid:pid};
-  if (kdsInvoque(pidClient,PROC_PID_LOOKUP,&m)==KDSE_OK)
+  if (invoque__Q25ksyms3kds (pidClient,PROC_PID_LOOKUP,&m)==KDSE_OK)
     return m.proc;
   else return (void*)0L ;
 }
   
 static inline kStatus pidEnum(struct pidmsg *m)
 {
-  if (kdsInvoque(pidClient,PROC_PID_ENUM,m)==KDSE_OK
+  if (invoque__Q25ksyms3kds (pidClient,PROC_PID_ENUM,m)==KDSE_OK
       && m->pid!=-1) return 1 ;
   else return 0 ;
 }
@@ -3881,14 +4096,14 @@ static inline kStatus pidEnum(struct pidmsg *m)
 static inline void pidStore(int pid, kProcess *proc)
 { 
   struct pidmsg m={pid:pid,proc:proc};
-  kdsInvoque(pidClient,PROC_PID_STORE,&m);
+  invoque__Q25ksyms3kds (pidClient,PROC_PID_STORE,&m);
 }
 
 
 static inline int pidNew()
 {
   struct pidmsg m;
-  if (kdsInvoque(pidClient,PROC_PID_NEW,&m)==KDSE_OK)
+  if (invoque__Q25ksyms3kds (pidClient,PROC_PID_NEW,&m)==KDSE_OK)
     return m.pid;
   else return 0;
 }
@@ -4035,14 +4250,14 @@ void printhline(console *con,char x,char y,char len,
 void printvline(console *con,char x,char y,char len,
 		char stx,char etx,char txt);
 
-extern dspBoxPattern bigBox,smallBox;
+extern dspBoxPattern bigBox__Q212services$var7display ,smallBox__Q212services$var7display ;
 
 
 
 
-void kprint(char *msg, ...);
-void kprintc(console *con, char *msg,...);
-extern console banners[];
+void kprint__5ksyms (char *msg, ...);
+void kprintc__5ksyms (console *con, char *msg,...);
+extern console banners__Q212services$var7display [];
 
 
 
@@ -4162,17 +4377,17 @@ int fakeFail()
  
 int fakeRead(sfsFileImage *img, sfs_offset start, ulong size, void *to)
 {
-   enter(DBFILE,"fakeFile::read");
-   sign("read [%x .. %x[ from pseudo-file %x (size=%x)\n",
+   enter__5ksyms (DBFILE,"fakeFile::read");
+   sign__5ksyms ("read [%x .. %x[ from pseudo-file %x (size=%x)\n",
 	start,start+size, img, img->filesize);
-   if (start+size > img->filesize) return intleave(-1);
-   sign("memcpy ...");
+   if (start+size > img->filesize) return intleave__5ksyms (-1);
+   sign__5ksyms ("memcpy ...");
    memcpy(to,img->buffer+start,size);
-   sign("copied: [%ac]\n",size,to);
-   anykey();
+   sign__5ksyms ("copied: [%ac]\n",size,to);
+   anykey__5ksyms ();
 
-   sign("done\n");
-   return intleave(size);
+   sign__5ksyms ("done\n");
+   return intleave__5ksyms (size);
 }
 
 sfsImageClass fakeFileClass={
@@ -4197,33 +4412,33 @@ void st1init(struct kMsg *m)
 {
   kProcess *newProc= (void*)0L ;
   kThread *t;
-  enter(DBMISC,"newspace test init");
-  log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
-  sign("creating new process ...");
-  anykey();
+  enter__5ksyms (DBMISC,"newspace test init");
+  log__5ksyms (KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
+  sign__5ksyms ("creating new process ...");
+  anykey__5ksyms ();
   newProc=procCreate((void*)0L ,"userlevel demo",KPROC_USER);
   if (newProc) {
     getSysGlocals()->thread->pnfo=newProc;
-    sign("got pid=%i",newProc->pid);
-    sign("loading user program ...\n");
-    anykey();
+    sign__5ksyms ("got pid=%i",newProc->pid);
+    sign__5ksyms ("loading user program ...\n");
+    anykey__5ksyms ();
      
 
 
 
 
-  sign("program local methods: %x, %x\n",programClient->methods[1],
+  sign__5ksyms ("program local methods: %x, %x\n",programClient->methods[1],
        programClient->methods[2]);
-  sign("interface methods: %x, %x\n",programClient->imp->methods[1],
+  sign__5ksyms ("interface methods: %x, %x\n",programClient->imp->methods[1],
        programClient->imp->methods[2]);
-  anykey();
+  anykey__5ksyms ();
     
-    kdsInvoque(programClient,2,&fakeFile);
+    invoque__Q25ksyms3kds (programClient,2,&fakeFile);
   } else {
-    log(KLOG_LOG,0,"Failed to create new process :(");
+    log__5ksyms (KLOG_LOG,0,"Failed to create new process :(");
   }
 
-  leave();
+  leave__5ksyms ();
 }
  
 
@@ -4239,12 +4454,12 @@ kresClass testResourceClass;
 
 void * _concreate(kResource* res, kresParams *p)
 {
-   console *con=kalloc(KMEM_USER,sizeof(console));
+   console *con= kalloc__5ksyms (KMEM_USER,sizeof(console));
 
-   con->base=banners[0].base + getSysGlocals()->thread->pnfo->pid*4;
-   con->limit=con->base+4*(banners[0].pitch);
+   con->base= banners__Q212services$var7display [0].base + getSysGlocals()->thread->pnfo->pid*4;
+   con->limit=con->base+4*(banners__Q212services$var7display [0].pitch);
    con->currpos=con->base;
-   con->pitch=banners[0].pitch;
+   con->pitch= banners__Q212services$var7display [0].pitch;
    con->nbrows=4;
    con->color=LGREY;
 
@@ -4256,15 +4471,15 @@ void * _concreate(kResource* res, kresParams *p)
 
 kStatus _conkill(void  *d)
 {
-  kfree(d);
+  kfree__5ksyms (d);
   return 1 ;
 }
 
  
 int _getuptime(console *con, kresParams *p)
 {
-	log(KLOG_DEBUG,0,"get up time response is %i",uptime);
-  return uptime;
+	log__5ksyms (KLOG_DEBUG,0,"get up time response is %i",uptime__6system );
+  return uptime__6system ;
 }
 
 
@@ -4275,10 +4490,10 @@ int _getuptime(console *con, kresParams *p)
 
 int _print(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"print to console %x",con);
-  kprint("Hello World.\n");
-  kprint("This is user program PID %i\n", p ->params[4] );
-  kprint("The system is up since %i\n", p ->params[6] );
+  log__5ksyms (KLOG_DEBUG,0,"print to console %x",con);
+  kprint__5ksyms ("Hello World.\n");
+  kprint__5ksyms ("This is user program PID %i\n", p ->params[4] );
+  kprint__5ksyms ("The system is up since %i\n", p ->params[6] );
   return 0;
 }
 
@@ -4313,22 +4528,22 @@ init()
   struct pgSNMsg mm={PG_CLEANSPACE,st1init};
 
 
-  enter(DBINIT,"userlevel::init");
+  enter__5ksyms (DBINIT,"userlevel::init");
 
-  sign("program local methods: %x, %x\n",programClient->methods[1],
+  sign__5ksyms ("program local methods: %x, %x\n",programClient->methods[1],
        programClient->methods[2]);
-  sign("interface methods: %x, %x\n",programClient->imp->methods[1],
+  sign__5ksyms ("interface methods: %x, %x\n",programClient->imp->methods[1],
        programClient->imp->methods[2]);
-  anykey();
+  anykey__5ksyms ();
 
   if (!kresClassRegister("utst",&testResourceClass) &&
-      !kdsLookup((void*)0L ,"system.resource-class.utst",(void*)0L ).ptr)
-	return intleave(0 );
+      ! lookup__Q25ksyms3kds ((void*)0L ,"system.resource-class.utst",(void*)0L ).ptr)
+	return intleave__5ksyms (0 );
 
   fakeFile.filesize=prog_end - prog_data;
-  ok=kdsInvoque(spaceClient,1,&mm);
+  ok= invoque__Q25ksyms3kds (spaceClient,1,&mm);
 
-  return intleave(1 );
+  return intleave__5ksyms (1 );
 
 }
 

@@ -1,6 +1,9 @@
 # kernel/src/
 cc=gcc
 ld=ld
+srcpath=$(CLICKER)/kernel
+toolpath=$(CLICKER)/tools
+
 asm=nasm -d__NO_UNDERSCORE__
 filter=$(CLICKER)/tools/misc/depfiltr
 filter2=$(CLICKER)/tools/misc/dpfiltr2
@@ -14,7 +17,7 @@ extracflags=#-DOBJECT_FORMAT_COFF
 cat=cat
 slang=$(CLICKER)/tools/slang/slang
 #bin/slang
-slangfilter=/home/pype/C32/bin/slangflt
+slangfilter=$(CLICKER)/tools/misc/slangflt
 slangflags=
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
 cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done

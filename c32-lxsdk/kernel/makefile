@@ -54,7 +54,7 @@ modules:
 
 
 # construction de l'image du Kernel
-kernel.kof: bin/kernel.$(objextension) $(toolpath)/misc/$(objformat)2sfs.exe
+kernel.kof: bin/kernel.$(objextension) $(toolpath)/misc/$(objformat)2sfs$(EXE_SUFFIX)
 	@echo "$(objformat)->sfs ..."
 	@$(toolpath)/misc/$(objformat)2sfs bin/kernel.$(objextension) -o kernel.kof -dblevel 1
 
