@@ -226,7 +226,7 @@ private int eCompare(void* k1, void* k2)
   return intleave(0);
 }
 
-_checkEventGlocals(struct sysGlocals* sg)
+kStatus _checkEventGlocals(struct sysGlocals* sg)
 {
   if (!sg->events) {
     sign("(!) no event structure present for the current thread!\n");
@@ -239,6 +239,7 @@ _checkEventGlocals(struct sysGlocals* sg)
     *(sg->events)=(glocalEvents){
       curr_priority:EVENTS_PRIORITY_NOTHING_RUNNING
     };
+    if (!sg->events) errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
   }
 }
 
@@ -257,7 +258,7 @@ eDefinition* _newDefinition(int from, int to)
   eDefinition* def=NULL;
   enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
  
-  _checkEventGlocals(sg);
+  if (!_checkEventGlocals(sg)) return xleave(eDefinition,NULL);
 
   if (!sg->events->defs_allocator) {
     moObject *it=cmClass.new(&cmClass,&defsInit);
@@ -299,7 +300,9 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
 {
   eStore* store=NULL;
   enter(DBEVENT|DBALLOC,"eventStore::eventStore");
-  if (store=kalloc(KMEM_USER,sizeof(eStore))) {
+  if (store=kalloc(KMEM_USER,sizeof(eStore)) && _checkEventGlocals(sg)) {
+    struct sysGlocals *sg=getSysGlocals();
+    struct eStore *prev;
     *store=(eStore) {
       owner:owner,
       pname:pname?pname:"kernel",
@@ -309,6 +312,9 @@ private eStore* _newStore(struct kProcess *owner, char* pname, eId mask)
 		    eCompare),
     };
     sign("created event store @%x",store);
+    
+    
+    
   } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eStore*,store);
 }
