@@ -22,6 +22,8 @@
 byte *pgCountTable;
 #define phys_max_size (dword)_Sptr->maxhimem
 
+client("sys.paging","frameViewer") pfvClient= KDS_DEFER_LINK;
+
 /*! \addtogroup modpager2
  * @{ 
  */
@@ -36,17 +38,50 @@ symbols group("ksyms")
 end
 end
 
-//! Tag Memory in order to offer it as 'shared'
-/*! this method should be called before any FORK occurs 
- *  the caller is expected to have a lock on the address space.
- * \see cow.nfo for details.
- */
+
+
+     //! share a range of pages through COW.
+     /*! this call will change the attributes of the table entries so
+      *  that they become read-only. It should be called when the current
+      *  process's address space is locked (i.e. no page fault should occur)
+      *  and prior doing the address space cloning. 
+      *  Incrementing the page frame's counter will be done only on the
+      *  reception of the MO_IMPORT message...
+      *
+      *  pages that had the 'PGMAP_READWRITE' attributes will be switched
+      *  to 'PGMAP_COPYONWRITE', pages that were 'PGMAP_SYSTEM' will be 
+      *  switched to 'PGMAP_SYSCOPYONWRITE' and the other pages are kept
+      *  untouched.
+      */
+
 kdsError _pgCowShare(void *s, register struct cow_share_msg *m)
 {
-  enter(DBPAGING,"pager2.cow::share");
+  vaddr_t systart=m->from,start=m->from;
+  vaddr_t sys=0,usr=0;
+  vaddr_t to=m->to;
 
-  pgSetMap(m->from, m->to, NULL, PGMAP_COPYONWRITE);
+  enter(DBPAGING,"cow::share");
 
+  sign("scanning [%x..%x]:\n",m->from,to);
+  while (systart<to || start<to) {
+    sys=pgFilter(&systart,to,PGMAP_SYSTEM,0xffffffff);
+    usr=pgFilter(&start  ,to,PGMAP_READWRITE,0xffffffff);
+    sign("SYS: found [%x..%x]...",sys,systart);
+    if (sys<to) {
+      sign("switching to SYSCOW\n");
+      if (!pgSetMap(sys,systart,NULL,PGMAP_SYSCOPYONWRITE))
+	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to SYSCOW",sys,systart);
+    } else sign("noop\n");
+    sign("URW: found [%x..%x]...",usr,start);
+    if (usr<to) {
+      sign("switching to COW\n");
+      if (!pgSetMap(usr,start,NULL,PGMAP_COPYONWRITE)) 
+	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to COW",usr,start);
+    } else sign("noop\n");
+    anykey();
+  }
+  sign("all done\n");
+  anykey();
   return intleave(KDSE_OK);
 }
 
@@ -110,15 +145,22 @@ kdsError _pgCowTake(void *s,register struct cow_take_msg *m)
     pfv_unmap(newmap,newpage);
     
     sign("now replacing old frame %x with %x", page, newpage);
-    pgSetMap(m->addr,m->addr+1,PGHERESINGLE(newpage),PGMAP_READWRITE);
-
+    {
+      pgfList pl={newpage,newpage+1,NULL};
+      pgSetMap(m->addr,m->addr+1,&pl,PGMAP_ALLOWRITES);
+    }
   } else {
     sign("this page has no other references. Free for use.\n");
+    pgSetMap(m->addr,m->addr+1,NULL,PGMAP_ALLOWRITES);
   }
+  return intleave(KDSE_OK);
 }
 
 
-kdsError _pgCowRelease(void *s, register struct cow_release_msg *m);
+kdsError _pgCowRelease(void *s, register struct cow_release_msg *m)
+{
+
+}
 
 
 #ifdef __OBSOLETE__

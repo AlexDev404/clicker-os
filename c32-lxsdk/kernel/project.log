@@ -2220,3 +2220,9 @@ qu4rter	worked with whyme_t to make the sources compile under DjGPP again.
 c3ntury	patches submitted to clicker-0.8.11xp are now included. 
 	The pager2 has a restored (though limitted) FrameViewer implemen-
 	-tation. 
+
+30.03.04
+okay	the 'cow' server now has share/map/take but it still looks like
+	i have no implementation of the 'frame viewer' service ...
+	...err pay no attention. It was there ... just missing the proper
+	server() implements() ... thingy.

@@ -45,6 +45,7 @@ dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
   PG_PRESENT,             // auto-zero
   PG_WRITABLE,            // copy-on-write
   PG_USER|PG_WRITABLE,    // system, copy-on-write
+  0,                      // simply allow writes
 };
 
 // defines which architecture bits should be set to implement attribute mode [i].
@@ -57,6 +58,7 @@ dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
   PG_ZERO,
   PG_PRESENT|PG_USER,//|PG_MIRROR,
   PG_PRESENT,
+  PG_PRESENT|PG_WRITABLE,
 };
 
 dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={

@@ -43,6 +43,8 @@ typedef enum pgAttributes {
   PGMAP_COPYONWRITE, 
   //! system readonly page, will trigger a COW event if accessed.
   PGMAP_SYSCOPYONWRITE,
+  //! allow writes, keeping other bits untouched.
+  PGMAP_ALLOWRITES,
   PGMAP_ATTRIBUTES_COUNTER,
 } pgAttributes;
 

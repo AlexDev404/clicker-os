@@ -18,69 +18,7 @@
 
 client("sys.paging","cow") pgCowClient=KDS_DEFER_LINK;
 
-
-server("pager2","sys.paging")
-     implements("cow")
-
-     //! share a range of pages through COW.
-     /*! this call will change the attributes of the table entries so
-      *  that they become read-only. It should be called when the current
-      *  process's address space is locked (i.e. no page fault should occur)
-      *  and prior doing the address space cloning. 
-      *  Incrementing the page frame's counter will be done only on the
-      *  reception of the MO_IMPORT message...
-      *
-      *  pages that had the 'PGMAP_READWRITE' attributes will be switched
-      *  to 'PGMAP_COPYONWRITE', pages that were 'PGMAP_SYSTEM' will be 
-      *  switched to 'PGMAP_SYSCOPYONWRITE' and the other pages are kept
-      *  untouched.
-      */
-
-method("share") _cowshare(void *s, register struct pgCow_share_msg *m)
-{
-  vaddr_t systart=m->from,start=m->from;
-  vaddr_t sys=0,usr=0;
-  vaddr_t to=m->to;
-
-  enter(DBPAGING,"cow::share");
-
-  sign("scanning [%x..%x]:\n",m->from,to);
-  while (systart<to || start<to) {
-    sys=pgFilter(&systart,to,PGMAP_SYSTEM,0xffffffff);
-    usr=pgFilter(&start  ,to,PGMAP_READWRITE,0xffffffff);
-    sign("SYS: found [%x..%x]...",sys,systart);
-    if (sys<to) {
-      sign("switching to SYSCOW\n");
-      if (!pgSetMap(sys,systart,NULL,PGMAP_SYSCOPYONWRITE))
-	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to SYSCOW",sys,systart);
-    } else sign("noop\n");
-    sign("URW: found [%x..%x]...",usr,start);
-    if (usr<to) {
-      sign("switching to COW\n");
-      if (!pgSetMap(usr,start,NULL,PGMAP_COPYONWRITE)) 
-	errlog(KLOG_SEVERE,0,"cannot toggle [%x..%x] to COW",usr,start);
-    } else sign("noop\n");
-    anykey();
-  }
-  sign("all done\n");
-  anykey();
-  return intleave(KDSE_OK);
-}
-
-method("take") _cowtake(void *s, register struct pgCow_take_msg *m)
-{
-  enter(DBPAGING,"cow::take");
-
-  return intleave(KDSE_OK);
-}
-
-method("release") _cowrelease(void *s, register struct pgCow_release_msg *m)
-{
-  enter(DBPAGING,"cow::release");
-
-  return intleave(KDSE_OK);
-}
-
+/** the sys.paging:cow service is implemented in pgcount.c **/
 
 symbols
 group("ksyms")

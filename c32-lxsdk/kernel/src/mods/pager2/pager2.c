@@ -189,13 +189,25 @@ kStatus init()
   return intleave(ok);
 }
 
+
 server("pager II","sys.paging")
-     implements("cow")
-     method("share") _pgCowShare(void *s, register struct cow_share_msg*);
-     method("take") _pgCowTake(void *s,register struct cow_take_msg*);
-     method("map") _pgCowMap(void *s,register struct cow_map_msg*);
-     method("release") _pgCowRelease(void *s, register struct cow_release_msg*);
-     end
+implements("cow")
+     method("share") _pgCowShare();
+     method("take") _pgCowTake();
+     method("map") _pgCowMap();
+     method("release") _pgCowRelease();
+end
+
+implements("spaces")
+     method("create") _spaceCtor();
+     method("destroy") spaceDtor();
+end
+
+implements("frameViewer")
+     method("map") pfvMap();
+     method("unmap") pfvUnmap();
+end
+
 end
 
 
@@ -251,11 +263,7 @@ implements("frameViewer")
      method("unmap") pfvUnmap();
 end
 */
-implements("spaces")
-     method("create") _spaceCtor();
-     method("destroy") spaceDtor();
-end
-end
+
 
 client("sys.process","pidTable") pidClient=KDS_DEFER_LINK;
 client("sys.error","log") logClient;
