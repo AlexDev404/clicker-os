@@ -17,6 +17,7 @@
 #include <sys/naming.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
+#include <sys/thread.h>
 #include "time.h"
 
 ioOwner ioBasicsModule;
@@ -74,7 +75,7 @@ void free(timeRequest* rq)
   ksemSignal(uid_sync);
   leave();
 }
-static timeID _setup(eId id, kPid pid, delay_t when, timeMode mode)
+static timeID _setup(eId id, kPid pid, delay_t when, enum timeMode mode)
 {
   timeRequest* req, *prev;
   enter(DBIO|DBSTORE,"timer::setup");
@@ -86,7 +87,7 @@ static timeID _setup(eId id, kPid pid, delay_t when, timeMode mode)
   sign("setting up request");
   *req=(timeRequest){
     deadline:when,
-    mode: mode
+    mode: mode,
     event: id,
     id: uid++,
     pid:pid,
@@ -157,7 +158,7 @@ method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m)
 method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
 {
   m->id=_setup(m->event,getSysGlocals()->thread->pnfo->pid,
-	       m->when - ,TIME_ONE_SHOT);
+	       m->when - *uptime,TIME_ONE_SHOT);
   return KDSE_NOIMP;
 }
 end
