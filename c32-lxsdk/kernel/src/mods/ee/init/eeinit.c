@@ -48,6 +48,7 @@ static kStatus _setup(struct kMsg* msg)
   skiplevel=-1;
   DbPid=kCurrentTask();
   /** /DEBUG **/
+
   enter(DBINIT,"eeinit::init");
   anykey();
 

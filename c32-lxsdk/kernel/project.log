@@ -2015,3 +2015,9 @@ Err.  	I now have an implementation of 'cmReuseBySize' that almost fits
 	
 	I also have a 'call NULL' from ppoCloneAll that needs investigation
 	
+20.10.3
+Dup.   fixed the ppoCloneAll bug, removed the 'pgCluster' stuff from eeinit
+       Now i need to find a way to cleanly introduce pgAreas functions within
+       the existing Pager2 framework. Using them to implement clusters could
+       be a nice idea...
+       
