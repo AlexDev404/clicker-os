@@ -57,6 +57,12 @@ _start:
 	mov eax, CON_PRINT
 	add eax, edi
 	int 0x31
+
+	mov eax,PROC_EXEC
+	mov ebx, server
+	mov ecx, _end_of_server - server
+	int 0x31
+	
 _loop:
 	jmp _loop
 
@@ -69,3 +75,5 @@ donemsg db 'Loaded ^_^',0
 _end_of_donemsg
 child   db 'testprg',0
 _end_of_child
+server  db 'video',0
+_end_of_server

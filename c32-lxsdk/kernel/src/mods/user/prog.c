@@ -153,7 +153,7 @@ progCreate(moClass *class,struct progInit *params)
     errlog(KLOG_ERROR,0,"cannot allocate %x pages in PROG.pool",
 	   params->psize<<12);
   
-  sign("o allocating %x pages...",params->psize);
+  sign("o allocating %x pages...\n",params->psize);
   anykey();
   {
     vaddr_t stext=params->base;
@@ -162,8 +162,9 @@ progCreate(moClass *class,struct progInit *params)
     
     frames=mmAllocMulti(MM_PAGED,(sdata - stext)>>12);
 
+    sign("o mapping [%x..%x..%x]\n",stext,sdata,_end);
     pgSetMap(stext, sdata-1,frames,PGMAP_READWRITE);
-    pgSetMap(sdata, _end-1, NULL, PGMAP_AUTOZERO);
+    if (_end>sdata) pgSetMap(sdata, _end-1, NULL, PGMAP_AUTOZERO);
     anykey();
 
     pgListDrop(frames);

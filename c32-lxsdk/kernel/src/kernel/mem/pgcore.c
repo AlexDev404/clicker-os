@@ -33,15 +33,30 @@ int pgActivated=0; // set to 1 when paging is activated.
 
 
 //! maps intel PTE bits to message codes.
+/*!                        present=bit[0]
+ *  -------------!present-------  ----------- present --------------
+ *           isfree =bit[1]              writable = bit[1]
+ *  -----!free----   ---free----         user     = bit[2]
+ *  ondisk =bit[2]     xxx
+ *  zero   =bit[3]     xxx
+ */
 moMessageCode pgerrors[]={
-  MOMSG_ERROR|MOERR_PAGE,      /* P=0, mode==free */
-  MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=0 */
-  MOMSG_COMMAND|MOCMD_ZEROPAGE,/* P=0, mode==zero */
-  MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=1 (ignored) */
-  MOMSG_COMMAND|MOCMD_SWAPIN,  /* P=0, mode==ondisk */
-  MOMSG_ERROR|MOERR_NOWRITE,   /* P=1, U=1, W=0 */
-  MOMSG_ERROR|MOERR_LOCKED,    /* P=0, mode==locked */
-  MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
+  MOMSG_ERROR|MOERR_PAGE,       /*0: P=0, mode==unknown */
+  MOMSG_ERROR|MOERR_PROTECTED,  /*1: P=1, U=0, W=0 */
+  MOMSG_ERROR|MOERR_PAGE,       /*2: P=0, mode==free */
+  MOMSG_ERROR|MOERR_PROTECTED,  /*3: P=1, U=0, W=1 (ignored) */
+  MOMSG_COMMAND|MOCMD_SWAPIN,   /*4: P=0, mode==ondisk */
+  MOMSG_ERROR|MOERR_NOWRITE,    /*5: P=1, U=1, W=0 */
+  MOMSG_ERROR|MOERR_PAGE,       /*6: P=0, mode==free */
+  MOMSG_VOID,                   /* P=1, U=1, W=1 : error shouldn't occur */
+  MOMSG_COMMAND|MOCMD_ZEROPAGE, /*8: P=0, free=0, zero=1 */
+  MOMSG_ERROR|MOERR_PROTECTED,  /*9: P=1, U=0, W=0 */
+  MOMSG_ERROR|MOERR_PAGE,       /*a: P=0, mode==free */
+  MOMSG_ERROR|MOERR_PROTECTED,  /*b: P=1, U=0, W=1 (ignored) */
+  MOMSG_ERROR|MOERR_LOCKED,     /*c: P=0, mode==locked */
+  MOMSG_ERROR|MOERR_NOWRITE,    /*d: P=1, U=1, W=0 */
+  MOMSG_ERROR|MOERR_PAGE,       /*e: P=0, mode==free */
+  MOMSG_VOID,                   /*f: P=1, U=1, W=1 : error shouldn't occur */  
 };
 
 
@@ -106,18 +121,29 @@ int irqPageHandler (int no, void *data)
   fault.pte=pgMapEntry(fault.addr);
 
   if (sp->areas) {
-      sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
-      pgUnlockMap();
-      owner=pgaLookup(sp->areas,fault.addr)->owner;
-      sign("%s@%x\n",owner->_class->pname,owner);
-      
-      sign("checking table %x presence",pde);
-      if (!(pgIsPresent(sp->directory[pde]))) {
-	sign(" missing page table ...\n");
-	ok=moSend(owner,MOERR(TABLE,&fault));
-      } else {
-	int access = (PG_PRESENT|PG_WRITABLE|PG_USER) &
-	  fault.pde->ia.flags & fault.pte->ia.flags;
+    int access = (PG_PRESENT|PG_WRITABLE|PG_USER|PG_ZERO);
+    sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
+    pgUnlockMap();
+    owner=pgaLookup(sp->areas,fault.addr)->owner;
+    sign("%s@%x\n",owner->_class->pname,owner);
+    
+    sign("checking table %x presence",pde);
+    if (!(pgIsPresent(sp->directory[pde]))) {
+      sign(" missing page table ...\n");
+      ok=moSend(owner,MOERR(TABLE,&fault));
+    } else {
+      if (pgIsPresent(*fault.pte)) 
+	access&=(fault.pde->ia.flags & fault.pte->ia.flags);
+      else
+	access&=fault.pte->ia.flags;
+
+      log(KLOG_DEBUG,0,"%2x&?%2x&%2x -> %2x (%x)",
+	  (PG_PRESENT|PG_WRITABLE|PG_USER|PG_ZERO),
+	  fault.pde->ia.flags,
+	  fault.pte->ia.flags,
+	  access,
+	  pgerrors[access]
+	  );
 	/* the most restrictive of the page directory and page table entry
 	 * will win. We simply report the error regardless it addresses the
 	 * table or the page.

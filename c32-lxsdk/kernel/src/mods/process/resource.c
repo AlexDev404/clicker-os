@@ -271,11 +271,14 @@ int _openCall(kProcess* proc, kresParams *p)
     char str[5];
     dword id;
   } _class;
+  int id;
 
   _class.id=KPARAM1(p);
   _class.str[4]=0;
-
-  return kresRegister(_class.str,p);
+  id=kresRegister(_class.str,p);
+  if (!id) log(KLOG_ERROR,0,"failed to create resource of class '%s'",
+		  _class.str);
+  return id;
 }
 
 int _closeCall(kResource *res, kresParams *p)

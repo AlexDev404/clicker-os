@@ -382,7 +382,8 @@ int irqDefaultHandler (int no, void *data)
 	sign("EXC\n");
 	sign("caught %2x",no);
 	irqDumpState((excCpuState*)no);
-	logBackTrace(((excCpuState*)no)->ebp);
+	if ((((excCpuState*)no)->cs&3)==0)
+	  logBackTrace(((excCpuState*)no)->ebp);
 
 	fatal("unexpected interrupt");
 	return intleave(SUCCESS); // just to make the compiler quiet.

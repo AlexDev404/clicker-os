@@ -108,8 +108,8 @@ server "sys.files" {
 	  buffer:mapped,
 	};
 	m->mapped=img;
-      } else return intleave(KERR_NOENT);
-      
+      } else
+	errlog(KLOG_WARNING,KERR_NOENT,"failed to locate boot file %s",shortname);
       return intleave(KDSE_OK);
     }
 
