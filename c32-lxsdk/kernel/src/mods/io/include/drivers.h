@@ -8,6 +8,7 @@ typedef enum ioFeatureMode {
   IOF_REQUEST, //!< the object (driver or device) require the feature
   IOF_PROVIDE, //!< the object (driver or device) offers the feature
   IOF_SUPPORT, //!< the device will have added value if the driver provides it.
+  IOF_INVALID, //!< this one can no longer be used.
 } ioFeatureMode;
 
 

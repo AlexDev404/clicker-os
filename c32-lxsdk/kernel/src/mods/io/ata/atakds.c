@@ -28,19 +28,19 @@
 #include <api/ioman.sym>
 
 ioFeature _removable={
-  IOF_REQUEST, 
+  mode:IOF_REQUEST, 
   description:"removable media"
 };
 ioFeature _hasIORDY={
-  IOF_SUPPORT,
+  mode:IOF_SUPPORT,
   description:"IOReady operation supported"
 };
 ioFeature _hasLBA={ 
-  IOF_SUPPORT,
+  mode:IOF_SUPPORT,
   description:"supports Logical Block Addressing"
 };
 ioFeature _hasUDMA={ 
-  IOF_PROVIDE,
+  mode:IOF_PROVIDE,
   description:"capable of Ultra-DMA transfer"
 };
 

@@ -67,7 +67,13 @@ method("addDevice") _addDevice(void *s,register struct io_addDevice_msg *m)
     };
     sign("adding features list");
     for (l=m->features,i=0;l;l=lCdr(l),i++) {
-      m->dev->features[i]=*lCar(l);
+      m->dev->features[i]=*(lCar(l));
+#ifdef __PARANOIA__
+      if (m->dev->features[i].mode>=IOF_INVALID)
+	log(KLOG_ERROR,"feature <%s> for device %s has bad mode %i",
+	    m->dev->features[i].description, m->devname, 
+	    m->dev->featyres[i].mode);
+#endif
       sign(".");
     }
     m->dev->features[i]=(ioFeature){mode:IOF_END};
@@ -469,8 +475,9 @@ char* ioPrintFeatures(ioFeature* list)
     sign("translating feature %i %i",list->mode,list->serial);
     if (list->mode!=IOF_END)
       name=kdsRLookup(ioFeatures,"*",list->serial,&type);
-    sign("> %s (%i)\n");
-    if (sb->used+name?strlen(name):0>sb->max) break;
+    sign("> %s (%i) m=%i\n",name,type,list->mode);
+    if (sb->used+(name?strlen(name):0)>sb->max) break;
+    sign("append: %x->%x[%i]\n",name,b,sb->max-sb->used);
     if (name && type!=KDS_INVALID)
       sb->used+=kprints(b,sb->max - sb->used, mode[list->mode], name);
     else 
