@@ -95,7 +95,7 @@ newPolInfo()
       implst:NULL,
       lock: ksemNew(1),
    };
-   if (!krt_new(&(pol->tbl))) {
+   if (!krtNew(&(pol->tbl))) {
      if (pol->lock) ksemKill(pol->lock);
      kfree(pol);
      errsign(KERR_NOMEM,"cannot create device table");

@@ -5,10 +5,10 @@ aflags=-fcoff -i ../head/
 cflags=-I ../head/ -fno-builtin -O4 -g -Wall
 rulebody=rule.mak
 
-objects=$(bin)/mutex.o $(bin)/setAvl.o $(bin)/saCursor.o $(bin)/setBtree.o \
+objects=$(bin)/setAvl.o $(bin)/saCursor.o $(bin)/setBtree.o \
 	$(bin)/sbCursor.o $(bin)/vsets.o $(bin)/list.o $(bin)/string.o \
 	$(bin)/sem.o $(bin)/msgq.o $(bin)/rwshare.o $(bin)/compare.o \
-	$(bin)/krefs.o
+	$(bin)/krefs.o #$(bin)/mutex.o
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
