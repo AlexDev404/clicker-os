@@ -556,6 +556,11 @@ kStatus killSpaceJob(struct kMsg *job)
       errsign(0,"failed to create a cursor on pgAreas");
     move=cur->_class->move;
     
+    /** PASS ONE
+     * warn everybody that needs it that the address space is 
+     * being TERMINATEd
+     **/
+
     for (i=0, area=move(cur,SET_SEEKBOF);area;
 	 area=move(cur,SET_SEEKNEXT),i++) {
       moObject *owner=area->k.uid->owner;
@@ -564,18 +569,36 @@ kStatus killSpaceJob(struct kMsg *job)
 	errsign(0,"invalid object %x for area [%x..%x]\n",
 		owner, area->k.base, area->k.limit);
       
+      sign("terminating %s@%x [%x..%x]",owner->_class->pname,owner,
+	   area->k.base,area->k.limit);
+      anykey();
+      if (moSend(owner, MOCMD(TERMINATE,area))) sign(" ok\n");
+      else errsign(0," failed\n");
+     
+      //
+    }
+
+    /** PASS TWO:
+     *  destroy every non-singleton memory object
+     */
+
+    for (i=0, area=move(cur,SET_SEEKBOF);area;
+	 area=move(cur,SET_SEEKNEXT),i++) {
+      moObject *owner=area->k.uid->owner;
+      
       if (owner->_class->mode!=MOCLASS_SINGLETON) {
-	sign("terminating %s@%x [%x..%x]",owner->_class->pname,owner,
+	sign("destroying %s@%x [%x..%x]",owner->_class->pname,owner,
 	     area->k.base,area->k.limit);
 	anykey();
-	if (moSend(owner, MOCMD(TERMINATE,area))) sign(" ok\n");
-	else errsign(0," failed\n");
+	owner->_class->destroy(owner->_class, owner);
 	setRangeBits(tables, PG_DIRIDX(area->k.base), 
 		     PG_DIRIDX(area->k.limit), 1);
-
       } else sign("ignoring singleton %s\n",owner->_class->pname);
-    }
-    
+
+    /** PASS THREE: 
+     *  destroy remaining 
+     */
+
     sign("releasing page tables\n");
     anykey();
     for (i=0; i<PG_TBL_ENTRIES; i++) {

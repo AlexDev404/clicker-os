@@ -121,7 +121,14 @@ static kStatus _defaultHandler(moClass* _class, moObject *it, moMessage msg)
     // to do, so we just return 'SUCCESS' blindly.
 
     ok=SUCCESS;
+    break;
   }
+  case MOCMD_TERMINATE: {
+    // this message is sent to the object prior the object itself is 
+    // deleted. By default, there's nothing special to do and we simply
+    // return 'SUCCESS', waiting for object deletion.
+    ok=SUCCESS;
+    break;
   }
   return intleave(ok);
 }
