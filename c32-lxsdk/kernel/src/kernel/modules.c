@@ -133,8 +133,9 @@ void modCreateDefaultSets()
   kdsPolicies=(kdsNamer*)
   kdsRegister(NULL,"system.policy",KDS_SET,(kdsValue){i:0});
   kdsRegister(NULL,"ksyms.code32a",KPTR(code32a));
-  kdsRegister(NULL,"koLib.misc.listCellProvider",
-	      KPTR(kolistCellProvider));
+  /*  kdsRegister(NULL,"koLib.misc.listCellProvider",
+      KPTR(kolistCellProvider));*/
+
   kdsRegister(NULL,"services-var.sys.kds.root",KPTR(kdsMain.root));
   kdsRegister(NULL,"services-var.sys.kds.domains.root",KPTR(&kdsMain));
   anykey();

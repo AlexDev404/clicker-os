@@ -29,6 +29,7 @@ kStatus koListInit()
     sign("okay, got the memory object...\n");
     kolistCellProvider=(cmObject*)it;
     return intleave(SUCCESS);
+    
   }
   return intleave(FAIL);
 }

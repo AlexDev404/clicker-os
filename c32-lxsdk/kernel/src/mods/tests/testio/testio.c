@@ -15,11 +15,15 @@
  *   pype@15.07.03 - fixing stupid display bug.
  */
 
+#include <api/kernel.api>
+
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __DEV__DISK_BLOCK_PREFIX(x) hdd##x
+#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
+#define __DISPLAY_BOX_PREFIX(x) print##x
 #include <sys/global.h>
-#include <api/kernel.api>
-#include <api/shower.h>
+
+#include <api/display.api>
 #include <api/iobasics.api>
 #include <api/ioman.sym>
 #include <api/disk.api>
@@ -67,7 +71,7 @@ nfoDisplayCallback display;
 kdsService *tester;
 
 client("timing","wakeup") tiClient;
-client("display","box") boxClient;
+client("display","box") printClient;
 client("sys.showinfo","basic") nfoClient;
 //client("dev.disk","block") hddClient;
 
@@ -155,7 +159,7 @@ kError timeTest(void*x, void*m)
 		 ++getSysGlocals()->thread->events.UID);
   if (!(s=ksemNew(0))) errlog(KLOG_ERROR,0,"cannot create semaphore!");
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
-      && ti_setAfter(100,id)) {
+      && tiSetAfter(100,id)) {
     log(KLOG_LOG,0,"timing test event %x sent, waiting on %x",id,s);
     ksemWait(s);
     log(KLOG_LOG,0,"timing test completed. return to the test loop.");
@@ -190,7 +194,7 @@ kError timeBurstTest(void *s, void *m)
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
     int i;
     for (i=0;i<3;i++)
-      if (!ti_setAfter(100,id)) break;
+      if (!tiSetAfter(100,id)) break;
     log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
     while (i) {
       log(KLOG_LOG,0,"still waiting for %i events",i);
@@ -201,6 +205,7 @@ kError timeBurstTest(void *s, void *m)
   }
   ksemKill(s2);
   s2=NULL;
+  return KERR_OK;
 }
 
 kError diskReadMbr(void* s, void*m)
@@ -221,7 +226,7 @@ kError diskReadMbr(void* s, void*m)
 
   if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);
 
-  printbox(con,22,13,36,6,smallBox);
+  printBox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
 
   disks=kdsLookup(NULL,"system.device.disk",NULL).set;
@@ -315,8 +320,8 @@ void justDisplay(console *con)
   int i;
   char *text;
 
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,11,80,199,182,196);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,11,80,199,182,196);
   for (i=0;i<TEST_CASES;i++)
     kprintc(con,"%C%C%s",CON_GOTO(2,i+3),
 	    CON_COLOR((selected==i)?WHITE:LGREY,BLACK),
@@ -325,7 +330,7 @@ void justDisplay(console *con)
   for (text=testsInfos[selected],i=0;text && *text!='\n';
        text+=strlen(text)+1,i++)
     kprintc(con,"%C%s",CON_GOTO(2,12+i),text);
-  printhline(con,0,21,80,199,182,196);
+  printHline(con,0,21,80,199,182,196);
   kprintc(con,"%C press enter to launch a test, arrows to select",CON_GOTO(2,22));
 
 }

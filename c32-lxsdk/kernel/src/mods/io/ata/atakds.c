@@ -14,7 +14,7 @@
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <api/ioman.sym>
-
+#include <sys/display.h>
 #include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
@@ -47,7 +47,7 @@ ioFeature _hasUDMA={
   description:"capable of Ultra-DMA transfer"
 };
 
-static _strswapb(char *dst, char *src, int size)
+static void _strswapb(char *dst, char *src, int size)
 {
   int i;
   char *d=dst;
@@ -74,7 +74,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
 				   ioAtaController *ctrl, int drive) 
 {
   ioAtaDeviceNfo* nfo=NULL;
-  char *p;
+  //  char *p;
   enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
   nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
 	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
@@ -197,7 +197,7 @@ kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
   ioAtaDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   log(KLOG_DEBUG,0,"ATA device %s received ID %i",dev->model,serial);
   dev->ID=serial;
-  
+  return SUCCESS;
 }
 
 char *ataToString(kdsRecognizer* oracle, kdsObject obj)

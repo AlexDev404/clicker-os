@@ -2,5 +2,3 @@
 #include <api/kernel.sym>
 
 #define fastClock fastclock__Q312services$var3sys6timing
-//#define kolistCellProvider listCellProvider__Q24misc5koLib
-

@@ -35,8 +35,9 @@
 #include <sys/thread.h>
 #include <drivers.h>
 #include <resource.h>
-#include "noexport.h"
 #include <ata.h>
+#include "noexport.h"
+
 
 extern int fastClock;
 

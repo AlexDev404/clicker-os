@@ -2398,3 +2398,8 @@ pffeeew	Finally fixed that naasty laptop-bound TLB flushes bug. Seems like it
 	and some page in the 'target' 4MB area ... For now i'm flushing the
 	whole space to be sure ...
 
+09.08.04
+Hmm	trying to have 'io' subsystem working again. Frameviewer has been 
+	extended to multi-frame (re-importing old code from PAGER1), and now
+	i'm just discovering an incoherency about 'listCellProvider' ...
+
