@@ -1,6 +1,6 @@
 /******
- **  Génération des commandes "extern" destinée à permettre la liaison entre
- **  les fichiers générés par SlanG et les fichiers C "ordinaires".
+ **  G,Ai(Bn,Ai(Bration des commandes "extern" destin,Ai(Be ,A`(B permettre la liaison entre
+ **  les fichiers g,Ai(Bn,Ai(Br,Ai(Bs par SlanG et les fichiers C "ordinaires".
  **----
  **  Last change: pype : 5.2.1 : generate #ifdefs for declarations ;)
  **                     11.2.1 : puts a {} at end of implements.
@@ -25,7 +25,7 @@ typedef struct koList{
   char *data;
 } koList;
 
-//! ajoute un élément en tête d'une liste, retourne la nouvelle liste.
+//! ajoute un ,Ai(Bl,Ai(Bment en t,Aj(Bte d'une liste, retourne la nouvelle liste.
 static __inline__
 koList *lCons(char *item, koList* l)
 {
@@ -35,7 +35,7 @@ koList *lCons(char *item, koList* l)
   return me;
 }
 
-//! détruit complètement une liste.
+//! d,Ai(Btruit compl,Ah(Btement une liste.
 static __inline__
 void lDiscard(koList *l)
 {
@@ -107,7 +107,7 @@ void generateDeclarations()
     if (l->type!=XFILE) 
       fprintf(output,"%s %s;\n",types[l->type],l->data);
     else {
-      // génère un bloc  
+      // g,Ai(Bn,Ah(Bre un bloc  
       if (file) fprintf(output,"#endif\n");
       file++;
       fprintf(output,"#ifndef __%s\n",l->data);
@@ -123,12 +123,12 @@ extern int nbmethods;
 tt_node *localImplements;
 
 //---------------------------------------------------------------------------
-//! ajoute une implémentation à la liste des implémentations de ce serveur.
-/*! name est le nom de l'interface utilisée. Nous, on va renvoyer comme nom
- *  le nom à utiliser pour identifier de manière unique cette implémentation,
- *  c.à.d. ServerName_InterfaceName.
- * --> on suppose qu'il n'y a pas 2 serveurs qui ont le même nom, dans un 
- *     même module ;)
+//! ajoute une impl,Ai(Bmentation ,A`(B la liste des impl,Ai(Bmentations de ce serveur.
+/*! name est le nom de l'interface utilis,Ai(Be. Nous, on va renvoyer comme nom
+ *  le nom ,A`(B utiliser pour identifier de mani,Ah(Bre unique cette impl,Ai(Bmentation,
+ *  c.,A`(B.d. ServerName_InterfaceName.
+ * --> on suppose qu'il n'y a pas 2 serveurs qui ont le m,Aj(Bme nom, dans un 
+ *     m,Aj(Bme module ;)
  *///------------------------------------------------------------------------
 void addImplement(tt_node *name, tt_node* methods)
 {
@@ -161,22 +161,22 @@ void addImplement(tt_node *name, tt_node* methods)
 		 ,GC_VOID,name,model);
   localImplements=model;
   tree2html("dbug/localImplements.html",
-	    "Liste des implémentations d'un serveur",localImplements);
+	    "Liste des impl,Ai(Bmentations d'un serveur",localImplements);
   leave();
 }
 
 
-// vide la liste des implémentations courantes.
+// vide la liste des impl,Ai(Bmentations courantes.
 flushImplements()
 {
   localImplements=NULL;
   //  ttCREATE_LIT(GC_VOID,"{}",localImplements);
 }
 
-// récupère la liste des implémentations courantes, construit 
+// r,Ai(Bcup,Ah(Bre la liste des impl,Ai(Bmentations courantes, construit 
 // un tableau les regroupant, lui donne le nom xxx_implements
 // (ou xxx est le nom du serveur) et retourne (si on avait
-// des implémentations) un noeud littéral avec ce nom.
+// des impl,Ai(Bmentations) un noeud litt,Ai(Bral avec ce nom.
 tt_node *extractImplements()
 {
   tt_node *ret=NULL;
@@ -190,6 +190,27 @@ tt_node *extractImplements()
     int srvlen,svclen;
     int i;
 
+    /**
+     * srvname                   svcname
+     * +----------------+--+    +------------------+--+
+     * | " S e r v e r "|00|    | " S e r v i c e "|00|
+     * +---^-----------^+--+    +-----------------^+--+
+     *    +1          +srvlen+1                 +svclen+1
+     *
+     *
+     * t
+     * +--------------+--+--------------------------+
+     * | S e r v i c e|00|##########################|
+     * +--------------+--+--------------------------+
+     *
+     * t                 +svclen+1
+     * +--------------+--+-v-----------+--+---------+
+     * | S e r v i c e _ | S e r v e r |00|#########|
+     * +-^------------+^-+-------------+^-+---------+
+     *   0         +svclen           +svclen+srvlen+1
+     *
+     * <------- svclen + srvlen +2 ------->
+     */
     sign("retrieving names...\n");
     srvname=ctxName();
     svcname=(char *)ctxSpec(SF_MODL);
@@ -197,7 +218,7 @@ tt_node *extractImplements()
     sign("server = %s, service = %s",srvname,svcname);
     svclen=strlen(svcname)-2;
     srvlen=strlen(srvname)-2;
-    t=(char *)palloc(1,svclen+srvlen+1);
+    t=(char *)palloc(1,svclen+srvlen+2);
     sign("memory callocated for path looks like : \n[%ac]\n",
 	 svclen+srvlen+1,t);
     strncpy(t,svcname+1,svclen);
@@ -227,7 +248,7 @@ tt_node *extractImplements()
 
 tt_node *Clients_definitions=NULL;
 
-// construit progresssivement l'ensemble des clients définis.
+// construit progresssivement l'ensemble des clients d,Ai(Bfinis.
 void addClient(tt_node *n)
 {
   tt_node *root=NULL;
