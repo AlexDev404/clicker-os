@@ -104,6 +104,8 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
 
 int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
 {
+  if (*action=='k' && *(action+1)==0) {
+    avlDelete(
   log(KLOG_ERROR,KDSE_NOIMP,"operation %s not implemented on system.io.*");
   return FAIL;
 }
@@ -111,12 +113,17 @@ int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
 avlTree *check[IO_MAXCLASSES];
 
 
-void ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
+kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 {
+  struct ioHolder* hldr;
+  struct ioResource* res=(ioResource*)obj;
+  enter(DBSTORE|DBIO,"io::setId");
+  hldr=kalloc(KMEM_KERNEL,sizeof(struct ioHolder));
+  sign("allocated holder @%x for %x",hldr,obj);
 
-
-
-  ((ioResource *)obj)->uid=serial;
+  if (avlAdd(check[res->clss],hldr,NULL))
+    return intleave(((ioResource *)obj)->uid=serial);
+  else return intleave(0);
 }
 
 

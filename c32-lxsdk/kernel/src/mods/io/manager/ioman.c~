@@ -12,12 +12,7 @@
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
-#include <koLib/avl.h>
-
-struct ioHolder {
-  struct avlNode pointers;
-  ioResource *res;
-}
+#include <koLib/setavl.h>
 
 
 int ioCompare(void* k1, void* k2)
@@ -25,20 +20,20 @@ int ioCompare(void* k1, void* k2)
   ioResource **r1=k1, **r2=k2;
 
   enter(DBIO|DBSTORE,"io::compare");
-  if (*r1->clss!=*r2->clss) return r1->clss - r2->clss;
-  switch(r1->clss) {
+  if ((*r1)->clss!=(*r2)->clss) return (*r1)->clss - (*r2)->clss;
+  switch((*r1)->clss) {
   case IO_MEMORY:
-    if (*r1->req.mem.lo > *r2->req.mem.hi) return intleave(1);
-    if (*r2->req.mem.lo > *r1->req.mem.hi) return intleave(-1);
+    if ((*r1)->req.mem.lo > (*r2)->req.mem.hi) return intleave(1);
+    if ((*r2)->req.mem.lo > (*r1)->req.mem.hi) return intleave(-1);
     return intleave(0);
   case IO_PORTS:
-    if (*r1->req.ports.lo > *r2->req.ports.hi) return intleave(1);
-    if (*r2->req.ports.lo > *r1->req.ports.hi) return intleave(-1);
+    if ((*r1)->req.ports.lo > (*r2)->req.ports.hi) return intleave(1);
+    if ((*r2)->req.ports.lo > (*r1)->req.ports.hi) return intleave(-1);
     return intleave(0);
   case IO_DMACHANNEL:
-    return intleave((int)r1->req.dma-(int)r2->req.dma);
+    return intleave((int)(*r1)->req.dma-(int)(*r2)->req.dma);
   case IO_IRQCHANNEL:
-    return intleave((int)r1->req.irq-(int)r2->req.irq);
+    return intleave((int)(*r1)->req.irq-(int)(*r2)->req.irq);
   }
   return intleave(0);
 }
@@ -113,7 +108,7 @@ int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
   return FAIL;
 }
 
-avlTree *check[IO_MAXCLASS];
+avlTree *check[IO_MAXCLASSES];
 
 
 void ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
@@ -142,14 +137,15 @@ kStatus init()
     sign("system.io registered at %x",io);
     
     for (i=0; classes[i]; i++) {
-      if (!(store=kdsRegister(io,classes[i],KMKSET(KDS_HAS_REVERSE_INDEX,32))))
+      if (!(store=(kdsNamer*)kdsRegister(io,classes[i],KMKSET(KDS_HAS_REVERSE_INDEX,32))))
 	errsign(0,"cannot create system.io.%s",classes[i]);
       if (!(kdsRegister(store,"?",KPTR(&recognizer))))
 	errsign(0,"cannot register recognizer for system.io.%s",classes[i]);
     }
     
-    for (i=IO_INVALID+1; i<IO_MAXCLASS; i++) {
-      if (!(check[i]=avlCtor(sizeof(ioHolder),sizeof(ioResource*),ioCompare)))
+    for (i=IO_INVALID+1; i<IO_MAXCLASSES; i++) {
+      if (!(check[i]=avlCtor(sizeof(struct ioHolder),sizeof(ioResource*),
+			     ioCompare)))
 	errsign(0,"cannot create resources checker for system.io");
     }
   }
