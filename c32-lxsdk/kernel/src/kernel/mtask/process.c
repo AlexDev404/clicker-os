@@ -17,6 +17,7 @@
  ** pype - 11.02.02 - PID management and process operations moved to   **
  **         the "user" module.                                         **
  ** pype - 14.06.02 - keep KT_OWNERTSS flags when killing.             **
+ ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.     **
  ***********************************************************************/
 
 #include <sys/global.h>

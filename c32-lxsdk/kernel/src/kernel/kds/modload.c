@@ -6,6 +6,7 @@
  ** Last Change : pype - 1.8.3 : memory used for modPlace now depends on modType
  ** pype - 8.8.3 : adding support for load-time KEXT handlers.
  ** pype -11.8.3 : MDEP kext handler added, including no-loop safeguard.
+ ** pype -28.1.4 : mrhyde notification for thread kills.
  *****************************************************************************/
 
 #include <sys/thread.h>

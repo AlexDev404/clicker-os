@@ -6,9 +6,10 @@
  **              variables.
  **  - kThreadState : tells the state in which the thread is.
  **
- **---------------------------------------------------------------**
+ **----------------------------------------------------------------**
  ** Initial Release : pype @ a long time ago.                      **
  ** Last Change : Pype @ 21.06.03 : making EVENTS and XLR8 default **
+ ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.  **
  *******************************************************************/
 
 #ifndef __THREAD_H

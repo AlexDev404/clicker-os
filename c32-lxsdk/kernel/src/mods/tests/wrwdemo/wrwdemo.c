@@ -14,6 +14,7 @@
  ** KDS naming system for sharing datas                                      **
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 18.06.01                                        **
+ ** Last Change : pype - 28.01.04 : notified of thread operations by mrHyde()**
  *****************************************************************************/
 
 #include <api/kernel.api>

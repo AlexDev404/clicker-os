@@ -7,7 +7,7 @@
  ** To make debug easier, we also include a additionnal HANDLER for PageFaults*
  ** which will trace the stack call from %eip and %ebp values.               **
  **--------------------------------------------------------------------------**
- ** TODO: use events to get notified of thread destructions jobs results     **
+ ** last change : pype@28.1.4 : moving to mrHyde() notification              **
  *****************************************************************************/
 
 #include <api/kernel.api>

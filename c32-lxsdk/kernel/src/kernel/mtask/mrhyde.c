@@ -10,6 +10,8 @@
  ** New types of job can be registered dynamicly.            **
  **----------------------------------------------------------**
  ** Initial release : Pype - somewhere around xx.04.01       **
+ ** Last change:                                             **
+ ** pype - 28.01.04 : rewriten for explicit notification     **
  **************************************************************/
 #include <sys/global.h>
 #include <sys/kds.h>

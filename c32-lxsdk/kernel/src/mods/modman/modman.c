@@ -12,6 +12,9 @@
  ** To ensure good responsiveness from the system, a backend**
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
+ **---------------------------------------------------------**
+ ** Last change :                                           **
+ ** pype @ 28.1.4: kill threads with NOWAIT for self-kill ..**
  *************************************************************/
 
 #include <api/kernel.api>

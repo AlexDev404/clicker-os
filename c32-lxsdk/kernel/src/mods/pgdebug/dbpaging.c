@@ -13,6 +13,9 @@
  ** Once in page view mode, you can navigate the page with**
  ** [PGUP] & [PGDN], or restore the display with [ENTER]  **
  **-------------------------------------------------------**
+ ** note: a mrHyde job helps reading pages at remote proc **
+ **       however, it's a NOWAIT job, so it's send&pray   **
+ **-------------------------------------------------------**
  ** TODO : true support of multiple address spaces        **
  **        (for now, we must wait that the Interrupt fall **
  **         when the "good" task is running :(            **
