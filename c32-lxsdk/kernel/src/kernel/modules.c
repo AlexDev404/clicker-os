@@ -305,7 +305,7 @@ kStatus modInit()
   koList *servers;
   kStatus ok;
 
-  enter(DBKDS|DBINIT,"mod::init");
+  enter(DBINIT,"mod::init");
 
   sign("preparing modToString glocal buffer ...\n");
   sSetup();
@@ -327,20 +327,25 @@ kStatus modInit()
   anykey();
   ok=modExportSymbols(&microKernel,export_symbols,KMOD_STAGE_BOOT);
   sign("processing services definitions...\n");
+  kprint("\nservices: ");
   anykey();
   for (svc=define_services;ok && svc->name;) {
+    kprint("[%s",svc->name);
     svc=modServiceLoad(svc);
     ok=(svc!=NULL);
     anykey();
+    kprint("%c",ok?']':'!');
   }
   microKernel.name="microKernel";
   microKernel.servers=NULL;
+  kprint("\nservers: ");
   sign("processing servers definitions...\n");
   for (srv=export_servers;ok && srv->id.name;srv++) {
     sign("server %s...",srv->id.name);
     anykey();
     ok=modLoadServer(&microKernel,srv);
     sign("%b\n",ok,"done","fail");
+    kprint("%c",ok?']':'!');
   }
 
   sign("opening servers");

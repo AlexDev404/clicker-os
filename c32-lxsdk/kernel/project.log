@@ -2281,3 +2281,6 @@ HEhe	Faery coming back yet tomorrow ... quickly committing before i
 	'unused' directories, release mapping of unkept objects and
 	define vaddr_t as member of the pool again ... though i dunno
 	how i should do it so far.
+	
+04.05.04
+Pfew.	Moved the 'sys.scheduler' to IDL was not piece of cake ...

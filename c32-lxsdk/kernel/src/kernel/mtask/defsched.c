@@ -165,7 +165,7 @@ method("event")
 }
 
 
-method("suspend")
+method("suspendAny")
      //-----------------------------------------------------------------
      //! make the thread sleep 
      /*! if t==NULL, we suspend the current thread
