@@ -32,8 +32,8 @@
 
 
 
-extern moClass cmClass;
-cmControl *messages=NULL;
+extern cmClass cmCoreClass;
+cmObject *messages=NULL;
 cmInit messagesInit = {
   KMEM_KERNEL,
   KMEM_KERNEL,
@@ -50,7 +50,7 @@ private eMsg* _newMsg(eId id, dword data1, dword data2)
 {
   eMsg* msg=NULL;
   enter(DBEALLOC,"eventMsg::eventMsg");
-  if ( (msg=messages->new(messages)) ) {
+  if ( (msg=cmNew(messages)) ) {
     msg->id=id;
     msg->data[0]=data1;
     msg->data[1]=data2;
@@ -63,7 +63,7 @@ private void _disposeMsg(eMsg *m)
 {
   enter(DBEALLOC,"eventMsg::~eventMsg");
   if (m)
-    messages->free(messages,m);
+    cmFree(messages,m);
   leave();
 }
 
@@ -72,7 +72,7 @@ private void _disposeMsg(eMsg *m)
  * Queues of messages.
  */
 
-cmControl *queues=NULL;
+cmObject *queues=NULL;
 cmInit queuesInit = {
   KMEM_KERNEL,
   KMEM_KERNEL,
@@ -93,12 +93,12 @@ private kStatus _initEventClass()
 {
   moObject *it=NULL;
   sign("creating cells allocator for messages");
-  if ( (it=cmClass.new(&cmClass,&messagesInit)) ) {
-    messages = (cmControl*) it->controller;
+  if ( (it=cmCoreClass._.create(&(cmCoreClass._),&messagesInit)) ) {
+    messages = (cmObject*) it;
   } else return FAIL;
   sign("creating cells allocator for queues");
-  if ( (it=cmClass.new(&cmClass,&queuesInit)) ) {
-    queues = (cmControl*) it->controller;
+  if ( (it=cmCoreClass._.create(&(cmCoreClass._),&queuesInit)) ) {
+    queues = (cmObject*) it;
     return SUCCESS;
   } else return FAIL;
 }
@@ -108,7 +108,7 @@ private eQueue* _newQueue(kThread *owner)
 {
   eQueue* queue=NULL;
   enter(DBEALLOC,"eventQueue::eventQueue");
-  if ( (queue=queues->new(queues)) ) {
+  if ( (queue=cmNew(queues)) ) {
     *queue=(eQueue){
       owner: owner,
       next:NULL,
@@ -131,7 +131,7 @@ private void _disposeQueue(eQueue *m)
   enter(DBEALLOC,"eventQueue::~eventQueue");
   if (m) {
     eFlush(m);
-    queues->free(queues,m);
+    cmFree(queues,m);
   }
   leave();
 }
@@ -321,7 +321,7 @@ eDefinition* _newDefinition(int from, int to)
 {
   struct sysGlocals* sg=getSysGlocals();
   eDefinition* def=NULL;
-  cmControl *cm=NULL;
+  cmObject *cm=NULL;
   enter(DBEALLOC,"eventDefinition::eventDefinition");
 
   sign("[ ] checking presence for sg->events...\n");
@@ -333,18 +333,18 @@ eDefinition* _newDefinition(int from, int to)
     moObject *it=NULL;
 
     sign("(!) no definition allocator for the current process\n");
-    sign("    building one using CELL<%x>.new=\n",&cmClass,cmClass.new);
+    sign("    building one using CELL<%x>.new=\n",&(cmCoreClass._),cmCoreClass._.create);
     anykey();
-    it=cmClass.new(&cmClass,&defsInit);
-    if (it) cm=(cmControl*) it->controller;
+    it=cmCoreClass._.create(&(cmCoreClass._),&defsInit);
+    if (it) cm=(cmObject*) it;
     else errlog(KERR_NOMEM,KLOG_WARNING,"no memory for event description");
     sg->events->proc->defs_allocator=cm;
-    sign("(x) new cell manager created at %x\n",it->controller);
-    sign("    new=%x, free=%x\n",cm->new,cm->free);
+    sign("(x) new cell manager created at %x\n",it);
+    //    sign("    new=%x, free=%x\n",cm->new,cm->free);
   }
-  sign("[-] allocating a new def using %x",cm->new);
+  sign("[-] allocating a new def using %x",cmNew);
   anykey();
-  def=cm->new(cm);
+  def=cmNew(cm);
   *def=(eDefinition){key:{from, to}};
   return xleave(eDefinition*,def);
 }
@@ -358,11 +358,11 @@ eDefinition* _newDefinition(int from, int to)
  */
 kStatus _disposeDefinition(eDefinition *def)
 {
-  cmControl *cm=getSysGlocals()->events->proc->defs_allocator;
+  cmObject *cm=getSysGlocals()->events->proc->defs_allocator;
   enter(DBEVENT|DBALLOC,"eventDefinition::~eventDefinition");
   if (cm==NULL)
     errlog(KERR_PARAM,KLOG_WARNING,"no event definition allocator for that process");
-  cm->free(cm,def);
+  cmFree(cm,def);
   return intleave(SUCCESS);
 }
 

@@ -13,6 +13,7 @@
  ** Pype - 28.06.01 : added "system.templates.thread.default"         **
  ** PYpe - 18.03.01 : glocal structure is wiped at allocation         **
  ** Pype - 08.06.02 : turned to XLR8 extension.                       **
+ ** Pype - 01.12.03 : memobj --> moclass conversion.                  **
  ** Last Debug :                                                      **
  ** Pype - 09.07.01 - thread->glocals really refers to glocal block   **
  ** pype - 03.10.01 - (_segLimit(tss->ss0.raw)- ... ); parenthesed    **
@@ -23,8 +24,9 @@
 #include <sys/global.h>
 #include <einstein.h>
 #include <sys/process.h>
+#include <mem/paging.h>
 #include <sys/thread.h>
-#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <x86/descrtbl.h>
 #include <mem/stack.h>
 #include <sys/display.h>
@@ -137,13 +139,13 @@ void _freeTss(word sel, void* ptr)
 }
 
 //! free the stack object (delegated to the memory class).
-void _freeStack(moObject *stack)
+void _freeStack(stkObject *stack)
 {  
   enter(DBTSS|DBMISC,"thread::_freeStack");
   if (stack) {
     moClass *c=moWhichClass(stack);
     sign("killing stack %x (class %x)\n",stack,c);
-    if (c) c->kill(c,stack);
+    if (c) c->destroy(c,(moObject*)stack);
   }
   leave();
 }
@@ -169,19 +171,19 @@ void _freeStack(moObject *stack)
  *    and we only have to get the parameters (ss & esp) back
  *  - or we build a new memory object from the process & parameters infos
  *///------------------------------------------------------------------
-static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
+static stkObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
 			    kProcess *pnfo, moClass *stakClass,int tpl)
 {
 #undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(moObject*,x)
+#define __FAIL_LEAVE(x) xleave(stkObject*,x)
 
-  moObject *ustack;
+  stkObject *ustack;
   enter(DBTSS|DBSUB,"thread::thread.getStacks");
   
   if (present & KT_STACK) {
     sign("using explicit stack mo@%x",params->stack);
     anykey();
-    if (!(ustack=params->stack)) err(KERR_PARAM);
+    if (!(ustack=(stkObject*)params->stack)) err(KERR_PARAM);
   } else {
     stkInit sp;
     sign("creating a new stack...");
@@ -195,8 +197,8 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
     sp.flags=0;
     sign("params: size=%x, ldt=%x, dpl=%x",sp.size,sp.dataseg,sp.ldt,sp.dpl);
     anykey();
-    if (!tpl) stakClass=moFindClass(((kid32){name:"SSTK"}).id);
-    ustack=stakClass->new(stakClass,&sp);
+    if (!tpl) stakClass=moFindClass("SSTK");
+    ustack=(stkObject*)stakClass->create(stakClass,&sp);
     sign("%x\n",ustack);
     anykey();
   }
@@ -205,14 +207,14 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
 
     sign("writing stack parameters into TSS...\n");
     anykey();
-    ss=ustack->alist->selector;
+    ss=ustack->selector;
     ctx->ss.raw=ss;
     /* note: we could use  _segLimit(ss)&0xfffffffc, but it would not
      * work with expand-down stacks like "kernel" ones
      */
     ctx->esp=(ustack->base-segGetBase(ss))+ustack->size-4;
-  } else return xleave(moObject*,NULL);
-  return xleave(moObject*,ustack);
+  } else return xleave(stkObject*,NULL);
+  return xleave(stkObject*,ustack);
 }
 
 //------------------------------------------------------------------------
@@ -221,25 +223,25 @@ static moObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
  *  It is stored in ss0:esp0.
  *  It's only necessary if the thread is not at level 0 :)
  *///---------------------------------------------------------------------
-static moObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo) 
+static stkObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo) 
 {
   stkInit sp;
-  moObject *stack;
-  moClass *stakClass=moFindClass(((kid32){name:"SSTK"}).id);
+  stkObject *stack;
+  moClass *stakClass=moFindClass("SSTK");
   word ss;
 
   enter(DBTSS|DBSUB,"thread::make system stack");
   sp=(stkInit){65536,65536,USS,pnfo->ldt,IATYPE_DPL0};
   sign("creating new system stack...");
   anykey();
-  stack=stakClass->new(stakClass,&sp);
-  ss=stack->alist->selector;
+  stack=(stkObject*)stakClass->create(stakClass,&sp);
+  ss=stack->selector;
   sign("ss=%x",ss);
   ctx->ss0.raw=ss;
   ctx->esp0=(dword)a2l(stack->base+stack->size-4);
   sign("limit is %x",ctx->esp0);
   anykey();
-  return xleave(moObject*,stack);
+  return xleave(stkObject*,stack);
 }
 
 #undef __FAIL_LEAVE
@@ -445,8 +447,8 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   kCpuCtx ctx={};
 
   int tpl;
-  moObject *ustack=NULL,*sstack=NULL;
-  moClass *stakClass=moFindClass(((kid32){name:"STAK"}).id);
+  stkObject *ustack=NULL,*sstack=NULL;
+  moClass *stakClass=moFindClass("STAK");
   kThread *me;
 
   enter(DBTSS,"thread::thread");
@@ -491,13 +493,13 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
   *me=(kThread){
     pid:pnfo->pid,
     id:pnfo->tid_counter++,
-    stack:ustack->alist->selector,
+    stack:ustack->selector,
     ptrTss:tssptr,
     cpuState:ctx,
     TSS_ID:tss,
     stat:KT_BUILDING,
-    ustack:ustack,
-    sstack:sstack,
+    ustack:(moObject*)ustack,
+    sstack:(moObject*)sstack,
     pnfo:pnfo,
   };
 
@@ -681,8 +683,8 @@ void threadTerminate(kThread *me)
 {
   enter(DBTSS,"thread::~thread");
   sign("killing stacks\n");
-  _freeStack(me->ustack);
-  _freeStack(me->sstack);
+  _freeStack((stkObject*)me->ustack);
+  _freeStack((stkObject*)me->sstack);
   sign("deleting pending & incoming events");
   eDiscardAll(me);
 
@@ -758,7 +760,7 @@ kStatus threadInit()
 
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
-  moClass *sysStak=moFindClass(((kid32){name:"SSTK"}).id);
+  moClass *sysStak=moFindClass("SSTK");
   ktInit crashInit;
 
   ia32Tss *t;
@@ -814,7 +816,7 @@ kStatus threadInit()
   sign("creating the CrashTask:\n");
 
   sign("stack for crash task ...");
-  if (!(crashInit.stack=sysStak->new(sysStak,&stakInit)))
+  if (!(crashInit.stack=sysStak->create(sysStak,&stakInit)))
     return intleave(FAIL);
 
   sign("got %x\n",crashInit.stack);

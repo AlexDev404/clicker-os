@@ -55,17 +55,6 @@ moHandler bmMan;
 
 #include "blocpg.c"
 
-#ifdef __OBSOLETE__
-=moClassDescr("BLOC",mkVersion(0,1),
-			     MO_NORMAL,
-			     (moCreate*)bmCreate,
-			     (moKill*)bmDestroy,
-			     bmFind,
-			     (moHandler*)bmMan,
-			     sizeof(bmInit),
-			     NULL);
-#endif
-
 struct bmImport _defaultImports={
   _pg_lock,_pg_unlock,_pg_give,_pg_take,_pg_check
 };
@@ -271,16 +260,6 @@ kStatus bmDestroy(bmClass *class,bmObject *me)
   return SUCCESS;
 }
 
-#ifdef __OBSOLETE__
-//! find back a BLOCMAN from one address it manages.
-kStatus bmFind(moClass *class,void *addr, moObject **res)
-{
-  moKey k={addr,0};
-  enter(DBMEM|DBMISC,"blocman::find");
-  *res=(moObject*)moFindObject(class,&k);
-  return (res!=NULL);
-}
-#endif
 
 export("Handler")
 //! messages handler, NYI
@@ -293,6 +272,17 @@ kStatus bmMan(moClass *class,moObject *it, moMessage msg)
 
 end
 end
+
+#ifdef __OBSOLETE__
+//! find back a BLOCMAN from one address it manages.
+kStatus bmFind(moClass *class,void *addr, moObject **res)
+{
+  moKey k={addr,0};
+  enter(DBMEM|DBMISC,"blocman::find");
+  *res=(moObject*)moFindObject(class,&k);
+  return (res!=NULL);
+}
+#endif
 
 
 /****************************************************************

@@ -3,6 +3,11 @@
 /*****************************************************************
  ** WARNING: you should load PAGER-II module if you want to use **
  **   these services                                            **
+ **-------------------------------------------------------------**
+ ** modifiers:                                                  **
+ ** __DONT_USE_CLUSTERS__ : avoid sys.paging:clusters interface **
+ ** __DONT_USE_SPACES : avoid :space interface                  **
+ ** __DONT_USE_FRAMEVIEWER__ : avoid :frameviewer interface     **
  *****************************************************************/
 #ifndef __KDS_H
 #include <sys/kds.h>
@@ -63,7 +68,7 @@ static inline void *a2l(void *p)
 #endif // EINSTEIN.H
 //#endif // MODULE
 
-#ifndef __DONT_USE_ADDRESS_SPACES__
+#ifndef __DONT_USE_SPACES__
 
 enum pgSpaceCopyMode {
   PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel

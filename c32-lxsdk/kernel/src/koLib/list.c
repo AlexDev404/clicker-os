@@ -4,7 +4,7 @@
 #include <mem/cellman.h>
 #include <slang.h>
 
-cmControl *kolistCellProvider=NULL;
+cmObject *kolistCellProvider=NULL;
 
 cmInit kolistCmInit={
   KMEM_KERNEL,KMEM_USER,
@@ -22,9 +22,9 @@ kStatus koListInit()
 {
   moObject *it;
   enter(DBMISC,"koList::init()");
-  if(( it=cellManNew(&cmClass,&kolistCmInit) )){
+  if(( it=cmCoreClass._.create(&(cmCoreClass._),&kolistCmInit) )){
     sign("okay, got the memory object...\n");
-    kolistCellProvider=(cmControl*)it->controller;
+    kolistCellProvider=(cmObject*)it;
     return intleave(SUCCESS);
   }
   return intleave(FAIL);

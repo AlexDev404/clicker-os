@@ -4,7 +4,8 @@
 #ifndef __MEM_STACK_H
 #define __MEM_STACK_H
 
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <sys/kalloc.h>
 
 
@@ -20,9 +21,15 @@ typedef struct stkInit {
   struct pgCluster *cluster; //!< uses an external cluster to alloc pages.
 } stkInit;
 
-//! placer la pile dans la région du microkernel.
+//! placer la pile dans la r,Ai(Bgion du microkernel.
 #define STAK_MICROKERNEL 1
 
+typedef struct stkObject {
+  moClass *_class;
+  word selector;
+  void* base;
+  dword size;
+} stkObject;
 
 
 //! Initialisation structure for a system-stack.
@@ -36,5 +43,6 @@ struct stkVtable {
 	struct pgCluster *cluster;
 };
 
+#define stkGetSelector(object) (((stkObject*)object)->selector)
 #define stkCluster(class) ((struct stkVtable*)(class->vtable))->cluster
 #endif

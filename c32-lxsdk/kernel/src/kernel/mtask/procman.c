@@ -198,7 +198,7 @@ kStatus procInit()
 {
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
-  moClass *sysStak=moFindClass(((kid32){name:"SSTK"}).id);
+  moClass *sysStak=moFindClass("SSTK");
   ktInit managerInit;
   kThread *manager;
 
@@ -209,7 +209,7 @@ kStatus procInit()
   sign("got %x\n",procManagerJobList);
 
   sign("stack for process manager...");
-  if (( managerInit.stack=sysStak->new(sysStak,&stakInit) )) {
+  if (( managerInit.stack=sysStak->create(sysStak,&stakInit) )) {
     sign("got %x\n",managerInit.stack);
     sign("creating manager Thread");
     if (( manager=threadCreate(NULL,procManager,

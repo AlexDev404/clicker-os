@@ -76,7 +76,7 @@ typedef struct eProcVars {
   /*! this field will be cached by every glocalEvents structure in the 
    *  threads.
    */
-  struct cmControl* defs_allocator; 
+  struct cmObject* defs_allocator; 
   //! events definition store.
   /*! this field will be cached by every glocalEvents structure in the 
    *  threads.

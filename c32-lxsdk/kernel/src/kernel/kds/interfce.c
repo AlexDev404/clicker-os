@@ -42,7 +42,7 @@
 #include "noexport.h"
 
 //! provides cells allocation for interfaces
-cmControl *cProvider;
+cmObject *cProvider;
 
 //! allocates a "cell"
 #define new() (kdsInterface*)kalloc(KMEM_KDS,sizeof(kdsInterface))

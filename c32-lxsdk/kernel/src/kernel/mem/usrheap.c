@@ -13,6 +13,7 @@
 //#define __NO_DEBUG__
 #define __NO_METHODS_IMPORT__
 #define __DONT_USE_CLUSTERS__
+#define __DONT_USE_FRAMEVIEWER__
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/mutex.h>
@@ -30,7 +31,7 @@
 extern dword kmemPropTabs[KMEM_NBPROPS];
 extern kmemManInfo kmTab[KMEM_NBALLOC];
 extern kMutex kmemLock;
-extern moClass bmClass;
+extern bmClass bmCoreClass;
 
 kStatus (*pgCopyTable)(union pgEntry*,struct pgTableNfo*);
 

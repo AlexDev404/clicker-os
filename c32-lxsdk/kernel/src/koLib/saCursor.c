@@ -27,7 +27,7 @@ setcursor_class setcAvlClass={
 	kill:avlcKill,
 	move:(setcursor_move*)avlcMove,
 };
-cmControl *cursorCellProvider;
+cmObject *cursorCellProvider;
 
 //! build a new cursor
 /*! initially, the cursor is set invalid, which means
@@ -37,10 +37,10 @@ cmControl *cursorCellProvider;
 avlCursor* avlcNew(avlTree *it)
 {
   avlCursor *me;
-  cmControl *cl=cursorCellProvider;
+  cmObject *cl=cursorCellProvider;
   enter(DBSTORE,"avlcursor::avlcursor");
   sign("allocating...\n");
-  me=(avlCursor*)(cl->new(cl));
+  me=(avlCursor*)(cmNew(cl));
   if (me) {
     sign("initialising...\n");
     me->_class=&setcAvlClass;
@@ -78,7 +78,7 @@ void avlcKill(avlCursor *me)
     if (me->next) me->next->prev=me->prev;
 
     sign("freeing\n");
-    cursorCellProvider->free(cursorCellProvider,me);
+    cmFree(cursorCellProvider,me);
   }
   leave();
 }
@@ -216,9 +216,9 @@ kStatus avlcInit()
   cmInit init={KMEM_USER,KMEM_USER,sizeof(avlCursor),4096,
 	       4,NULL,NULL,NULL};
   enter(DBSTORE,"avl::INIT");
-  mo=cmClass.new(&cmClass,&init);
+  mo=cmCoreClass._.create(&(cmCoreClass._),&init);
   if (!mo) errlog(KLOG_SEVERE,0,"cannot create a map provider for AVLs");
-  cursorCellProvider=mo->controller;
+  cursorCellProvider=(cmObject*)mo;
   sign("map provider @%x",cursorCellProvider);
   leave();
   return (int)cursorCellProvider;
