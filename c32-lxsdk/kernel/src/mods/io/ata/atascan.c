@@ -85,8 +85,15 @@ static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
   //  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
   enter(DBIO|DBSYNC,"atascan::identified");
+#ifdef __USING_EVENTS__
   if (r->header.requestor) 
     eSend(r->header.requestor->pnfo, r->event, r->command, stat);  
+#else
+  {
+    struct _Msg m={r->event, {r->command, stat}};
+    kpSend(r->header.replyport, &m);
+  }
+#endif
   return intleave(FAIL);
 }
 
@@ -134,7 +141,9 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
       block: DISKBLK_NONE,
       issue:NULL, 
       handle:_identified, 
+#ifdef __USING_EVENTS__
       requestor:tthis, 
+#endif
 
     },
     command:ATA_IDENTIFY,

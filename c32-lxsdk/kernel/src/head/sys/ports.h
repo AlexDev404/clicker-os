@@ -6,6 +6,8 @@
 #ifndef __EVENTS_PORTS_H
 #define __EVENTS_PORTS_H
 
+#include <sys/process.h>
+
 #define NIL_KPORT  (unsigned)-1
 
 //! tells the state of a port.
@@ -65,13 +67,13 @@ enum kHolderType {
 typedef struct kHolder {
     enum kHolderType type;
     struct kHolder *next;
-    struct kMsg msg;
+    struct _Msg msg;
 } kHolder;
 
 kport_id createPort(void);
 kStatus  releasePort(kport_id);
-kStatus  kpSend   (kPort*, struct kMsg*);
-kStatus  kpSubmit (kPort*, struct kMsg*);
-kport_id kpReceive(kPort*, struct kMsg*);
-void     kpDiscardAll(kPort*);
+kStatus  kpSend   (kport_id, struct _Msg*);
+kStatus  kpSubmit (kport_id, struct _Msg*);
+kport_id kpReceive(kport_id, struct _Msg*);
+void     kpDiscardAll(kport_id);
 #endif

@@ -134,7 +134,7 @@ kStatus initPorts()
  ************************************************************/
 
 // the message is written to the receiver's box.
-static kStatus _direct_deposit(kPort *kp, struct kMsg *msg) 
+static kStatus _direct_deposit(kPort *kp, struct _Msg *msg) 
 {
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
@@ -143,7 +143,7 @@ static kStatus _direct_deposit(kPort *kp, struct kMsg *msg)
 }
 
 // the message is left in the emitter's mbox and then the emitter is suspended
-static kStatus _sender_deposit(kPort *kp, struct kMsg *msg)
+static kStatus _sender_deposit(kPort *kp, struct _Msg *msg)
 {
   kThread *th=getSysGlocals()->thread;
   th->mbox=(kHolder) {
@@ -160,7 +160,7 @@ static kStatus _sender_deposit(kPort *kp, struct kMsg *msg)
 }
 
 // the message is stored in a temp holding place.
-static kStatus _temp_deposit(kPort *kp, struct kMsg *msg)
+static kStatus _temp_deposit(kPort* kp, struct _Msg *msg)
 {
   kHolder *hdr=_allocateHolder();
   if (hdr) {
@@ -175,9 +175,10 @@ static kStatus _temp_deposit(kPort *kp, struct kMsg *msg)
 
 group "ksyms.events" {
   //! send an event message to a port
-  kStatus public kpSend(kPort *kp, struct kMsg *msg)
+  kStatus public kpSend(kport_id kpid, struct _Msg *msg)
     {
       kStatus ok=FAIL;
+      kPort* kp=kpPorts+kpid;
       kSysLock(&kpMutex);
       switch (kp->state) {
       case KPORT_ONLYONE:
@@ -214,9 +215,11 @@ group "ksyms.events" {
   //! submit an event message to a port
   /*! this also may fail, if state is invalid, etc.
    */
-  kStatus public kpSubmit(kPort* kp, struct kMsg *msg)
+  kStatus public kpSubmit(kport_id kpid, struct _Msg *msg)
     {
       kStatus ok=FAIL;
+      kPort* kp=kpPorts+kpid;
+
       kSysLock(&kpMutex);
       switch(kp->state) {
       case KPORT_ONLYONE:
@@ -244,9 +247,11 @@ group "ksyms.events" {
 
   // get a single message from a single port.
   // we do not care about group-listen in this case.
-  kport_id public kpReceive(kPort *kp, struct kMsg *msg)
+  kport_id public kpReceive(kport_id kpid, struct _Msg *msg)
     {
+      kPort* kp=kpPorts+kpid;
       kport_id replyto=NIL_KPORT;
+
       kSysLock(&kpMutex);
       if (kp->state!=KPORT_INVALID)   {
 	if (kp->pending) {
@@ -288,9 +293,11 @@ group "ksyms.events" {
    *  by changing the holder's status from "SELFOWNED"
    *  or "PLEASEREPLY" to "MESSAGEDROPPED"
    */
-  void public kpDiscardAll(kPort *kp)
+  void public kpDiscardAll(kport_id kpid)
     {
       kHolder *h;
+      kPort* kp=kpPorts+kpid;
+
       kSysLock(&kpMutex);
       kp->state=KPORT_INACTIVE;
       kSysUnlock(&kpMutex);

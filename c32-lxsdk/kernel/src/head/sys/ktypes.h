@@ -84,7 +84,12 @@ typedef struct farptr {
 //! structure of a message in a MessageQueue.
 struct kMsg {
   int code;   //!< message identifying code
-  void *data[3]; //!< auxiliary datas
+  void *data[3];  //!< auxiliary datas
+};
+
+struct _Msg {
+  int code;
+  unsigned data[3];
 };
 
 
