@@ -17,12 +17,16 @@ my %export_symbols=();
 
 my @building=();
 
+my $export_file_name=".exports";
+$export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}
+  if exists $ENV{CMSYMBOLS_EXPORT_FILE};
+
 true;
 
 
 
 sub write_back_exports {
-  dbmopen %exports, ".exports",0666;
+  dbmopen %exports, $export_file_name ,0666;
   $QUIET or print STDERR "writing exports for $context->{name}\n";
 
   @building=();

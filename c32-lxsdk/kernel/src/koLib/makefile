@@ -8,7 +8,7 @@ rulebody=rule.mak
 objects=$(bin)/setAvl.o $(bin)/saCursor.o $(bin)/setBtree.o \
 	$(bin)/sbCursor.o $(bin)/vsets.o $(bin)/list.o $(bin)/string.o \
 	$(bin)/sem.o $(bin)/msgq.o $(bin)/rwshare.o $(bin)/compare.o \
-	$(bin)/krefs.o $(bin)/bitfield.o $(bin)/arrays.o
+	$(bin)/krefs.o $(bin)/bitfield.o $(bin)/$(RECODE)arrays.o
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
