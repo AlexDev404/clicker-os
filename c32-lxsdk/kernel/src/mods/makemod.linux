@@ -24,7 +24,7 @@ bin=.
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 	@ echo 'converting $< with $(modmaker)'
 	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
-	$(modtarget) -dblevel 0 --x-auto
+	$(modtarget) --x-auto
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker

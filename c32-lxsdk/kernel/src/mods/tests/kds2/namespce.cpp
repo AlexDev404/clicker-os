@@ -43,7 +43,7 @@ int _bye() {kprint("May the Sources Be with You\n"); return 0;}
 int HelloOpen()
 {
   kprint("Hello server running on %s %i.%i.%i\n",
-	&system::name,&system::version,&system::evolution,&system::release);
+	&(system::name),&(system::version),&(system::evolution),&(system::release));
   return 1;
 }
 

@@ -222,20 +222,30 @@ kStatus extern_convert(char *name, SymTable *symbol)
  */
 kStatus convert(char *name, SymTable* symbol)
 {
-  char *trail, *tmp;
+  char *trail, *tmp,*recover=NULL;
   int depth,i;
   enter(DBSTRINGS,"C++ -> KDS converter");
   
   sign("looking for the base symbol name");
   if (App.dosSymbols) name++;
-  for (trail=name;trail && (tmp=strstr(trail,"__")); trail=tmp?tmp+2:NULL) 
-    sign(".");
-  if (!trail) goto fail;
-  if (trail==name) return extern_convert(name,symbol);
-  path[0]=strncpy(calloc(trail-name-1,1),name,trail-name-2);
-  sign("basename [%s]",path[0]);
-
+  
+  if (!App.dosSymbols && (trail=strchr(name,'.'))) {
+    sign("detected Linux-encoded _<base>.<name> format\n");
+    *trail=0;
+    recover=trail;
+    path[0]=strcpy(calloc(strlen(trail+1)+1,1),trail+1);
+    trail=name+1;
+  } else {
+    
+    for (trail=name;trail && (tmp=strstr(trail,"__")); trail=tmp?tmp+2:NULL) 
+      sign(".");
+    if (!trail) goto fail;
+    if (trail==name) return extern_convert(name,symbol);
+    path[0]=strncpy(calloc(trail-name-1,1),name,trail-name-2);
+  }
+  sign("basename [%s], trail is %s\n",path[0],trail);
   trail=ComputeDepth(trail,&depth);
+  sign("depth = %i, trail = [%s]\n",depth,trail);
   if (depth>=MAX_PATH_LEN) goto fail;
   for (i=0;i<depth;i++) {
     int len=atoi(trail);
@@ -249,10 +259,12 @@ kStatus convert(char *name, SymTable* symbol)
   }
   
   nsInsert(&nsroot,depth, symbol);
+  if (recover) *recover='.';
   return intleave(SUCCESS);
-
+  
  fail:
   {
+    if (recover) *recover='.';
     fprintf(stderr,"invalid format for external name [%s]\n",name);
     App.errors++;
     return intleave(FAIL);
