@@ -338,7 +338,7 @@ summary *elf_analyse(FILE *f)
 	sign("-- LINK SECTION FOUND\n");
 	sum->link=elf_loadsection(f,sect,secnames);
       }
-      else error("unknown section carrying program bits!");
+      else error("unknown section %s carrying program bits!",name);
       break;
     }
     case SHT_RELA:

@@ -261,6 +261,16 @@ typedef struct eTask {
 } eTask;
 #endif
 
+//! knows whether an id is blocked or not.
+/*! blocking is performed as an INCLUDING interval.
+ */
+#define eBlockedId(block,id) (((block).from<=(id)) && ((block).to >= (id)))
+
+#define eBlockedMsg(suffix, block, id) "blocked event %x [%x..%x]" suffix,(id), (block).from, (block).to
+
+#define eBlockedSetup(block, f, t) do {(block).from=f; (block).to=t;} while(0)
+
+#define eBlockedClear(block) eBlockedSetup(block,0,0);
 
 typedef struct glocalEvents {
   /*  //< the controller to allocate events definition in this address space.
@@ -271,11 +281,11 @@ typedef struct glocalEvents {
 
 
 
-  /*! allows blocking of event delivery if eId.id&block.mask == block.val
+  /*! allows blocking of event delivery if eBlockedId() is true.
    */
   struct {
     kMutex lock;
-    eId mask, val;
+    eId from, to;
     eMsg *list;
   } block;
 

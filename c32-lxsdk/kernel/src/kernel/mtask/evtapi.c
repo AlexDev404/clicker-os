@@ -114,13 +114,20 @@ kStatus eSetQueue(kThread* owner, int clss)
 
 export("block")
      //! blocks some priority class.
-     /*! prevents all events which match (id & mask == value) from being
+     /*! prevents all events which match (from <= id <= to) from being
       *  decoded and dispatched.
       */
-void eBlock(eId mask, eId val)
+void eBlock(eId from, eId to)
 {
+  glocalEvents *sge=getSysGlocals()->events;
 
+  enter(DBEVENT,"event::block()");
+  kSysLock(&sge->block.lock);
+  
+  eBlockedSetup(sge->block,from,to);
 
+  kSysUnlock(&sge->block.lock);
+  
 }
 
 export("wait")
@@ -154,8 +161,8 @@ eId eWait(eId from, eId to,dword *data)
   log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
 
   kSysLock(&sge->block.lock);
-  sge->waitNotified=res;
-  sge->block.mask=0;
+  sge->waitNotified=(dword*)res;
+  eBlockedClear(sge->block);
   if (sge->block.list) {
     sign("kicking blocked events...");
     eKickBlocked(sge);

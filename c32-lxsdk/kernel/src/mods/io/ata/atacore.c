@@ -2,6 +2,7 @@
 /******************************************************************
  ** Input/Output subsystem ...                                   **
  ** Core functions to access ATA disks.                          **
+ ** These are a sort of "bottom up" layer atop of IDE programming**
  **--------------------------------------------------------------**
  ** include:                                                     **
  ** + reset the ATA controller : ksyms.io.ata.reset              **

@@ -18,6 +18,7 @@
 #include <sys/eclass.h>
 #include <sys/naming.h>
 
+void eKickBlocked(glocalEvents *events) ;
 
 
 #include "evtclass.c"
@@ -39,7 +40,7 @@
  *  eDoEventProcessing --> [ePreprocess]:ep -->^"*[every event]eResolve" [eStore]
  *  :ep:-/>^"[non-emergency]eDefer" [ pending:eQueue ]
  */
-void eDefer(eMsg** q,eMsg *m)
+kStatus eDefer(eMsg** q,eMsg *m)
 {
   ePriority p;
   enter(DBESTORE,"event::defer");
@@ -60,7 +61,7 @@ void eDefer(eMsg** q,eMsg *m)
   }
   q[p*2+1]=m;
 
-  leave();
+  return intleave(SUCCESS);
 }
 
 //----------------------------------------------------------------------
@@ -112,9 +113,8 @@ int ePreprocess(glocalEvents* events)
       sign("[%x]",m->id);
       //#ifdef __EVENTS_BLOCKING__
 
-      if ((m->id&events->block.mask)==events->block.val) {
-	sign("blocked id %x (&%x=%x)\n",m->id,
-	     events->block.mask,events->block.val);
+      if (eBlockedId(events->block,m->id)) {
+	sign(eBlockedMsg("\n",events->block,m->id));
 	m->next=events->block.list;
 	events->block.list=m;
 	continue;
