@@ -261,13 +261,18 @@ server "sys.iobroker" {
 	ioDriverNfo *drv=NULL, *bestdrv=NULL;
 	int utility, ubest=-1;
 	koList *comp=NULL,*cptr=NULL;
-	
+	mkStringBuffer(features,80);
+
+	sDefine(&features);
 	sign("located device at %x on bus %x (drv@%x)\n",dev,bus,bus->drivers);
+	sign("device features: %s\n",ioPrintFeatures(dev->features));
+	sFlush(&features);
 	anykey();
 	
 	sign("filtering compatible drivers from bus %s",bus->name);
 	for (drv=bus->drivers; drv; drv=drv->next) {
-	  sign("<%s>",drv->name);
+	  sign("<%s:%s>",drv->name,ioPrintFeatures(drv->features));
+	  sFlush(&features);
 	  if (checkFeatures(drv->features, dev->features) &&
 	      checkFeatures(dev->features, drv->features))
 	    comp=lCons(drv,comp);
@@ -286,9 +291,9 @@ server "sys.iobroker" {
 	    sign(":) ");
 	  }
 	}
-	
+	anykey();
 	if (!bestdrv) 
-	  errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i");
+	  errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i",m->device);
 	
 	/******
 	 ** TODO : if not loaded, load it.
@@ -352,7 +357,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   /**
    * the 'tank' will hold the bus name plus every feature descriptor.
    */
-  if (!(tank=kalloc(KMEM_KERNEL,len+1+raw->nbfeatures*sizeof(ioFeature))))
+  if (!(tank=kalloc(KMEM_KERNEL,len+1+(raw->nbfeatures+1)*sizeof(ioFeature))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;
@@ -396,7 +401,9 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
       sign("created feature %s (serial=%i), extra=%i\n",
 	   feat->name,drv->features[i].serial,drv->features[i].extra);
       anykey();
-    }	
+    }
+    /* make sure there's a 'end of list' feature ... */
+    drv->features[i]=(ioFeature){ mode: IOF_END, serial:0};
 
   }
   sign("adding into system.io.drivers.%s.*",busname);
@@ -669,8 +676,10 @@ char* ioPrintFeatures(ioFeature* list)
   
   if (!sb) return "<no stringbuffer>";
   
-  enter(DBKDS|DBSUB,"ioFeature::toString()");
+  enter(DBIO|DBSUB,"ioFeature::toString()");
   buf=sb->cbuffer + sb->used;
+  if (!list) return "<no features ?>";
+    
   sAppend(sb,"(");
 
   while (sb->used < sb->max) {

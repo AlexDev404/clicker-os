@@ -28,6 +28,10 @@ typedef struct kStringBuffer {
 #define sString(__sb) ((__sb).sbuffer)?:(__sb).cbuffer
 
 
+static __inline__ void sFlush(kStringBuffer *sb) {
+  sb->used=0;
+}
+
 //! appends a string at the end of the buffer.
 static __inline__ void sAppend(kStringBuffer *sb, char *str) {
   char *buf;

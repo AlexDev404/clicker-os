@@ -2554,3 +2554,16 @@ Gr8	Thanks to OSLib devers, DasCandy, Whyme_t and SANiK, we now have
 	- start something that looks like a file system (we're gonna need
 	  data for fonts, etc.)
 	  
+16.03.05
+Hmm	I have trouble on avl. real hardware:
+	(fixed) disk aren't detected. That may be due to a too short
+	'nanosleep'. I made it auwfully long delay ...
+	(fixin) testtoshiba seems to wrongly read features list and cannot add
+	  the mouse device/driver. 
+	- FairyStation has 800x600x32bpp unchained mode at 0x115. I need
+	  to perform real enumeration of video modes, but it seems to be
+	  supporting mouse.
+	- issueing "readmbr" test on toshiba leads to a segfault on 
+	  first missing disk in iomanager (error with features ?)
+	- TuX seems not to like my io permission bitmap and complains 
+	  about a GPF at unknown opcode 0xEE.

@@ -196,7 +196,7 @@ int _mouseHandler(int no, void *data)
     if (d->mid != d->packet.data.mid){
       kpSend2(d->port,PRESSED,uptime,d->packet.data.mid==1?M_MID_DN:M_MID_UP) ;
       kprintc(&(banners[1]),"%C%c",CON_GOTO(46,0),
-	      d->packet.data.lft==1?('0'+M_MID_DN):'-');
+	      d->packet.data.mid==1?('0'+M_MID_DN):'-');
       d->mid = d->packet.data.mid ;
     }
 

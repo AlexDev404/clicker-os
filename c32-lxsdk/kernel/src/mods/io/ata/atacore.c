@@ -194,6 +194,8 @@ void export("reset") ataReset(ioAtaController *ctrl)
 }
 }
 
+volatile extern unsigned uptime;
+
 
 /*! waits for a given amount of microsecond, assuming the amount of cycles
  *  needed for one microsecond has been stored in cpuspeed.
@@ -201,6 +203,7 @@ void export("reset") ataReset(ioAtaController *ctrl)
 void _nanosleep(unsigned count) 
 {
   int i;
+#ifdef __MORE_ACCURATE_WAIT__
   int nc=count/1000; //nc == amount of micro seconds to wait.
   while (nc) {
     // wait one whole microsecond
@@ -213,5 +216,15 @@ void _nanosleep(unsigned count)
   // this way, we're sure the computation remain accurate up to 4 000 000
   // cycles per microsecond (that's 4THz :)
   for (i=0;i<count;i++);
+#else
+
+  // we have a clock at 1Khz or even slower. If we make sure that
+  // we wait a whole clock tick, we'll at least wait for 100 or 400 ns
+
+  i=uptime;
+  while (i==uptime) if (irqEnabled()) asm("hlt");
+  i=uptime;
+  while (i==uptime) if (irqEnabled()) asm("hlt");
+#endif
 
 }

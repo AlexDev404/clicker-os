@@ -41,7 +41,7 @@ void init()
   {
     unsigned code,time,d0,d1;
     /* wait for a mouse event before we switch mode ... */
-    while (!(code==1 && d0==5))
+    while (!(code==1 && d0==4))
       sysrecv4(mport,&code,&time,&d0,&d1);
     
   }
