@@ -98,19 +98,37 @@ struct moImportObject {
   pgAttributes attr;
 };
 
-void* _map(moImportObject *import, mmAddr_t exporter, remote_addr msg)
+void _add_ref(moImportObject *import, mmAddr_t frame, unsigned slot)
+{
+
+}
+
+void _unref(moImportObject *import, unsigned slot)
+{
+
+}
+
+
+
+//! simply allocates a new region and map a 'message' on it.
+/*! \todo: write frames to a hash table as they're inserted so that 
+ *  later maps can check if a mapping for that page is alredy available.
+ */
+void* _map(moImportObject *import, mmAddr_t exporter, 
+	   unsigned nbpages, unsigned from)
 {
   pgEntry *remote_tbl=pgcacheMap(import->cache, exporter);
-  unsigned nbpages=REMOTE_NBPAGES(msg);
+  //  unsigned nbpages=REMOTE_NBPAGES(msg);
   
   dword zone=pgGetZone(import->table, nbpages);
 
   if (remote_tbl && zone!=-1) {
     mmAddr_t frames[nbpages];
     pgfList *lst;
-    int i, from=REMOTE_START(msg);
+    int i; //, from=REMOTE_START(msg);
     for (i=0;i<nbpages;i++) {
       frames[i]=pgFrameNo(remote[from+i]);
+      _add_ref(import, frames[i],i);
     }
     
     lst=pgListPushTbl(NULL,frames,nbpages);
@@ -123,3 +141,9 @@ void* _map(moImportObject *import, mmAddr_t exporter, remote_addr msg)
   } else return NULL;
 }
 
+
+
+void release(moImportObject *import, void* mapping, int nbpages)
+{
+  
+}
