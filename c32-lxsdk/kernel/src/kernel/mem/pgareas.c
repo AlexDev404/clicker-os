@@ -400,7 +400,7 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
   };
   
   pgAreaInfo *nfo=NULL,*previous=NULL, *next=NULL;
-  enter(DBPAGING,"pga::setup");
+  enter(DBPAGING,"pga::release");
   
   if (!set) set=pgCurrSpace()->areas;
   if (!pool) pool=&moDefaultPool;
@@ -458,6 +458,11 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
       pgaSize(nfo)+=pgaSize(previous);
       cmFree(set->alloc,previous);
     }
+
+    if (pgaLimit(nfo)<pgaBase(nfo)) 
+      errlog(KLOG_SEVERE,KERR_INTERNAL,
+	     "area [%x..%x] merging result in invalid zone [%x..%x]",
+	     base, limit, pgaBase(nfo), pgaLimit(nfo));
 
     pgaAdInsert(set,nfo);
     pgaSzInsert(set,nfo);

@@ -33,10 +33,18 @@ typedef enum kProcState {
   KPROC_BUILDING='b',  //!< being build (no threads yet)
   KPROC_RUNNING='R',   //!< normal process, threads may be activated
   KPROC_SUSPENDED='s', //!< frozen process, threads may not be activated
-  KPROC_KILLED='x',    //!< "dying" process (actually being destroyed)
-  /*! no new threads can be created when the process is dying. Moreover,
-   * if a thread unshields itself and detects its the last one of a dying
-   * process, it should re-trigger the process death.
+  
+  KPROC_KILLING='x',   //!< process on its death
+  /*! no new threads can be created and we're currently killing existing
+   *  threads.
+   */
+
+  KPROC_KILLED='X',    //!< "dying" process (actually being destroyed)
+  /*! no new threads can be created when the process is dying. All threads
+   *  have been tagged 'KILLING' and will suicide themselves as soon as
+   *  they'll unshield.   Moreover, if a thread unshields itself and 
+   *  detects its the last one of a dying process, it should re-trigger
+   *  the process death.
    */
   KPROC_ZOMBIE='z',    //!< dead process, waiting for final destruction
 } kProcState;

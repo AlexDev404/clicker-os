@@ -270,6 +270,8 @@ kStatus procLastChance(kProcess *tokill)
 
   }
 
+  tokill->stat=KPROC_KILLED;
+
   sign("releasing threads array\n");
   anykey();
   kfree(t);
@@ -303,7 +305,7 @@ kStatus procKill(kProcess* proc, procKillLastChanceFct *lc)
   enter(DBPROC,"proc::kill");
   if (!proc || proc == &sysProcess)
     errlog(KLOG_ERROR,KERR_PARAM,"refusing to kill process %x\n",proc);
-  proc->stat=KPROC_KILLED;
+  proc->stat=KPROC_KILLING;
   proc->lastchance=lc?lc:procLastChance;
   sign("sending PROC_KILLSPACE back\n");
   hydePostJob(HYDE_KILLSPACE,proc,lc?:procLastChance,(void*)proc->pid,
