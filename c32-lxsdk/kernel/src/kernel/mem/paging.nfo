@@ -58,3 +58,34 @@ templates:
 	obj.addRegion(vr);
 	
 	
+
+--------------------------
+Physical Memory Management
+--------------------------
+
+	So far, we have the mmRegion system that allows several 'memory
+	region managers' to be registered through ksyms.memregion.register,
+	and then handle the allocation of memory in a given region.
+
+	each regions receive an attribute that caracterize it, like 
+	MM_MICROKERNEL, MM_BUFFER and MM_PAGED.
+
+	the mmAlloc and mmChunked calls allow respectively allocation of
+	a single page and of a list of pages.
+	mmPage and mmArea allows for 'forcing' the allocation state of some
+	page / list of pages. There's nothing like 'unChunk', though. So
+	freeing the memory of a collection of non-contiguous pages could be
+	pretty complex (require a loop of mmPage() calls).
+
+	Services like 'zero-wiped pool' or 'intermediate fast pages collector'
+	can be implemented on top of this basic framework, by temporarily
+	queuing 'free'-like calls and either providing quicker response to 
+	'alloc' calls or group 'free'-like calls to the memory manager.
+
+	files: memmap.c, memmap.h, 
+
+--------------------------
+Virtual Regions Management
+--------------------------
+	
+	
