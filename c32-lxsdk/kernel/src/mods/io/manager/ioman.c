@@ -260,8 +260,6 @@ client("sys.iobroker","ondemand") brkClient=LOCAL;
 
 
 symbols
-/*group("services.dev")
-  end*/
 group("ksyms.io")
 export("printFeatures") 
 char* ioPrintFeatures(ioFeature* lst);

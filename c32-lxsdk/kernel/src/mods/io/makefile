@@ -1,35 +1,39 @@
-include ../../makefile.$(OSTYPE)
+include ../../../makefile.$(OSTYPE)
 
-# make file for the whole GuIDL project
-# CC=$(cc)
-# RM=del
-SUBDIRS=manager basics ata idelba pci
-IDLfiles=./iobasics.idl ./iobroker.idl ./disk.idl
-APIfiles=$(subst .idl,.api,$(subst ./,$(srcpath)/src/head/api/,$(IDLfiles)))
-fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
-pppsources=$(shell $(pppfilter) $(fullsources))
+CFLAGS=-g 
+modsources=./pciscan.c ./pcicore.c
+module=ata
+modcflags = -O3 -fno-builtin -ffreestanding -I ../include $(C32TARGET)
+targetdir=$(disk)
+moddir=../..
 
-# re-build every module
-all: api
-	@echo "Ppreprocessing on { $(pppsources) }"
-	@$(ppp) $(pppsources)
-	@ $(makeall)
-	@ echo 'all modules made'
+modname=PCI-bus
+modtarget=0x200000
+modtype=kernal
+drvnfo=drvnfo.bin
 
+slang-extra=-dblevel 0
 
-api: $(APIfiles)
-	@ echo $(APIfiles)
+all: drvnfo.bin $(targetdir)/$(module).drv $(apipath)/atacore.sym
 
-%.o: %.c ../head/*
-	@ echo 'src/mods : compiling $< ... '
-	@ $(cc) $< -c -I ../head/ -O2
+include ../../makemod.$(OSTYPE)
 
+%.bin: %.asm
+	nasm -fbin $< -o $@
 
-clean:
-	@ echo 'cleaning...'
-	@ -$(rm) *.o
-#	@ $(clean_backup)
-	$(cleanall)
+dis: $(module).mo
+	@ objdump -d $(module).mo >$(module).dis
+	@ objdump -x $(module).mo >$(module).sym
 
-$(srcpath)/src/head/api/%.api: %.idl
-	@ perl $(toolpath)/misc/tidy.pl $< >$@
+exports.o: exports.c
+	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
+	  -fno-builtin
+$(apipath)/pcicore.sym: $(toolpath)/misc/mkapi.pl exports.c
+	perl $(toolpath)/misc/mkapi.pl pcicore $(srcpath)/src/head/api/pcicore.sym exports.c
+
+exports.s: exports.c
+	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
+
+clean: modclean
+	@ $(clean_backup)
+
