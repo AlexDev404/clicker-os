@@ -19,9 +19,6 @@
 #error "Wrong Architecture"
 #endif
 
-//! a virtual address as the Areas use them.
-typedef dword vaddr_t;
-
 // Architecture dependent constants.
 //! size in bytes of a page
 #define PG_SIZE 4096

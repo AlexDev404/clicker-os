@@ -12,7 +12,7 @@
  **************************************************************************/
 //#define __NO_DEBUG__
 #define __NO_METHODS_IMPORT__
-
+#define __DONT_USE_CLUSTERS__
 #include <sys/global.h>
 #include <sys/kalloc.h>
 #include <sys/mutex.h>

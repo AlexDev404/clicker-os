@@ -13,6 +13,7 @@
  ** Initial Release : Pype 03.09.03                                 **
  *********************************************************************/
 
+#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <koLib/share.h>
@@ -190,8 +191,88 @@ pgAreaSet* pgAreaSetCreate() {
  return NULL;
 }
 
-#!error(error)
-#!type(pgAreaInfo *)
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(pgAreaInfo*,x) //#
+pgAreaInfo* //#!type
+pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
+{
+  pgAreaInfo search;
+  pgAreaInfo *found=NULL;
+  pgAreaInfo *created=NULL;
+ 
+  enter(DBMEM,"pga::alloc");
+
+  search.owner=pool;
+  search.sz.k=(pgAreaSKey){size:size, best:0, uid:&search};
+
+  ksemWait(set->lock);
+
+  sign("changing compare function to bestfit ;)");
+  anykey();
+  
+  set->bySize->compare=pgaBestFitBySize;
+  avlFind(set,&(search.sz.k));
+  set->bySize->compare=pgaLocateSizeUID;
+  if (search.sz.k.best) {
+    found=search.sz.k.uid;
+    sign("- found a matching zone @%x #%i\n",found, search.sz.k.best);
+    created=set->alloc->new(set->alloc);
+
+    if (created) {
+
+      *created=(pgAreaInfo) {
+	sz:{k:{size:size, best:0, uid:created}},
+	ad:{k:{base:found->ad.k.base, limit: found->ad.k.base+size-1, uid:created}},
+	owner:requestor,
+      };
+
+      sign("- initialized @%x = [%x..%x]\n",created,created->ad.k.base,
+	   created->ad.k.limit);
+      
+      avlDel(set->byAddr,&(found->ad->k));
+      avlDel(set->bySize,&(found->sz->k));
+      
+      sign("- removed @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
+      
+      found->size-=size;
+      found->sz.k.base+=size;
+
+      sign("- resized @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
+      
+      avlAdd(set->byAddr,&(found->ad->k));
+      avlAdd(set->bySize,&(found->sz->k));
+      avlAdd(set->byAddr,&(created->ad->k));
+      if (requestor->_class->mode==MOCLASS_POOL)
+	avlAdd(set->bySize,&(created->sz->k));
+      
+      sign("- changes commit\n");
+    } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
+  }
+
+  ksemSignal(set->lock);
+  xleave(pgAreaInfo*,created);
+}
+
+
+
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(pgAreaInfo *,x) //#
+pgAreaInfo * //#!type
+
+//! defines the usage of a given area.
+/*! modifies the set->byAddr and set->bySize so that [base..limit] is
+ *  now owned by a given memory object.
+ *  If [base..limit] overlaps an already existing area in set, then 
+ *  the operation is cancelled.
+ *
+ *  Note that [base..limit] is inserted in the "bySize" tree only if
+ *  the owner object is from a MO_POOL class ...
+ */
+
 pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;

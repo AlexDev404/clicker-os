@@ -139,5 +139,8 @@ enum modInitPriority {
   INIT_AFTER=256
 };
 
+//! a virtual address as the Areas use them.
+typedef dword vaddr_t;
+
 
 #endif /* ktypes.h */
