@@ -47,7 +47,7 @@ typedef union ps2mousePacket{
        unsigned lft:1;
        unsigned rht:1;
        unsigned mid:1;
-       unsigned :1; /*always 1*/
+       unsigned reserved:1; /*always 1*/
        unsigned xSign:1;
        unsigned ySign:1;
        unsigned xOverflow:1;
@@ -137,16 +137,19 @@ kStatus mouse_enable()
   log(KLOG_DEBUG,0,"Enabling the auxiliary mouse device") ;
   mouse_wait(1);
   outb(0xA8,0x64);
+
   log(KLOG_DEBUG,0,"Enabling the mouse interrupt") ;
   mouse_wait(1);
   outb(0x20,0x64);
   mouse_wait(0);
   status=(inb(0x60) | 2);
   log(KLOG_DEBUG,0,"Mouse status %2x",status) ;
+
   mouse_wait(1);
   outb( 0x60,0x64);
   mouse_wait(1);
   outb(status, 0x60);
+
   log(KLOG_DEBUG,0,"Sending mouse default settings command") ;
   mouse_write(SET_DEFAULTSETTINGS);
   result=mouse_read();
@@ -171,46 +174,64 @@ int _mouseHandler(int no, void *data)
 {
   struct ps2mouseDevice *d=(struct ps2mouseDevice*)data;
   d->packet.raw[d->bytes++] = inb(0x60);
+  /* first byte should have bit 3 sticky. If not, we're out of synch */
+  if (!d->packet.data.reserved && d->bytes==1) d->bytes=0;
   if(d->bytes>=3){
     d->bytes=0;
 
-    kprintc(&(banners[1]),"%C.:mouseport=%x:.",CON_GOTO(42,0),d->port);
-
     if (d->lft != d->packet.data.lft){
-       kpSend2(d->port,PRESSED,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP,uptime) ;
-       d->lft = d->packet.data.lft ;
+      kpSend2(d->port,PRESSED,uptime,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP) ;
+      kprintc(&(banners[1]),"%C%c",CON_GOTO(44,0),
+	      d->packet.data.lft==1?('0'+M_LFT_DN):'-');
+      d->lft = d->packet.data.lft ;
     }
 
     if (d->rht != d->packet.data.rht){
-       kpSend2(d->port,PRESSED,d->packet.data.rht==1?M_RHT_DN:M_RHT_UP,uptime) ;
-       d->rht = d->packet.data.rht ;
+      kpSend2(d->port,PRESSED,uptime,d->packet.data.rht==1?M_RHT_DN:M_RHT_UP) ;
+      kprintc(&(banners[1]),"%C%c",CON_GOTO(45,0),
+	      d->packet.data.rht==1?('0'+M_RHT_DN):'-');
+      d->rht = d->packet.data.rht ;
     }
 
     if (d->mid != d->packet.data.mid){
-       kpSend2(d->port,PRESSED,d->packet.data.mid==1?M_MID_DN:M_MID_UP,uptime) ;
-       d->mid = d->packet.data.mid ;
+      kpSend2(d->port,PRESSED,uptime,d->packet.data.mid==1?M_MID_DN:M_MID_UP) ;
+      kprintc(&(banners[1]),"%C%c",CON_GOTO(46,0),
+	      d->packet.data.lft==1?('0'+M_MID_DN):'-');
+      d->mid = d->packet.data.mid ;
     }
 
     if((d->packet.data.xMovement>0)||(d->packet.data.yMovement>0)){
-     kpSend3(d->port,MOVING,d->packet.data.xMovement,d->packet.data.yMovement,uptime) ;
+      kpSend3(d->port,MOVING,uptime,
+	      d->packet.data.xSign?(d->packet.data.xMovement|0xffffff00):d->packet.data.xMovement,
+	      d->packet.data.ySign?(d->packet.data.yMovement|0xffffff00):d->packet.data.yMovement) ;
+      kprintc(&(banners[1]),"%C:(%2x,%2x):.",CON_GOTO(47,0),
+	      d->packet.data.xMovement,d->packet.data.yMovement);
+
     }
   }
   return SUCCESS ;
 }
 
+
 kStatus attachDevice(ioDeviceNfo *dev)
 {
   ps2mouseDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ps2mouseDevice));
+  kMutex interrupts;
   enter(DBIO,"ps2mouse::attachDevice");
   memset(d,0,sizeof(*d));
   d->dev=dev;
+  d->bytes=0;
   d->head.id=*(unsigned*)dev->data;
   sign("adding instance for inp#%i",d->head.id);
-  anykey();
+  // anykey();
+  kSysLock(&interrupts);
+
+  mouse_enable();
+
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)d,IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
 
+  kSysUnlock(&interrupts);
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
-  mouse_enable();
   kprintc(&(banners[1]),"%C.:has mouse:.",CON_GOTO(42,0),d->port);
   return intleave(SUCCESS);
 }

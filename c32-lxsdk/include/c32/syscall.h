@@ -10,8 +10,11 @@
 #ifndef __SYSCALL_H
 #define __SYSCALL_H
 
-#define __ssbegin(n,x...) static inline void syssend##n(unsigned port , ##x)
-#define __srbegin(n,x...) static inline void sysrecv##n(unsigned port , ##x)
+// returns whether send was successful or not.
+#define __ssbegin(n,x...) static inline dword syssend##n(unsigned port , ##x)
+
+// returns the 'reply port' if any.
+#define __srbegin(n,x...) static inline dword sysrecv##n(unsigned port , ##x)
 
 __ssbegin(0) {
   dword ret;
@@ -20,48 +23,56 @@ __ssbegin(0) {
 }
 
 __ssbegin(1, dword m0) {
-  asm volatile("int $0x32":"=a"(ret):"D"(port),"0"(m0));
+  dword ret;
+  asm volatile("int $0x32":"=a"(ret):"D"(port),"0"(m0):"%ecx","%edx","%ebx");
   return ret;
 }
 
 __ssbegin(2, dword m0, dword m1) {
   dword ret;
-  asm volatile("int $0x32":"=a"(ret):"D"(port),"a"(m0),"c"(m1));
+  asm volatile("int $0x32":"=a"(ret):"D"(port),"0"(m0),"c"(m1):"%ebx","%edx");
   return ret;
 }
 
 __ssbegin(3, dword m0, dword m1, dword m2) {
   dword ret;
-  asm volatile("int $0x32"::"D"(port),"a"(m0),"c"(m1),"d"(m2));
+  asm volatile("int $0x32":"=a"(ret):"D"(port),"0"(m0),"c"(m1),"d"(m2):"%ebx");
   return ret;
 }
 __ssbegin(4, dword m0, dword m1, dword m2, dword m3) {
   dword ret;
-  asm volatile("int $0x32"::"D"(port),"a"(m0),"c"(m1),"d"(m2),"b"(m3));
+  asm volatile("int $0x32":"=a"(ret):"D"(port),
+	       "0"(m0),"c"(m1),"d"(m2),"b"(m3));
   return ret;
 }
 
 __srbegin(0) {
   dword ret;
-  asm volatile("int $0x34"::"S"(port));
+  asm volatile("int $0x34":"=D"(ret):"S"(port):"%eax","%ebx","%ecx","%edx");
   return ret;
 }
 
-__srbegin(1, dword m0) {
+__srbegin(1, dword *m0) {
   dword ret;
-  asm volatile("int $0x34":"=a"(m0):"S"(port));
+  asm volatile("int $0x34":"=a"(*m0),"=D"(ret):"S"(port):"%ebx","%ecx","%edx");
   return ret;
 }
 
 __srbegin(2, dword *m0, dword *m1) {
-  asm volatile("int $0x34":"=a"(m0),"=c"(m1):"S"(port));
+  dword ret;
+  asm volatile("int $0x34":"=a"(*m0),"=c"(*m1),"=D"(ret):"S"(port):"%ebx","%edx");
+  return ret;
 }
 
 __srbegin(3, dword *m0, dword *m1, dword *m2) {
-  asm volatile("int $0x34":"=a"(m0),"=c"(m1),"=d"(m2):"S"(port));
+  dword ret;
+  asm volatile("int $0x34":"=b"(*m0),"=d"(*m1),"=c"(*m2),"=D"(ret):"S"(port):"%eax");
+  return ret;
 }
 __srbegin(4, dword *m0, dword *m1, dword *m2, dword *m3) {
-  asm volatile("int $0x34":"=a"(m0),"=c"(m1),"=d"(m2),"=b"(m3):"S"(port));
+  dword ret;
+  asm volatile("int $0x34":"=b"(*m0),"=d"(*m1),"=c"(*m2),"=a"(*m3),"=D"(ret):"S"(port));
+  return ret;
 }
 
 

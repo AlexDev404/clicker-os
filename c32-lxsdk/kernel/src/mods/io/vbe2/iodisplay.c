@@ -208,7 +208,7 @@ ioDriverControl driver={
 
 kStatus init() 
 {
-  skiplevel=-1;
+  //  skiplevel=-1;
   enter(DBINIT,"vbe.drv::init");
   vm86_prepare();
   

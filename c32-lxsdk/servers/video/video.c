@@ -39,9 +39,11 @@ void init()
     syscall2(mouse, __DEV__INPUT_POINTING_LISTEN, (unsigned) &m, sizeof(m));
   }
   {
-    unsigned code,d0,d1;
+    unsigned code,time,d0,d1;
     /* wait for a mouse event before we switch mode ... */
-    sysrecv3(mport,&code,&d0,&d1);
+    while (!(code==1 && d0==5))
+      sysrecv4(mport,&code,&time,&d0,&d1);
+    
   }
   {
     struct dev__display_modes_setMode_msg m={
@@ -67,13 +69,33 @@ void init()
   font_test(vram);
   {
     int i;
-    unsigned x=64,y=64;
+    int x=400,y=300;
     for(i=0;;i++) {
-      unsigned code,d0,d1;
-      sysrecv3(mport,&code,&d0,&d1);
+      int code,d0,d1,extra;
+      unsigned char c;
+      sysrecv4(mport,&code,&extra,&d0,&d1);
       if (code==2) {
-	x+=d0; y+=d1;
-      }
+	x+=d0; y-=d1;
+      } 
+
+      c=(code&128)?127:255;
+      stupid_test(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0);
+      
+      c=(d0&128)?127:255;
+      stupid_test(vram+16*3,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0);
+      
+      c=(d1&128)?127:255;
+      stupid_test(vram+32*3,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0);
+
+      c=(extra&128)?127:255;
+      stupid_test(vram+48*3,(extra&4)?c:0,
+		  (extra&2)?c:0,
+		  (extra&1)?c:0);
+      
+      if (x<0) x=0;
+      if (x>800) x=800;
+      if (y<0) y=0;
+      if (y>600) y=600;
       stupid_test(vram+x*3+y*2400,255,i&255,i&255);
     }
   }
