@@ -25,8 +25,10 @@ kdsNamer *ioFeatures;
 ioOwner ioPciModule;
 
 group "system.io.port" {
-    ioResource export("PCIConfig1Addr") pciConfig1Addr=IO_PORTS_DEF(PCI_CONFIG1_ADR, PCI_CONFIG1_ADR, &ioPciModule) ;
-    ioResource export("PCIConfig1Data") pciConfig1Data=IO_PORTS_DEF(PCI_CONFIG1_DATA, PCI_CONFIG1_DATA, &ioPciModule) ;
+    ioResource objexp("PCIConfig1Addr") pciConfig1Addr=
+      IO_PORTS_DEF(PCI_CONFIG1_ADR, PCI_CONFIG1_ADR, &ioPciModule) ;
+    ioResource objexp("PCIConfig1Data") pciConfig1Data=
+      IO_PORTS_DEF(PCI_CONFIG1_DATA, PCI_CONFIG1_DATA, &ioPciModule) ;
 }
 
 void pci_enum(void)
