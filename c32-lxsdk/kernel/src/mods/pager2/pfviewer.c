@@ -10,12 +10,85 @@
  ***************************************************************/
 
 //#define __NO_DEBUG__
-#define __PAGER2__
+//#define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
-//#include <api/paging.h>
+#include <mem/moclass.h>
+#include <api/kpaging.api>
+#include <mem/pgareas.h>
 
-#include <mem/pager2.h>
+//#include <api/paging.h>
+//#include <mem/pager2.h>
+#include <sys/sos.h>
+#include <slang.h>
+
+#define phys_max_size (dword)_Sptr->maxhimem
+
+//! 256 page entries are reserved for larger zones management
+#define PFV_RESERVED 0x100
+
+kStatus pfvHandler(moClass *class,moObject *it, moMessage msg);
+
+
+
+     //! this is the class for the frame viewer. 
+     /*! The 'moRootClass' will provide the appropriated
+      * error message for SINGLETON.create and SINGLETON.destroy
+      * if needed.
+      */
+
+symbols
+import("ksyms.SOSptr") struct SOSptr *_Sptr;
+export("system.moclass.frameViewer")
+moClass pfvClass={
+  pname:"frameViewer",
+  mode: MOCLASS_SINGLETON,
+  super: &moRootClass,
+  handler: pfvHandler,
+};
+end
+
+/*! one of the objects for the frameviewer is the pool where frame
+ *  viewing window are allocated. Those are linked in a list.
+ */
+
+moObject frameViewerPagesPool={
+  _class:&pfvClass,
+};
+
+unsigned firstFreePage=PG_NIL;
+pgEntry *pfvTable=NULL;
+
+kStatus pfvSetupPagePool()
+{
+  unsigned i;
+  kStatus ok=SUCCESS;
+  enter(DBINIT|DBPAGING,"pfv::setupPagePool");
+
+  pfvTable=a2l((vaddr_t)0xff800000 + sizeof(pgEntry)*1023);
+
+  sign("acquiring vaddr ...");
+  ok=ok && pgaSetup(NULL,0xffc00000,0xffffffff,&frameViewerPagesPool);
+  
+  sign("initializing directory");
+  pgLockMap();
+  pgSetMap(0xffc00000,(vaddr_t)PG_ALNDN(0xffffffff-(phys_max_size / PG_SIZE)),
+	   NULL,PGMAP_UNMAPPED);
+  pgSetMap((vaddr_t)PG_ALNDN(0xffffffff-(phys_max_size / PG_SIZE)),0xfffff000,
+	   NULL,PGMAP_AUTOZERO);
+  for (i=PFV_RESERVED;i<phys_max_size/PG_SIZE;i++) {
+    pfvTable[i]=(pgEntry) {h:{flags:0,next:firstFreePage}};
+    firstFreePage=i;
+  }
+
+  pgUnlockMap();
+  
+  
+
+  return intleave(ok);
+}
+
+
 
 
 //pgTable FrameViewer;
@@ -60,6 +133,7 @@ moClass pgFrameViewer=(moClass){
  *  @{
  */
 
+#ifdef __PORTED__
 
 //! Get an alias on physical page frames
 /*! if nb==0, physical frames to view are given as a koList of pages number
@@ -159,6 +233,7 @@ kError pfvUnmap(void *s, register struct pgFVMsg *m)
     return intleave(KERR_PARAM);
   }
 }
+#endif
 
 /*! @} */
 
@@ -167,16 +242,19 @@ kError pfvUnmap(void *s, register struct pgFVMsg *m)
  */
 kStatus pageFrameViewerInit()
 {
-  int i;
-  pgEntry body=pgMkEntry(PG_FREE,0,0);
+  //  int i;
+  //  pgEntry body=pgMkEntry(PG_FREE,0,0);
 
   enter(DBINIT|DBPAGING,"pageFrameViewer::init");
-  pgMapTable(pgCurrSpace(),PG_TBL_ENTRIES-1,&FrameViewer);
-  pgCurrSpace()->infos[PG_TBL_ENTRIES-1].moClass=&pgFrameViewer;
-  FrameViewer.single=PG_NIL;
-  sign("got table mapping @ %x",FrameViewer.datas);
+  
+  pfvSetupPagePool();
+
+  //  pgMapTable(pgCurrSpace(),PG_TBL_ENTRIES-1,&FrameViewer);
+  //  pgCurrSpace()->infos[PG_TBL_ENTRIES-1].moClass=&pgFrameViewer;
+  //  FrameViewer.single=PG_NIL;
+  //  sign("got table mapping @ %x",FrameViewer.datas);
   log(KLOG_LOG,0,"page Frame Viewer successfully installed\n");
-  moRegisterClass(&pgFrameViewer);
+  //  moRegisterClass(&pgFrameViewer);
   return intleave(SUCCESS);
 }
 
@@ -190,9 +268,10 @@ kStatus pageFrameViewerInit()
  */
 kStatus pageFrameViewerTest()
 {
+#ifdef __PORTED__
   dword *alias;
   dword phy;
-  pgTable sys;
+  //  pgTable sys;
   struct pgFVMsg msg;
 
   dword *reference=(dword*)a2l((void*)(((dword)code32a)&0xfffff000));
@@ -215,4 +294,5 @@ kStatus pageFrameViewerTest()
     pfvUnmap(NULL,&msg);
   } else errlog(KLOG_ERROR,0,"impossible to create the alias\n");
   return intleave(SUCCESS);
+#endif
 }

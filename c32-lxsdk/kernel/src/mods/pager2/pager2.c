@@ -23,7 +23,7 @@
 #include <sys/interrpt.h>
 #include <mem/cellman.h>
 #include <sys/display.h>
-#include <mem/pager2.h>
+//#include <mem/pager2.h>
 
 #include <mem/ppos.h>
 #include <slang.h>
