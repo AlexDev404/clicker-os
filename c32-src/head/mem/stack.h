@@ -1,0 +1,40 @@
+/*****************************************************************************
+ ** Initial release : pype - 03.04.01                                       **
+ ****************************************************************************/
+#ifndef __MEM_STACK_H
+#define __MEM_STACK_H
+
+#include <mem/memobj.h>
+#include <sys/kalloc.h>
+
+
+//! structure of parameters for building new stacks
+typedef struct stkInit {
+  int size;    //!< size of memory covered 
+  int minsize; //!< minimal size in pages
+  word dataseg; //!< segment used for stack alignment
+  word ldt;     //!< segments table where the selector should reside
+  byte dpl;    //!< stack DPL (IATYPE_DPLx)
+  byte flags;  //!< extra informations
+
+  struct pgCluster *cluster; //!< uses an external cluster to alloc pages.
+} stkInit;
+
+//! placer la pile dans la région du microkernel.
+#define STAK_MICROKERNEL 1
+
+
+
+//! Initialisation structure for a system-stack.
+/*! For compatibility purposes, the stkInit and systkInit structures are
+ *  identical. However, dpl, dataseg and minsize fields are ignored in 
+ *  SSTK constructor.
+ */
+typedef struct stkInit systkInit;
+
+struct stkVtable {
+	struct pgCluster *cluster;
+};
+
+#define stkCluster(class) ((struct stkVtable*)(class->vtable))->cluster
+#endif

@@ -1,0 +1,231 @@
+<html>
+<title> files in Clicker 32 /src/mods/process directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/process </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="exec.c">exec.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>kProcess, 
+procKill(), 
+, 
+typedef, 
+symbols, 
+import(), 
+, 
+client(), 
+client(), 
+, 
+execQueue, 
+kdsService, 
+, 
+void, 
+, 
+int, 
+, 
+execDoInit(), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="exec.d">exec.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>spaceClient, 
+sys_filesClient, 
+kresRegister, 
+kresRelease, 
+kresSegmentDtor, 
+kresAddResource, 
+kresClassRegister, 
+kresSegmentCtor, 
+_genPid, 
+_storeProc, 
+_enumeratePids, 
+_lookupPid, 
+_pidOpen, 
+procCreate, 
+procLastChance, 
+procKill, 
+logClient, 
+pgTableClient, 
+pgZoneClient, 
+SchedulerClient, 
+clusterClient, 
+, 
+, 
+moduleLinkInfos, 
+, 
+kdefClient, 
+silly_pid_provider_sys_process_implements[], 
+, 
+define_services[], 
+kdefSyms, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="proc.c">proc.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+typedef(), 
+, 
+lastpid, 
+kProcess, 
+import(), 
+import(), 
+import(), 
+, 
+server(), 
+implements(), 
+method(), 
+, 
+method(), 
+, 
+method(), 
+, 
+method(), 
+end, 
+_pidOpen(), 
+end, 
+, 
+group(), 
+procCreate(), 
+, 
+export(), 
+procLastChance(), 
+, 
+export(), 
+procKill(), 
+, 
+end, 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="proc.d">proc.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="process.c">process.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>syscodes, 
+, 
+void, 
+kdsClient, 
+init(), 
+, 
+client(), 
+pidClient, 
+service(), 
+interface(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="process.d">process.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="process.map">process.map</a></td>
+<td> .map fichier </td>
+</tr>
+<tr valign="top"><td><a href="process.mo">process.mo</a></td>
+<td> .mo fichier </td>
+</tr>
+<tr valign="top"><td><a href="resource.c">resource.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>kdsNamer, 
+processResourceClass, 
+kStatus, 
+, 
+kresCallHandler(), 
+, 
+group(), 
+export(), 
+kresRegister(), 
+, 
+export(), 
+kresRelease(), 
+, 
+export(), 
+kresSegmentDtor(), 
+, 
+export(), 
+kresAddResource(), 
+, 
+export(), 
+kresClassRegister(), 
+, 
+export(), 
+kresSegment, 
+, 
+end, 
+extern, 
+kStatus, 
+, 
+, 
+int, 
+, 
+int, 
+, 
+_closeCall(), 
+, 
+_execCall(), 
+, 
+_forkCall(), 
+, 
+_threadCall(), 
+, 
+_getPidCall(), 
+, 
+processResourceClass, 
+kresClass, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="resource.d">resource.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="syscall.asm">syscall.asm</a></td>
+<td>asm program</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>processSyscall, 
+, 
+_processSyscall, 
+</td></tr>
+<tr valign="top"><td><u><b>externs</b></u></td>
+<td>kresCallHandler, 
+_kresCallHandler, 
+</td></tr>
+<tr valign="top"><td><u><b>defines</b></u></td>
+<td>kresCallHandler, 
+</td></tr>
+<tr valign="top"><td><u><b>depends</b></u></td>
+<td>__NO_UNDERSCORE__, 
+</td></tr>
+<tr valign="top"><td><u><b>includes</b></u></td>
+<td>global.ash, 
+gdt.ash, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="systbl.c">systbl.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>_exitCall(), 
+processResourceClass, 
+</td></tr>
+</table>
+</td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>
