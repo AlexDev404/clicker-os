@@ -2007,3 +2007,11 @@ Hmm     I need a new way to handle memory areas, and i also need a technique
 	system would find it.
 	
 	
+9.10.3
+Err.  	I now have an implementation of 'cmReuseBySize' that almost fits
+	the memobj framework, but that framework will need to be re-thinked
+	as there are stuff that has not been used so far (aliases, etc.)
+	and it does not follow the object-oriented approach of the koLib ...
+	
+	I also have a 'call NULL' from ppoCloneAll that needs investigation
+	
