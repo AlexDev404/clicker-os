@@ -36,7 +36,9 @@ srcpath=$(CLICKER)/kernel
 toolpath=$(CLICKER)/tools
 
 # where is global environment located ?
-envcflags= 
+envcflags=-I$(GCC_EXEC_PREFIX)/include/
+include-path=$(GCC_EXEC_PREFIX)/include
+lib-path=$(GCC_EXEC_PREFIX)
 RM=rm
 CLEANUP=rm *~
 

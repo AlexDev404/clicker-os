@@ -59,12 +59,13 @@ void declare(char *name,xClass type)
 }
 
 void declareFile(char *filename) {
+  char *fn=strdup(filename);
   char *name;
   char *target;
   int i;
   enter(DBMAIN,"declareFile");
-  for (name=filename+strlen(filename)-1;
-       name>filename && *name!='/' ;
+  for (name=fn+strlen(fn)-1;
+       name>fn && *name!='/' ;
        name--);
   name++;
   sign("basename = %s\n",name);
