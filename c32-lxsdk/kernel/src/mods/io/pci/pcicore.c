@@ -19,14 +19,13 @@
 #include <sys/io.h>
 #include <pci.h>
 
-symbols "pcicore";
-
 #define DONE SUCCESS+1
+
+symbols "pcicore";
 
 group "ksyms.io.pci" {
 
-kStatus export("readByte") 
-  pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
+kStatus export("readByte") pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
 {
   enter(DBIO,"pci::readByte") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
@@ -83,6 +82,38 @@ kStatus export("writeDword") pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, d
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }
+
+kStatus export("makeResource") makePciResource(pciConfigCmd *cmd,unsigned reg,ioResource* resource,ioOwner* owner)
+{
+  unsigned addr, size, type ;
+  pciReadCfgDword(&cmd, reg, &addr) ;
+  if(&addr){
+    pciWriteCfgDword(&cmd, reg, 0xffffffff) ;
+    pciReadCfgDword(&cmd, reg, &size) ;
+    size &= 0xfffffff0 ;
+    size = 1 + ~size ;
+    pciWriteCfgDword(&cmd, reg, addr) ;
+    type = (byte)addr ;
+    if(type & 1){
+      addr &= 0xfff0 ;
+      size &= 0xffff ;
+      resource->clss = IO_PORTS ;
+      resource->owner = owner ;
+      resource->req.ports.lo = addr ;
+      resource->req.ports.hi = addr + size ;
+      return SUCCESS ;
+    }else{
+      addr &= 0xfffffff0 ;
+      resource->clss = IO_MEMORY ;
+      resource->owner = owner ;
+      resource->req.mem.lo = addr ;
+      resource->req.mem.hi = addr + size ;
+      return SUCCESS ;
+    }
+  }
+  return FAIL ;
+}
+
 }
 
 kStatus pcidetect(void)

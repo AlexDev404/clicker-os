@@ -46,8 +46,8 @@ void pci_enum(void)
   for(b=0, count=0; b<nbus; b++) { //8 BUSSES
     for(d=0; d<32; d++) {       //UP TO 32 DEVICES
       byte nfuncs=1;
-      
-      for(f=0; f<nfuncs; f++) {     
+
+      for(f=0; f<nfuncs; f++) {
 #ifdef __PARANOIA__
 	dword d0;
 	word w0;
@@ -56,7 +56,7 @@ void pci_enum(void)
         pci_nfo = kalloc(KMEM_KERNEL,sizeof(ioPciDeviceNfo)) ;
 
         pci_nfo->pci_id = pciBdf2Conf(b,d,f) ;
-	
+
 	pciReadCfgByte(&pci_nfo->pci_id, 0x0e , &(pci_nfo->headerType));
 	/** according to http://www.acm.uiuc.edu/sigops/roll_your_own/7.c.html
 	 *  htype&0x80 is set when we have a multi-function device.
@@ -77,7 +77,7 @@ void pci_enum(void)
 	    kprint("%x    ",d0);
 	  }
 	  kprint("\n");
-	  
+
 	  kprint("w-");
 	  for (i=0;i<16;i+=2) {
 	    pciReadCfgWord(&pci_nfo->pci_id,i,&w0);
