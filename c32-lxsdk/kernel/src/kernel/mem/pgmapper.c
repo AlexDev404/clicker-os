@@ -37,24 +37,26 @@
 
 // defines which architecture bits should be cleared to implement attribute mode [i]
 dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
-  0xffffffff,
-  0,
-  PG_WRITABLE,
-  0,
-  PG_WRITABLE,
-  PG_PRESENT,
-  //  PG_WRITABLE,
+  0xffffffff,             // unmapped
+  PG_USER,    // system
+  PG_WRITABLE,            // readonly
+  0,                      // read-write
+  PG_WRITABLE,            // execute
+  PG_PRESENT,             // auto-zero
+  PG_WRITABLE,            // copy-on-write
+  PG_USER|PG_WRITABLE,    // system, copy-on-write
 };
 
 // defines which architecture bits should be set to implement attribute mode [i].
 dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
   0,
+  PG_PRESENT|PG_WRITABLE, // system (but writable to system :)
   PG_PRESENT,
-  PG_PRESENT|PG_USER,
   PG_PRESENT|PG_USER|PG_WRITABLE,
   PG_PRESENT|PG_USER,
   PG_ZERO,
-  //  PG_PRESENT|PG_USER|PG_MIRROR,
+  PG_PRESENT|PG_USER,//|PG_MIRROR,
+  PG_PRESENT,
 };
 
 dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={
@@ -200,11 +202,13 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
     }
 
     sign("%i pages will not have frames\n",covered);
-    for(;covered;covered--,check++) {
-      if (!pgIsPresent(*check)) {
-	errlog(KLOG_ERROR,KERR_PARAM,
-	       "pgmap: cannot set mode %i on %x..%x: missing %i frames",
-	       attr,from,to,covered);
+    if (covered>0) {
+      for(;covered;covered--,check++) {
+	if (!pgIsPresent(*check)) {
+	  errlog(KLOG_ERROR,KERR_PARAM,
+		 "pgmap: cannot set mode %i on %x..%x: missing %i frames",
+		 attr,from,to,covered);
+	}
       }
     }
   }

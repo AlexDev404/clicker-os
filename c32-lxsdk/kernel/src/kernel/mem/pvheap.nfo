@@ -55,3 +55,22 @@ About Persistent Private Objects
 	# the cloned item somewhere else than in KMEM_KERNEL, but at the
 	# time the object is cloned, nothing guarantees an allocator will
 	# be available for KMEM_USER.
+
+-------------------------------
+What's so special with pvheap ?
+-------------------------------
+	
+	When an address space will be duplicated, the address space manager
+	will issue moFindClass() to get a local copy of the memory classes
+	of the active objects, in order to send those objects the appropriate
+	MOCMD_IMPORT message and have them adapt to their new environment.
+
+	moFindClass() may only found a REFERENCE memory class in system.moclass
+	because in the new address space, the kds://local.* set is empty...
+	The reference will then be cloned, but such a clone require KMEM_USER
+	memory allocator. So the private heap *must* be handled _before_ any
+	non-singleton class is processed.
+
+	If pvHeap itself is a singleton and that all the classes located 
+	below it *are* singleton aswell, we can handle the flush at the 
+	time the 

@@ -12,13 +12,23 @@
 #include <koLib/bitfield.h>
 
 typedef enum moClassMode {
-  MOCLASS_SINGLETON,  //!< no cloning of any kind. single instance system wide
+  MOCLASS_SINGLETON,  //!< no cloning of any kind. single class structure system wide
+  /*!< singleton classes are usually used by system memory class such as
+   *   the microkernel area or the page directory that have only one object 
+   *   structure for the whole system and therefore require no per-process
+   *   class-wide storage. Note that any other class that have the same 
+   *   requirement may wear the SINGLETON mode aswell...
+   */
   MOCLASS_KREFERENCE, //!< the moClass is a system-wide reference
   MOCLASS_EREFERENCE, //!< the moClass is a environment-wide reference
   MOCLASS_KCLONED,    //!< the moClass has been cloned from a kref
   MOCLASS_ECLONED,    //!< the moClass has been cloned from a eref
   MOCLASS_LOCAL,      //!< the moClass is local to this process
   MOCLASS_POOL,       //!< this is not an object class but rather a memory pool
+  /*!< the pgAreas subsystem treat MOCLASS_POOL instance in a different
+   *   way: it will store any area bound to an instance of MOCLASS_POOL
+   *   classes as an area free for allocation.
+   */
 } moClassMode;
 
 

@@ -30,9 +30,11 @@ _open_ _open() {
 	     sysver,sysev,sysrel);
        if (oldhello) hello=oldhello;
        if (oldbye) bye=oldbye;
+       return SUCCESS;
      }
 _close_ _close() {
        print("hello server closing\n");
+       return SUCCESS;
      }
 implements("default")
      method ("hello") _hello() {print("%s\n",hello); 
@@ -41,8 +43,9 @@ implements("default")
                             return KDSE_OK;}
 end end
 
-init() { 
+kStatus init() { 
   print("Test module initialized\n");
+  return SUCCESS;
 }
 
 service("hello","default")

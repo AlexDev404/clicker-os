@@ -68,11 +68,30 @@ Retrieving classes
 	There's no longer something like "pgSpace->classes" tree, as the
 	area directly include the informations about *objects*
 
-	
 	moFindClass("name") will lookup in local, exec and then system
 	directories for a matching name. If a _LOCAL, _SINGLETON or a 
 	_?CLONED class can be located (see moClassMode in <mem/moclass.h>),
 	it will be returned.
 
-	If we only find a _?REFERENCE, a local clone of the class will be
-	generated and used instead.
+	If we only find a _?REFERENCE, a local _?CLONE of the class will be
+	generated and used instead. No object should be using the _?REFERENCE
+	class as its class structure. 
+
+	When the system wants to get a local clone of a reference, it firsts
+	 allocates a new class descriptor (using the size declared in 
+	moClass.size) and makes a bit-to-bit copy of the reference in the 
+	clone. The mode of the cloned descriptor is also adjusted to either
+	KCLONED or ECLONED depending on whether it was a KREFERENCE or an 
+	EREFERENCE. Finally, the new class descriptors receives the 
+	MOCMD_CLONE message with the reference class as argument and the
+	cloned class as class structure.
+	See moClassSend() and moCloneClassDescriptor() for detailed process.
+
+	The Default moclass will always reply "SUCCESS" to a MOCMD_CLONE,
+	which is sufficient for moclasses that have no process-local structure.
+	
+	classes that definitely does not require any cloning at all may
+	be marked "SINGLETON". This is for instance the case of the default,
+	system and root class.
+
+-----------------

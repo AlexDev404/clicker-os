@@ -41,6 +41,7 @@ typedef enum pgAttributes {
   PGMAP_AUTOZERO, 
   //! shared pages. User writes lead to page duplication.
   PGMAP_COPYONWRITE, 
+  PGMAP_SYSCOPYONWRITE,
   PGMAP_ATTRIBUTES_COUNTER,
 } pgAttributes;
 

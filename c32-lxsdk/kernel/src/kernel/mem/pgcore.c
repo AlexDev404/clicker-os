@@ -173,14 +173,14 @@ kStatus pgCoreInit()
 
   sign("done\n- preparing directory...");
   anykey();
-  sysSpace.directory[0]=pgMkEntry(PG_PRESENT,0,l2a(FirstTable));
+  sysSpace.directory[0]=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(FirstTable));
   sysSpace.directory[PG_TBL_ENTRIES-2]=
-    pgMkEntry(PG_PRESENT,0,l2a(sysSpace.directory));
+    pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(sysSpace.directory));
   
   sign("done\n- preparing first table...");
   anykey();
   {
-    pgEntry ref=pgMkEntry(PG_PRESENT,0,0);
+    pgEntry ref=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,0);
     for (i=0;i<PG_TBL_ENTRIES;i++,pgFrameNo(ref)++) {
       FirstTable[i]=ref;
     }
