@@ -30,16 +30,43 @@
 #define DBEALLOC DBEVENT
 #define DBESTORE DBEVENT
 
+/*! blocks that should be 'released' by the messages pool
+ *  are simply moved to a free pool ;)
+ */
+private void _msgBlockGive(cmObject *cm, cmBlocHead *bloc)
+{
+  enter(DBMEM|DBALLOC,"eMessage::pool.give()");
 
+  cmUnlinkBloc(cm,bloc);
+  bloc->next=cm->pool;
+  cm->pool=bloc->next;
+
+  leave();
+}
+
+private cmBlocHead* _getBloc(cmObject *cm)
+{
+  cmBlocHead *bloc;
+  enter(DBMEM|DBALLOC,"eMessage::pool.get()");
+
+  if (!cm->pool) errlog(KLOG_SEVERE,KERR_NOMEM,
+			"no more blocks to provide event messages");
+  
+
+  return xleave(cmBlocHead*,bloc);
+}
 
 extern cmClass cmCoreClass;
 cmObject *messages=NULL;
 cmInit messagesInit = {
-  KMEM_KERNEL,
-  KMEM_KERNEL,
-  sizeof(eMsg),
-  4096,
-  16
+  ctrlp: KMEM_KERNEL,
+  blocp: KMEM_KERNEL,
+  cellsize: sizeof(eMsg),
+  blocsize: 4096,
+  threshold: 16
+  
+  get: _msgBlockGet,
+  give: _msgBlockGive,
 };
 /*!
  * creates a new message carrying an event description. 

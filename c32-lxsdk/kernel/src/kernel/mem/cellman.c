@@ -152,16 +152,7 @@ static void _giveBloc(cmObject *me,cmBlocHead *b)
   sign("o unregistering\n");
   krtUnregister(&(me->auth),&(b->id));
   sign("o releasing memory\n");
-#ifdef __ALIGN_FAKE__
-  // support blocman fake alignement
-  if (b->magic.id) {
-    b->id=b->magic.id;
-    b->prev=(cmBlocHead*)me->bloc.size;
-    kfree (&(b->next));
-  } else
-#endif
-    kfree(b);
-
+  kfree(b);
   leave();
 }
 
@@ -172,37 +163,27 @@ static void _giveBloc(cmObject *me,cmBlocHead *b)
  *  -> provided blocks are oredered, this means no more block has free
  *  cells, so we allocate a new block.
  *///-------------------------------------------------------------------
-static cmBlocHead *_getBloc(cmObject *me)
+static 
+#!type(cmBlocHead*)
+_getBloc(cmObject *me)
 {
   cmBlocHead *b;
 
   enter(DBMEM|DBMISC|DBALLOC,"cellman.bloc::get");
   sign("allocating a new bloc.");
   if (!(b=kealloc(me->prop|KMEM_ALIGNED,me->bloc.size,me->bloc.size)))
-    log(KLOG_SEVERE,0,"no more blocs to provide cells");
-#ifdef __FAKE_ALIGN__
-  // supports blocman fake alignement..
-  if (((dword)l2a(b) & (me->bloc.size-1))==sizeof(kmemBlocHeader)) {
+    errlog(KLOG_SEVERE,0,"no more blocs to provide cells");
+  
+#ifdef __PARANOIA__
+  if ((dword)l2a(b) & (me->bloc.size-1)) {
     log(KLOG_WARNING,0,"CELLMAN@%x : \n"
 	"Got a non-aligned bloc %x (aln=%x). Props were %x",
 	me,l2a(b),me->bloc.size-1,me->prop);
-    b=(cmBlocHead*)(((void*)b)-8);
-    // paranoia check
-    if ((dword)l2a(b) & (me->bloc.size-1))
-      log(KLOG_SEVERE,0,"impossible to realign the block correctly :(");
-
-    b->magic.id=b->id;
-  } else 
-#endif
-  {
-    if ((dword)l2a(b) & (me->bloc.size-1)) {
-    log(KLOG_WARNING,0,"CELLMAN@%x : \n"
-	"Got a non-aligned bloc %x (aln=%x). Props were %x",
-	me,l2a(b),me->bloc.size-1,me->prop);
-      error("unexpected bad aligned bloc\n");
-    }
-    b->magic.id=0;
+    error("unexpected bad aligned bloc\n");
   }
+#endif
+  b->magic.id=0;
+  
   sign("o preparing the bloc %x",b);
   cmPrepareBloc(me,b);
   if (me->bloc.list) me->bloc.list->prev=b;
@@ -213,6 +194,7 @@ static cmBlocHead *_getBloc(cmObject *me)
 
   return xleave(cmBlocHead*,b);
 }
+#!!
 
 //==================================================================
 // METHODS FOR MEMORY CLASS
