@@ -16,7 +16,11 @@
 #include <sys/display.h> // for debug
 #include <slang.h>
 
+#define __NO_DEFER__
+
 extern int interrupting;
+extern int unlocked;
+extern int DbPid;
 extern kProcess sysProcess;
 extern kDispatchParams _defaultScheduler;
 
@@ -48,17 +52,24 @@ static void dumpDispatcher()
  *  but we defer it to the end of the interrupt handling so that we
  *  don't introduces errors in PIC (8259?) management.
  *
- *  Intel processor does not allow to call the current thread, so 
+ *  Intel processor does not allow to call the current thread, so
  *  if the required TSS is the current one, we skip.
+ * --------
+ *  Last change: we will put the handler for dispatching below the
+ *     priority of the PIC clearance code, so that we're sure there
+ *     can be no trouble and that no special deferring code is needed.
  *///----------------------------------------------------------------
 static void do_switch(word tss)
 {
   dumpDispatcher();
   if (tss!=kCurrentTask()) {
-    if (interrupting) {
+#ifndef __NO_DEFER__
+    if (interrupting && !unlocked) {
       sign("deferred switch to %x",tss);
       toswitch.segment=tss;
-    } else if (tss) {
+    } else
+#endif
+    if (tss) {
       kThread *me;
       sign("switching to %x",tss);
       toswitch.segment=tss;
@@ -66,7 +77,7 @@ static void do_switch(word tss)
 #ifdef __USE_EVENTS__
       me=getSysGlocals()->thread;
       if (me->e_incoming) ePreprocess();
-#endif      
+#endif
     } else asm volatile("hlt");
   }
 }
@@ -110,6 +121,7 @@ void dispatchNext(kDispatcher *me, int backme)
       me->quantum=1;
       me->curr=NULL;
       sign("oops. no successor !?\n");
+      DbPid=8;
       do_switch(haltTask);
       leave();
       return;
@@ -154,16 +166,42 @@ kStatus dispatchHandlerClock(int no,void* d)
   return intleave(FAIL);
 }
 
+#ifndef __NO_DEFER__
+irqHandler deferred_handler;
+//--------------------------------------------------------------
+//! Interrupt Handler for preemptive switch.
+/*! Check the remaining time for the current thread. If quota
+ *  exceeded, we call "dispatch".
+ *  \ingroup threads
+ *///-----------------------------------------------------------
+kStatus deferredHandlerClock(int no,void* d)
+{
+  kDispatcher *disp=(kDispatcher*) d;
+  word tss=toswitch.segment;
+  enter(DBINT|DBPROC|DBSYNC,"dispatcher-deferred::clock");
+  if (tss!=kCurrentTask()) {
+      kThread *me;
+      sign("switching to %x",tss);
+      farJmp(0,tss);
+#ifdef __USE_EVENTS__
+      me=getSysGlocals()->thread;
+      if (me->e_incoming) ePreprocess();
+#endif
+  }
+  return intleave(FAIL);
+}
+#endif
+
 //------------------------------------------------------------
 //! halt task code.
-/*! When dispatcher has no more thread to process, it will 
+/*! When dispatcher has no more thread to process, it will
  *  give turn to a special task (the wait task) that makes the
  *  processor sleep.
  *///---------------------------------------------------------
 static void _haltTask()
 {
   while(1) {
-    kprintc(&(banners[1]),"%C-Zzz-",CON_GOTO(0,0));
+    kprintc(&(banners[1]),"%C-Zzz-%i",CON_GOTO(0,0),interrupting);
     asm volatile("sti;hlt");
     kprintc(&(banners[1]),"%C-Zzz-",CON_GOTO(0,0));
     asm volatile("sti;hlt");
@@ -205,7 +243,12 @@ kStatus dispatchInit()
   log(KLOG_LOG,0,"halt task is %4x",haltTask);
   irqSetHandler(irq(0),&dispatch_handler,
 		dispatchHandlerClock,&sysDispatcher,
-		IRQ_ACTIVE,8);
+		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-1);
+#ifndef __NO_DEFER__
+  irqSetHandler(irq(0),&deferred_handler,
+		deferredHandlerClock,&sysDispatcher,
+		IRQ_ACTIVE,IRQ_UNLOCK_PRIORITY-2);
+#endif
   return intleave(SUCCESS);
 }
 

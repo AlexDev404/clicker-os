@@ -72,7 +72,7 @@ int irqPageHandler (int no, void *data)
   if (!(pgIsPresent(sp->directory[pde]))){
     DbMsk=0;
     log(KLOG_PANIC,0,"non-present table %x!",pde);
-
+    irqDefaultHandler(no,NULL);
     return intleave(FAIL);
   }
 

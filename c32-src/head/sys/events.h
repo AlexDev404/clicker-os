@@ -4,58 +4,71 @@
 #include <koLib/avlnode.h>
 
 typedef enum eId{
-  EID_TYPEMASK  =0x80000000, //!< reconnaître le type d'évènement:
-  EID_SYSTEM    =0,          //!< évènement défini par le système
-  EID_CUSTOM    =0x80000000, //!< évènement défini par un thread.
+  EID_TYPEMASK  =0x80000000, //!< Identify the type of the event
+  EID_WELLKNOWN =0,          //!< system-defined event 
+  EID_CUSTOM    =0x80000000, //!< thread-defined event
+  /**
+   * In case of a well-known event, we need to know its class and its sub-id
+   */
+  EIDW_CLASSMASK=0x70000000, //!< event class
+  EIDW_IDMASK   =0x00ffffff, //!< identifier (16 Mevents)
 
-  EIDW_CLASSMASK=0x70000000, //!< classe d'évènement
-  EIDW_IDMASK   =0x00ffffff, //!< identificateur (16 Mevents)
 
-  EIDC_TSSMASK  =0x1fff0000, //!< thread responsable.
-  EIDC_IDMASK   =0x0000ffff, //!< identificateur local.
-  EIDC_PRIORITY =0x60000000, //!< priorité.
+  /**
+   * In case of a custom (thread-defined) event, we need to know the ID of the
+   * target thread (its TSS value to be resolved in the process' threads tree)
+   * and the sub-id (seqno within the thread)
+   */
+  EIDC_TSSMASK  =0x1fff0000, //!< target thread
+  EIDC_IDMASK   =0x0000ffff, //!< local (within a thread) identifier
+  EIDC_PRIORITY =0x60000000, //!< event priority
 
-  EID_PRIORITYMASK=0xf0000000, //!< bits de priorité de l'évènement.
+  EID_PRIORITYMASK=0xf0000000, //!< event priority bits.
 }eId;
 
 #define eCUSTOM(tss,id) EID_CUSTOM|((tss<<13)&EIDC_TSSMASK)|(EIDC_IDMASK&id)
 #define eSYSTEM(class,id) EID_WELLKNOWN|((class<<24)&EIDW_CLASSMASK)|(id&EIDW_IDMASK)
 
 enum eFlags {
-  EF_NORMAL=0, //!< évènement traité par le programme utilisateur
-  EF_KERNEL=1, //!< évènement destiné au système.
+  EF_NORMAL=0, //!< the event is to be processed by a user-level program
+  EF_KERNEL=1, //!< the event is to be processed by the kernel itself.
 };
 
 typedef void (eFunction)(eId);
 
-//! informations retenues à propos d'un évènement enregistré.
-/*! Ces informations forment un ensemble repéré depuis le processus et 
- *  situées dans l'espace privé du processus. Elles servent au décodage par
- *  ePreprocess
+//! Informations stored for a registered event.
+/*! These informations are grouped into a SET (avl) available from the 
+ *  process structure and located in the process' private memory. They're
+ *  used for the decoding of the event by ePreprocess.
  */
 typedef struct eDefinition{
   struct avlNode pointers;
-  eId id;  //!< identificateur de l'évènement.
-  word tss; //!< thread responsable.
-  byte flags; //!< paramètres supplémentaires.
-  byte class;
-  farptr handler; //!< position de branchement.
+  eId id;  //!< event identifier
+  word tss; //!< target thread
+  byte flags; //!< additionnal flags 
+  byte class; //!< event priority
+  farptr handler; //!< handler address (code+segment)
+
+  // todo: possibily miss a selector for the stack segment.
 } eDefinition;
 
-//! une entrée dans la liste e_incoming d'un thread.
+//! one entry describing a not-yet-processed event 
+/*! (as stored in the event queue).
+ */
 typedef struct eRequest {
-  struct eRequest *next;
-  eId id;
+  struct eRequest *next; //!< next entry
+  eId id; //!< identifier of the requested event
+  // todo: add 2 dwords of arguments so that an event can carry
+  // the x/y coordinates of a click + the identifier of the clicked object.
 } eRequest;
 
+//! structure of a pending event to be stored at the thread
 typedef struct ePending{
   struct ePending *next;
-  int class;
-  struct eDefinition *def;
-  /*  eId id;  //!< identificateur de l'évènement.
-      word tss; //!< thread responsable.
-      word flags; //!< paramètres supplémentaires.
-      farptr handler; //!< position de branchement.
-  */
+  //? struct ePending *nextClass; // for quick browsing through classes, if needed
+  int class; //!< identifies the event 'priority' on other events.
+  struct eDefinition *def; //!< identifies the target handler 
+  // todo: add 2 dwords of arguments so that an event can carry
+  // the x/y coordinates of a click + the identifier of the clicked object.
 } ePending;
 #endif

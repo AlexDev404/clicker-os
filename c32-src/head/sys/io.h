@@ -1,3 +1,5 @@
+#ifndef __IO_H
+#define __IO_H
 
 //! macro for describing "out..." inline functions (regardless of arg size)
 /*! "sname" is size-suffix to be used in the function name,
@@ -22,3 +24,4 @@ __OUT(l,,int);
 __IN(b,"b",unsigned char);
 __IN(w,"w",unsigned short);
 __IN(l,,unsigned int);
+#endif

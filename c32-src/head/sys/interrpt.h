@@ -9,6 +9,7 @@
 
 #ifndef __INTERRPT_H
 #define __INTERRPT_H
+#include <sys/io.h>
 
 typedef enum irqFlags {
   IRQ_ACTIVE=1,
@@ -27,6 +28,9 @@ typedef struct irqInfo
   int priority:8;         //!< priority level: 15=kernel .. 0=user
   unsigned int tss:16;    //!< receiver task if IRQ_USER is set
 } irqInfo;
+
+//! the priority level at which IRQ will be listened again (if sti)
+#define IRQ_UNLOCK_PRIORITY 8
 
 //! interrupt/exception handler
 /*! processIrqList and processExcList sweep irqHandler lists
@@ -91,6 +95,19 @@ int irqEnabled()
 	asm volatile ("pushf;popl %0":"=g" (f));
 	return f & (1<<9);
 }
+
+/*! sends the PIC chip (8259a) that we're ready for more interrupts.
+ *  as pics are cascaded for int 8-15, if no>=8, we will have to send
+ *  a 'clearance code' for *both* master and slave PICs
+ */
+static __inline__
+void irqUnlock(int no)
+{
+  if (no>=8) outb(0x20,0xa0);
+  outb(0x20,0x20);
+}
 #endif /* IA32 */
 
 #endif /* INTERRPT_H */
+
+

@@ -398,6 +398,14 @@ kThread *threadCreate(kProcess *pnfo,void *entry, ktFlags present,
     sstack:sstack,
     pnfo:pnfo,
   };
+
+  /***
+   ** pre-allocate the display buffer to avoid race conditions on
+   ** thread initialisation.
+   ***/
+  me->sg->dsp_buffer=(char *)kalloc(KMEM_USER,257);
+  me->sg->dsp_ptr=1;
+
   sign("preparing stacks...");
   _stackPrepare(me,pnfo,present,params);
   sign("adjusting privileges...");
@@ -567,7 +575,7 @@ static void _crashTask()
 		 "stack limit = %x",
 	crashed->cs.raw,crashed->eip,crashed->ss.raw,crashed->regs.esp,
 	segGetSize(crashed->ss.raw));
-//  logBackTrace(crashed->regs.ebp);
+  logBackTrace(crashed->regs.ebp);
   SOS_crash();
 }
 

@@ -178,9 +178,9 @@ DOT_CLEANUP            = YES
 #---------------------------------------------------------------------------
 # Configuration::addtions related to the search engine   
 #---------------------------------------------------------------------------
-SEARCHENGINE           = NO
+SEARCHENGINE           = YES
 CGI_NAME               = search.cgi
-CGI_URL                = 
+CGI_URL                = http://localhost/cgi-bin/
 DOC_URL                = 
 DOC_ABSPATH            = 
 BIN_ABSPATH            = /usr/local/bin/

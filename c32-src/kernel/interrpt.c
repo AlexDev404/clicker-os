@@ -40,9 +40,12 @@ kMutex irqLock;
  *///---------------------------------------------------------
 int nestedexc=0;
 int interrupting=0;
+int unlocked=0;
+
 char maskedInterrupts[2];
 void irqDumpState(excCpuState *st);
 int SystemCrash=0;
+
 
 //--------------------------------------------------------------
 /*! This function is called when an interrupt (irq-type) occurs.
@@ -56,12 +59,20 @@ void processIrqList(int no)
   irqHandler *p;
   interrupting++;
 
+
   enter(no?DBINT|DBMISC:-1,"processIrqList");
   sign("interrupt %i",no);
   for(p=irqListHead(irq(no));p;p=p->next) {
     int r=0;
     irqFlags f=p->info.flags;
     sign("handler @%x:",p);
+
+    if (p->info.priority <= IRQ_UNLOCK_PRIORITY) {
+	sign("ready to receive more IRQs");
+	irqUnlock(no);
+	unlocked=1;
+    }
+
     if (f & IRQ_ACTIVE){
       sign(" code=%x, data=%x",p->code,p->data);
       r=p->code(no,p->data);
@@ -84,8 +95,14 @@ void processIrqList(int no)
     sign("priority %i @%x ",p->info.priority,p);
 
   }
-  leave();
+
+//  if (p && p->info.priority > IRQ_UNLOCK_PRIORITY)
+  if (!unlocked) {
+    sign("late unlock of IRQs");
+    irqUnlock(no);
+  }
   interrupting--;
+  leave();
 }
 
 

@@ -128,7 +128,7 @@ void kdsClientDtor(kdsClient *me)
 kdsError kdsInvoque(kdsClient *me, int no, void *msg)
 {
   kdsError err=KDSE_OK;
-  enter(DBKDS|DBPROC,"client::invoque");
+  enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
   sign("interface = %x\n",me->itf);
   kAccessRead(&(me->itf->sharer));
