@@ -36,9 +36,17 @@
 #include <resource.h>
 #include <ata.h>
 
+#ifndef __VIRTUAL_PROCESSOR__
+#define ATA_STATUS_WAITTIME 5000
+#define DEFAULT_CPUSPEED 1000
+#else
+#warning "compiling for virtual processor"
+#define ATA_STATUS_WAITTIME 50
+#define DEFAULT_CPUSPEED 10
+#endif
 
 symbols
-import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
+import("system.hardware.cpuspeed") unsigned cpuspeed=DEFAULT_CPUSPEED;
 
 group("ksyms.io")
 group("ata")
@@ -65,8 +73,8 @@ kStatus ataWaitFor(ioAtaController *ctrl, byte mask, byte value)
 
   sign("programming the time-out (store value @%x): ",timeout);
   anykey();
-  notifier=timing_notify_setAfter(5000,&ctrl->timeout);
-  sign("5000 ticks to go for %x",notifier);
+  notifier=timing_notify_setAfter(ATA_STATUS_WAITTIME,&ctrl->timeout);
+  sign("%i ticks to go for %x",ATA_STATUS_WAITTIME,notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
   } while (((status & mask)!=value) && !(*timeout));

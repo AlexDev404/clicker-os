@@ -30,6 +30,15 @@
 #include <ata.h>
 #include <disk.h>
 
+#ifndef __VIRTUAL_PROCESSOR__
+#define ATA_STATUS_WAITTIME 5000
+#define DEFAULT_CPUSPEED 1000
+#else
+#warning "compiling for virtual processor"
+#define ATA_STATUS_WAITTIME 50
+#define DEFAULT_CPUSPEED 10
+#endif
+
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
 
 kdsNamer *kdsDisks;
@@ -164,7 +173,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
       drive_name[drive],drive);
 
-  notifier=ti_setAfter(5000,TimeOut);
+  notifier=ti_setAfter(ATA_STATUS_WAITTIME,TimeOut);
 
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);

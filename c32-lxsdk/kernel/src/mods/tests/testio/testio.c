@@ -229,6 +229,7 @@ kError diskReadMbr(void* s, void*m)
     kMutex interrupts;
 
     sign("now trying to resolve %s:",names[i]);
+    anykey();
     dev[i]=kdsLookup(disks,names[i],NULL).i;
     sign("%i\n",dev[i]);
     
