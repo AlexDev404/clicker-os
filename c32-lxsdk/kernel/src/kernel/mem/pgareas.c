@@ -94,7 +94,7 @@ int pgaLocateSizeUID(void *key1, void *key2)
 
 int pgaCompareByAddr(void *key1, void *key2)
 {
-  pgAreaKey *k1=key1, *k2=key2;
+  pgAreaAKey *k1=key1, *k2=key2;
   vaddr_t l1=k1->base, l2=k2->base, h1=k1->limit, h2=k2->limit;
   
   if ((int)k1->uid) { // find by ID
@@ -106,50 +106,6 @@ int pgaCompareByAddr(void *key1, void *key2)
   }
 }
 
-//! given a page Area controller and an Area Info, insert the area info.
-/*! this call will be used to declare available regions.
- *  checks are performed to make sure the area info fits within the covered area.
- */
-kStatus _pgaInsert(pgAreaSet* pga, pgAreaInfo *nfo)
-{
-  kStatus ok=FAIL;
-  enter(DBPAGING|DBSTORE|DBALLOC,"pgarea::insert");
-  
-  if (!pga || !nfo) 
-    errlog(KLOG_ERROR,KERR_PARAM,"missing argument (pga=%x, nfo=%x)", pga,nfo);
-
-  if (pgaBase(nfo)>pga->limit || pgaLimit(nfo)<pga->base)
-    errlog(KLOG_ERROR,KERR_PARAM,
-	   "attempt to insert invalid [%x..%x] in area %s [%x..%x]",
-	   pgaBase(nfo), pgaLimit(nfo), pga->pname, pga->base, pga->limit);
-  
-  if (nfo->ad.k.uid!=nfo || nfo->sz.k.uid!=nfo) 
-    errlog(KLOG_ERROR,KERR_PARAM,
-	   "malformed area links (nfo@%x, ad->%x, sz->%x)",
-	   nfo,nfo->ad.k.uid,nfo->sz.k.uid);
-
-  sign("inserting [%x..%x] into %s [%x..%x]\n",
-       pgaBase(nfo), pgaLimit(nfo), pga->pname, pga->base, pga->limit);
-  
-  ksemWait(pga->lock);
-
-  if (avlAdd(pga->byAddr,&(nfo->ad),NULL)) {
-    pgaSetBest(nfo,PGAK_FIND_BY_ID);
-    if (avlAdd(pga->bySize,&(nfo->sz),NULL)) {
-      sign("both insertion succeeded.\n");
-    } else {
-      sign("bySize insertion failed. Removing byAddr\n");
-      if (!avlDel(pga->byAddr,&(nfo->sz))) {
-	ksemSignal(pga->lock);
-	errlog(KLOG_PANIC,0,"cannot remove badly inserted area %x",nfo);
-      }
-    }
-  }
-
-  ksemSignal(pga->lock);
-
-  return intleave(ok);
-}
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
@@ -160,19 +116,20 @@ pgAreaSet* //#!type
 /*! the area set is ready to be filled with pgaSetup() and has the
  *  correct cell allocator and access synchronizer.
  */
-pgAreaSet* pgAreaSetCreate() {
+pgAreaSetCreate() {
   pgAreaSet *me=NULL;
+  pgAreaInfo nfo; //just to have sizes :)
 
   enter(DBMEM|DBALLOC,"pgAreaSet::pgAreaSet()");
   
- sign("* allocating memory ...\n");
- if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
-   errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
- sign("* creating sub-objects ...\n");
- 
+  sign("* allocating memory ...\n");
+  if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
+    errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
+  sign("* creating sub-objects ...\n");
+  
  *me=(pgAreaSet) {
-   bySize:avlNew(sizeof(nfo.sz),sizeof(pgAreaKey),pgaLocateSizeUID),
-   byAddr:avlNew(sizeof(nfo.ad),sizeof(pgAreaKey),pgaCompareByAddr),
+   bySize:avlNew(sizeof(nfo.sz),sizeof(pgAreaSKey),pgaLocateSizeUID),
+   byAddr:avlNew(sizeof(nfo.ad),sizeof(pgAreaAKey),pgaCompareByAddr),
    
    lock:ksemNew(1),
    alloc:cmReuseBySize(sizeof(pgAreaInfo)),
@@ -183,7 +140,7 @@ pgAreaSet* pgAreaSetCreate() {
  return xleave(pgAreaSet*, me);
  
  error:
- if (i) ksemSignal(space->lock);
+ // if (i) ksemSignal(space->lock);
  if (me->byAddr) avlKill(me->byAddr);
  if (me->bySize) avlKill(me->bySize);
  if (me->lock) ksemKill(me->lock);
@@ -213,12 +170,12 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
   anykey();
   
   set->bySize->compare=pgaBestFitBySize;
-  avlFind(set,&(search.sz.k));
+  avlFind(set->bySize,&(search.sz.k));
   set->bySize->compare=pgaLocateSizeUID;
   if (search.sz.k.best) {
     found=search.sz.k.uid;
     sign("- found a matching zone @%x #%i\n",found, search.sz.k.best);
-    created=set->alloc->new(set->alloc);
+    created=cmNew(set->alloc);
 
     if (created) {
 
@@ -231,28 +188,30 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
       sign("- initialized @%x = [%x..%x]\n",created,created->ad.k.base,
 	   created->ad.k.limit);
       
-      avlDel(set->byAddr,&(found->ad->k));
-      avlDel(set->bySize,&(found->sz->k));
+      avlDel(set->byAddr,&(found->ad.k));
+      avlDel(set->bySize,&(found->sz.k));
       
       sign("- removed @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
       
-      found->size-=size;
-      found->sz.k.base+=size;
+      found->sz.k.size-=size;
+      found->ad.k.base+=size;
 
       sign("- resized @%x = [%x..%x]\n",found,found->ad.k.base,found->ad.k.limit);
       
-      avlAdd(set->byAddr,&(found->ad->k));
-      avlAdd(set->bySize,&(found->sz->k));
-      avlAdd(set->byAddr,&(created->ad->k));
+      avlAdd(set->byAddr,&(found->ad.k),NULL);
+      avlAdd(set->bySize,&(found->sz.k),NULL);
+      avlAdd(set->byAddr,&(created->ad.k),NULL);
       if (requestor->_class->mode==MOCLASS_POOL)
-	avlAdd(set->bySize,&(created->sz->k));
+	avlAdd(set->bySize,&(created->sz.k),NULL);
       
       sign("- changes commit\n");
     } else errsign(KERR_NOMEM,"failed to create new descriptor. abort");
   }
-
   ksemSignal(set->lock);
   xleave(pgAreaInfo*,created);
+ error:
+  ksemSignal(set->lock);
+  return NULL;
 }
 
 
@@ -277,7 +236,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;
   enter(DBMEM,"pga::setup");
-  ksemWait(pgAreaSet->lock); // readProlog
+  ksemWait(set->lock); // readProlog
 
   if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
 
@@ -286,7 +245,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   anykey();
 
   sign("- allocating using %x",set->alloc);
-  if (!(nfo=set->alloc->new(set->alloc))) 
+  if (!(nfo=cmNew(set->alloc)))
     errsign(KERR_NOMEM,"cannot allocate memory for the new area info");
   
   sign("initializing info structure @%x",nfo);
@@ -299,7 +258,8 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   sign("inserting in the byAddr tree @%x",set->byAddr);
   anykey();
   if (!avlAdd(set->byAddr,nfo,NULL)) 
-    errlog(KLOG_ERROR,"PGA: trying to insert an area [%x..%x]=>%s@%x" 
+    errlog(KLOG_ERROR,KERR_INUSE,
+	   "PGA: trying to insert an area [%x..%x]=>%s@%x" 
 	   "overlaps with existing areas", base,limit, owner->_class->pname,
 	   owner);
 
@@ -307,7 +267,8 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
     sign("inserting in the bySize tree @%x",set->bySize);
     if (!avlAdd(set->bySize,nfo,NULL)) {
       avlDel(set->byAddr,nfo);
-      errlog(KLOG_WARNING,"PGA: unexpected insertion failure of [%x..%x]=>%s@%x",
+      errlog(KLOG_WARNING,KERR_INUSE,
+	     "PGA: unexpected insertion failure of [%x..%x]=>%s@%x",
 	     base,limit, owner->_class->pname,owner);
     }
   }
@@ -315,7 +276,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   return xleave(pgAreaInfo*,nfo);
 
  error:
-  if (nfo) set->alloc->free(set->alloc,nfo);
+  if (nfo) cmFree(set->alloc,nfo);
   ksemSignal(set->lock);
   return NULL;
 }

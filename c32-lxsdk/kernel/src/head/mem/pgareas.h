@@ -2,6 +2,7 @@
 #define __PG_AREAS_H
 
 #include <koLib/setavl.h>
+#include <koLib/cursor.h>
 #include <koLib/share.h>
 #include <mem/cellman.h>
 #include <mem/memobj.h>
@@ -18,7 +19,7 @@ typedef struct pgAreaSet {
   kSemaphore *lock; //!< access to the area set.
   avlTree *bySize; //!< a tree to sort regions by size
   avlTree *byAddr; //!< another tree to sort regions by base address
-  cmControl *alloc; //!< cell manager to create new regions descriptors
+  cmObject *alloc; //!< cell manager to create new regions descriptors
 } pgAreaSet;
 
 //! a key for pgAreaSets:bySize
@@ -26,13 +27,13 @@ typedef struct pgAreaSKey {
   unsigned size; //!< the area's size
   unsigned best; //!< for 'search' keys, the best object found so far
   struct pgAreaInfo *uid; //!< the complete information
-} pgAreaKey;
+} pgAreaSKey;
 
 //! a key for pgAreaSets:byAddr
 typedef struct pgAreaAKey {
   vaddr_t base,limit;
   struct pgAreaInfo *uid; //!< the complete information
-} pgAreaKey;
+} pgAreaAKey;
 
 
 /*! each area info is stored in 2 trees (one that sort areas by size
@@ -82,7 +83,7 @@ pgAreaInfo *pgaAlloc(pgAreaSet* set, dword size, moObject *old, moObject *new);
 pgAreaInfo *pgaLookup(pgAreaSet* set, vaddr_t at);
 
 //! get a cursor on the 'per address' tree.
-setcursor_object *pgaMap(pgaAreaSet* set);
+setcursor_object *pgaMap(pgAreaSet* set);
 
 #define PGAK_FIND_BY_ID -1 //???
 
