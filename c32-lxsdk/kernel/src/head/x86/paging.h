@@ -44,10 +44,12 @@
 #define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
 
 //! given a virtual address x, what's the lowest address in the same page ?
-#define PG_ALNDN(x) (void*)(((dword)x)&~(PG_SIZE-1))
+/*! this only makes sense in virtual addresses. No pointer here.
+ */
+#define PG_ALNDN(x) ((x)&~(PG_SIZE-1))
 
 //! what's the start address of the page that is just after (x-1)'s page ?
-#define PG_ALNUP(x) (void*)((!((dword)x)&(PG_SIZE-1))?(x):(PG_ALNDN(x)+PG_SIZE))
+#define PG_ALNUP(x) (!((x)&(PG_SIZE-1))?(x):(PG_ALNDN(x)+PG_SIZE))
 
 
 typedef enum pgUsageTags {

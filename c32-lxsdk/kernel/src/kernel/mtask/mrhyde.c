@@ -102,7 +102,7 @@ export("hydePostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
+kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
 {
   struct kMsg m={code,{d0,d1,d2}};
 
@@ -135,13 +135,12 @@ void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
     hc->pending_ops++;
     kmsgPut(mrHydeJobList,&m,hc->notifier);
   }
-  leave();
-  return;
+  return intleave(SUCCESS);
 }
 
 export("hydeWaitJobs")
      //! wait for asynchronous jobs to complete.
-void hydeWaitJobs(hydeContext *hc)
+kStatus hydeWaitJobs(hydeContext *hc)
 {
   enter(DBSYNC,"mrhyde::waitJobs");
   if (getSysGlocals()->thread==mrHydeThread)
@@ -152,7 +151,7 @@ void hydeWaitJobs(hydeContext *hc)
     ksemWait(hc->notifier);
     hc->pending_ops--;
   } 
-  leave();
+  return intleave(SUCCESS);
 }
 
 export("hydeUnregisterJob")

@@ -180,8 +180,8 @@ static inline void hydeContextRelease(struct hydeContext *hc)
 typedef kStatus (hydeJob)(struct kMsg *job);
 
 int hydeRegisterJob(char *name,hydeJob *job);
-void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext* hc);
-void hydeWaitJobs(hydeContext *hc);
+kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext* hc);
+kStatus hydeWaitJobs(hydeContext *hc);
 void hydeUnregisterJob(char *name);
 
 

@@ -38,7 +38,11 @@ typedef enum pgAttributes {
   PGMAP_AUTOZERO,        //!< virtual pages. Any access will call MOCMD_ZERO.
   PGMAP_COPYONWRITE,     //!< shared pages. User writes lead to page duplication.
   PGMAP_SYSCOPYONWRITE,  //!< system readonly page.
-  PGMAP_ALLOWRITES,      //! allow writes, keeping other bits untouched.
+  PGMAP_ALLOWRITES,      //!< allow writes, keeping other bits untouched.
+  
+  PGMAP_IOLOCK,          //!< lock for IO operations
+  PGMAP_IOUNLOCK,        //!< resume to normal operations.
+
   PGMAP_ATTRIBUTES_COUNTER,
 } pgAttributes;
 
