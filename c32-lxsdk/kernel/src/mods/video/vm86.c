@@ -349,6 +349,8 @@ kStatus init()
 
   vm86_callBIOS(0x6d, &in, &out, NULL);
 
+  memset(VRAM,0,65536);
+
   for (i=0;i<64;i+=8) {
     for (j=0;j<8;j++) {
       *VRAM=Bilou[i+j];
@@ -356,5 +358,11 @@ kStatus init()
     }
     VRAM+=312;
   }
+
+  message("mode 13h loaded");
+  in.x.ax=0x03;
+  vm86_callBIOS(0x6d, &in, &out, NULL);
+  message("mode 03h restored");
+
   return SUCCESS;
 }
