@@ -25,10 +25,30 @@ using "dev.input":pointing as in;
 #define GET_STATUS          0xE9
 #define ACKNOWLEDGE         0xFA
 
+typedef struct ps2mousePacket{
+  union {
+    struct {
+      unsigned yOverflow : 1 ;
+      unsigned xOverflow : 1 ;
+      unsigned ySign : 1 ;
+      unsigned xSign : 1 ;
+      unsigned       : 1 ;
+      unsigned midBtn : 1 ;
+      unsigned rightBtn : 1 ;
+      unsigned leftBtn : 1 ;
+    } extra ;
+    byte b ;
+  } info ;
+  byte xMovement ;
+  byte yMovement ;
+} ps2mousePacket;
+
 typedef struct ps2mouseDevice{
   ioDriver head;
   ioDeviceNfo *dev;
   kport_id port;
+  byte cycle ;
+  ps2mousePacket packet ;
 } ps2mouseDevice;
 
 ioPolicyInfo *policy_ptr;
@@ -176,6 +196,23 @@ kStatus mouse_setSampleRate(byte sampleRate)
 int _mouseHandler(int no, void *data)
 {
   struct ps2mouseDevice *d=(struct ps2mouseDevice*)data ;
+  switch(d->cycle)
+  {
+    case 0:
+      d->packet.info.b=inb(0x60);
+      d->cycle++;
+      break;
+    case 1:
+      d->packet.xMovement=inb(0x60);
+      d->cycle++;
+      break;
+    case 2:
+      d->packet.yMovement=inb(0x60);
+      d->cycle=0;
+      if((d->packet.xMovement >0) || (d->packet.yMovement > 0))
+        kpSend2(d->port,0,d->packet.xMovement,d->packet.yMovement);
+      break;
+  }
   return SUCCESS ;
 }
 
