@@ -1,0 +1,60 @@
+-----------------------------------
+Re-thinking the paging services.
+pype@23.10.03
+-----------------------------------
+
+
+Who needs virtual memory services ?
+	
+	- memory objects that perform microkernel-memory allocation
+		note that the 'in situ' technique is not perfect for
+		this usage as it require a page to be present in order
+		to store the 'free zone' information, but though, this
+		free zone descriptor is usually connex to a used region
+		which locks the rest of the page anyway
+		-> keep the lostzone.
+
+	- drivers that will reclaim buffers
+		for these, the physical memory allocation and the
+		mapping will usually occur at two distinct moments,
+		which advocates for two distinct services.
+
+	- components that want to structure their address space
+ 	  (assigning regions to special uses)
+		this service is relative to an address space (which means
+		the notion of address space must be known at the microkernel
+		even if the microkernel is unable to create/destroy new 
+		address spaces.
+
+		There's no clear reason of why the regions should be made
+		of whole page tables, but we'll assume that each region is
+		under the responsibility of one single memory class.
+
+	This leads to the following design
+
+	<img title="microkernel paged memory components" src="paging.dia">
+
+	out of the microkernel, noone is aware of how frame lists are mapped
+	to virtual region, which makes the rest of the kernel independent of
+	the table/directory hierarchies.
+
+	In addition of setting frame lists to regions, the mapper must also
+	be able to perform the 'flagging' job. It should be possible to assign
+	properties to a region, such as "copy-on-write", "zero-alloc" etc.
+	The mapper is thus responsible for properties-to-flag mapping. We could
+	also ask it to report a bitvector of a given property for a given
+	virtual region like "give me the 'dirty' property of the first N pages"
+	or "call a given function for every pages that have the 'X' property".
+	
+	A memory class may decide to hide the details of its internal objects
+	to the regions manager by creating a single 'fake' object and manage
+	its own internal virtual regions.
+
+templates:
+
+	"allocate <size> bytes of virtual memory for a <class>"::
+	obj=<class>.createInstanceDescriptor();
+	vr=RegionsManager.alloc(<size>,obj);
+	obj.addRegion(vr);
+	
+	
