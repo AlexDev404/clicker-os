@@ -1,0 +1,19 @@
+/** -*- C -*-
+ * Describes the interface for multithreading services.
+ * authority: kernel
+ */
+declare {
+#include <sys/thread.h>
+} end
+
+service sys.scheduler {
+  interface default {
+    status activate(kThread* t;) ok;
+    void suspendAny(kThread* t;);
+    void resched();
+  }
+  interface events extend default {
+    void event(kThread* t);
+  }
+
+}
