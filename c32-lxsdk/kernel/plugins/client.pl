@@ -126,14 +126,14 @@ sub server_hook {
 
   $mode eq 'BLOCK' or die "unexpected 'server' in mode '$mode'";
 
-  die "client in context $context->{name} is not allowed"
+  die "'server' in context ".$ctx->names." is not allowed"
     if exists $context->{upper}->{upper};
 
   if ($code->match(0,qw(THIS LITT SBLK))) {
     my $service=$code->content(1);
     $service =~ s/"(.*)"/$1/;
 
-    $ctx->inherits qw(servername);
+    $context->{servername}=$context->{upper}->{name};
     $ctx->sethook(\&server_vars_hook,'with');
     $ctx->sethook(\&server_control_hook,'on');
     $ctx->sethook(\&server_implements_hook,'implements');
@@ -146,7 +146,7 @@ sub server_hook {
 #     $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
 #     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
-    $context->{naked}='yes';
+    $context->{naked}='server';
     $code->content(0,'','');
   } else {
     die "invalid construct with 'server'";
@@ -246,7 +246,7 @@ sub server_implements_hook {
     $ctx->inherits qw(servicename servername);
 
     $context->{interface}=$code->content(1);
-    $context->{naked}='yes';
+    $context->{naked}='implements';
     $code->content(0,"/* methods for $context->{servicename}:$context->{interface} */",'','');
 
     $context->{prefix}=
@@ -276,12 +276,15 @@ sub method_hook {
   my $code=new Tokens::Filter((@_)[2,3]);
 
   if ($mode eq 'BLOCK') {
+    $ctx->inherits qw(prefix interface servername);
+
     die "'method' not allowed out of 'implements' block"
-      if !exists $context->{upper}->{interface};
+      if !exists $context->{interface};
 
-    my $prefix=$context->{upper}->{prefix};
 
-    $prefix or die "no prefix in $context->{upper}->{name}";
+    my $prefix=$context->{prefix};
+
+    $prefix or die "no prefix in $context->{servername}";
 
     if ($tagname eq 'CLIENT.METHODS') {
       $code->match(0,qw(THIS FUNC LIST SBLK)) or 

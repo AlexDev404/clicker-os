@@ -1,4 +1,3 @@
-/* -- slang -- */
 /****************************************************************************
  ** Page mapper settings subsystem.                                        **
  **------------------------------------------------------------------------**
@@ -25,13 +24,13 @@
  **------------------------------------------------------------------------**
  ** Initial Release:  Pype, not yet released.                              **
  ****************************************************************************/
+@plugin "client.pl","symbols.pl"
+
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <mem/pglist.h>
-#define __SYS__PAGING_ZERO_PREFIX(x) pgZero##x
-#include <api/kpaging.api>
+client "sys.paging":zero as pgZero;
 
-#include <slang.h>
 #include "noexport.h"
 
 
@@ -76,11 +75,11 @@ dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={
   [PGMAP_AUTOZERO]=   PG_PRESENT|PG_USER|PG_WRITABLE,
 };
 
-symbols
-group("ksyms.pg")
-     export("listpush")
+
+group "ksyms.pg" {
+     
 // inserts a range of page frames to the list. use n=1 for single frames.
-pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
+pgfList* export("listpush") pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
 {
   pgfList *pred,*ptr;
 
@@ -114,9 +113,9 @@ pgfList *pgListPush(pgfList *list, mmAddr_t frame, unsigned n)
   return ptr;
 }
 
-export("listpushtbl")
+
 // insert a table of frames to a list
-pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
+pgfList* export("listpushtbl") pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
 {
   pgfList *pred;
   pgfListTable *ptr;
@@ -135,11 +134,11 @@ pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
   return (pgfList*)ptr;
 }
 
-export("listpacktbl")
+
 #undef KOLIST_ITEM_TYPE  //#
 #define KOLIST_ITEM_TYPE mmAddr_t  //#!list
 // creates a compact element with items coming from a koList, which is then discarded.
-pgfList *pgListPackTbl(pgfList *list, koList *frames)
+pgfList* export("listpacktbl") pgListPackTbl(pgfList *list, koList *frames)
 {
   koList *item;
   int i;
@@ -151,9 +150,9 @@ pgfList *pgListPackTbl(pgfList *list, koList *frames)
   return pgListPushTbl(list,data,i);
 }
 
-export("listdrop")
+
 // done with a list of frames. Release it...
-void pgListDrop(pgfList *list)
+void export("listdrop") pgListDrop(pgfList *list)
 {
   pgfList *item;
   while (list) {
@@ -166,7 +165,7 @@ void pgListDrop(pgfList *list)
 }
 
 
-export("mapSet")
+
 //! sets mapping and attributes for pages defining virtual addresses vaddr.
 /*! for attributes set that actually require page frame, we will check that
  *  the given amount of frames is sufficient for the declared vaddr range.
@@ -178,7 +177,7 @@ export("mapSet")
  *
  *  the caller must ensure a write lock is taken on pgSpace.lock first.
  */
-kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
+kStatus export("mapSet") pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
 {
   pgSpace *spc=pgCurrSpace();
   pgEntry *pte=pgMapEntry(from);
@@ -244,7 +243,7 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
   return intleave(SUCCESS);
 }
 
-export("mapGet")
+
 //! extracts the frames value for a range of virtual address.
 /*! the frames are recorded into a caller-provided table. If the frames argument
  *  is NULL, a new array of KMEM_KERNEL memory is allocated.
@@ -254,7 +253,7 @@ export("mapGet")
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(mmAddr_t*,x) //#
 mmAddr_t* //#!type
-pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
+export("mapGet") pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
 {
   pgEntry *pte=pgMapEntry(from);
   int i;
@@ -281,7 +280,7 @@ pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
-export("mapFilter")
+
 //! scans a virtual area for pages having a given property.
 /*! we're looking for max pages having the attributes 'attr'. We will be 
  *  returning the first block of contiguous pages that match attr and adjust 
@@ -290,7 +289,7 @@ export("mapFilter")
  *  The caller can decide to request more blocks by calling pgFilter again, 
  *  using the modified vaddr structure.
  */
-vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max)
+vaddr_t export("mapFilter") pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max)
 {
   vaddr_t start;
   pgEntry *pe=pgMapEntry(*from);
@@ -314,8 +313,7 @@ vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max)
   }
   return intleave(start);
 }
-end //group
-end //symbols
+}
 
 //! makes sure the page table directory is ready for a given attribute set.
 kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes attr)

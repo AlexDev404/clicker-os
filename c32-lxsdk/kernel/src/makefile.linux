@@ -13,7 +13,7 @@ apipath=$(CLICKER)/kernel/src/head/api
 depend=$(toolpath)/misc/depend.pl
 
 rm=$(RM)
-clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
+clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map ; $(RM) .*.o .*.c .*.d
 objformat=elf
 bin=$(CLICKER)/kernel/bin
 disk=$(CLICKER)/kernel/disk

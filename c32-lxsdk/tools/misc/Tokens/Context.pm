@@ -113,6 +113,23 @@ sub inherits {
       $parent=$parent->{upper};
     }
     $parent or die "cannot inherit $_ at $ctx->{name}";
-    $self->{$_}=$parent->{$_};
+    $ctx->{$_}=$parent->{$_};
   }
+}
+
+
+#return the context names from current downto toplevel
+sub names {
+  my $self=shift;
+  my $ctx=$main::context;
+  my @names=();
+  while ($ctx) {
+    if ($ctx->{naked}) {
+      push @names,"<".$ctx->{naked}.">";
+    } else {
+      push @names,"'". $ctx->{name}."'";
+    }
+    $ctx=$ctx->{upper};
+  }
+  return "(".join(',',@names).")";
 }

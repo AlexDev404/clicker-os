@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*********************************************************************
  ** Page Areas Manager                                              **
  **-----------------------------------------------------------------**
@@ -13,7 +12,7 @@
  **-----------------------------------------------------------------**
  ** Initial Release : Pype 03.09.03                                 **
  *********************************************************************/
-
+@plugin "symbols.pl"
 
 
 #define __KERNEL_PG_AREAS_C
@@ -24,7 +23,7 @@
 #include <mem/moclass.h>
 #include <mem/pgareas.h>
 #include <mem/paging.h>
-#include <slang.h>
+
 #include "noexport.h"
 
 /*! can't really remember why this one has been introduced.
@@ -216,9 +215,9 @@ int pgaCompareByAddr(void *key1, void *key2)
   return 0;
 }
 
-symbols
-group("ksyms.pg")
-     export("areaCreate")
+
+group "ksyms.pg" {
+     
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
@@ -228,7 +227,7 @@ pgAreaSet* //#!type
 /*! the area set is ready to be filled with pgaSetup() and has the
  *  correct cell allocator and access synchronizer.
  */
-pgAreaSetCreate() {
+export("areaCreate") pgAreaSetCreate() {
   pgAreaSet *me=NULL;
   pgAreaInfo nfo; //just to have sizes :)
 
@@ -263,7 +262,7 @@ pgAreaSetCreate() {
  return NULL;
 }
 
-export("areaAlloc")
+
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
@@ -282,7 +281,7 @@ export("areaAlloc")
       *         in a bottom-up scheme in that zone.
       */
 pgAreaInfo* //#!type
-pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
+export("areaAlloc") pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 {
   pgAreaInfo search;
   pgAreaInfo *found=NULL;
@@ -373,8 +372,9 @@ pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 
 
 
-export("areaLookup")
-pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
+
+pgAreaInfo* 
+export("areaLookup") pgaLookup(pgAreaSet* set, vaddr_t at)
 {
   pgAreaAKey key={
     base:at,
@@ -405,7 +405,7 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
 }
 
 
-export ("areaRelease")
+
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kStatus,x) //#
 kStatus //#!type
@@ -413,7 +413,7 @@ kStatus //#!type
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
      //! returns an area to a pool.
 
-pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
+export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
 {
   pgAreaAKey key={
     base:base,
@@ -516,7 +516,7 @@ pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObjec
 
 
 
-export("areaSetup")
+
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
 #undef __FAIL_LEAVE(x)  //#
@@ -533,7 +533,7 @@ pgAreaInfo * //#!type
  *  the owner object is from a MO_POOL class ...
  */
 
-pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
+export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;
   enter(DBPAGING,"pga::setup");
@@ -598,5 +598,5 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   kownSignal(set->lock);
   return NULL;
 }
-end //group
-end //symbols
+
+}

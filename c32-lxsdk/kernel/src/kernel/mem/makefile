@@ -6,11 +6,11 @@ aflags=-fcoff -i ../../head/
 cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
-objects=$(bin)/$(RECODE)blocman.o $(bin)/$(RECODE)cellman.o $(bin)/selector.o \
-	$(bin)/pgareas.o $(bin)/pgcore.o $(bin)/pgmapper.o\
-	$(bin)/moclass.o $(bin)/moroot.o $(bin)/memmap.o \
-	$(bin)/$(RECODE)bitmem.o $(bin)/$(RECODE)bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o \
-	$(bin)/pvheap.o $(bin)/pgzone.o
+objects=$(bin)/$(RECODE)blocman.o $(bin)/$(RECODE)cellman.o $(bin)/$(RECODE)selector.o \
+	$(bin)/$(RECODE)pgareas.o $(bin)/$(RECODE)pgcore.o $(bin)/$(RECODE)pgmapper.o\
+	$(bin)/$(RECODE)moclass.o $(bin)/$(RECODE)moroot.o $(bin)/$(RECODE)memmap.o \
+	$(bin)/$(RECODE)bitmem.o $(bin)/$(RECODE)bufmem.o $(bin)/$(RECODE)lostzone.o $(bin)/$(RECODE)usercopy.o \
+	$(bin)/pvheap.o $(bin)/$(RECODE)pgzone.o
 
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)

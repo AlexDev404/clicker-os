@@ -1,4 +1,4 @@
-/* -- slang -- */
+
 #define __MEMOBJ_C
 /********************************************************
 **      memory objects support                         **
@@ -7,6 +7,7 @@
 **-----------------------------------------------------**
 ** Initial Release : pype - 28.11.3 : time for fresh   **
 *********************************************************/
+@plugin "symbols.pl"
 
 #include <sys/global.h>
 #include <mem/moclass.h>
@@ -14,7 +15,8 @@
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 #include <sys/error.h>
-#include <slang.h>
+#include <sys/naming.h>
+
 
 
 kdsNamer *moSystemClasses=NULL;
@@ -43,14 +45,13 @@ kStatus moInit()
   return SUCCESS;
 }
 
-symbols 
-group("ksyms.mo")
-     export("findSystemClass")
+group "ksyms.mo" {
+     
 //! get the root copy of a memory class from it's symbolic id.
 /*! unlike what happens with moFindClass, no cloning operation
  *  is performed.
  */
-moClass * moFindSystemClass(char *name)
+moClass* export("findSystemClass") moFindSystemClass(char *name)
 {
   moClass* ref;
 
@@ -64,7 +65,7 @@ moClass * moFindSystemClass(char *name)
 }
 
 
-export("Pack")
+
 //! creates compact method mask for a class.
 /*! this allows the class designer to simply express the supported
  *  methods as an array of MOXXX_* rather than having to order them,
@@ -73,7 +74,7 @@ export("Pack")
  *  depending on the class's storage mode.
  */
 
-kStatus moPackVtable(moClass *me)
+kStatus export("Pack") moPackVtable(moClass *me)
 {
   int i,j,max,nbits;
   struct moImplemented *imp=NULL;
@@ -109,7 +110,7 @@ kStatus moPackVtable(moClass *me)
   return intleave(SUCCESS);
 }
 
-export("RegisterClass")
+
 //! register a memory class.
 /*! stores the class structure in the current process' classes tree.
  *  If the common class namer has been enabled and this class is
@@ -119,7 +120,7 @@ export("RegisterClass")
  *  Note: we want to make sure that classes of a given kind are registered
  *  in compatible places. 
  */
-kStatus moRegisterClass(moClass *me)
+kStatus export("RegisterClass") moRegisterClass(moClass *me)
 {
   kStatus ok=FAIL;
   kdsNamer *where=NULL;
@@ -168,14 +169,14 @@ kStatus moRegisterClass(moClass *me)
   return intleave(ok);
 }
 
-export("Send")
+
 //! locate the effective memory class that will handle a message.
 /*! iterate on the class hierarchy until we find a class that 
  *  recognizes the message (according to the 'implements' array.
  *
  *  You can send a class-wide message using moClassSend.
  */
-kStatus moSend(moObject *obj, moMessage msg) 
+kStatus export("Send") moSend(moObject *obj, moMessage msg) 
 {
   moClass *clss;
   int type=MOMSG_TYPE_I(msg)-1;
@@ -196,14 +197,14 @@ kStatus moSend(moObject *obj, moMessage msg)
   return intleave(ok);
 }
 
-export("ClassSend")
+
 //! locate the effective memory class that will handle a message.
 /*! iterate on the class hierarchy until we find a class that 
  *  recognizes the message (according to the 'implements' array.
  *
  *  You can send a class-wide message using moClassSend.
  */
-kStatus moClassSend(moClass *cls, moMessage msg) 
+kStatus export("ClassSend") moClassSend(moClass *cls, moMessage msg) 
 {
   moClass *clss;
   int type=MOMSG_TYPE_I(msg)-1;
@@ -229,7 +230,7 @@ kStatus moClassSend(moClass *cls, moMessage msg)
   return intleave(ok);
 }
 
-export("CloneClass")
+
 //! the regular class descriptor cloning.
 /*! This method uses the size reported in the moClass when cloning.
  *  It will check that this size is above sizeof(moClass) and return
@@ -242,7 +243,7 @@ export("CloneClass")
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(moClass*,x) //#
 moClass* //#!type
- moCloneClassDescriptor(moClass *mc)
+export("CloneClass") moCloneClassDescriptor(moClass *mc)
 {
   moClass *new_mc;
   enter(DBMEM|DBMISC,"moclass::clone");
@@ -270,14 +271,14 @@ moClass* //#!type
   return xleave(moClass*,new_mc);
 }
 
-export("FindClass")
+
 //! get a memory class from it's symbolic identifier
 /*! The ID is first searched within the local classes set of the
  *  current address space. If this operation fails, the class is
  *  then CLONED from the set of root classes (system.moclass.*)
  *  and a CLONE of the root class is returned.
  */
-moClass *moFindClass(char *name)
+moClass* export("FindClass") moFindClass(char *name)
 {
   moClass *it=NULL;
   
@@ -303,6 +304,4 @@ moClass *moFindClass(char *name)
   }
   return xleave(moClass*,it);
 }
-
-end // group
-end // symbols
+}
