@@ -51,6 +51,8 @@ typedef struct arch_CpuState {
   word sel;
 } arch_CpuState;
 
+//! a process identifier
+typedef int kPid;
 
 //! Here comes the process structure!
 /*! The process is an descriptor of the execution context for the threads.
@@ -60,7 +62,7 @@ typedef struct arch_CpuState {
  *  structure, especially when the additionnal informations is box-dependent
  */
 struct kProcess {
-  int pid;                  //!< process identifier
+  kPid pid;                  //!< process identifier
   char progname[16];        //!< the program that started that process.
   kMutex lock;              //!< exclusive access to the process structure.
   kProcFlags flags;         //!< privilege level, etc.

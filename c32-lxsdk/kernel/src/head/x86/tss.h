@@ -12,6 +12,9 @@
 #ifndef __X86_TSS_H
 #define __X86_TSS_H
 
+#define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
+#define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
+
 typedef unsigned int bit;
 
 //! This is the internals of an IA-32 segment selector

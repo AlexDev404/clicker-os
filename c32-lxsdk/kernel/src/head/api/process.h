@@ -10,7 +10,7 @@
 #include <sys/process.h>
 
 struct pidmsg {
-  int pid;
+  kPid pid;
   kProcess *proc;
 };
 
@@ -22,7 +22,7 @@ enum process_pidtable_methods {
   PROC_PID_NEW=1,PROC_PID_STORE,PROC_PID_ENUM,PROC_PID_LOOKUP
 };
 
-static inline kProcess *pidLookup(int pid)
+static inline kProcess *pidLookup(kPid pid)
 {
   struct pidmsg m={pid:pid};
   if (kdsInvoque(pidClient,PROC_PID_LOOKUP,&m)==KDSE_OK)
@@ -44,7 +44,7 @@ static inline void pidStore(int pid, kProcess *proc)
 }
 
 
-static inline int pidNew()
+static inline kPid pidNew()
 {
   struct pidmsg m;
   if (kdsInvoque(pidClient,PROC_PID_NEW,&m)==KDSE_OK)

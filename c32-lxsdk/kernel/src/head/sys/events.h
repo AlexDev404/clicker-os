@@ -6,15 +6,17 @@
 typedef enum eId{
   EID_TYPEMASK  =0x80000000, //!< Identify the type of the event
   EID_WELLKNOWN =0,          //!< system-defined event 
-  EID_CUSTOM    =0x80000000, //!< thread-defined event
-  /**
-   * In case of a well-known event, we need to know its class and its sub-id
-   */
+ /*!<
+  * In case of a well-known event, we need to know its class and its sub-id
+  * the class will be used to select the eQueue that will receive the
+  * event
+  */
   EIDW_CLASSMASK=0x70000000, //!< event class
   EIDW_IDMASK   =0x00ffffff, //!< identifier (16 Mevents)
 
 
-  /**
+  EID_CUSTOM    =0x80000000, //!< thread-defined event
+  /*!<
    * In case of a custom (thread-defined) event, we need to know the ID of the
    * target thread (its TSS value to be resolved in the process' threads tree)
    * and the sub-id (seqno within the thread)

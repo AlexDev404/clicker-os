@@ -1,6 +1,9 @@
-/**************************************************************
- ** Gestion et traitement des évènements                     **
- **----------------------------------------------------------**
+/*! \file events.c ********************************************
+ ** \brief Events handling and management                    **
+ **                                                          **
+ ** The events subsystem is planned to dispatch events through*
+ ** the different threads that are running on the system.    **
+ *//*--------------------------------------------------------**
  ** Initial release : pype - 28.04.01                        **
  ** This code is not yet used in the system                  **
  *************************************************************/

@@ -22,8 +22,6 @@
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
 
-#define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
-#define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
 #define DBTSS 8192
 typedef enum kThreadState {
   KT_BUILDING, //!< the thread is under construction, it cannot be activated
@@ -87,7 +85,7 @@ typedef struct kThread {
 #endif
 
   //--- identification ---------
-  int pid;                     //!< PID of the owner process
+  kPid pid;                     //!< PID of the owner process
   kProcess *pnfo;              //!< infos structure for the owner process.
   struct kGlocals *glocals;    //!< localize user-level glocals, USS-relative
   struct sysGlocals *sg;       //!< localize system glocals.
@@ -210,12 +208,14 @@ enum scheduler_methods{
 #define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
+
+
 #ifdef __KDS_H
 #define threadTemplate(str) ((threadCtor*) _kds_("system.templates.thread",str).ptr)
 #endif
+
 #ifdef __MULTIPROCESSORS_SUPPORT__
-#define threadSetFlag(th,flag) \
-asm volatile("lock; orl %1,%0"::"m"(th->stat),"g"(flag))
+#define threadSetFlag(th,flag) asm volatile("lock; orl %1,%0"::"m"(th->stat),"g"(flag))
 #else
 #define threadSetFlag(th,flag) (th)->stat|=flag
 #endif

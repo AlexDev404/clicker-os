@@ -426,7 +426,7 @@ kStatus killProcessJob(struct kMsg *job)
 {
   kProcess *proc=job->data[0];
   procKillLastChanceFct *lastchance=(procKillLastChanceFct*)job->data[1];
-  int pid=(int)job->data[2];
+  kPid pid=(kPid)job->data[2];
 
   enter(DBPROC,"killProcessJob");
   {

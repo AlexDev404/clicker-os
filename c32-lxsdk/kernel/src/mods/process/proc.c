@@ -33,7 +33,7 @@ typedef void (postjobType)(int,void*,void*,void*);
 #define avlMap setAvlClass.map
 
 
-int lastpid=1;
+kPid lastpid=1;
 
 kProcess* procTable[MAXPID];
 
@@ -74,7 +74,7 @@ method("storeProcess") _storeProc(void *s, struct pidmsg *m)
  */
 method("enumerate") _enumeratePids(void *s,struct pidmsg *m)
 {
-  int i;
+  kPid i;
 
   enter(DBPROC|DBMISC,"pid::enum");
   sign("starting enumeration at pid %i",m->pid);
@@ -123,7 +123,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
 {
   kProcess *newProc;
   int namelen;
-  int pid;
+  kPid pid;
   enter(DBPROC,"process::process");
 
   namelen=strlen(name);

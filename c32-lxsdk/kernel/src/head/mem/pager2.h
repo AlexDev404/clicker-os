@@ -86,7 +86,7 @@ struct pgSNMsg {
 struct pgSKMsg {
   struct kProcess *process;
   procKillLastChanceFct *lastchance;
-  int pid;
+  kPid pid;
 };
 
 //! message for AddressSpaces::search()

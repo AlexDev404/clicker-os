@@ -724,7 +724,7 @@ extern int nestedexc;
 threadCrashRecovery()
 {
   threadID_t id = getSysGlocals()->thread->id;
-  int pid = getSysGlocals()->thread->pid;
+  kPid pid = getSysGlocals()->thread->pid;
 //  if uncommented, the system will allow any threadRecoveries. Else
 //  it will stop after NESTED_EXCEPTION_THRESHOLD.
 //  nestedexc--;
