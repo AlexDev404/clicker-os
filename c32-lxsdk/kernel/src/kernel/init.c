@@ -11,6 +11,7 @@
  *******************************************************************/
 
 #define __DEBUG__
+#define __SYNCHRONIZED_EXIT__
 #include <sys/global.h>
 #include <sys/showinfo.h>
 #include <mem/lostzone.h>
@@ -27,6 +28,12 @@ extern int skiplevel;
 #include <x86/descrtbl.h>
 
 ia32TblReg gdtr;
+
+#ifdef __SYNCHRONIZED_EXIT__
+#include <koLib/share.h>
+kSemaphore exitRequest=ksemInit(0);
+#endif
+
 
 //! find the lowest level that is above THR
 static int _minLevel(int thr)
@@ -132,11 +139,28 @@ void kinit()
 		CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok.\n");
 //    DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBPROC);
+
+#ifdef __SYNCHRONIZED_EXIT__
   kprint("press ESC now");
   while(!dspTestKey(1)) {
   }
-   threadSuspend();
+  //  threadSuspend();
+  ksemWait(&exitRequest);
+  SOS_exit();
+#endif
+  leave();
+}
 
+
+//! do whatever you wish before the kernel exits.
+void kreset() {
+  enter(DBMAIN,"kReset");
+  log(KLOG_LOG,0,"system is about to halt now");
+
+  // include code to halt all services.
+  
+  ksemSignal(&exitRequest);
+  threadResched();
   leave();
 }
 

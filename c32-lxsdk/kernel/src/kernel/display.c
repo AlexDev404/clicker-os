@@ -450,7 +450,10 @@ int _readKey(int no, void *data)
 //  enter(DBINT|DBMISC|DBSUB|DBSYNC,"readKey");
   t=READ_KEYBOARD();/*inb(0x60);*/
   //sign("read keyboard : %2x\n",t);
-  if (t==SYSREQ_SCANCODE) SOS_exit();
+  if (t==SYSREQ_SCANCODE) {
+    kreset();
+    SOS_exit();
+  }
  // sign("%b code\n",t&128,"break","make");
   setSetBits((dword *)data,t&127,1,(t&128)?0:1);
   eventType=t&128;
