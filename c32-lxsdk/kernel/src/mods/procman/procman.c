@@ -23,6 +23,7 @@ client "sys.scheduler":default as thread;
 client "sys.showinfo":basic as nfo;
 client "display":box as print;
 client "sys.paging":frameViewer as pfv;
+using  "showers":process as show;
 
 #include <koLib/share.h>
 #include <sys/resource.h>
@@ -405,7 +406,7 @@ server "showers" {
       } else sign("cowardly refusing to kill process #%i",viewed);
       sign("sending cursor to proc#0\n");
       viewed=0;
-      _refresh(NULL,con);
+      _show_refresh(NULL,con);
       kprintc(con, "%Cprocess kill request processed (%i)",
 	      CON_GOTO(2,23),viewed);
       return intleave(KDSE_OK);

@@ -12,3 +12,10 @@ service test {
     void video(void);
   }
 }
+
+service showers {
+  interface process {
+    void refresh();
+    void dokill();
+  }
+}
