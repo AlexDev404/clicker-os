@@ -39,6 +39,7 @@
 #include <mem/cellman.h>
 #include <koLib/setBtree.h>
 #include <sys/error.h>
+#include "noexport.h"
 
 //! provides cells allocation for interfaces
 cmControl *cProvider;
@@ -153,7 +154,7 @@ int kdsAddMethod(kdsInterface *itf, char *method)
   int n;
   kStatus ok;
   enter(DBKDS,"interface::addMethod");
-  if (n=kdsGetMethod(itf,method)) return intleave(n);
+  if ( (n=kdsGetMethod(itf,method)) ) return intleave(n);
   else if (itf->stat<KDS_IREADY) {
     kdsMethod m={++itf->nbmethods,kdsHash(method),method};
     sign("trying to insert new method\n");
@@ -214,7 +215,7 @@ kStatus __kdsAddImplement(kdsInterface *itf,kdsImplement *imp)
  *  from the same interface than the one that has been used in
  *  kdsAddImplement
  *///-----------------------------------------------------------------
-kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
+kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
 {
   enter(DBKDS,"interface::Unimplement");
   kAccessWrite(&(itf->sharer));
@@ -224,7 +225,7 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
     log(KLOG_WARNING,0,"interface should be removed");
   }
   kReleaseWrite(&(itf->sharer));
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -237,7 +238,7 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
  *///------------------------------------------------------------------
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[])
 {
-  int i,j;
+  int i;
   kdsImplement *me=(kdsImplement*)kalloc(KMEM_KDS,sizeof(kdsImplement)+(nb+1)*4);
   enter(DBKDS,"implement::implement");
   me->itf=itf;

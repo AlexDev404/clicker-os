@@ -21,6 +21,8 @@
 #include <sys/kds.h>
 #include <api/paging.h>
 
+
+
 #include <slang.h>
 #include <sys/error.h>
 #include <sys/sos.h>
@@ -53,7 +55,7 @@ method ("remove") _modremove(void *s, register kdsModLoadMsg *m) {
 }
 
 method ("load-x") _modload_x(void *s, register kdsModLoadXMsg *m) {
-  if (m->result=modLoad(m->name,m->target)) return KDSE_OK;
+  if ( (m->result=modLoad(m->name,m->target)) ) return KDSE_OK;
   else return errno;
 }
 end
@@ -96,39 +98,39 @@ end
 // Methods for default memmap service.
 //==================================================================
 
-temp_memmap_check(void *s, register pgCheckMessage *m)
+kdsError temp_memmap_check(void *s, register pgCheckMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::check");
   sign("checking %x",m->pos);
   mmPage(m->pos,MM_USED,MM_UNKNOWN);
-  leave();
+  return intleave(KDSE_OK);
 }
 
-temp_memmap_give(void *s, register pgGiveMessage *m)
+kdsError temp_memmap_give(void *s, register pgGiveMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::give");
   if (m->size<=0) {
     sign(KWARNING "ignored request for a 0 page area");
-    anykey(); leave(); return;
+    anykey(); leave(); return KDSE_OK;
   }
   if (m->size>16) anykey();
   mmArea(m->pos, m->size, MM_FREE,MM_UNKNOWN);
 
-  leave();
+  return intleave(KDSE_OK);
 }
 
-temp_memmap_take(void *s,register pgTakeMessage *m)
+kdsError temp_memmap_take(void *s,register pgTakeMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::take");
   sign("taking %i pages from %x\n",m->size,m->pos);
   if (m->size>16) anykey();
   if (m->size<=0) {
     sign(KWARNING "ignored request for a 0 page area");
-    anykey();leave(); return;
+    anykey();leave(); return KDSE_OK;
   }
   mmArea(m->pos,m->size,MM_USED,MM_UNKNOWN);
 
-  leave();
+  return intleave(KDSE_OK);
 }
 
 
@@ -257,6 +259,7 @@ server("microkernel","display")
  _open_ _dspOpen() {
        AllConsoles[3]=&(nfoState.con);
        AllConsoles[1]=&debugCon;
+       return SUCCESS;
      }
 
 implements("box")
@@ -265,30 +268,35 @@ _printbox(void *s, dspPrintBoxMsg *msg)
 {
   register dspPrintBoxMsg *m=msg;
   printbox(m->con,m->x,m->y,m->w,m->h,&(m->pattern));
+  return KDSE_OK;
 }
 
 method("printarea")
 _printarea(void *s, register dspAreaMsg *m)
 {
   printarea(m->con,&(m->area));
+  return KDSE_OK;
 }
 
 method("printhline")
 _printhline(void *s, register dspHlineMsg *m)
 {
   printhline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+  return KDSE_OK;
 }
 
 method("printvline")
 _printvline(void *s, register dspHlineMsg *m)
 {
   printvline(m->con,m->x,m->y,m->len,m->stx,m->etx,m->txt);
+  return KDSE_OK;
 }
 
 method("print")
 _print(void *s,register dspPrintMsg *m)
 {
   kprintc(m->con,m->txt);
+  return KDSE_OK;
 }
 end
 
@@ -297,6 +305,7 @@ implements("banner")
 _set_banner(void *s,register dspPrintMsg *m)
 {
   kprintc(banners+(int)m->con,m->txt);
+  return KDSE_OK;
 }
 
 end // implements (box)
@@ -306,18 +315,22 @@ server("microKernel","sys.showinfo")
      implements("basic")
 method("register") _nfoReg(void* s, register nfoRegisterMsg *m) {
   m->nb=nfoRegister(m->name,m->print);
+  return KDSE_OK;
 }
 
 method("setAction") _nfoAction(void *s, register nfoActionMsg *m) {
   nfoSetAction(m->key,m->action);
+  return KDSE_OK;
 }
 
 method("unregister") _nfoUnregister(void *s, register nfoRegisterMsg *m) {
   nfoUnregister(m->name,m->nb);
+  return KDSE_OK;
 }
 
 method("test") _nfoTest(void *s, register nfoRegisterMsg *m) {
   m->nb=nfoTest(m->nb);
+  return KDSE_OK;
 }
 
 end //implements

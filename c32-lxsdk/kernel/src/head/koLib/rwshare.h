@@ -2,6 +2,7 @@
 #define __KOLIB_RWSHARE_H
 #include <koLib/share.h>
 
+void rwsInit(struct rwStatus *rws);
 typedef struct rwStatus kRWshare;
 #ifndef __NO_KOLIB_RWSHARE_MACROS
 #define kAccessRead(x) if (x) (x)->_class->readProlog(x)

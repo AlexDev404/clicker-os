@@ -73,7 +73,7 @@ int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2)
   }
 }
 
-kdsShow(kdsBinding *b)
+void kdsShow(kdsBinding *b)
 {
   sign("%i#%s",b->key.hash,b->key.full);
 }
@@ -205,7 +205,12 @@ dword kdsHash(char *name) {
 }
 
 //--------------------------------------------------------------------
-//! construit dans tgt une liaison (name,value)
+//! creates a binding between a name and a value.
+/*! watch out: this is *MAKE* binding and not *NEW* binding, so
+ *  do *not* excpect any memory allocation from this function: it
+ *  just initialize the structure located at TGT and returns it
+ * (for convenience)
+ */
 kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
 			 kdsBinding *tgt)
 {
@@ -216,7 +221,7 @@ kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f,
   tgt->key.hash=kdsHash(name);
   tgt->key.kdsFlags=f;
   sign("flags are %x\n",tgt->key);
-  leave();
+  return xleave(kdsBinding*,tgt);
 }
 
 //------------------------------------------------------------------

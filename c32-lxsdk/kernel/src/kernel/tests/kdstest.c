@@ -1,4 +1,5 @@
 #include <version.h>
+#include <sys/display.h>
 
 typedef struct _entry {
   char *name;

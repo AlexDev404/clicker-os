@@ -32,8 +32,9 @@ kStatus debugHandler(int code, void* data)
     excCpuState* stat=(excCpuState*)code;
 
     enter(DBINT,"debugHandler");
+    sign("config is %i",config);
     kprintc(&(banners[1]),"%C<bug>",CON_GOTO(0,0));
-    for (breakpoint=0;detects & breakpoint<4;
+    for (breakpoint=0;detects && breakpoint<4;
 	 detects=detects>>1,breakpoint++)
 	   if (detects%2) break;
 

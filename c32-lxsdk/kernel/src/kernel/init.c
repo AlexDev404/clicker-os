@@ -18,7 +18,7 @@
 #include <sys/sos.h>
 #include <sys/error.h>
 #include <glocals.h>
-
+#include <sys/kds.h>
 #include <sys/thread.h>
 
 extern kInitSlot modinitTab[];

@@ -25,6 +25,8 @@
 #include <sys/args.h>
 #include <sys/mutex.h>
 
+#include "noexport.h"
+
 //! logical pointer to the GDT.
 ia32_descriptor *gdt=NULL;
 

@@ -161,6 +161,7 @@ _open_ sfs_server_start() {
 #ifdef __SFS_LIST_READY__
   directory.mapped=m.mapped;
 #endif
+  return SUCCESS;
 }
 
 end

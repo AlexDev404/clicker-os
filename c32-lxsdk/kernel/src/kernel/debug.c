@@ -50,6 +50,7 @@
 #include <einstein.h>
 #endif
 
+void threadCrashRecovery();
 
 //====== VARIABLES ===========================================================
 symbols group("ksyms.debug")

@@ -13,6 +13,7 @@
 
 #include <koLib/strbuff.h>
 #include <sys/kvars.h>
+#include "noexport.h"
 //#define __PARANOIA__
 
 //======[ Utility functions ]==================================================
@@ -66,7 +67,7 @@ kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer)
   enter(DBINIT|DBKDS|DBSUB,"mod::removeOneSymbol");
   
   ptr=kdsLookup(lCar(modNamers),def->name,&type).ptr;
-  if (type==KDS_ATOMIC|KDSA_POINTER && ptr>=referrer->base &&
+  if (type==(KDS_ATOMIC|KDSA_POINTER) && ptr>=referrer->base &&
       ptr<referrer->base+referrer->size) {
     sign("symbol is about to be unregistered");
     return intleave(kdsUnregister(lCar(modNamers),def->name));
@@ -123,7 +124,7 @@ kStatus modImportOneSymbol(kdsModule *mod,kdefSyms *def)
   enter(DBKDS|DBINIT|DBSUB,"mod::importOne");
 
   v=kdsLookup(lCar(modNamers),def->name,&type);
-  if (type==KDS_ATOMIC|KDSA_POINTER)
+  if (type==(KDS_ATOMIC|KDSA_POINTER))
      rmodFindOwner(v.ptr,mod);
 
   if (type!=KDS_INVALID) {
@@ -166,7 +167,7 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
 	   "missing/bad-typed mandatory symbol %s",def->name);
   }
   sign("returned value %x",v.ptr);
-  if (type==KDS_ATOMIC|KDSA_POINTER)
+  if (type==(KDS_ATOMIC|KDSA_POINTER))
 	rmodFindOwner(v.ptr,mod);
   /*    errlog(KLOG_ERROR,KERR_SYMMISS,
 	"symbol %s belongs to no module!",def->name);
@@ -208,9 +209,6 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
  */
 kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 {
-  byte type;
-  char* interned;
-
   enter(DBINIT|DBKDS,"modExportSymbols");
 
   modNamers=lCons(kdsMain.root,NULL);
@@ -295,7 +293,7 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
   enter(DBKDS|DBINIT,"modCheckInterfaces");
   sign("[");
-  if (itf=kdsGetInterface(svc,*iname,KDSS_NONE)) {
+  if ( (itf=kdsGetInterface(svc,*iname,KDSS_NONE)) ) {
     // Already defined interface. Checks definitions match
     sign("%s present\n",*iname);
     anykey();
@@ -328,7 +326,8 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
     sign("interface created: adding methods");
     for(mname=iname+2,j=0;*mname;mname++) {
-      kdsAddMethod(itf,interned=kdsIntern(svc->dom,*mname));
+      interned=kdsIntern(svc->dom,*mname);
+      kdsAddMethod(itf,interned);
       kdsValidate(svc->dom,interned);
       sign("%s.",interned);
       anykey();
@@ -336,7 +335,8 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
 
     // then add it to the service.
     sign("\nadding to service\n");
-    if (!kdsAddInterface(svc,kdsIntern(svc->dom,*iname),itf)) 
+    interned=kdsIntern(svc->dom,*iname);
+    if (!kdsAddInterface(svc,interned,itf)) 
       errsign(KERR_MODUNKNOWN,"something wrong :(\n");
 
     kdsValidate(svc->dom,interned);
@@ -389,7 +389,6 @@ kStatus modRegisterOneClient(kdefClient *c)
  **  system.modules recognizer
  ********************************************************************/
 
-char *modToString(kdsRecognizer*, kdsModule* mod);
 //! system.modules.* recognizer.
 /*! this recognizer will give modules a 'toString' function. Future
  *  extensions should allow it to read base, limit, dependencies, etc.
@@ -432,11 +431,6 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
  *  the rmod_object is stored in allMods.
  *  comparison is made based on a keypair (just like memory objects :(
  */
-
-typedef struct rmod_object {
-  avlNode pointers;
-  kdsModule *mod;
-} rmod_object;
 
 
 avlTree *allMods=NULL;

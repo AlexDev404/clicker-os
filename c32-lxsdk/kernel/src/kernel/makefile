@@ -6,11 +6,11 @@ aflags=-fcoff -i ../head/
 cflags=$(extracflags) -I ../head/ -I ../core/head/ -fno-builtin -O2 -g
 rulebody=rule.mak
 
-objects=$(bin)/interrpt.o $(bin)/display.o $(bin)/debug.o \
-	$(bin)/init.o $(bin)/showinfo.o $(bin)/kalloc.o \
+objects=$(bin)/interrpt.o $(bin)/debug.o \
+	$(bin)/init.o $(bin)/kalloc.o \
 	$(bin)/services.o $(bin)/modules.o $(bin)/clock.o \
-	$(bin)/errlog.o $(bin)/hardebug.o $(bin)/sfsmap.o \
-	$(bin)/usercopy.o
+	$(bin)/hardebug.o $(bin)/sfsmap.o
+
 #$(bin)/resource.o
 
 sources=$(subst .o,.c,$(notdir $(objects)))
@@ -19,6 +19,7 @@ deps=$(sources:.c=.d)
 initlist=autoinit.c
 
 all:	 $(deps) $(objects) $(autoinit)
+	@$(MAKE) -C display
 	@$(MAKE) -C mem
 	@$(MAKE) -C kds
 	@$(MAKE) -C mtask
@@ -30,6 +31,7 @@ infos:
 
 clean:
 	@$(rm) *.d
+	@$(MAKE) -C display clean
 	@$(MAKE) -C mem clean
 	@$(MAKE) -C kds clean
 	@$(MAKE) -C mtask clean

@@ -25,10 +25,8 @@
 #include <sys/kalloc.h>
 #include <sys/error.h>
 
+#include "noexport.h"
 
-
-kdsNamer *kdsNamerCtor(kdsDomain*, kdsNamerFlags rights, int hintsize);
-void kdsNamerDtor(kdsNamer *n);
 
 
 #include "namehelp.c"
@@ -155,11 +153,10 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
  *///====================================================================
 kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
 {
-  kdsBinding b;      // liaison ,A`(B construire
-  char *key;         // cl,Ai(B terminale
-  kdsNamer *target;  // namer terminal
-  kdsNamer *built=NULL;
-  kStatus ok;
+  kdsBinding b;      // binding we're building
+  char *key;         // final key
+  kdsNamer *target;  // final namer 
+  kStatus ok=FAIL;
   dword v;
 
   if (!n) n=kdsMain.root;
@@ -230,8 +227,6 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
   dword val=0;
   byte tp=KDS_INVALID;
   
-  kStatus ok;
-  
   enter(DBKDS,"namer::lookup");
   
   if (!n) n=kdsMain.root;
@@ -285,8 +280,8 @@ kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val)
   if (!target) return intleave(FAIL);
 
   kdsLookup(target, key, &type);
-  if ((type & KDS_CONSTANT) || (type & KDS_TYPEMASK==KDS_SET) ||
-      (type & KDS_TYPEMASK==KDS_SERIAL))
+  if ((type & KDS_CONSTANT) || (type & KDS_TYPEMASK)==KDS_SET ||
+      (type & KDS_TYPEMASK)==KDS_SERIAL)
     //      return intleave(FAIL);
     err(KDSE_CONST);
   
@@ -358,7 +353,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
       sign("no reverse index, sweeping...\n");
       for(b=(kdsBinding*)move(cur,SET_SEEKBOF);b;
 	  b=(kdsBinding*)move(cur,SET_SEEKNEXT)) {
-	if ((b->key.kdsFlags & KDS_TYPEMASK == KDS_SERIAL) &&
+	if ((b->key.kdsFlags & KDS_TYPEMASK) == KDS_SERIAL &&
 	    (b->value.i == uid))
 	  break;
 	sign(".");

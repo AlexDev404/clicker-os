@@ -151,7 +151,7 @@ kStatus modUnload(kdsModule *mod)
   if (!mapped) {
 	errlog(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
   } else {
-    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
+    //    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
     kdefModule *link=NULL;
     void *placed=modPlace(mapped);
 
@@ -164,7 +164,7 @@ kStatus modUnload(kdsModule *mod)
   }
 
 
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -285,12 +285,11 @@ kStatus modLink(kdefModule *def, kdsModule *mod)
 }
 
 //typedef struct kThread* (threadCtor)(void (*)());
-typedef struct kQueue* (queueCtor)();
-void kdsAsyncServerLoop();
+
 
 #include <sys/thread.h>
 //! starts the server thread.
-modAsyncServer(kdsModule *mod, kdefServer *srv)
+kStatus modAsyncServer(kdsModule *mod, kdefServer *srv)
 {
   threadCtor *tctor=NULL;
   queueCtor *qctor=NULL;

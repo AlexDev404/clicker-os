@@ -156,7 +156,7 @@ kStatus kfree(void *ptr)
 {
   kmemManInfo *man;
   enter(DBMEM|DBALLOC,"kmem::free");
-  if (man=kmFindA(ptr)) {
+  if ( (man=kmFindA(ptr)) ) {
     KLOCK();
 
     sign("%s will free %x\n",man->name,ptr);

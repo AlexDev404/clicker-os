@@ -41,6 +41,8 @@
 #endif
 #include <sys/kdsobj.h>
 
+#include "kds/noexport.h"
+
 #define __NO_SLANG__
 #include <slang.h>
 
@@ -75,7 +77,7 @@ _entry toAdd[]={
   {"system.modules",SET},
   {"system.uptime",PTR(uptime)},
   {"system.templates",SET},
-  {"koLib",KDS_SET,KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS},
+  {"koLib",KMKSET(0,KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS)},
   {"koLib.misc",SET},
   {"ksyms",SET},
   {"services-var",SET},
@@ -141,7 +143,7 @@ modServiceLoad(kdefService *def)
   
   kdsService *svc=NULL;
   char **iname=NULL;
-  int i,j;
+  int i;
 
   enter(DBINIT|DBKDS,"modServiceLoad");
 
@@ -292,7 +294,7 @@ kStatus modInit()
   sSetup();
 
   sign("requesting a new semaphore:");
-  if (moduleSemaphore=ksemNew(1))
+  if ( (moduleSemaphore=ksemNew(1)) )
     sign("%x",moduleSemaphore);
   else return intleave(FAIL);
 
@@ -406,7 +408,7 @@ kStatus modLoad(char *name, kdsModule **target)
     sign("checking name... ");
     {
       kdsModule *m;
-      if (m=_kds_("system.modules",head->name).ptr) {
+      if ( (m=_kds_("system.modules",head->name).ptr) ) {
 	if (target) *target=m;
 	errsign(KERR_MODREG,"already registered module exists");
       }
@@ -506,8 +508,6 @@ kStatus modLoad(char *name, kdsModule **target)
 #define __ERRVAR  //#
 #undef KOLIST_ITEM_TYPE  //#
 
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE void*  //#!list
 //-------------------------------------------------------------
 //! Removes a module from memory
 /*! WARNING: the name we use for remove is NOT the one used for
@@ -517,8 +517,9 @@ kStatus modLoad(char *name, kdsModule **target)
  *///----------------------------------------------------------
 kStatus modRemove(char *modname) 
 {
+  kStatus status=FAIL;
   kdsModule *mod;
-  koList *item;
+  //  koList *item;
   
   enter(DBFILE,"mod::remove");
   sign("retrieving module %s... ", modname);
@@ -546,15 +547,14 @@ kStatus modRemove(char *modname)
     kdsUnregister(_kds("system.modules").set,mod->name);
     sign("releasing module descriptor memory\n");  anykey();
     kfree(mod);
+    status=SUCCESS;
   } else {
     log(KLOG_LOG,0,"module %s cannot be removed\n",modname);
   }
   ksemSignal(moduleSemaphore);
 #endif  
-  leave();
+  return intleave(status);
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
 
 #include "tests/modules.c"
 

@@ -163,7 +163,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   return intleave(err);
 }
 
-//! verouille une interface pour une durée indéterminée.
+//! verouille une interface pour une dur,Ai(Be ind,Ai(Btermin,Ai(Be.
 kdsError kdsLock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::lock");
@@ -180,7 +180,7 @@ kdsError kdsLock(kdsClient *me)
   leave();
 }
 
-//! déverouille une interface
+//! d,Ai(Bverouille une interface
 void kdsUnlock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::unlock");
@@ -205,7 +205,7 @@ kStatus kdsClientRefresh(kdsClient *me)
   enter(DBKDS,"client::refresh");
   sign("selecting an implementation...\n");
 //  anykey();
-  me->imp=me->itf->svc->policy->select(me->itf->implist,me);
+  me->imp=me->itf->svc->policy->select(me->itf,me);
   if(me->imp) {
     sign("got implementation %x from server %s\n",
 	 me->imp,me->imp->server->name);
@@ -215,7 +215,7 @@ kStatus kdsClientRefresh(kdsClient *me)
 	sign(".");
 	m=kdsGetMethod(me->itf,me->names[i]);
 	if (m) me->methods[i]=me->imp->methods[m];
-	else err(KDSE_BADMETHOD);   // une des méthodes est invalide.
+	else err(KDSE_BADMETHOD);   // une des m,Ai(Bthodes est invalide.
       }  
       sign("done\n");
     } else {
@@ -229,7 +229,7 @@ kStatus kdsClientRefresh(kdsClient *me)
     sign("registering...\n");
     me->stat=KDSC_OK;
     kdsRegisterClient(me->imp,me);
-  } else err(KDSE_NOIMP); // pas d'implémentation :(
+  } else err(KDSE_NOIMP); // pas d'impl,Ai(Bmentation :(
   return intleave(SUCCESS);
 }
 
@@ -238,13 +238,13 @@ kStatus kdsClientRefresh(kdsClient *me)
 
 //! boucle de traitement des messages pour un serveur asynchrone.
 /*! structure d'un message KDS:
-    code = n° du thread émetteur + indication de réveil,
-    data[0] = procédure à appeler,
+    code = n,A0(B du thread ,Ai(Bmetteur + indication de r,Ai(Bveil,
+    data[0] = proc,Ai(Bdure ,A`(B appeler,
     data[1] = pointeur du message KDS,
     data[2] = server private infos.
 
-    La file de messages du serveur doit être placée dans un environnement
-    sécurisé de manière à garantir qu'on y placera que des messages valides.
+    La file de messages du serveur doit ,Aj(Btre plac,Ai(Be dans un environnement
+    s,Ai(Bcuris,Ai(B de mani,Ah(Bre ,A`(B garantir qu'on y placera que des messages valides.
 */
 void kdsAsyncServerLoop() 
 {

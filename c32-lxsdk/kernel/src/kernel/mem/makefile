@@ -8,7 +8,8 @@ rulebody=../rule.mak
 
 objects=$(bin)/blocman.o $(bin)/cellman.o $(bin)/paging.o $(bin)/selector.o \
 	$(bin)/memobj.o $(bin)/pgsvc.o $(bin)/usrheap.o $(bin)/memmap.o \
-	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o
+	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o
+
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 

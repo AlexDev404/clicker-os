@@ -38,7 +38,7 @@ extern void *code32a__5ksyms;
 /* Intel IA32 specific implementation */
 
 
-//! lecture d'un mot situé dans un segment externe.
+//! lecture d'un mot situ,Ai(B dans un segment externe.
 static __inline__ dword peek(word sel,void *off)
 {
   dword ret;
@@ -134,4 +134,12 @@ __inline__ int strlen(const char *s)
 {
   return ((int)memscan(s,0,STRINGMAXLENGTH)-(int)s)-1;
 }
+
+#ifndef __STRING_H
+#define __STRING_H
+int strcmp(char *s1, char* s2);
+int strncmp(char *s1,char *s2, int n);
+int strcpy(char *s1, char *s2);
+#endif
+
 #endif /* __MEMOPS_H */

@@ -2,6 +2,7 @@
 
 #include <sys/global.h>
 #include <einstein.h>
+#include <sys/display.h>
 #include <sys/interrpt.h>
 #include <sys/error.h>
 #include <sys/io.h>
@@ -54,6 +55,8 @@ static int _handler(int no, void *data)
   (*(char*)a2l((char*)0xB8003))++;
 #endif
 #endif
+  return SUCCESS;
+
 }
 /**** modinit_h ****/
 kStatus clockInit()

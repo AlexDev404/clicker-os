@@ -97,6 +97,8 @@ extern dspBoxPattern bigBox,smallBox;
 int dspTestKey(int k);
 void kprint(char *msg, ...);
 void kprintc(console *con, char *msg,...);
+int kprints(char *buffer,int size,char *msg,...);
+
 extern console banners[];
 #endif
 
