@@ -211,7 +211,7 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type);
 char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
 kStatus kdsUnregister(kdsNamer *n, char *path);
-
+kdsNamer* kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize);
 char *kdsIntern(kdsDomain*, char *ext);
 char* kdsValidate(kdsDomain*, char *i);
 void kdsDiscard(kdsDomain*, char* i);

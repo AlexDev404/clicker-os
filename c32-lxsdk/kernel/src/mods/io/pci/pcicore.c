@@ -19,6 +19,8 @@
 #include <sys/io.h>
 #include <pci.h>
 
+  symbols "pcicore";
+
 #define DONE SUCCESS+1
 
 group "ksyms.io.pci" {

@@ -55,9 +55,9 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   dword v=0;
 
   static char *fields[]={
-  			"ID","pci_id",
+  			"ID","config","pci_id",
 			"vendor","device",
-			"command","status",
+			// "command","status",
 			"revision","class","subClass","progIf",
 			"cacheLine","latency","headerType",
   			"baseAddr0","baseAddr1","baseAddr2","baseAddr3","baseAddr4","baseAddr5",
@@ -81,7 +81,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 
   case 'b':{
     switch(*(path+8)){
-      case '0':
+    case '0': // baseAddr0
         v=dev->baseAddr0 ;
         t=KDS_ATOMIC|KDSA_INT;
         break;
@@ -101,7 +101,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
         v=dev->baseAddr4 ;
         t=KDS_ATOMIC|KDSA_INT;
         break;
-      case '5':
+    case '5':// ... baseAddr5
         v=dev->baseAddr5 ;
         t=KDS_ATOMIC|KDSA_INT;
         break;
@@ -111,27 +111,27 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 
   case 'c':{
     switch(*(path+1)){
-      case 'a':
-        v=dev->cacheLine ;
-        t=KDS_ATOMIC|KDSA_INT;
-        break;
-      case 'i':
-        v=dev->cis ;
-        t=KDS_ATOMIC|KDSA_INT;
-        break;
-      case 'l':
-        v=dev->class ;
-        t=KDS_ATOMIC|KDSA_INT;
-        break;
-      case 'o':
-        v=dev->command ;
-	t=KDS_ATOMIC|KDSA_INT;
-	break ;
+    case 'a':
+      v=dev->cacheLine ;
+      t=KDS_ATOMIC|KDSA_INT;
+      break;
+    case 'i':
+      v=dev->cis ;
+      t=KDS_ATOMIC|KDSA_INT;
+      break;
+    case 'l':
+      v=dev->class ;
+      t=KDS_ATOMIC|KDSA_INT;
+      break;
+    case 'o': // access the configuration namer.
+      v=dev->parent->config;
+      t=v?KDS_SET:KDS_INVALID;
+      break ;
     }
     break ;
   }
 
-  case 'd':
+  case 'd': // device ID.
     v=dev->device ;
     t=KDS_ATOMIC|KDSA_INT;
     break;
@@ -146,7 +146,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
     t=KDS_ATOMIC|KDSA_INT;
     break;
 
-  case 'I':
+  case 'I': // internal device UID.
       v=dev->ID;
       t=KDS_ATOMIC|KDSA_INT;
       break ;

@@ -320,11 +320,11 @@ static void _moveDn(console *con, char k)
 
 static void _enter(console *con, char k)
 {
-  kdsValue v;
-  byte b;
+  kdsValue v=currBinding.value;
+  byte b=currBinding.key.kdsFlags & KDS_TYPEMASK;
   enter(DBMISC|DBSUB|DBNFO,"dbkn::enter");
 
-  v=kdsLookup(currNamer,displayedNames[currIndex],&b);
+  //  v=kdsLookup(currNamer,displayedNames[currIndex],&b);
   if ((b & KDS_TYPEMASK)==KDS_SET ||
       (b & KDS_TYPEMASK)==KDS_OBJECT) {
     int l=strlen(path);
@@ -340,7 +340,9 @@ static void _enter(console *con, char k)
     }
     if ((b&KDS_TYPEMASK)==KDS_SET) {
       sign("moving current Namer\n");
+      currBinding.key.kdsFlags=KDS_INVALID;
       currNamer=v.set;
+      suffix[0]='*'; suffix[1]=0;
     } else {
 	/* suffix is
 	 * - "*" string
@@ -366,9 +368,12 @@ static void _enter(console *con, char k)
 
     sign("refreshing...\n");
     currIndex=0;
+    currBinding.key.kdsFlags=KDS_INVALID;
     dbKdsNaming(con);
-  } else
+  } else {
+    sign("[enter] hit over an entry of type %i",b);
     kprintc(con,"%CNOT A SUBSET",CON_GOTO(66,19));
+  }
   leave();
 }
 

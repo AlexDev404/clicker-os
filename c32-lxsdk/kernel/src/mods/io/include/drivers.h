@@ -110,10 +110,15 @@ typedef struct ioDeviceNfo {
    *  the driver for this device.) and IO_REQUIRE (strongly requesting the
    *  driver to offer a feature).
    */
-  
+
   void* data; //!< bus-specific identification data.
   /*! the "data" usually carry whatever the driver will need in order to
    *  use the device, like addressing information, capacity, geometry, etc.
+   */
+
+  kdsNamer* config;    //!< to store configuration stuff.
+  /*!< drivers can use this to store informations they detected about the
+   *   device that clients might whish to lookup.
    */
 } ioDeviceNfo;
 

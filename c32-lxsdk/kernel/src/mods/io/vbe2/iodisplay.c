@@ -93,7 +93,7 @@ struct vbeModeInfo* vbeGetModeInfo(short mode)
 
   segs.es=buffer>>4;
   in.x.ax=0x4f01;
-  in.x.cx=0x4115;
+  in.x.cx=mode;
   in.x.di=buffer&0xf;
 
   vm86_callBIOS(0x10,&in, &out, &segs);
@@ -187,14 +187,52 @@ kStatus vbeAddDevice(ioDeviceNfo *dev)
   d->dev=dev;
   d->head.id=*(unsigned*)dev->data;
   sign("adding instance for vga#%i",d->head.id);
+
+  if (!dev->config) {
+    kdsNamer* devices=kdsLookup(NULL,"system.device",NULL).set;
+    dev->config=kdsNamerNew(devices->dom,KDS_USRMANAGE,0);
+  }
   if (!(d->vib=vbeGetCtrlInfo())) return FAIL;
   log(KLOG_DEBUG,0,"VBE::getCtrlInfo returned %x %s, %iKB VRAM avl.\n"
       "  oemString=%s",d->vib,
       d->vib->signature,d->vib->totalMemory*64,
       MK_FAR(d->vib->oemString));
 
-  ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
+  {
+    word* modes=MK_FAR(d->vib->modeList);
+    unsigned nbmodes,i;
+    kdsNamer *cfgModes;
 
+    for (nbmodes=0;modes[nbmodes]!=0xffff;nbmodes++);
+  
+    cfgModes=(kdsNamer*)
+      kdsRegister(dev->config,"modes",KMKSET(0,0));
+    sign("prepared room for %i video modes\n",nbmodes);
+
+    for (i=0;i<nbmodes;i++) {
+      static char modename[]="?1234x1234x99-mem____";
+      struct vbeModeInfo* vmi=vbeGetModeInfo(modes[i]);
+      
+      if (vmi) {
+	static char* memmodel[]={
+	  "txt","cga","her","pln","pck","xxx","col","yuv","inv"
+	};
+	kprints(modename,sizeof(modename),"%c%ix%ix%i-%s",
+		vmi->attributes&32?'l':'b',// Linear or Banked framebuffer ?
+		vmi->Xres, vmi->Yres, vmi->bpp,
+		memmodel[vmi->memory_model>7?8:vmi->memory_model]);
+
+	sign("(registering mode %i as %s)",modes[i],modename);
+	anykey();
+
+	kdsRegister(cfgModes,modename,KDS_ATOMIC|KDSA_INT,
+		    (kdsValue){i:vmi->attributes&32?modes[i]|0x4000:modes[i]});
+	kfree(vmi);
+      }
+    }
+  }
+  ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
+  
   return intleave(SUCCESS);
 }
 

@@ -32,5 +32,6 @@ group "ksyms.kds"  {
   void export("discard") kdsDiscard(char*i);
   void* export("doCheck") kdsDoCheck(char *path);
   kStatus export("refresh") kdsClientRefresh(kdsClient *me);
+  kdsNamer* export("mkdir") kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize);
 }
 
