@@ -35,7 +35,7 @@ char *pciToString(kdsRecognizer* oracle, kdsObject obj)
 {
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   kStringBuffer *sb=sCurrent();
-  
+
   if (!sb) return "<ioPciDeviceNfo>";
   else {
     char  *buf=sHere(sb);
@@ -51,61 +51,191 @@ char *pciToString(kdsRecognizer* oracle, kdsObject obj)
 dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
   dword v=0;
-  static char *fields[]={"ID","pci_id","vendor","device","class",
-			 "subclass","features","headerType",NULL}  ;
+
+  static char *fields[]={
+  			"ID","pci_id",
+			"vendor","device",
+			"command","status",
+			"revision","class","subClass","progIf",
+			"cacheLine","latency","headerType",
+  			"baseAddr0","baseAddr1","baseAddr2","baseAddr3","baseAddr4","baseAddr5",
+			"cis",
+			"subVendor","subSystem",
+			"expRomAddr",
+			"irqLine","irqPin",
+			"minGnt","maxLat",
+			NULL}  ;
 
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID ;
-  //  char *pci_id = "xx-xx-xx" ;
 
   enter(DBKDS,"ioPciDeviceNfo::lookup");
   switch(*path) {
+
   case '*':
       v=(dword) acNew(fields);
       t=KDS_ATOMIC|KDSA_POINTER;
       break ;
+
+  case 'b':{
+    switch(*(path+8)){
+      case '0':
+        v=dev->baseAddr0 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case '1':
+        v=dev->baseAddr1 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case '2':
+        v=dev->baseAddr2 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case '3':
+        v=dev->baseAddr3 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case '4':
+        v=dev->baseAddr4 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case '5':
+        v=dev->baseAddr5 ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+    }
+    break ;
+  }
+
+  case 'c':{
+    switch(*(path+1)){
+      case 'a':
+        v=dev->cacheLine ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case 'i':
+        v=dev->cis ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case 'l':
+        v=dev->class ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break;
+      case 'o':
+        v=dev->command ;
+	t=KDS_ATOMIC|KDSA_INT;
+	break ;
+    }
+    break ;
+  }
+
+  case 'd':
+    v=dev->device ;
+    t=KDS_ATOMIC|KDSA_INT;
+    break;
+
+  case 'e':
+    v=dev->expRomAddr;
+    t=KDS_ATOMIC|KDSA_INT;
+    break;
+
   case 'h':
     v=dev->headerType;
     t=KDS_ATOMIC|KDSA_INT;
     break;
+
   case 'I':
       v=dev->ID;
       t=KDS_ATOMIC|KDSA_INT;
       break ;
 
-  case 'p': {
-    kStringBuffer *sb=sCurrent();
+  case 'i':{
+    switch(*(path+3)){
+      case 'L':
+        v=dev->irqLine;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+      case 'P':
+        v=dev->irqPin;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+    }
+    break ;
+  }
 
-    if (sb) {
-      char *buf=sHere(sb);
-      sb->used+=kprints(buf, sLen(sb), "%2x-%2x-%2x",
+  case 'l':
+      v=dev->latency ;
+      t=KDS_ATOMIC|KDSA_INT;
+      break ;
+
+  case 'm':{
+    switch(*(path+3)){
+      case 'G':
+        v=dev->minGnt ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+      case 'L':
+        v=dev->maxLat ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+    }
+    break ;
+  }
+
+  case 'p':{
+    switch(*(path+1)){
+      case 'c':{
+        kStringBuffer *sb=sCurrent();
+
+        if (sb) {
+          char *buf=sHere(sb);
+          sb->used+=kprints(buf, sLen(sb), "%2x-%2x-%2x",
 			dev->pci_id.init.bus,
 			dev->pci_id.init.dev,
 			dev->pci_id.init.fn);
-      v=(dword)buf;
-    } else v=(dword)"<stringbuffer required>";
-    t=KDS_ATOMIC|KDSA_ALPHA;
+          v=(dword)buf;
+        } else v=(dword)"<stringbuffer required>";
+        t=KDS_ATOMIC|KDSA_ALPHA;
+        break ;
+      }
+      case 'r':
+        v=dev->progIf ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+    }
     break ;
   }
+
+  case 'r':
+    v=dev->revision ;
+    t=KDS_ATOMIC|KDSA_INT;
+    break ;
+
+  case 's':{
+    switch(*(path+3)){
+      case 'V':
+        v=dev->subVendor ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+      case 'S':
+        v=dev->subSystem ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+      case 'C':
+        v=dev->subClass ;
+        t=KDS_ATOMIC|KDSA_INT;
+        break ;
+      case 't':
+        v=dev->status ;
+        t=KDS_ATOMIC|KDSA_INT;
+    }
+    break ;
+  }
+
   case 'v':
-      v=dev->vendor ;
-      t=KDS_ATOMIC|KDSA_INT;
-      break ;
-
-  case 'd':
-      v=dev->device ;
-      t=KDS_ATOMIC|KDSA_INT;
-      break ;
-
-  case 'c':
-      v=dev->class ;
-      t=KDS_ATOMIC|KDSA_INT;
-      break ;
-
-  case 's':
-      v=dev->subclass ;
-      t=KDS_ATOMIC|KDSA_INT;
-      break ;
+    v=dev->vendor ;
+    t=KDS_ATOMIC|KDSA_INT;
+    break ;
 
   case 'f': {
       ioFeature *f=dev->parent->features;
@@ -117,7 +247,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
       break ;
   }
 
-  default: 
+  default:
     t=KDS_INVALID;
     break ;
   }
@@ -207,7 +337,7 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   device.serial=kdsRegister(ioFeatures,deviceid,KDS_REUSE|KSERIAL());
   features=lCons(&device,features);
 
-  resolveStrings(pci_nfo->class, pci_nfo->subclass, &classname, &devname) ;
+  resolveStrings(pci_nfo->class, pci_nfo->subClass, &classname, &devname) ;
 
   if (devname) {
     char *lastchr=devname+strlen(devname)-1;

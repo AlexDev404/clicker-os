@@ -81,9 +81,39 @@ void pci_enum(void)
 	  kprint("\n");
 #endif
 
-          pciReadCfgWord(&pci_nfo->pci_id, PCICFG_DEVICEID, &pci_nfo->device) ;
-	  pciReadCfgByte(&pci_nfo->pci_id, 0xb, &pci_nfo->class) ;
-	  pciReadCfgByte(&pci_nfo->pci_id, 0xa, &pci_nfo->subclass) ;
+	  pciReadCfgWord(&pci_nfo->pci_id, PCICFG_DEVICEID, &(pci_nfo->device)) ;
+
+	  pciReadCfgWord(&pci_nfo->pci_id, PCICFG_COMMAND, &(pci_nfo->command)) ;
+	  pciReadCfgWord(&pci_nfo->pci_id, PCICFG_STATUS, &(pci_nfo->status)) ;
+
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_REVISION, &(pci_nfo->revision)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_CLASS, &(pci_nfo->class)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_SUBCLASS, &(pci_nfo->subClass)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_PROGIF, &(pci_nfo->progIf)) ;
+
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_CACHELINE, &(pci_nfo->cacheLine)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_LATENCY, &(pci_nfo->latency)) ;
+	  //headertype already read
+	  //perform bist test if bit 7 is set? write to bit 6, and read a 0 within 2 seconds in 0-3 else error
+
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR0, &(pci_nfo->baseAddr0)) ;
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR1, &(pci_nfo->baseAddr1)) ;
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR2, &(pci_nfo->baseAddr2)) ;
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR3, &(pci_nfo->baseAddr3)) ;
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR4, &(pci_nfo->baseAddr4)) ;
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_BASEADDR5, &(pci_nfo->baseAddr5)) ;
+
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_CIS, &(pci_nfo->cis)) ;
+
+	  pciReadCfgWord(&pci_nfo->pci_id, PCICFG_SUBVENDOR, &(pci_nfo->subVendor)) ;
+	  pciReadCfgWord(&pci_nfo->pci_id, PCICFG_SUBSYSTEM, &(pci_nfo->subSystem)) ;
+
+	  pciReadCfgDword(&pci_nfo->pci_id, PCICFG_EXPROM, &(pci_nfo->expRomAddr)) ;
+
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_IRQLINE, &(pci_nfo->irqLine)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_IRQPIN, &(pci_nfo->irqPin)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_MINGNT, &(pci_nfo->minGnt)) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, PCICFG_MAXLAT, &(pci_nfo->maxLat)) ;
 
           registerPciDevice(pci_nfo) ;
           count++ ;

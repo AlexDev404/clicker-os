@@ -28,7 +28,7 @@ kStatus export("readByte")
 {
   enter(DBIO,"pci::readByte") ;
   outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  *val=inl(PCI_CONFIG1_DATA + (reg&3));
+  *val=inb(PCI_CONFIG1_DATA + (reg&3));
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
 }
