@@ -28,6 +28,9 @@ typedef void (kdsActivityCallback)(kdsImplement *,...);
 typedef void (kdsProcPtr)(void* server, void* msg);
 #endif
 
+//! for SLANG compatibility
+typedef kdsActivityCallback kdefActivity;
+
 //! describe a method for a server
 /*! Methods are grouped together in a table to make the kdefImplement ation
  *  the server provides. 

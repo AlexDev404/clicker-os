@@ -57,7 +57,7 @@
 #define _close_ kStatus
 #define _respawn_ kStatus
 #define _sleep_ void 
-#define _wakeup_ void
+#define _wake_ void
 #ifdef __KDS_SERVER_INSTANCE__
 #define _private_ the_use_of_private_is_obsolete_in_kds_2
 #else

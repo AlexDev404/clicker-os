@@ -1,4 +1,4 @@
-<!-- -*- html -*- -->
+<?xml version="1.0"?>
 <note author="pype" date="24.01.03">
     <item cast="file" title="auto-generated files">
       <topic topic="exports.c" title="Slang output">
