@@ -541,8 +541,10 @@ void fatal(char *cause)
     int i;
 
     kprintc(&debugCon,"BackTrace:\n");
-    for(i=0;i<=l;i++)
-      kprintc (&debugCon,"%2i:%s\n",i,DbNam[i]?DbNam[i]:NOTRACE);
+    for(i=(l-12)>0?l-12:0;i<=l;i++) {
+      kprintc (&debugCon,"%2i:%s  -- ",i,DbNam[i]?DbNam[i]:NOTRACE);
+      if ((i%4)==3) kprintc(&debugCon,"\n");
+    }
   }
 #ifndef __NO_CRASH_RECOVERY__
   if (initLevel >= INIT_STAGE4 && dbDisableThreadRecovery)

@@ -203,6 +203,7 @@ kError diskReadMbr(void* s, void*m)
 {
   int dev[4]={},i;
   console *con=(console*) m;
+  byte *sector=kalloc(KMEM_USER,2048);
   kdsNamer *disks=NULL;
   static char *names[]={
     "ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
@@ -224,9 +225,13 @@ kError diskReadMbr(void* s, void*m)
 
   for (i=0;i<4;i++) {
     ioError err;
-    static byte sector[2048];
-    struct hdd_read_msg m={0,0,1,sector,event};
+    byte *sect;
+    struct hdd_read_msg m={0,0,1,sector+512*i,event};
     kMutex interrupts;
+
+    memset(sector+512*i, 0,512);
+
+    sect=sector+512*i;
 
     sign("now trying to resolve %s:",names[i]);
     anykey();
@@ -243,15 +248,19 @@ kError diskReadMbr(void* s, void*m)
     if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
       err=m.status;
       anykey();
-      eWait(event,event,NULL);
+      if (eWait(event,event,NULL)==event) err=KERR_IO_OK;
+      log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
+      kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+	      sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+	      (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
     }
     anykey();
 
     switch(err) {
     case KERR_IO_OK:
       kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
-	      sector[0x1C2], sector[0x1D2], sector[0x1E2], sector[0x1F2],
-	      (sector[0x1FE]==0x55 && sector[0x1FF]==0xAA)?'A':'-');
+	      sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+	      (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
       break;
     case KERR_PARAM:
       kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));

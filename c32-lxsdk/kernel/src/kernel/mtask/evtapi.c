@@ -116,18 +116,33 @@ export("block")
      //! blocks some priority class.
      /*! prevents all events which match (from <= id <= to) from being
       *  decoded and dispatched.
+      *
+      *  Only the creation of custom queue (for eCUSTOM events) is handled.
+      *  if you try to block a system-defined event, you should setup a 
+      *  queue first using eSetQueue().
       */
 void eBlock(eId from, eId to)
 {
-  glocalEvents *sge=getSysGlocals()->events;
+  glocalEvents *sge;
+  kThread *th=getSysGlocals()->thread;
 
   enter(DBEVENT,"event::block()");
   kSysLock(&sge->block.lock);
   
+  _checkEventGlocals(getSysGlocals());
+  sge=getSysGlocals()->events;
   eBlockedSetup(sge->block,from,to);
+
+  if ((from&EID_TYPEMASK)==EID_CUSTOM) {
+    if (!th->events.custom) {
+      sign("creating a default queue");
+      th->events.custom=_newQueue(th);
+    }
+  }
 
   kSysUnlock(&sge->block.lock);
   
+  leave();
 }
 
 
@@ -206,12 +221,14 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   if ((from&EID_TYPEMASK)==EID_CUSTOM && 
       (from&EIDC_TSSMASK)!=(to&EIDC_TSSMASK)) errsign(KERR_PARAM,"!tasks");
 
+
   sign("looking up for store [%s]",key);  
   anykey();
   for (target=sg->events->proc->store;
        key && target && strcmp(target->pname,key);target=target->more)
     sign(".");
   sign("%s\n",target?"<found>":"<not found>");
+
   if (!target && (prio&EOPT_CREATE)) {
     target=_newStore(sg->thread->pnfo,key,0);
     target->more=sg->events->proc->store;
@@ -231,19 +248,23 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   anykey();
 
   /** LOCK **/  kSysLock(&(target->lock));
+
   if (avlAdd(target->store,def,NULL)) 
     ok=SUCCESS;
+
 #ifdef __SUPPORTS_EOPT_OVERRIDE__
   else if (prio&EOPT_OVERRIDE) {
     eDefinition *old=avlFind(target->store,def);
     sign("trying to override %x",old);
+
     if (old && old->key.from>=def->key.from && old->key.to<=def->key.to) {
       sign("old handler [%x..%x] overriden by new one [%x..%x]",
 	   old->key.from, old->key.to, def->key.from, def->key.to);
       _disposeDefinition(def);
       old->handler=hndlr;
       old->priority=prio&EPRIO_MASK;
-    } else if (old) {
+    } else 
+      if (old) {
       avlDel(target->store,old);
       if (old->key.from<def->key.from && old->key.to > def->key.to) {
 	eDefinition *third=_newDefinition(def->key.to+1,old->key.to);
@@ -323,6 +344,7 @@ eId eWait(eId from, eId to,dword *data)
   if (sge->blocklist) {
     sign("kicking blocked events...");
     eKickBlocked(sge);
+    eDoEventsProcessing();
     sign("all kicked.\n");
   }
   if (sge->waitNotified) 

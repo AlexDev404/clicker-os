@@ -163,7 +163,7 @@ ioBufferMap(ioPagesList *pl, dword offset, dword size)
   sign("mapping [%i..%i]",sframe,eframe);
   for (;eframe>=sframe;eframe--) {
     sign("(%x)",pl->frames[eframe]);
-    pages=lCons(pages,(void*)pl->frames[eframe]);
+    pages=lCons((void*)pl->frames[eframe],pages);
   }
   buf=(void*)pgMapList(pages);
   if (buf) buf+=offset;

@@ -150,6 +150,7 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
 					      "drive not ready");
 
+  kSysLock(&ctrl->lock);
   outb(CTL_EIGHTHEADS,  ctrl->base+REG_CTL); // ??
   outb(0,               ctrl->base + REG_PRECOMP);
   outb(request->count,  ctrl->base + REG_COUNT);
@@ -162,13 +163,14 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   outb(CMD_READ,        ctrl->base + REG_COMMAND);
 
   log(KLOG_LOG, 0, "issued read command to %s",ctrl->pname);
+  kSysUnlock(&ctrl->lock);
 
   return intleave(SUCCESS);
 
  fail:
   eSend(request->header.requestor->pnfo, 
 	request->failed, ctrl->status+request->count*256, request->header.block);
-
+  return SUCCESS;
 }
 //#!!
 #undef __FAIL_RETURN(x)  //#
@@ -180,7 +182,7 @@ kStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
   ioAtaController *ctrl=c;
   ioAtaDataRequest *rq=(ioAtaDataRequest*)r;
   
-
+  enter(DBIO,"IDE::handle_read");
   if (stat&STATUS_ERR) {
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);

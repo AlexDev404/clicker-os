@@ -75,8 +75,9 @@ kError pfvMap(void *s, register struct pgFVMsg *m)
   enter(DBPAGING,"frameViewer::map");
   sign("* detecting arguments mode...");
   if (m->nb==0) {
+    sign("list@%x...",m->pages.all);
     m->nb=lLength(m->pages.all); mm=MAP_LIST;
-    sign("list\n");
+    sign(" %i entries",m->nb);
   } else {
     if (m->nb==1) mm=MAP_ONE;
     sign("bloc\n");

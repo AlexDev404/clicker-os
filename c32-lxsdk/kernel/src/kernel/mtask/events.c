@@ -46,9 +46,9 @@ kStatus eDefer(eMsg** q,eMsg *m)
   ePriority p;
   enter(DBESTORE,"event::defer");
 
-  sign("deferring event %x using definition %x",m,m->info.def);
+  sign("deferring event %x using definition %x\n",m,m->info.def);
   p=m->info.def->priority;
-  sign("queues starting at %x, current priority is %i",q,p);
+  sign("queues starting at %x, current priority is %i\n",q,p);
   if (p>=EPRIO_NCLASSES)
     errlog(KLOG_SEVERE,0,"dropped event %x (def=%x): invalid priority %i",
 	   m->id,m->info.def,p);
