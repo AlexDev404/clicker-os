@@ -390,7 +390,7 @@ summary *elf_analyse(FILE *f)
         sign("modifying moduleLinkInfos (init = %x, location = %x",
 	    sum->init,sum->location);
 	if (sum->entry<sum->link->base)
-	  fatal("entry point out of link section");
+	  fatal("entry point out of link section\n (possible cause: exports.c was empty or wasn't generated)");
         ((struct kdefModule*)(sum->link->data+(sum->entry - sum->link->base)))
 	  ->init=(void*)sum->init+App.target;
         sign("adding a relocation in list");

@@ -8,7 +8,7 @@ moddir=../..
 
 modname=skeleton-driver
 modtarget=0x200000
-modtype=kernal -dblevel 15 -dbmask 255
+modtype=kernal
 drvnfo=drvnfo.bin
 
 
