@@ -66,6 +66,45 @@ group "services.dev" {
 
 #define TEST_CASES 4
 
+
+/*****************************************
+ * whyme_t hardcoded arp test...         *
+ * looking @ mobius source for this...   *
+******************************************/
+typedef struct
+{
+  byte dst[6] __attribute__((packed)) ;
+  byte src[6] __attribute__((packed)) ;
+  int type __attribute__((packed)) ;
+} netEther __attribute__((packed)) ;
+
+typedef struct
+{
+  unsigned short hardType __attribute__((packed)) ;
+  unsigned short protType __attribute__((packed)) ;
+  unsigned char hardSize __attribute__((packed)) ;
+  unsigned char protSize __attribute__((packed)) ;
+  unsigned short op __attribute__((packed)) ;
+  unsigned char enetSender[6] __attribute__((packed)) ;
+  unsigned long ipSender __attribute__((packed)) ;
+  unsigned char enetTarget[6] __attribute__((packed)) ;
+  unsigned long ipTarget __attribute__((packed)) ;
+} netArp __attribute__((packed)) ;
+
+typedef struct
+{
+  netEther ether __attribute__((packed)) ;
+  netArp arp __attribute__((packed)) ;
+} arpPacket  __attribute__((packed)) ;
+
+static unsigned char bcast[6] = { 0xff, 0xff,  0xff,  0xff,  0xff,  0xff } ;
+static unsigned char ip[4] = {0xa, 0x0, 0x0, 0x2} ;
+
+#define RARP_OP_REQUEST      3
+
+#define htons(n) ( (((n) & 0xFF00) >> 8) | (((n) & 0x00FF) << 8) )
+/*****************************************************************************/
+
 server "showers" {
   with thread myThread="self-owned";
   with queue  myQueue ="default";
@@ -79,9 +118,11 @@ server "showers" {
 *************/
 
     method net(void*srv, void*m) {
+      arpPacket req ;
       kport_id port=kpDefault();
-      //struct net_getStationAddr_msg msg={} ;
-      struct net_transmit_msg msg={} ;
+      struct net_getStationAddr_msg smsg={} ;
+      struct net_transmit_msg tmsg={} ;
+      byte* addr ;
       kdsNamer *eths=NULL;
 
       eths=kdsLookup(NULL,"system.device.net.pci",NULL).set;
@@ -90,17 +131,38 @@ server "showers" {
 	return intleave(-1);
       }
 
-       msg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
+      kpPrepare(port,0);
 
-       /* stupid test */
-       msg.packet ="01234567890123456789" ;
-       msg.length = sizeof("01234567890123456789") ;
+      smsg.dev = kdsLookup(eths,"eth0.ID",NULL).i;
+      tmsg.dev = smsg.dev ;
 
-       kpPrepare(port,0);
-       //kdsSend(net,"packet:getStationAddr",&msg);
-       kdsSend(net,"packet:transmit",&msg);
-       kpDiscardAll(port) ;
-       return KDSE_OK ;
+      kdsSend(net,"packet:getStationAddr",&smsg);
+      addr = (byte *)smsg.addr ;
+
+      log(KLOG_LOG,0,"testIO: StationAddr %2x:%2x:%2x:%2x:%2x:%2x",
+                                     addr[0],addr[1],
+                                     addr[2],addr[3],
+                                     addr[4],addr[5]) ;
+
+      req.ether.type = htons(0x8035) ;
+      memcpy(&req.ether.src, addr, 6) ;
+      memcpy(&req.ether.dst, bcast, 6) ;
+      req.arp.hardType = htons(1) ;
+      req.arp.protType = htons(0x0800) ;
+      req.arp.hardSize = 6 ;
+      req.arp.protSize = 4 ;
+      req.arp.op = htons(RARP_OP_REQUEST) ;
+      memcpy(&req.arp.enetSender, addr, 6) ;
+      memcpy(&req.arp.ipSender, bcast, 4) ;
+      memcpy(&req.arp.enetTarget, addr, 6) ;
+      memcpy(&req.arp.ipTarget, bcast, 4) ;
+
+      tmsg.packet = (void *)&req ;
+      tmsg.length = sizeof(req) ;
+
+      kdsSend(net,"packet:transmit",&tmsg);
+      kpDiscardAll(port) ;
+      return KDSE_OK ;
     }
 
     /** Test the timer service.
