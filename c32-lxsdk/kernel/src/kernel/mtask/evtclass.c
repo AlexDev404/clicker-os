@@ -6,7 +6,7 @@
 /*!
  * \class eMsg
  * Events messages. This has code to generate and free message objects.
- * don't forget to
+ * don't forget to call the _initMsgClass function before using _newMsg.
  */
 
 
@@ -46,6 +46,49 @@ static kStatus _initMsgClass() {
   moObject *it=NULL;
   if (it=cmClass.new(&cmClass,&messagesInit)) {
     messages = (cmControl*) it->controller;
+    return SUCCESS;
+  }
+  return FAIL;
+}
+
+
+/*!
+ * Queues of messages.
+ */
+
+cmControl *queues=NULL;
+cmInit queuesInit = {
+  KMEM_KERNEL,
+  KMEM_KERNEL,
+  sizeof(eQueue),
+  4096,
+  16
+};
+
+static eQueue* _newQueue(eId id, dword data1, dword data2) 
+{
+  eQueue* queue=NULL;
+  enter(DBEVENT|DBALLOC,"eventQueue::eventQueue");
+  if (queue=queues->new(queues)) {
+    queue->emergency=0;
+    queue->messages=NULL;
+    sign("created event@%x = {%x(%x,%x)}",queue,id,data1,data2);
+  } else seterrno(KERR_EVENT_NOMEM);
+  return xleave(eQueue*,queue);
+}
+    
+static void _disposeQueue(eQueue *m)   
+{
+  enter(DBEVENT|DBALLOCn,"eventQueue::~eventQueue");
+  if (m)
+    queues->free(queues,m);
+  leave();
+}
+
+static kStatus _initQueueClass() {
+  moObject *it=NULL;
+  if (it=cmClass.new(&cmClass,&queuesInit)) {
+    queues = (cmControl*) it->controller;
     return SUCCESS;
   }
   return FAIL;
