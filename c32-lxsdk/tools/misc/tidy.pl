@@ -5,7 +5,7 @@
 #
 # <service>   ::= service <service-name> [using <policy>] { <interface>+ }
 # <interface> ::= interface <name> [extension] { <methods>+ } 
-# <method>    ::= <rettype> <name> ( <argument>* ) ;
+# <method>    ::= <rettype> <name> ( <argument>* ) <retname>;
 # <extension> ::= extends <interface-name>
 # <argument>  ::= <type> <name>
 
@@ -13,6 +13,12 @@
 $QUIET=0;
 
 $mode=0;
+
+
+open (OUT,">$ARGV[0]") or die("cannot create output file $ARGV[0]");
+select OUT;
+shift @ARGV;
+
 
 $reKdsName="[a-z][a-zA-Z\.\-]*";
 $reInterface="[a-zA-Z\-]+";
@@ -118,6 +124,8 @@ while (<>) {
     }
   };
 }
+
+exit 0;
 
 sub analyze_method_args {
   my $i;

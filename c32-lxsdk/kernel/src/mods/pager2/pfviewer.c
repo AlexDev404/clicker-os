@@ -82,16 +82,19 @@ kStatus pfvSetupPagePool(mmPages_t counters)
   kStatus ok=SUCCESS;
   enter(DBINIT|DBPAGING,"pfv::setupPagePool");
 
+  sign("%i pages used for counters\n",counters);
+
   pfvTable=a2l((vaddr_t)0xff800000 + PG_SIZE*1023);
 
   sign("acquiring vaddr ...");
-  if (pgaSetup(NULL, 0xffc00000, (vaddr_t)-(counters*PG_SIZE),
+  if (pgaSetup(NULL, 0xffc00000, (vaddr_t)0xfffff000-(counters*PG_SIZE)-1,
 		  &frameViewerPagesPool)){
     sign("initializing directory");
     pgLockMap();
-    pgSetMap(0xffc00000, (vaddr_t)-(counters*PG_SIZE), NULL,PGMAP_UNMAPPED);
+    pgSetMap(0xffc00000, (vaddr_t)0xfffff000-(counters*PG_SIZE)-1, 
+	     NULL,PGMAP_UNMAPPED);
     // pgSetMap((vaddr_t)-(counters*PG_SIZE),0xfffff000,  NULL,PGMAP_AUTOZERO);
-    for (i=PFV_RESERVED;i<1024-counters;i++) {
+    for (i=PFV_RESERVED;i<1023-counters;i++) {
       pfvTable[i]=(pgEntry) {h:{flags:0,next:firstFreePage}};
       firstFreePage=i;
     }

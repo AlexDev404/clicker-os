@@ -144,7 +144,7 @@ mmPages_t pgCountInit()
   if (phys_max_size & 0xffffff) toAlloc++;
 
   counter_area=pgaSetup(NULL,(vaddr_t)0xfffff000 - (toAlloc<<12),
-			(vaddr_t)0xfffff000, 
+			(vaddr_t)0xffffefff, 
 			&pgcounter_object);
   if (!counter_area) 
     errlog(KLOG_ERROR,0,"cannot setup %i pages from %x for pgcount",
