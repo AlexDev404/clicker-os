@@ -438,6 +438,8 @@ kStatus eInit()
   wellknown_events=(kdsNamer*)
     kdsRegister(NULL,"system.events",KDS_SET,
 		(kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
+  kdsRegister(wellknown_events,"system.events-kernel",KDS_SET,
+	      (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
   if (!wellknown_events) return intleave(FAIL);
   getSysGlocals()->events=NULL;
 

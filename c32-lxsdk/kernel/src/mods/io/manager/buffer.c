@@ -2,13 +2,12 @@
 /*****************************************************
  ** Manage memory                                   **
  *****************************************************/
-
-#include <sys/global.h>
 #include <api/kernel.api>
+#include <sys/global.h>
+
 #include <sys/kds.h>
 #include <api/paging.h>
 #include <mem/pager2.h>
-
 #include <buffer.h>
 #include <ioerror.h>
 #include <slang.h>
@@ -16,6 +15,10 @@
 
 #define PG_DIRIDX(x) ((x)>>22)
 #define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
+#define PAGEGRAN 4096
+#define alndn(x) (void*)(((dword)x)&~(PAGEGRAN-1))
+#define alnup(x) (void*)((!((dword)x)&(PAGEGRAN-1))?(x):(alndn(x)+PAGEGRAN))
+
 
 client("sys.paging","table") pgTableClient;
 // hum. actually, table access needs a zone client ... hum hum. just for locking.
@@ -28,23 +31,26 @@ symbols
 group ("ksyms.io")
      group("buffer")
      export("lock")
-     //! locks a list of pages for IO buffering.
-     /*! we create a ioPagesList with enough entries and record the page frames
-      *  we found in it. Every page we read receives the "PG_IO" attribute, so
-      *  that any VM manager may learn it is actually locked and shouldn't be
-      *  swapped out or whatever.
-      *
-      *  if for any reason, the lock fails, we call unlock to restore a clean state.
-      */
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(ioPagesList*,x) //#
 ioPagesList* //#!type
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
-ioBufferLock(dword absolute, dword size)
+//! locks a list of pages for IO buffering.
+/*! we create a ioPagesList with enough entries and record the page frames
+ *  we found in it. Every page we read receives the "PG_IO" attribute, so
+ *  that any VM manager may learn it is actually locked and shouldn't be
+ *  swapped out or whatever.
+ *
+ *  if for any reason, the lock fails, we call unlock to restore a clean state.
+ *  \param logical : the memory address to be locked.
+ *  \param size: the byte size of the target memory
+ */
+ioBufferLock(void *logical, dword size)
 {
   ioPagesList *pl=NULL;
-  int nbpages=size/PG_SIZE;
+  dword absolute=(dword)l2a(logical);
+  int nbpages=0;
   dword lo,hi,i,n;
   pgSpace *space=pgCurrSpace();
 
@@ -53,7 +59,9 @@ ioBufferLock(dword absolute, dword size)
   sign("allocating the pagelist structure for [%x..%x]\n",
        absolute, absolute+size);
   
-  if (size%PG_SIZE) nbpages++;
+  nbpages=(((dword)alnup(((void*)absolute+size-1)))-
+	   ((dword)alndn((void*)absolute)))/PAGEGRAN;
+
   if (!(pl=kalloc(KMEM_KERNEL,sizeof(ioPagesList)+nbpages*sizeof(dword))))
     errsign(KERR_NOMEM,"no more memory for the page list :'(");
   
@@ -93,7 +101,7 @@ ioBufferLock(dword absolute, dword size)
   if (n) {
     sign("restoring clean page status");
     pl->npages=n;
-    ioBufferUnlock(pl, absolute, size);
+    ioBufferUnlock(pl, logical, size);
   }
   if (pl) kfree(pl);
   return NULL;
@@ -105,9 +113,10 @@ ioBufferLock(dword absolute, dword size)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 export("unlock")
-kStatus ioBufferUnlock(ioPagesList* pl, dword absolute, dword size)
+kStatus ioBufferUnlock(ioPagesList* pl, void* logical, dword size)
 {
   dword lo,hi,i,n;
+  dword absolute = (dword) l2a(logical);
   pgSpace *space=pgCurrSpace();
 
   enter(DBIO,"io::buffer::unlock");
@@ -153,7 +162,7 @@ ioBufferMap(ioPagesList *pl, dword offset, dword size)
   dword strt=offset+pl->offset;
   dword stop=offset+pl->offset+size-1;
   void* buf=NULL;
-  int sframe=strt/PG_SIZE, eframe=stop/PG_SIZE;//+((stop%PG_SIZE)?1:0);
+  int sframe=strt/PG_SIZE, eframe=stop/PG_SIZE;
 
   koList *pages=NULL;
 
@@ -166,7 +175,7 @@ ioBufferMap(ioPagesList *pl, dword offset, dword size)
     pages=lCons((void*)pl->frames[eframe],pages);
   }
   buf=(void*)pgMapList(pages);
-  if (buf) buf+=offset;
+  if (buf) buf+=offset+pl->offset;
   lDiscard(pages);
 
   return xleave(void*, buf);

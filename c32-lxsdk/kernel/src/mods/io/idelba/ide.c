@@ -8,6 +8,8 @@
  ** queue scheduler for the controller.                     **
  **---------------------------------------------------------**
  ** Initial Release: Pype @ 01.06.03                        **
+ ** Last Change: Pype @ 29.06.03 : asynchronous calls need  **
+ **    a pre-generated IO buffer.                           **
  *************************************************************/
 #define __DEBUG__
 #include <api/kernel.api>
@@ -29,27 +31,31 @@
 
 #include <slang.h>
 
+int buffer_unlock_event;
 
 ioDiskIssueRequestFct _issueRead;
 ioDiskProcessIrqFct _handleRead;
 
 
-
 //! performs a "read block" 
-/*! a new request is constructed from the message parameters, and 
- *  the pages that cover the requested buffer are locked and used
- *  to construct an ioPagesList structure.
- *
+/*! a new request is constructed from the message parameters.
  *  The request is then transmitted to the list scheduler for submission
+ *
+ *  to make operations more efficient, we allow the caller to provide a
+ *  page list for the memory region he wants to access. 
  *
  *  \param m.dev : the device identifier for the target disk
  *  \param dev : the ataDevice structure registered as the server instance
  *     for the given m.dev identifier.
  *  \param m.id : the first logical block to be transferred.
  *  \param m.sectors : the amount of blocks to be transferred.
- *  \param m.target : the logical (kernel segment-relative) address where
- *     the data should be moved to.
- *  
+ *  \param m.target : a buffer (page list) where to write to.
+ *     if none is provided, we assume that "offset" is an absolute address
+ *     at which data should be written and we build a page list.
+ *     Note that the pages list created is returned through m.target, but
+ *     this means we cannot use this feature from the auto-generated stub.
+ *
+ *  \param m.offset : the displacement within the buffer where to write to.
  *  \todo add code that check parameters and split large requests 
  *    according to the "burst" capacity of the drive.
  *  
@@ -60,17 +66,24 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
 {
   struct ioq_submit_msg mm;
   ioAtaDataRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest));
-  ioPagesList *pl=NULL;
-  dword at=(dword)l2a(m->target);
+
 
   enter(DBIO,"ide::read");
 
+  if (!m->target) {
+    sign("creating a buffer (none provided)");
+    m->target=ioBufferLock((void*)m->offset, m->sectors*SECTOR_SIZE);
+    if (!m->target) {
+      ioBufferUnlock(m->target,(void*)m->offset,m->sectors*SECTOR_SIZE);      
+      goto fail;
+    }
+  }
+
   sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
        m->dev,m->id,m->id+m->sectors, m->target);
-  
-  if (!(pl=ioBufferLock(at, m->sectors*SECTOR_SIZE)) || !rq) goto fail;
 
-  sign("pages list@%x. initializing request@%x\n",pl,rq);
+
+  sign("pages list@%x. initializing request@%x\n",m->target,rq);
   *rq=(ioAtaDataRequest) {
     header: {
       block:m->id,
@@ -78,7 +91,8 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
       issue: _issueRead,
       handle: _handleRead,
     },
-    pages: pl,
+    pages: m->target,
+    offset: m->offset,
     count: m->sectors,
     dev:dev,
     completed: m->done,
@@ -91,7 +105,6 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
   return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
  fail:
-  if (pl) ioBufferUnlock(pl,at,m->sectors*SECTOR_SIZE);
   if (rq) kfree(rq);
   m->status=geterrno();
   return intleave(KDSE_OK);
@@ -246,24 +259,33 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
  *    in case of a multi-sector request, we should not emit the event 
  *    before we read all the sectors.
  */
-kStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
+diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 {
   ioAtaController *ctrl=c;
   ioAtaDataRequest *rq=(ioAtaDataRequest*)r;
   
   enter(DBIO,"IDE::handle_read");
   if (stat&STATUS_ERR) {
+
     log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
 	rq->count);
     eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
 	  rq->header.block);
+    return intleave(IO_DISK_ERROR);
+
   } else {
-    log(KLOG_DEBUG,0,"[IDE]: read completed %x, %x",rq->header.block, rq->count);
-    ataDoRead(ctrl,rq->pages,0);
+
+    ataDoRead(ctrl,rq->pages,rq->offset);
+    rq->offset+=SECTOR_SIZE;
+    rq->header.block++;
+
+    if(--rq->count) return intleave(IO_DISK_CONTINUE);
+
+    log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
     eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
 	  rq->header.block);
+    return intleave(IO_DISK_DONE);
   }
-  return intleave(SUCCESS);
 }
 
 

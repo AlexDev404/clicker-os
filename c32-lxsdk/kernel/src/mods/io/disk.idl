@@ -46,8 +46,10 @@ service dev.disk {
    * before the event is emitted.
    */
   interface block {
-    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  ioMemory target; eId done) status; 
-    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; ioMemory target; eId done) status; 
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  
+		 ioPagesList* target; dword offset; eId done) status; 
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
+		  ioPagesList* target; dword offset; eId done) status; 
     ioError sync(ioDevID dev; eId done) status;
   }
 

@@ -232,6 +232,7 @@ typedef struct ioAtaDataRequest {
   ioDiskRequest header;
   struct ioPagesList *pages; //!< memory location where we should start.
   ioDiskCount count; //!< how many blocks left to process.
+  dword offset; //!< displacement of the next sector within the buffer.
   struct ataDevice *dev; //!< information from the service instance.
   eId completed; //!< event to be sent when the command completes
   eId failed;    //!< event to be sent if the command fails.

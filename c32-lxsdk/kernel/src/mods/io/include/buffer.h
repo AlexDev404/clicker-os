@@ -50,12 +50,12 @@ typedef struct ioPagesList {
  *  swapped out or whatever.
  *
  *  if for any reason, the lock fails, we call unlock to restore a clean state.
- *  \param absolute: the unsegmented address of the buffer
+ *  \param logical: the address of the buffer to lock.
  *  \param size: the amount of bytes to be locked. Note that we will protect
  *     full pages that cover the absolute..absolute+size-1 area.
  */
-ioPagesList * ioBufferLock(dword absolute, dword size);
-kStatus ioBufferUnlock(struct ioPagesList*, dword logical, dword size);
+ioPagesList * ioBufferLock(void* logical, dword size);
+kStatus ioBufferUnlock(struct ioPagesList*, void* logical, dword size);
 
 void* ioBufferMap(struct ioPagesList*, dword from, dword to);
 void ioBufferUnMap(struct ioPagesList*, void* at, dword size);

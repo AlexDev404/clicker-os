@@ -18,6 +18,7 @@
 #include <api/kernel.api>
 #include <api/shower.h>
 #include <api/iobasics.api>
+#include <api/ioman.sym>
 #include <api/disk.api>
 #include <sys/display.h>
 #include <sys/showinfo.h>
@@ -204,6 +205,7 @@ kError diskReadMbr(void* s, void*m)
   int dev[4]={},i;
   console *con=(console*) m;
   byte *sector=kalloc(KMEM_USER,2048);
+  ioPagesList *pl=NULL;
   kdsNamer *disks=NULL;
   static char *names[]={
     "ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
@@ -213,6 +215,8 @@ kError diskReadMbr(void* s, void*m)
 
 
   enter(DBIO,"read disks MBR");
+
+  
 
   printbox(con,22,13,36,6,smallBox);
   kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
@@ -226,7 +230,7 @@ kError diskReadMbr(void* s, void*m)
   for (i=0;i<4;i++) {
     ioError err;
     byte *sect;
-    struct hdd_read_msg m={0,0,1,sector+512*i,event};
+    struct hdd_read_msg m={0,0,1,NULL,(dword)sector+512*i,event};
     kMutex interrupts;
 
     memset(sector+512*i, 0,512);
@@ -249,6 +253,9 @@ kError diskReadMbr(void* s, void*m)
       err=m.status;
       anykey();
       if (eWait(event,event,NULL)==event) err=KERR_IO_OK;
+
+      ioBufferUnlock(m.target, sector+512*i, 512);
+      
       log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
       kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
 	      sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],

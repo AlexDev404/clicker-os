@@ -19,20 +19,6 @@
 #define private static
 #endif
 
-//! describe events priority
-/*! events from a given priority class will only be handled when
- *  no more events from another class are available.
- */
-typedef enum ePriority {
-  EPRIO_KERNEL,
-  EPRIO_SERVER,
-  EPRIO_NORMAL,
-  EPRIO_NICEST,
-  EPRIO_NCLASSES,
-  EPRIO_NOTHING_RUNNING=EPRIO_NCLASSES,
-  EPRIO_MASK=7,
-} ePriority;
-
 //! additionnal options for eRegister.
 typedef enum eOptions {
   EOPT_RESERVED=EPRIO_MASK+1, //!< EOPT_RESERVED < EPRIO_NCLASS
@@ -46,6 +32,11 @@ typedef enum eOptions {
   /*!< if set, the handler will replace a older one if conflict occurs
    *   the principle of overriding is to split the old[ol,oh] into 
    *   old [ol,nl-1], new [nl,nh], old [nh+1,oh].
+   */
+
+  EOPT_REUSE=EOPT_OVERRIDE*2,
+  /*!< if set, an already registered event is not an error, we just
+   *   reuse its definition.
    */
 } eOptions;
   

@@ -8,12 +8,16 @@
  ** Last change: added eWait() and eCancel().                         **
  ** Last debug: target=_newStore(...) in eRegister(EOPT_CREATE)       **
  ** pype@27.3.3:   adding _newStore(...) to the stores chain for proc.**
+ ** pype@29.6.3:   make eBlock() work and lookup for sg->events       **
  ***********************************************************************/
 #include <api/process.h>
 
+
+//-----------------------------------------------------------------------------
+//! event handler used by eWait()
 /*! as it seems dangerous to cancel the handler while handling the event,
  * we simply clear sg->events->waitNotified so that later events are dropped ;)
- */
+ *///--------------------------------------------------------------------------
 void _notifier(eId id, dword d1, dword d2)
 {
   sysGlocals *sg=getSysGlocals();
@@ -32,9 +36,14 @@ symbols group("ksyms")
      group("events")
      export ("send")
 
-     //! sends the event "ID" to the process "pid", carrying D1 and D2.
-     /*! In order to do that operation, we will look up for the 
-      */
+//! sends the event "ID" to the process "proc", carrying D1 and D2.
+/*! - for thread-targetted events, we will use the TSSMASK part of
+ *    the event to find back the thread and use the thread's custom queue.
+ *
+ *  - for class-based events, we lookup for the queue at the process's
+ *    list of queues and then activate the thread that is responsible
+ *    for this class
+ */
 kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
 {
   kThread* th=NULL;
@@ -48,29 +57,33 @@ kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
 
   if ((id & EID_TYPEMASK)==EID_CUSTOM) {
     sign("enqueueing custom event %x:",id);
+
     th=procFindThread(proc,(id & EIDC_TSSMASK)>>16);
     if (!th) errlog(KLOG_DEBUG,KTE_EVENT_DROPPED,
 		    "cannot deliver event %x(%x,%x): no thread %4x",id,d1,d2,
 		    (id & EIDC_TSSMASK)>>16);
     q=th->events.custom;
+
   } else {
     int clss=(id&EIDW_CLASSMASK)>>28;
+    
     sign("enqueueing well-known event %x(%i):",id,clss);
     if (!proc->events || !proc->events->queues[clss])
       errlog(KLOG_DEBUG,KTE_EVENT_DROPPED,
 	     "cannot deliver event %x(%x,%x): no queue",id,d1,d2);
     q=proc->events->queues[clss];
     th=q->owner;
-    
   }
+
   sign(" [thread @%x]",th);
   sign(" [queue @%x]",q);
+
   eEnqueue(q,id,d1,d2);
   log(KLOG_DEBUG,0,"calling threadEvent, client=%x, ",SchedulerClient);
   threadEvent(th);
   log(KLOG_DEBUG,0,"successfully enqueued %x to thread %4x.%4x",
       id,th->pnfo->pid,th->id);
-
+  
   return intleave(SUCCESS);
 }
 
@@ -240,6 +253,12 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
   
   sign("creating definition for event [%x..%x]",from,to);
   anykey();
+  if ((prio&EOPT_REUSE)) {
+    eKey k={from,to};
+    sign("checking if the event already exists");
+    if (avlFind(target->store,&k)) return intleave(SUCCESS);
+  }
+
   if (!(def=_newDefinition(from,to))) return intleave(FAIL);
   
   def->handler=*hndlr;

@@ -3,6 +3,20 @@
 
 #include <koLib/avlnode.h>
 
+//! describe events priority
+/*! events from a given priority class will only be handled when
+ *  no more events from another class are available.
+ */
+typedef enum ePriority {
+  EPRIO_KERNEL, 
+  EPRIO_SERVER, 
+  EPRIO_NORMAL, 
+  EPRIO_NICEST, 
+  EPRIO_NCLASSES,
+  EPRIO_NOTHING_RUNNING=EPRIO_NCLASSES,
+  EPRIO_MASK=7,
+} ePriority;
+
 typedef enum eId{
   EID_TYPEMASK  =0x80000000, //!< Identify the type of the event
   EID_WELLKNOWN =0,          //!< system-defined event 
@@ -13,19 +27,20 @@ typedef enum eId{
   * event
   */
 
-  EIDW_CLASSMASK=0x70000000, //!< event class. Class #0 is reserved for kernel.
-  EIDW_IDMASK   =0x00ffffff, //!< identifier (16 Mevents)
+  EIDW_CLASSMASK=  0x70000000, //!< event class. 0 is reserved for kernel.
+  EIDW_IDMASK   =  0x00ffffff, //!< identifier (16 Mevents)
   
 
-  EID_CUSTOM    =0x80000000, //!< thread-defined event
+  EID_CUSTOM    =  0x80000000, //!< thread-targetted event
   /*!<
    * In case of a custom (thread-defined) event, we need to know the ID of the
    * target thread (its TSS value to be resolved in the process' threads tree)
    * and the sub-id (seqno within the thread)
    */
-  EIDC_TSSMASK  =0x1fff0000, //!< target thread
-  EIDC_IDMASK   =0x0000ffff, //!< local (within a thread) identifier
-  EIDC_PRIORITY =0x60000000, //!< event priority
+  EIDC_TSSMASK  =  0x1fff0000, //!< target thread
+  EIDC_IDMASK   =  0x0000ffff, //!< local (within a thread) identifier
+  EIDC_GLOBAL   =  0x40000000, //!< globally allocated thread targetted event
+  EIDC_TLOCAL   =  0x00000000, //!< thread allocated and targetted event.
 
   EID_PRIORITYMASK=0xf0000000, //!< event priority bits.
 } eId;

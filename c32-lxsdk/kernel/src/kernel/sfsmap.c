@@ -137,7 +137,7 @@ _sfsMap(void *s, struct kfileMsg *m)
   
   for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
 
-  sign("mapping file [%ac] ...",8,shortname);
+  sign("mapping file [%ac] using %x ...",8,shortname, Sapi.map);
   mapped=SOS_map(shortname,&fullsize);
   sign("%x\n",mapped);
   if (mapped) {

@@ -281,6 +281,7 @@ void dbknNamesList(console *con) {
 // ACTIONS of Infoshower system
 //------------------------------------------------------------------
 
+
 static void _moveUp(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::moveUp");

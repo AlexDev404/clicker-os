@@ -1,4 +1,8 @@
 #!/usr/bin/perl
+#
+# anything that is out of an "interface" block is considered as comment
+# no comments are allowed within the "interface" block.
+#
 # <service>   ::= service <service-name> [using <policy>] { <interface>+ }
 # <interface> ::= interface <name> [extension] { <methods>+ } 
 # <method>    ::= <rettype> <name> ( <argument>* ) ;
@@ -16,6 +20,12 @@ print "#include <sys/kds.h>";
 
 while (<>) {
   chop;
+
+  # makes sure we'll have the whole definition of a function on the same line.
+  while (/\(/ && ! /\)/) {
+    $_.=<>;
+    chop;
+  }
   #  print STDERR "$mode: [$_]\n";
   $mode==0 && do {
     #(using ([a-zA-Z\.\-]+)?)
@@ -45,7 +55,7 @@ while (<>) {
       }
       print "$_\n";
     };
-    
+
     $mode==1 && do {
     if (/interface ($reKdsName) (extends ($reInterface))?/) {
       print STDERR "  +-- analyzing interface $1, extends $2\n";
@@ -59,7 +69,7 @@ while (<>) {
       @mettype=qw//;
       @metargs=qw//;
       @metretn=qw//;
-      print "enum { __\U$svc\E_\U$interface\E_NOPE=$starts_with,\n";
+      print "enum {\n\t __\U$svc\E_\U$interface\E_NOPE=$starts_with,\n";
     }
     if (/\}/) {
       print STDERR "  =\n";
@@ -140,13 +150,13 @@ sub output_method_message {
   print "// method $method ($metargs) returns $mettype $metretn\n";
   print "struct __\U$svc\E_$ITF\_PREFIX(_$method\_msg) {\n";
   for ($i=0; $i<= $#argName; $i++) {
-    print "$argType[$i] $argName[$i];\n";
+    print "\t$argType[$i] $argName[$i];\n";
   }
   if ($mettype eq 'void' || $mettype eq 'status') {
-    print "\n};";
+    print "\n};\n";
   } else {
     $metretn or die "method $method has return type and no return name";
-    print "$mettype $metretn; //!< return \n };\n";
+    print "\t$mettype $metretn; //!< return \n };\n";
   }
 }
 
@@ -158,25 +168,25 @@ sub output_method_call {
     print "$argType[$i] $argName[$i]";
     ($i!=$#argType) && print ", ";
   }
-  print ")\n{\n  struct __\U$svc\E_$ITF\_PREFIX(_$method\_msg) msg={\n";
+  print ")\n{\n   struct __\U$svc\E_$ITF\_PREFIX(_$method\_msg) msg={\n";
 
   for ($i=0; $i<=$#argType; $i++) {
-    print "$argName[$i] : $argName[$i],\n";
+    print "      $argName[$i] : $argName[$i],\n";
   }
 
-  print "};\n";
+  print "   };\n";
   if ($mettype eq 'void') {
-    print "kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
-    print "           __\U$svc\_$ITF\_$method\E, &msg);\n";
+    print "   kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
+    print "              __\U$svc\_$ITF\_$method\E, &msg);\n";
   } else {
     if ($mettype eq 'status') {
-      print "return (kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
-      print "           __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK);\n";
+      print "   return (kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
+      print "                      __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK);\n";
     } else {
-      print "if (kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
-      print "               __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK)\n";
-      print "   return msg.$metretn;\n";
-      print "else return ($mettype)0;\n";
+      print "   if (kdsInvoque(__\U$svc\E_$ITF\_PREFIX(Client), \n";
+      print "                  __\U$svc\_$ITF\_$method\E, &msg)==KDSE_OK)\n";
+      print "      return msg.$metretn;\n";
+      print "   else return ($mettype)0;\n";
     }
   }
   print "}\n\n\n";
@@ -197,7 +207,7 @@ sub output_interface_datas {
 }
 
 sub start_service {
-  print "// declarations for service $service\n";
+  print "\n\n// declarations for service $service\n";
   $svc=$service;
   $svc=~ s/\./__/g;
   $svc=~ s/-/_/g;
