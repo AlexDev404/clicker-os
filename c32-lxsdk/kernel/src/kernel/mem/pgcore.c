@@ -367,16 +367,20 @@ implements("blocman")
       *///-------------------------------------------------------
 pg_check(void *s, register struct pgb_check_msg *m)
 {
+  kMutex interrupts;
   pgEntry *pte=pgMapEntry(m->pos);
 
   enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.check");
+  kSysLock(&interrupts);
   sign("checking %x...",m->pos);
-  if (pgIsPresent(*pte)) return intleave(KDSE_OK);
-  sign("zero-check (raw=%x)...",pte->raw);
-  if (pgIsZero(*pte)) {
-    pgzGet(m->pos);
+  if (!pgIsPresent(*pte)) {
+    sign("zero-check (raw=%x)...",pte->raw);
+    if (pgIsZero(*pte)) {
+      pgzGet(m->pos);
+    }
   }
-  leave();
+  kSysUnlock(&interrupts);
+  return intleave(KDSE_OK);
 }
 
 
@@ -391,6 +395,7 @@ pg_give(void *s, register struct pgb_give_msg *m)
 {
   pgEntry *pte;
   int size=m->size;
+  kMutex interrupts;
   enter(DBPAGING|DBMISC|DBMEM|DBALLOC,"sys.paging:zone.give");
   if (m->size<=0) {
 #ifdef __PARANOIA__
@@ -400,6 +405,7 @@ pg_give(void *s, register struct pgb_give_msg *m)
   }
   sign("releasing");
 
+  kSysLock(&interrupts);
   for (pte=pgMapEntry(m->pos);size;size--,pte++){
     if (pgIsPresent(*pte)) {
       sign("(%x)",pgAddress(*pte));
@@ -408,7 +414,9 @@ pg_give(void *s, register struct pgb_give_msg *m)
     }
     pte->raw=(pte->raw&~PGBLOC_ATTRMASK)|/*(m->attr & PGBLOC_ATTRMASK)*/
       PG_ZERO;
+    pgFlushOneTlb(a2l(m->pos));
   }
+  kSysUnlock(&interrupts);
   leave();
 }
 
@@ -435,6 +443,9 @@ pg_take(void *s,register struct pgb_take_msg *m)
       pte->ia.flags|=ia_flags;
       pte->ia.avl|=ia_avl;
       m->pos+=PG_SIZE;
+      
+      pgFlushOneTlb(a2l(m->pos));
+
     }
   }
   leave();

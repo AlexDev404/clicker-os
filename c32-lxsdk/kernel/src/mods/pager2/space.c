@@ -85,26 +85,32 @@ kStatus _restoreSingleton(moSerialized *mos, pgSpace *newSpace, int nbmos,
     /* on a singleton class, 'RESTORE' command simply returns the 
      * singleton object.
      */
-    obj=(moObject*)moClassSend(clss,MOCMD(RESTORE,mos+i));
-    sign("%s::RESTORE => %x",clss->pname,obj);
-    if (!obj) errlog(KLOG_ERROR,0,"cannot re-create singleton object %s",
-		     clss->pname);
 
-    /* so we got a singleton memory class. No 'class importation' is
-     * actually required nor object rebuilding. All we do is sending
-     * a 'WELCOME_SPACE' command.
+    
+      /*      kMutex interrupts;
+	      kSysLock(&interrupts);*/
+      
+      obj=(moObject*)moClassSend(clss,MOCMD(RESTORE,mos+i));
+      sign("%s::RESTORE => %x",clss->pname,obj);
+      if (!obj) errlog(KLOG_ERROR,0,"cannot re-create singleton object %s",
+		       clss->pname);
+      
+      /* so we got a singleton memory class. No 'class importation' is
+       * actually required nor object rebuilding. All we do is sending
+       * a 'WELCOME_SPACE' command.
      */
-    if (!moSend(obj,MOCMD(WELCOMESPACE,mos+i)))
-      errlog(KLOG_ERROR,0,"cannot welcome singleton object %s@%x",
-	     clss->pname,obj);
-    sign(" done\n");
-    mos[i].classname=MO_DESERIALIZED_SINGLETON_MAGIC;
-    mos[i].args=obj;
-
-    sign("marking tables %i .. %i refreshed\n",PG_DIRIDX(mos[i].base),
-	 PG_DIRIDX(mos[i].base+mos[i].size));
-    setRangeBits(tables, PG_DIRIDX(mos[i].base), 
-		 PG_DIRIDX(mos[i].base+mos[i].size), 1);
+      if (!moSend(obj,MOCMD(WELCOMESPACE,mos+i)))
+	errlog(KLOG_ERROR,0,"cannot welcome singleton object %s@%x",
+	       clss->pname,obj);
+      sign(" done\n");
+      mos[i].classname=MO_DESERIALIZED_SINGLETON_MAGIC;
+      mos[i].args=obj;
+      
+      sign("marking tables %i .. %i refreshed\n",PG_DIRIDX(mos[i].base),
+	   PG_DIRIDX(mos[i].base+mos[i].size));
+      setRangeBits(tables, PG_DIRIDX(mos[i].base), 
+		   PG_DIRIDX(mos[i].base+mos[i].size), 1);
+      //      kSysUnlock(&interrupts);
   }
   anykey();
   return intleave(SUCCESS);
