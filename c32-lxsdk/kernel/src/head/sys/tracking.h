@@ -10,7 +10,18 @@
 #ifndef __TRACKING_H
 #define __TRACKING_H
 
+#include <koLib/list.h>
+
 typedef kStatus (kResumeFct)(void* item);
+
+typedef union operation {
+  koList l;
+  struct {
+    void *item;
+    kResumeFct *fct;
+  } d;
+} kOperation;
+
 
 //! describes the running action
 /*! each action collects informations about what has to be undone
@@ -27,7 +38,7 @@ typedef struct kAction {
    *   push_undo can consult to see if the top object is what it expect
    *   to be so that it can consult/alter the object's state in some way
    */
-} kRecovery;
+} kAction;
 
 //! this defines a new 'current action' descriptor.
 /*! the current action has no 'undo' operation and chains back to
@@ -81,7 +92,7 @@ static inline void kaPushUndo(void *item, kResumeFct *resume) {
 static inline void kaPushError(int erno, char *message) {
   struct sysGlocals *sg=getSysGlocals();
   if (erno<PG_SIZE) {
-    koList *operation=lCons(erno,(koList*)message);
+    koList *operation=lCons((void*)erno,(koList*)message);
     sg->action->undo=lCons(operation,sg->action->undo);
   }
 }
@@ -100,7 +111,7 @@ static inline struct kAction* kGetAction(void)
 static inline struct kAction* kDropAction(void)
 {
   struct sysGlocals *sg=getSysGlocals();
-  kAction *act=sg->action;
+  struct kAction *act=sg->action;
   sg->action=act->prev;
   return act;
 }
@@ -117,6 +128,6 @@ void kDiscardAction(void);
 /*! actions are undone in reverse order (last inserted, first
  *  called.
  */
-void kCancelAction(void)
+void kCancelAction(void);
 
 #endif

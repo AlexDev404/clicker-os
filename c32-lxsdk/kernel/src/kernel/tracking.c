@@ -1,14 +1,20 @@
+/* -- slang -- */
 /************************************************************
  ** Support code for the resource & errors tracking system **
  **--------------------------------------------------------**
- **                                                        **
+ ** This component allows to keep track of what's being done*
+ ** in a long action and what will have to be undone if the**
+ ** action is cancelled.                                   **
  **--------------------------------------------------------**
  ** Initial release: pype@25.04.08                         **
  ************************************************************/
 
 
 #include <sys/global.h>
+
 #include <sys/tracking.h>
+#include <slang.h>
+
 
 symbols
 group("ksyms.kAction")
@@ -33,16 +39,9 @@ void kDiscardAction(void)
 //#!!
 #undef KOLIST_ITEM_TYPE  //#
 
-union operation {
-  koList l;
-  struct {
-    void *item;
-    kResumeFct fct;
-  } d;
-}
 
 #undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE operation  //#!list
+#define KOLIST_ITEM_TYPE kOperation*  //#!list
 export("discard")
 void kCancelAction(void)
 {
@@ -52,7 +51,7 @@ void kCancelAction(void)
   log(KLOG_ERROR,0,"%s cancelled on %x:%x (%i)",current->pname, errno); 
 
   while(list) {
-    operation *op=lCar(list);
+    kOperation *op=lCar(list);
     koList *next=lCdr(list);
     
     if (op->d.fct>PG_SIZE) op->d.fct(op->d.item);

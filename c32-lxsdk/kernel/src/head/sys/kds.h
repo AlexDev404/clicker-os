@@ -276,6 +276,7 @@ struct kdsModule {
   koList *clients;    //!< clients identifiers list
   koList *servers;    //!< servers provided
 #ifdef __MOD_DEPENDENCIES__
+  koList *undo;      //!< the 'undo list' created while loading. (see <tracking.h>)
   koList *depends;    //!< list of kdsModule this module depends on
   int refcount;       //!< amount of modules that depends on this one.
   char *filename;     //!< used to get exports list on unload to remove entries

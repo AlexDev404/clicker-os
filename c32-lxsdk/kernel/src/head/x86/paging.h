@@ -23,9 +23,8 @@
 
 #include <x86/cpu.h>
 
-// Architecture dependent constants.
-//! size in bytes of a page
-#define PG_SIZE 4096
+/* PG_SIZE is now defined in ktypes (architecture) */
+
 //! amount of entries in a page table
 #define PG_TBL_ENTRIES 1024
 //! amount of entries in the page directory

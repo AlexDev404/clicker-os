@@ -24,7 +24,7 @@ CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o
 
-DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o
+DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o bin/tracking.o
 # bin/dbkds.o bin/dbpannel.o
 
 MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \

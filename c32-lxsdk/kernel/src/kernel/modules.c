@@ -41,7 +41,7 @@
 #include <api/sfs.h>
 #endif
 #include <sys/kdsobj.h>
-
+#include <sys/tracking.h>
 #include "kds/noexport.h"
 
 #define __NO_SLANG__
@@ -57,6 +57,8 @@ typedef struct _entry {
 
 extern int uptime;
 extern int fastClock;
+
+char kActionModLoad[]="kdsModule";
 
 //! definition of the core KDS tree
 /*! - system : all the infos about the running system are here.
@@ -88,6 +90,8 @@ _entry toAdd[]={
   {"koLib",KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0)},
   {"koLib.misc",SET},
   {"ksyms",SET},
+  {"ksyms.actions",SET},
+  {"ksyms.actions.kdsModule",PTR(kActionModLoad)},
   {"ksyms.mo",SET},
   {"services-var",SET},
   {"services-var.sys",SET},
@@ -98,6 +102,8 @@ _entry toAdd[]={
   {"services-var.sys.timing.fastclock",PTR(fastClock)},
   {""}
 };
+
+
 
 #ifndef __MONOTASKING__
 //! Access share to the modules interface
@@ -390,6 +396,8 @@ kStatus modInit()
 
 extern int initLevel;
 
+
+
 //--------------------------------------------------------------
 //! Loads a module in memory from a filename.
 /*! this file is supposed to be reachable through the map() call
@@ -423,9 +431,11 @@ kStatus modLoad(char *name, kdsModule **target)
   kStatus registered=FAIL;
   kStatus initialized=FAIL;
 
+  kAction loading;
 
   //---[1]--> loading & filetype checking <---------------------
   enter(DBFILE,"mod::load");
+  kSetAction(&loading,"loading module");
   if (!target) ksemWait(moduleSemaphore);
   seterrno(0);
   sign("mapping file %s...",name);
@@ -448,6 +458,7 @@ kStatus modLoad(char *name, kdsModule **target)
 	if (target) *target=m;
 	errsign(KERR_MODREG,"already registered module exists");
       }
+
     }
     if (!(placed=modPlace(mapped,modtype))) fail("cannot place\n");
 
@@ -471,6 +482,8 @@ kStatus modLoad(char *name, kdsModule **target)
       type:MOD_LOADING,
       reset:link->reset,
     };
+    
+    kaSetObject(mod,kActionModLoad);
 
     dump_mod(mod);
     anykey();
@@ -526,6 +539,7 @@ kStatus modLoad(char *name, kdsModule **target)
     }
   }
   kdsValidate(kdsModules->dom, mod->name);
+  mod->undo=kDropAction()->undo;
   if (!target) ksemSignal(moduleSemaphore);
   seterrno(KERR_OK);
 
@@ -533,6 +547,8 @@ kStatus modLoad(char *name, kdsModule **target)
   return intleave(initialized);
  moveout:
   sign("something went wrong : recovering ...");
+  kCancelAction();
+
   if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
   if (mod && mod->name) kdsDiscard(kdsModules->dom,mod->name);
   /* XXX: we should have a rmodDel() too ... */

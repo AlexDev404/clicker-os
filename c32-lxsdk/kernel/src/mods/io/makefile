@@ -1,4 +1,4 @@
-include ../../../makefile.$(OSTYPE)
+include ../../makefile.$(OSTYPE)
 # CC=$(cc)
 # RM=del
 SUBDIRS=manager basics ata idelba pci

@@ -46,10 +46,12 @@ typedef struct kmemManInfo {
   kmem_freeFct *free;    //!< delocation function
 } kmemManInfo;
 
+#ifdef __OBSOLETE__
 typedef struct kmemBlocHeader {
   kid32 magic;
   int size;
 } kmemBlocHeader;
+#endif
 
 //====================================================================
 // M,Ai(Bthodes

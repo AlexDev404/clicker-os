@@ -40,7 +40,6 @@ typedef int kStatus;
 #define MIN(x,y) ((x)<(y))?(x):(y)
 #define MAX(x,y) ((x)>(y))?(x):(y)
 
-
 //! a version number
 /*! \see mkVersion() to build the version number.
  */
@@ -51,6 +50,7 @@ typedef struct kversion{
 
 //! builds up a version number
 #define mkVersion(maj,min) {maj,min}
+
 
 
 //! 32 bits magic identificator.
@@ -69,6 +69,8 @@ typedef union kid32 {
 //! convert a char[4] to an int using a KID32
 #define kidStrToId(str) ((kid32){name:str}).id
 
+
+#define PG_SIZE 4096
 
 #define offsetof(type,field) ((unsigned)(&(((type*)0)->field)))
 

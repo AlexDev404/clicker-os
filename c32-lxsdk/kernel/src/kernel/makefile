@@ -9,7 +9,7 @@ rulebody=rule.mak
 objects=$(bin)/interrpt.o $(bin)/debug.o \
 	$(bin)/init.o $(bin)/kalloc.o \
 	$(bin)/services.o $(bin)/modules.o $(bin)/clock.o \
-	$(bin)/hardebug.o $(bin)/sfsmap.o
+	$(bin)/hardebug.o $(bin)/sfsmap.o $(bin)/tracking.o
 
 #$(bin)/resource.o
 
