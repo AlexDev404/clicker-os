@@ -26,28 +26,26 @@
 
 
 typedef struct pgSpace pgSpace;
-//! force "copy on write" mode for a page
-#define PG_MIRROR PG_AVL0
 
-#ifdef __OBSOLETE__
-//! auxiliary information held about page tables
-/*! \deprecated */
-typedef struct pgTableNfo {
-  moClass *moClass; //!< memory class that owns the table
-  ushort free;      //!< entry point for free zone linked-lists
-  ushort single;    //!< entry point to single free pages list
-} pgTableNfo;
-  
-//! work-copy of a page table (returned by pgMapTable).
-/*! deprectated */
-typedef struct pgTable {
-  pgSpace *space; //!< corresponding address space
-  ushort idx;     //!< page directory index for that table
-  ushort free;    //!< entry point for free zone linked-lists
-  ushort single;  //!< entry point to single free pages list
-  pgEntry *datas; //!< mapping of the page table's datas
-} pgTable;
-#endif
+//! available basic 'modes' for pages.
+typedef enum pgAttributes {
+  //! unmapped addresses. Any access (both kernel&user) is illegal
+  PGMAP_UNMAPPED, 
+  PGMAP_SYSTEM,   //!< system pages. Any user access is illegal.
+  //! user read-only pages. Write and execution are prohibited from user.
+  PGMAP_READONLY, 
+  //! user data pages. Read and writes are granted. Execution is not.
+  PGMAP_READWRITE,
+  //! user code pages. Read and executes are granted, execution denied.
+  PGMAP_EXECUTE,  
+  //! virtual pages. Any access (user/kernel) will call MOCMD_ZERO.
+  PGMAP_AUTOZERO, 
+  //! shared pages. User writes lead to page duplication.
+  PGMAP_COPYONWRITE, 
+  PGMAP_ATTRIBUTES_COUNTER,
+} pgAttributes;
+
+
 
 //! informations about an address space.
 /*! the current space is a glocal that can be obtained with pgCurrSpace macro.
@@ -68,9 +66,6 @@ struct pgSpace {
    */
 
   struct kProcess *owner; //!< which process is responsible for this address spce.
-#ifdef __OBSOLETE__
-  struct avl_object *moClasses; //!< all the classes of this space ?
-#endif
   struct pgAreaSet *areas; //!< lists virtual regions.
 };
 
@@ -99,83 +94,5 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
   pgSetDirectoryAddress(news->pdbr_copy);
   sg->thread->ptrTss->cr3=news->pdbr_copy;
 }
-
-#ifdef __OBSOLETE__
-static __inline__ 
-void pgCopyZone(pgTable *dst, int didx, pgTable *src, int sidx, int nb)
-{
-  memcpy(&(dst->datas[didx]),&(src->datas[sidx]),nb*sizeof(pgEntry));
-}
-
-typedef struct pgSwapNfo {
-  word from,to;
-  dword inmask,inflags,outmask,outflags;
-} pgSwapNfo;
-
-
-static __inline__
-void pgSwapFlags(pgTable *tbl, pgSwapNfo *nfo)
-{
-  int i;
-  for (i=nfo->from;i<nfo->to;i++) {
-    if ((tbl->datas[i].raw & nfo->inmask)==nfo->inflags)
-      tbl->datas[i].raw=(tbl->datas[i].raw & nfo->outmask) | nfo->outflags;
-  }
-}
-#endif
-
-#ifdef __OBSOLETE_MO__
-static __inline__
-struct moClass* pgGetMoClass(dword x)
-{
-  pgSpace *s=pgCurrSpace();
-  return s->infos[x>>22].moClass;
-}
-
-static __inline__ moClass* moWhichClass(moObject *me)
-{
-  return pgGetMoClass((dword)me->base);
-}
-#endif
-
-#ifdef __USES_CLUSTERS__
-//! cluster compound
-struct pgClusterEntry {
-  struct pgClusterEntry *next; //!< next compound in circular-linked-list
-  word index;  //!< table index in directory
-  word big;   //!< biggest zone in this table
-};
-
-enum pgClusterMode{
-  PGC_AUTOEXPAND=0, //!< cluster will allocate new tables if needed
-  PGC_FIXEDREGION=1,//!< cluster is given a fixed set of tables
-  PGCLUSTER_PREFS=6,  //!< defines caller's allocations preferences
-  PGCLUSTER_NORMAL=0, //!< legacy cluster allocation
-  PGCLUSTER_BOTTOM=2, //!< bottom-up allocation (NYS)
-  PGCLUSTER_TOP=4, //!< top-down allocation (NYS)
-  PGCLUSTER_USERLEVEL=16, //!< force user-accessible region
-};
-//! Manager for page tables sets
-/*! A cluster groups many page tables, occasionnally scattered, in a single
- *  logical entity which can be used for virtual memory allocation/dellocation
- *  There are two work-mode for a cluster
- *  - mode "auto-expand" : the cluster gets a new table when he runs out of
- *    memory to grant a request.
- *  - mode "fixed region": available addresses are definitively set up 
- *    at cluster creation.
- */
-typedef struct pgCluster {
-  enum pgClusterMode mode;  //!< cluster working mode
-  struct pgClusterEntry *first; //!< used tables list
-  struct pgClusterEntry *pool;  //!< future-use tables list
-  struct moClass *_class; //!< host memory class
-  int nbtables; //!< amount of tables in used list
-} pgCluster;
-#endif
-
-typedef kStatus (pgExtraHandlerType)(struct moClass*, pgEntry *,void*);
-typedef void (pgReleaseFrameType)(dword);
-typedef dword (pgGetFrameType)();
-extern pgExtraHandlerType *pgExtrahandler;
 
 #endif

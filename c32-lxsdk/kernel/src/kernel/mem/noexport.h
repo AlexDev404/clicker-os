@@ -9,8 +9,20 @@
 #define __COMPONENT__ EINSTEIN
 #endif
 
+#include <mem/paging.h>
+#include <mem/memmap.h>
 
 ia32_descriptor *_segGet(word sel, word ldt);
+
+static inline pgEntry *pgMapEntry(register void* apos)
+{
+  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
+}
+
+static inline pgEntry *pgMapEntryNo(register mmAddr_t pos)
+{
+  return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
+}
 
 
 #endif

@@ -22,6 +22,7 @@
 #include <mem/cellman.h>
 #include <mem/moclass.h>
 #include <mem/pgareas.h>
+#include <mem/paging.h>
 
 
 //! search function for 'bysize' tree.

@@ -39,12 +39,12 @@ moMessageCode pgerrors[]={
   MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
 };
 
-static pgEntry *_mapEntry(register void* apos)
+pgEntry *pgMapEntry(register void* apos)
 {
   return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
 }
 
-static pgEntry *_mapEntryNo(register mmAddr_t pos)
+pgEntry *pgMapEntryNo(register mmAddr_t pos)
 {
   return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
 }
