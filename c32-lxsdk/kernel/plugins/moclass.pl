@@ -12,22 +12,33 @@ push @{$context->{init}},"#include <mem/moclass.h>\n";
 
 true;
 
+my %classmode=
+  ( static => MOCLASS_STATIC,
+    singleton => MOCLASS_SINGLETON,
+  );
+
+
 
 sub moclass_declaration_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
   my $classname;
-  my $basename;
+  my $basename = 'moDefaultClass';
+  my $momode = 'MOCLASS_KREFERENCE';
 
   $mode eq 'BLOCK' or die "cannot use '$tagname' in $mode mode".
     $code->show;
   if ($code->match(0,qw(THIS WORD SBLK))) {
     $classname=$code->content(1);
-    $basename='moDefaultClass';
     $code->content(0,'','');
   } elsif ($code->match(0,qw(THIS WORD WORD:extends WORD))) {
     $classname=$code->content(1);
-    $basename='mo'.$code->content(3).'CoreClass';
+    my $bn=$code->content(3);
+    if (!exists $classmode{$bn}) {
+      $basename = "mo\u${bn}CoreClass";
+    } else {
+      $momode = $classmode{$bn};
+    }
     $ctx->wrinit(0,"extern moClass $basename;\n");
     $code->content(0,'','','','');
   } else {
@@ -39,12 +50,16 @@ sub moclass_declaration_hook {
      _name=>$classname,
      _inits=>[],
      super=>"&$basename",
+     mode=>$momode,
     };
+
+
 
   $ctx->wrinit(0,"#include <mem/$classname.moh>\n");
   
   $ctx->sethook(\&moclass_constructor,'create');
   $ctx->sethook(\&moclass_destructor,'destroy');
+  $ctx->sethook(\&handler_hook,'oncommand','onquery','onerror');
 
   $context->{naked}='moclass';
   $context->{whendone}=\&write_class_structure;
@@ -165,7 +180,7 @@ sub write_class_structure {
     if !exists $moclass->{size};
   $moclass->{ipsize}="sizeof(mo\u${classname}Init)"
     if !exists $moclass->{ipsize};
-  $moclass->{mode}="MOCLASS_KREFERENCE" if !exists $moclass->{mode};
+
 
   while (($k,$v) = each %{$moclass}) {
     push @classdef, "$k: $v,";
@@ -173,4 +188,15 @@ sub write_class_structure {
   $ctx->wrinit(0,"moClass mo\u${classname}CoreClass;\n");
   $ctx->wrfini(0,"moClass mo\u${classname}CoreClass={\n\t".
 	       join ("\n\t",@classdef)."\n};\n");
+}
+
+sub handler_hook {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  my $moclass = $context->{upper}->{moclass};
+  
+  $mode eq 'BLOCK' or die "$tagname expects BLOCK mode instead of $mode".$code->show;
+  $code->match(0,qw(THIS LIST SBLK)) or die "wrong use of $tagname ".$code->show;
+
+  
 }

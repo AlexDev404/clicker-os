@@ -322,18 +322,9 @@ group "ksyms.kds" {
       return a2l(it->base+PG_SIZE*zone);
     }
 }
-/*
-  typedef struct moImportInit {
-  mmPages_t size;
-  moObject *pool;
-  pgAttributes attr;
-  unsigned hashsize;
-  unsigned cachesize;
-  } moImportInit;
-*/
 
 @moclass import {
-  //moImportObject *moImportCreate(moClass* _class, moImportInit *params)
+
   create(mmPages_t size, moObject *pool=NULL, pgAttributes attr=PGMAP_READONLY,
 	 unsigned hashsize=231, unsigned cachesize=7) {
     moImportObject *me=NULL;
@@ -385,7 +376,6 @@ group "ksyms.kds" {
     return xleave(moImportObject *,NULL);
   }
 
-  //kStatus moImportDestroy(moClass* _class, moImportObject *it)
   destroy() {
     pgcacheDestroy(it->cache, (moObject*)it);
     pgSetMap(it->base, it->base+PG_SIZE*it->size, NULL, PGMAP_UNMAPPED);
@@ -395,17 +385,7 @@ group "ksyms.kds" {
     kfree(it);
   }
 }
-/*
-  moClass moImportCoreClass={
-  pname:"import", 
-  size:sizeof(moImportCoreClass), 
-  ipsize:sizeof(moImportInit), 
-  mode: MOCLASS_KREFERENCE, 
-  super: &moDefaultClass, 
-  create: (moCreate*) moImportCreate,
-  destroy: (moDestroy*) moImportDestroy, 
-  };
-*/
+
 /**** modinit ****
       {"kds kommunikator (import)",INIT_STAGE6|INIT_MEM, moImportSetup},
 ******************/

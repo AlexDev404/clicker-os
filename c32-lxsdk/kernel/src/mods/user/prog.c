@@ -1,11 +1,11 @@
 /*****************************************************************************
- ** Name:	Program        						    **
- ** Class:	Memory Object						    **
+ ** Name:	Program        						   **
+ ** Class:	Memory Object					   **
  **=========================================================================**
- ** Goal: 	This is the default program environment                     **
+ ** Goal: 	This is the default program environment                   **
  **-------------------------------------------------------------------------**
  ** Initial Release: Pype - 3.4.1 - needed to create threads...             **
- ** Last debug: none							    **
+ ** Last debug: none						   **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
 
@@ -237,23 +237,6 @@ kStatus progHandler(moClass *class, moObject *it, moMessage msg)
   default:
     log(KLOG_DEBUG,0,"PROG received unexpected message %x",msg.code);
   }
-  /*  switch(MOMSG_TYPE(msg)) {
-      case MOMSG_COMMAND:
-      switch(MOMSG_CODE(msg)) {
-      case MOCMD_ZEROPAGE:
-      if ((int)msg.io < pc->codeend) {
-      log(KLOG_DEBUG,0,"allocating a code page");
-      pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER);
-      } else {
-      log(KLOG_DEBUG,0,"allocating a data page");
-      pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER|PG_WRITABLE);
-      }
-      
-      return SUCCESS;
-      break;
-      }
-      }
-  */
   return FAIL;
 }
 /*! @} */
