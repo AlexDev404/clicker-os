@@ -74,9 +74,20 @@ int irqPageHandler (int no, void *data)
     pde:NULL
   };
   
-
+  if (!sp) fatal("invalid address space descriptor");
+  if (ksemIS_OWNER(sp->lock)) {
+    /** if a page fault occurs while we were trying to decode the previous
+     *  page fault, we should release the access to the process's directory
+     *  and terminate the process.
+     */
+    log(KLOG_PANIC,0,"recursive page fault decoding %x",
+	fault.addr);
+    pgMapUnlock();
+    fatal("nested page fault");
+  }
   enter(DBMEM|DBPAGING,"pageFault Handler");
-
+  
+  pgMapLock();
   pde=fault.addr>>22;
   fault.pde=&(sp->directory[pde]);
 
@@ -88,6 +99,7 @@ int irqPageHandler (int no, void *data)
   fault.pte=pgMapEntry(fault.addr);
 
   sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
+  pgMapUnlock();
   owner=pgaLookup(sp->areas,fault.addr)->owner;
   sign("%s@%x\n",owner->_class->pname,owner);
 

@@ -64,7 +64,7 @@ struct pgSpace {
   pgEntry *directory; //!< just for convenience ... 
   /*!< or in case of a unusual space structure. 
    */
-
+ 
   struct kProcess *owner; //!< which process is responsible for this address spce.
   struct pgAreaSet *areas; //!< lists virtual regions.
 };
@@ -101,6 +101,14 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr);
 mmAddr_t* pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames);
 vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max);
 
+static __inline__ void pgLockMap()
+{
+  ksemWait(pgCurrSpace()->lock);
+}
 
+static __inline__ void pgUnlockMap()
+{
+  ksemSignal(pgCurrSpace()->lock);
+}
 
 #endif

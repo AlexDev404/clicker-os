@@ -73,7 +73,7 @@ systkCreate(stkClass *class,systkInit *params)
 
   enter(DBMISC,"systack::systack");
 
-  sign("o allocating memory for descriptor...");
+  sign("- allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
   //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
   sign("got %x\n",me);
@@ -84,13 +84,13 @@ systkCreate(stkClass *class,systkInit *params)
     me->_class=class;
 
     sign("requested size was %x, alloc-size will be %x\n",params->size,asize);
-    sign("o acquiring a selector for the systack (ldt=%x)...",params->ldt);
+    sign("- acquiring a selector for the systack (ldt=%x)...",params->ldt);
     if (!(sel=segSelect(params->ldt))) 
       errsign(0,"no selector found in specified table");
     sign("got %x\n",sel);
 
     base=l2a(NULL);
-    sign("o segment will start at %x\n",base);
+    sign("- segment will start at %x\n",base);
     if ((base&0xfff) && (base&0xfff)<sizeof(struct kGlocalsPointers)) {
       asize++;
       sign("! Boring USS alignment: need %x pages...",asize);
@@ -118,7 +118,7 @@ systkCreate(stkClass *class,systkInit *params)
 
     sign("got %x\n",stacklowest);
     anykey();
-    sign("o setting descrtbl entry...");
+    sign("- setting descrtbl entry...");
     segSetSegment(params->ldt,sel,base,(dword)a2l(stacklowest),
 		  IATYPE_DATA|IADATA_RW|IADATA_EXPDOWN|IATYPE_DPL0,
 		  IAFLAG_GRAN4K|IAFLAG_BIG);
@@ -130,9 +130,9 @@ systkCreate(stkClass *class,systkInit *params)
     //    pgTake((void*)truelowest,asize,0);
     {
       pgfList* frames=mmAllocMulti(MM_PAGED,asize);
-      ksemWait(pgCurrSpace()->lock);
+      pgLockMap();
       pgSetMap(truelowest,truelowest+(asize<<12),frames,PGMAP_SYSTEM);
-      ksemSignal(pgCurrSpace()->lock);
+      pgUnlockMap();
       pgListDrop(frames);
     }
 
@@ -170,20 +170,21 @@ kStatus systkDestroy(stkClass *class,stkObject *me)
   pgfList* frames=NULL;
   enter(DBMEM,"systack::~systack");
   sign("killing systack @ %x",me);
-  sign("o deleting selector(s)...\n");
+  sign("- deleting selector(s)...\n");
   segFree(me->ldt,me->selector);
-  ksemWait(pgCurrSpace()->lock);
 
-  sign("o freeing pages...\n");
+  pgLockMap();
+  sign("- freeing pages...\n");
   frames=pgListPushTbl(NULL,
 		       pgGetMap(me->base,me->base+me->size,NULL),
 		       me->size>>12
 		       );
   mmList(frames,MM_FREE,MM_PAGED);
   pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
-  ksemSignal(pgCurrSpace()->lock);
+  pgUnlockMap();
+
   pgListDrop(frames);
-  sign("o releasing vaddr range...\n");
+  sign("- releasing vaddr range...\n");
   pgaSetup(NULL,me->base, me->base+me->size, NULL);
 
 

@@ -117,7 +117,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
       sign("frames allocated at %x\n",frames);
       anykey();
       if (!frames) goto fail;
-      ksemWait(pgCurrSpace()->lock);
+      pgLockMap();
 
       /* |000000000wwww */
       /* ^protects against overflows */
@@ -127,7 +127,7 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
       sign("[%x..%x] set in autozero mode\n",stacklowest,toload);
       pgSetMap(toload, toload+params->minsize*PG_SIZE,frames,PGMAP_READWRITE);
       sign("[%x..%x] loaded with frames\n");
-      ksemSignal(pgCurrSpace()->lock);
+      pgUnlockMap();
 
       pgListDrop(frames);
       sign("dropped frames list\n");
@@ -177,10 +177,10 @@ kStatus stkDestroy(stkClass *class,stkObject *me)
 
   sign("o freeing pages...\n");
   anykey();
-  ksemWait(pgCurrSpace()->lock);
+  pgLockMap();
   frames=pgGetMap(me->base,me->base+me->size,NULL);
   pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
-  ksemSignal(pgCurrSpace()->lock);
+  pgUnlockMap();
   for (i=0;i<me->size/PG_SIZE;i++) {
     if (frames[i]!=MM_NOTFOUND) mmPage(frames[i],MM_FREE,MM_PAGED);
   }

@@ -63,6 +63,7 @@ void ksemWait(kSemaphore *s)
     s->count--;
     sign("sem %x: count is now %i\n",s,s->count);
     sign("thread %x got access ;)",kCurrentTask());
+    ksemSET_OWNER(s,getSysGlocals()->thread);
   } else {
     kThread *me=getSysGlocals()->thread;
     sign("waiting for semaphore %x",s);
@@ -133,15 +134,29 @@ void ksemSignal(kSemaphore *s)
 	s,waked->TSS_ID,waked->next);
     s->waiters=waked->next;
     if (s->waiters) s->waiters->prev=waked->prev;
+    ksemSET_OWNER(s,waked);
     threadActivate(waked);
     sign("%4x activated!",waked->TSS_ID);
   } else {
     s->count++;
     sign("count is now %i",s->count);
+    ksemSET_OWNER(s,NULL);
   }
  
   kSysUnlock(&(s->lock));
   leave();
+}
+
+export("owner")
+kThread* ksemOwner(kSemaphore *s)
+{
+  kThread *kt=NULL;
+  enter(DBSYNC,"kSemaphore::owner");
+  kSysLock(&(s->lock));
+  kt=ksemOWNER(s);
+  kSysUnlock(&(s->lock));
+
+  return xleave(kThread*,kt);
 }
 
 
@@ -176,3 +191,4 @@ void ksemKill(kSemaphore *me)
 end // group "koLib.share.kSemaphore.*"
 end // group "koLib.share.*"
 end // symbols 
+

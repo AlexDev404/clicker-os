@@ -19,10 +19,28 @@
 typedef struct kSemaphore{
   struct kMutex lock; //!< 'spinlock' enforcing semaphore'datas integrity
   int count;          //!< semaphore value
+#ifndef __KOLIB_NO_KSEM_OWNER__
+  struct kThread *owner; //!< who has the resource ?
+  /*!< the owner field is meaningful only for mutex-like semaphores (cnt=1)
+   *   for other ones, it just keeps track of the last thread that receive
+   *   the access, or NULL if the last operation was a 'signal'.
+   */
+#endif
   struct kThread *waiters;   //!< wait queue for threads
 } kSemaphore;
 
 #define ksemInit(cnt) {count: cnt, waiters: NULL}
+#ifndef __KOLIB_NO_KSEM_OWNER__
+#define ksemSET_OWNER(sem,thr) sem->owner=thr
+#define ksemOWNER(sem) sem->owner
+#define ksemIS_OWNER(sem) (ksemOwner(sem)==getSysGlocals()->thread)
+struct kThread* ksemOwner(kSemaphore*);
+#else
+#define ksemSET_OWNER(sem,thr)
+#define ksemOWNER(sem)
+#define ksemIS_OWNER(sem) 0
+#endif
+
 
 // cheat with exports.c
 #ifndef __SEM_H
