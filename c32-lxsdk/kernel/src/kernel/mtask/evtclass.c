@@ -292,7 +292,7 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
      block:{KMUTEX_AVAILABLE,0,0,NULL},
      curr_priority:EPRIO_NOTHING_RUNNING,
       };*/
-    log(KLOG_LOG,0,"event struct init: block@%x, proc@%x",
+    log(KLOG_LOG,0,"event@%x init: block@%x, proc@%x",sg->events,
 	sg->events->blocklist, sg->events->proc);
     sign("sg->events@%x=[%ac]",sg->events,sizeof(glocalEvents),sg->events);
     anykey();

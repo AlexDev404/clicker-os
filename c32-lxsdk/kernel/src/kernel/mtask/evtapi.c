@@ -311,7 +311,8 @@ eId eWait(eId from, eId to,dword *data)
   if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
     errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);
 
-  log(KLOG_DEBUG,0,"@ewait: waitNotified set to %x",res);
+  log(KLOG_DEBUG,0,"@ewait: ge@%x->proc@%x, waitNotif:=%x",res,
+      sge,sge->proc);
 
   kSysLock(&sge->block.lock);
   sge->waitNotified=(dword*)res;

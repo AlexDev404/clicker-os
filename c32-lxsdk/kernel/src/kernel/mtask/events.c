@@ -236,7 +236,7 @@ void eKickBlocked(glocalEvents *events)
 
   enter(DBEVENT|DBMISC,"events::kickBlocked");
   
-  sign("process-based events structure @%x,",events->proc);
+  sign("glocals->events(@%x), ->proc(@%x),",events,events->proc);
   sign("list starting at %x:\n",events->blocklist);
   for (m=events->blocklist; m; m=next) {
     sign("<%x:",m);
