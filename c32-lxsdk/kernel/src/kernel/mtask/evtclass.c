@@ -265,17 +265,18 @@ kStatus _checkEventGlocals(struct sysGlocals* sg)
     sign("(!) no event structure present for the current thread!\n");
     if (!sg->thread->pnfo->events) {
       sign(" - allocating an event structure for the current process\n");
-      sg->thread->pnfo->events=kalloc(KMEM_USER,sizeof(glocalEvents));
+      sg->thread->pnfo->events=kalloc(KMEM_KERNEL,sizeof(eProcVars));
       memset(sg->thread->pnfo->events,0,sizeof(glocalEvents));
     }
     sign(" - copying to glocals info\n");
-    sg->events=sg->thread->pnfo->events;
-    *(sg->events)=(glocalEvents){
-      defs_allocator:NULL,
-      curr_priority:EPRIO_NOTHING_RUNNING
-    };
+    sg->events=kalloc(KMEM_USER,sizeof(glocalEvents));
     if (!sg->events)
       errlog(KERR_NOMEM,KLOG_SEVERE,"unable to allocate glocal events structure");
+    *(sg->events)=(glocalEvents){
+      proc:sg->thread->pnfo->events,
+      curr_priority:EPRIO_NOTHING_RUNNING,
+    };
+
     sign("sg->events@%x=[%ac]",sg->events,sizeof(glocalEvents),sg->events);
     anykey();
 
@@ -295,29 +296,29 @@ eDefinition* _newDefinition(int from, int to)
 {
   struct sysGlocals* sg=getSysGlocals();
   eDefinition* def=NULL;
+  cmControl *cm=sg->events->proc->defs_allocator;
   enter(DBEALLOC,"eventDefinition::eventDefinition");
 
   sign("[ ] checking presence for sg->events...\n");
   anykey();
   if (!_checkEventGlocals(sg)) return xleave(eDefinition*,NULL);
   sign("sg->events = %x\n",sg->events);
-  if (!sg->events->defs_allocator) {
+  if (!cm) {
     moObject *it=NULL;
+
     sign("(!) no definition allocator for the current process\n");
     sign("    building one using CELL<%x>.new=\n",&cmClass,cmClass.new);
     anykey();
     it=cmClass.new(&cmClass,&defsInit);
-    if (it)
-      sg->thread->pnfo->events->defs_allocator=(cmControl*) it->controller;
+    if (it) cm=(cmControl*) it->controller;
     else errlog(KERR_NOMEM,KLOG_WARNING,"no memory for event description");
+    sg->events->proc->defs_allocator=cm;
     sign("(x) new cell manager created at %x\n",it->controller);
-    sign("    new=%x, free=%x\n",
-	sg->thread->pnfo->events->defs_allocator->new,
-	sg->thread->pnfo->events->defs_allocator->free);
+    sign("    new=%x, free=%x\n",cm->new,cm->free);
   }
-  sign("[-] allocating a new def using %x",sg->events->defs_allocator->new);
+  sign("[-] allocating a new def using %x",cm->new);
   anykey();
-  def=sg->events->defs_allocator->new(sg->events->defs_allocator);
+  def=cm->new(cm);
   *def=(eDefinition){from:from, to:to};
   return xleave(eDefinition*,def);
 }
@@ -329,12 +330,13 @@ eDefinition* _newDefinition(int from, int to)
 /*! drops a given definitin (it should have been removed from any eStore
  *  first ...)
  */
-kStatus _disposeDefintion(eDefinition *def)
+kStatus _disposeDefinition(eDefinition *def)
 {
+  cmControl *cm=getSysGlocals()->events->proc->defs_allocator;
   enter(DBEVENT|DBALLOC,"eventDefinition::~eventDefinition");
-  if (getSysGlocals()->events->defs_allocator==NULL)
+  if (cm==NULL)
     errlog(KERR_PARAM,KLOG_WARNING,"no event definition allocator for that process");
-  getSysGlocals()->events->defs_allocator->free(getSysGlocals()->events->defs_allocator,def);
+  cm->free(cm,def);
   return intleave(SUCCESS);
 }
 

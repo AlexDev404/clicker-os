@@ -20,7 +20,7 @@ typedef enum ePriority {
   EPRIO_NORMAL,
   EPRIO_NICEST,
   EPRIO_NCLASSES,
-  EPRIO_NOTHING_RUNNING=EPRIO_NCLASSES
+  EPRIO_NOTHING_RUNNING=EPRIO_NCLASSES,
   EPRIO_MASK=7,
 } ePriority;
 
@@ -253,9 +253,11 @@ typedef struct eTask {
 
 
 typedef struct glocalEvents {
-  //< the controller to allocate events definition in this address space.
-  struct cmControl* defs_allocator;
-  struct eStore* store;
+  /*  //< the controller to allocate events definition in this address space.
+      struct cmControl* defs_allocator;
+      struct eStore* store;
+  */
+  eProcVars *proc; //!< link to process-wide informations
   int pending_count; //!< how many events in the pending queues
   int nested; //!< how many events being processed
   ePriority curr_priority; //!< the priority of the current processed event if any

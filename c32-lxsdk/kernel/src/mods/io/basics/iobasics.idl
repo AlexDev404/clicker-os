@@ -3,7 +3,7 @@
  ** Describes access to IO subsystem services.
  */
 declare {
-#include <sys/time.h>
+#include <sys/timer.h>
 } end
 
 service timing {

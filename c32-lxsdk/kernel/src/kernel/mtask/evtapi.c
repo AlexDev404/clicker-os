@@ -131,14 +131,14 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
 
   sign("looking up for store [%s]",key);  
   anykey();
-  for (target=sg->events->store;
+  for (target=sg->events->proc->store;
        key && target && strcmp(target->pname,key);target=target->more)
     sign(".");
   sign("%s\n",target?"<found>":"<not found>");
   if (!target && (prio&EOPT_CREATE))
     _newStore(sg->thread->pnfo,key,0);
 
-  if (!target) errlog(KLOG_ERRROR,KTE_EVENTS_NOSTORE,
+  if (!target) errlog(KLOG_ERROR,KTE_EVENT_NOSTORE,
     "evtapi.c: cannot get a target store to register [%x..%x]",from,to);
   
   sign("creating definition for event [%x..%x]",from,to);
@@ -147,7 +147,8 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
   
   def->handler=hndlr;
   def->priority=prio&EPRIO_MASK;
-  log(KLOG_LOG,0,"definition set up at %x\n",w);
+  sign("definition set up at %x\n",def);
+  anykey();
 
   /** LOCK **/  kSysLock(&(target->lock));
   if (avlAdd(target->store,def,NULL)) 
@@ -182,7 +183,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler hndlr, char* key)
       sign("success.\n");
       ok=SUCCESS;
     }
-  } else log(KLOG_ERROR,KTE_EVENTS_BADRANGE,
+  } else log(KLOG_ERROR,KTE_EVENT_BADRANGE,
 	     "evtapi: can't deal with range [%x..%x]",from,to);
   
   /** UNLOCK **/  kSysUnlock(&(target->lock));

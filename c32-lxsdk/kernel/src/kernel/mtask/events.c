@@ -77,7 +77,7 @@ void eDefer(eMsg** q,eMsg *m)
  *///-------------------------------------------------------------------
 int ePreprocess(glocalEvents* events)
 {
-  eStore *store=events->store;
+  eStore *store=events->proc->store;
   eQueue *q;
   eDefinition *def;
 
@@ -95,7 +95,7 @@ int ePreprocess(glocalEvents* events)
     // resolve m and dispatch it.
     kSysLock(&(q->lock));
     while (eEmergency(q,&m)) {
-      if (eResolve(events->store,&m))
+      if (eResolve(events->proc->store,&m))
 	eDispatch(&m);
     }
     kSysUnlock(&(q->lock));
@@ -108,7 +108,7 @@ int ePreprocess(glocalEvents* events)
     kSysLock(&(q->lock));
     while (m=eDequeue(q)) {
       sign("[%x]",m->id);
-      if (def=eResolve(events->store,m)) {
+      if (def=eResolve(events->proc->store,m)) {
 	events->pending_count++;
 	eDefer(events->pending,m);
       } else {
@@ -162,7 +162,7 @@ kStatus eDoEventsProcessing()
 
   sign("curr prior=%i, %i evt pending\n",
 	events->curr_priority, events->pending_count);
-  for (;events->pending_count && i<EPRIO_CLASSES &&
+  for (;events->pending_count && i<EPRIO_NCLASSES &&
 	 i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
     sign("dispatching [class %i]:",i);
@@ -203,7 +203,7 @@ void eDiscardAll(kThread *t)
     sign("flushing queue %x\n");
     eFlush(q);
   }
-  for (i=0;i<EPRIO_CLASSES;i++) {
+  for (i=0;i<EPRIO_NCLASSES;i++) {
     eMsg *m,*nxt;
     sign("dropping pending events from class %i:",i);
     for (m=events->pending[i];m ;m=nxt) {
@@ -356,8 +356,9 @@ kStatus eInit()
   if (!_initEventClass()) return intleave(FAIL);
   sign("creating system.events.*\n");
   anykey();
-  wellknown_events=kdsRegister(NULL,"system.events",KDS_SET,
-			       (kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
+  wellknown_events=(kdsNamer*)
+    kdsRegister(NULL,"system.events",KDS_SET,
+		(kdsValue){i:KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS});
   if (!wellknown_events) return intleave(FAIL);
   getSysGlocals()->events=NULL;
 
@@ -387,7 +388,7 @@ kStatus eTest()
   sign("creating an events store\n");
   anykey();
   if (!(st=_newStore(&sysProcess,NULL,0))) return intleave(FAIL);
-  getSysGlocals()->events->store=st;
+  getSysGlocals()->events->proc->store=st;
   sign("adding the event definition to the store\n");
   anykey();
   avlAdd(st->store,w,NULL);

@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 modsources=./timer.c
 module=iobasics
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -ffreestanding
 targetdir=$(disk)
 moddir=../..
 
@@ -12,10 +12,12 @@ modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
-all: $(srcpath)/src/head/api/iobasics.api $(targetdir)/$(module).kmd
+api: $(srcpath)/src/head/api/iobasics.api
+
+all:  $(targetdir)/$(module).kmd
 
 include ../../makemod.$(OSTYPE)
- 
+
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
 	@ objdump -x $(module).mo >$(module).sym
