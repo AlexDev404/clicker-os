@@ -84,21 +84,6 @@ pgAreaInfo *pgaLookup(pgAreaSet* set, vaddr_t at);
 //! get a cursor on the 'per address' tree.
 setcursor_object *pgaMap(pgaAreaSet* set);
 
+#define PGAK_FIND_BY_ID -1 //???
 
-static inline vaddr_t pgakBase(pgAreaKey *key) {return key->k[0];}
-static inline vaddr_t pgakLimit(pgAreaKey *key) {return key->k[1];}
-static inline dword pgakSize(pgAreaKey *key) {return key->k[0];}
-static inline dword pgakBest(pgAreaKey *key) {return key->k[1];}
-#define PGAK_FIND_BY_ID -1
-
-#define __field(name, access) \
-static inline dword pga##name(pgAreaInfo *nfo) {return nfo->access;}\
-static inline void pgaSet##name(pgAreaInfo *nfo, dword v) {nfo->access=v;}
-
-__field(Base,ad.k.k[0])
-__field(Limit,ad.k.k[1])
-__field(Size,sz.k.k[0])
-__field(Best,sz.k.k[1])
-
-#undef __field(name, access)
 #endif

@@ -16,6 +16,7 @@
 #include <mem/cellman.h>
 #include <mem/memobj.h>
 
+#error "obsolete code".
 
 //! structure for an area controller.
 typedef struct pgAreaSet {

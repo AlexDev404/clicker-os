@@ -78,9 +78,13 @@ int pgaBestFitBySize(void *searched_key, void *found_key)
 int pgaLocateSizeUID(void *key1, void *key2)
 {
   pgAreaSKey *k1=key1, *k2=key2;
-  if (k1->uid->owner != 
+
+  // we have no proposed area yet. Do the full search
+  if (k1->uid->owner != k2->uid->owner)
+    return (k2->uid->owner < k1->uid->owner)?AVL_SEARCH_BIGGER:AVL_SEARCH_SMALLER;
+  
   if (k1->size!=k2->size) 
-    return (k1->size > k2->size)?1:-1;
+    return (k1->size > k2->size)?AVL_SEARCH_BIGGER:AVL_SEARCH_SMALLER;
   else return ((int)k1->uid - (int) k2->uid);
 }
 
@@ -144,4 +148,93 @@ kStatus _pgaInsert(pgAreaSet* pga, pgAreaInfo *nfo)
   ksemSignal(pga->lock);
 
   return intleave(ok);
+}
+
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(pgAreaSet*,x) //#
+pgAreaSet* //#!type
+//! builds an area manager.
+/*! the area set is ready to be filled with pgaSetup() and has the
+ *  correct cell allocator and access synchronizer.
+ */
+pgAreaSet* pgAreaSetCreate() {
+  pgAreaSet *me=NULL;
+
+  enter(DBMEM|DBALLOC,"pgAreaSet::pgAreaSet()");
+  
+ sign("* allocating memory ...\n");
+ if (!(me=kalloc(KMEM_USER,sizeof(pgAreaSet))))
+   errlog(KLOG_ERROR,KERR_NOMEM,"cannot create area object");
+ sign("* creating sub-objects ...\n");
+ 
+ *me=(pgAreaSet) {
+   bySize:avlNew(sizeof(nfo.sz),sizeof(pgAreaKey),pgaLocateSizeUID),
+   byAddr:avlNew(sizeof(nfo.ad),sizeof(pgAreaKey),pgaCompareByAddr),
+   
+   lock:ksemNew(1),
+   alloc:cmReuseBySize(sizeof(pgAreaInfo)),
+ };
+ if (!me->alloc) errlog(KLOG_ERROR,0,"cannot get a region allocator");
+ if (!me->bySize || !me->byAddr) errlog(KLOG_ERROR,0,"cannot create tree");
+ 
+ return xleave(pgAreaSet*, me);
+ 
+ error:
+ if (i) ksemSignal(space->lock);
+ if (me->byAddr) avlKill(me->byAddr);
+ if (me->bySize) avlKill(me->bySize);
+ if (me->lock) ksemKill(me->lock);
+ if (me) kfree(me);
+ return NULL;
+}
+
+#!error(error)
+#!type(pgAreaInfo *)
+pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
+{
+  pgAreaInfo *nfo=NULL;
+  enter(DBMEM,"pga::setup");
+  ksemWait(pgAreaSet->lock); // readProlog
+
+  if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
+
+  sign("setting up [%x..%x]=>%s@%x on %x\n",base,limit,owner->_class->pname,
+       owner,set);
+  anykey();
+
+  sign("- allocating using %x",set->alloc);
+  if (!(nfo=set->alloc->new(set->alloc))) 
+    errsign(KERR_NOMEM,"cannot allocate memory for the new area info");
+  
+  sign("initializing info structure @%x",nfo);
+  *nfo=(pgAreaInfo){
+    sz:{k:(pgAreaSKey){size:(limit-base)+1,best:0,uid:nfo}},
+    ad:{k:(pgAreaAKey){base:base,limit:limit,uid:nfo}},
+    owner:owner,
+  };
+
+  sign("inserting in the byAddr tree @%x",set->byAddr);
+  anykey();
+  if (!avlAdd(set->byAddr,nfo,NULL)) 
+    errlog(KLOG_ERROR,"PGA: trying to insert an area [%x..%x]=>%s@%x" 
+	   "overlaps with existing areas", base,limit, owner->_class->pname,
+	   owner);
+
+  if (owner->_class->mode==MOCLASS_POOL) {
+    sign("inserting in the bySize tree @%x",set->bySize);
+    if (!avlAdd(set->bySize,nfo,NULL)) {
+      avlDel(set->byAddr,nfo);
+      errlog(KLOG_WARNING,"PGA: unexpected insertion failure of [%x..%x]=>%s@%x",
+	     base,limit, owner->_class->pname,owner);
+    }
+  }
+  ksemSignal(set->lock);
+  return xleave(pgAreaInfo*,nfo);
+
+ error:
+  if (nfo) set->alloc->free(set->alloc,nfo);
+  ksemSignal(set->lock);
+  return NULL;
 }
