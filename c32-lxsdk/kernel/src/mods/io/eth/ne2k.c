@@ -73,6 +73,11 @@ server "dev.net" {
 int _ne2kHandler(int no, void *data)
 {
   struct ne2kDevice *dev=(struct ne2kDevice*)data ;
+  byte isr ;
+  kprint("\n********** Ne2K ISR **********\n") ;
+  isr = inb(dev->ioport + INTERRUPTSTATUS) ;
+  kprint("ne2k: interruptstatus reg %2x\n",isr) ;
+  kprint("********** Ne2K ISR **********\n") ;
   return SUCCESS;
 }
 
@@ -147,8 +152,8 @@ kStatus attachDevice(ioDeviceNfo *dev)
   makePciResource(&d->pci->pci_id,PCICFG_BASEADDR0,&(d->baseAddr),ione2kModule) ;
   d->ioport = d->baseAddr.req.ports.lo ;
   sign("using ioport %x\n",d->ioport) ;
-  initNe2k(d) ;
   irqSetHandler(irq(d->pci->irqLine),&ne2kHandler,_ne2kHandler,(void*)(&d),IRQ_ACTIVE | IRQ_LEVELBLOCK,IRQ_PNORMAL);
+  initNe2k(d) ;
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
   return intleave(SUCCESS);
 }
