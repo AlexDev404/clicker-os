@@ -4,6 +4,8 @@
  */
 declare {
 #include <sys/timer.h>
+  typedef unsigned delay_t;
+  typedef unsigned time_t;
 } end
 
 service timing {
