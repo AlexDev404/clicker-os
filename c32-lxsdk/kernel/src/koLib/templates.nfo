@@ -1,3 +1,4 @@
+<!-- -*- html -*- -->
 <template author="pype" date="6.1.3">
   <class cast="store" name="cursor">
     <descr> 
@@ -70,12 +71,12 @@
 	</code>
 
 	<fig>
-	  v[cmControl __ "new()" "free()"]:ctl |> 
-	  v[block1 __ "id=0" nbfree ]:b1 ->^next 
-	  v[block2 __ "id=1" nbfree]:b2 ->^next ...
+	  v[cmControl __ "new()" "free()"]:ctl -|> 
+	  v[block1 __ "id=0" nbfree ]:b1 -->^next 
+	  v[block2 __ "id=1" nbfree]:b2 -->^next ...
 	  ?ctl? --^auth [kRefTable]:kr
-	  ?kr? /@"[0]" ?b1?
-	  ?kr? /@"[1]" ?b2?
+	  ?kr? -/@"[0]" ?b1?
+	  ?kr? -/@"[1]" ?b2?
 	</fig>
       </imp>
       <imp name="freeing">
