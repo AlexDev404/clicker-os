@@ -12,6 +12,7 @@
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
+#define __TIMING_NOTIFY_PREFIX(x) tin##x
 #include <api/kernel.api>
 #include <api/iobasics.api>
 #include <slang.h>
@@ -107,7 +108,7 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   *req=(timeRequest){
     deadline:when,
     mode: mode,
-    event: id,
+    signal: {event: id},
     id: uid++,
     proc:proc,
   };
@@ -148,9 +149,22 @@ static int _handler(int no, void *data)
     queue->deadline--;
     while (queue && !queue->deadline) {
       sign("deadline occured for %x",queue->id);
-      eSend(queue->proc,queue->event,queue->id,0);
-      rq=queue; queue=queue->next;
-      free(rq);
+      switch(queue->mode) {
+      case TIME_SINGLE_EVENT:
+	eSend(queue->proc,queue->signal.event,queue->id,0);
+	rq=queue; queue=queue->next;
+	free(rq);
+	break;
+      case TIME_NOTIFY:
+	*(queue->signal.byte)++;
+	rq=queue; queue=queue->next;
+	free(rq);
+	break;
+      default:
+	rq=queue; queue=queue->next;
+	free(rq);
+	break;
+      }
     }
   }
   leave();
@@ -162,33 +176,72 @@ kStatus init()
   enter(DBIO|DBINIT,"timer::init");
   sign("installing IRQ0 handler\n");
   irqSetHandler(irq(0),&timeHandler,_handler,NULL,
-		IRQ_ACTIVE|IRQ_LEVELBLOCK,2);
+		IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
   sign("creating semaphore for uid_sync");
   uid_sync=ksemNew(1);
 
   return intleave(SUCCESS);
 }
 
+
+//! cancels a request.
+int _cancel(void *nul, register struct ti_cancel_msg* m)
+{
+  timeRequest *rq=NULL,*prev=NULL;
+  enter(DBIO|DBSTORE,"timer::cancel");
+  ksemWait(uid_sync);
+  
+  sign("sweeping");
+  for (rq=queue;rq->id!=m->id;prev=rq,rq=rq->next) sign(".");
+  
+  if (!rq) return intleave(KERR_NOENT);
+
+  if (rq->next) {
+    rq->next->deadline+=rq->deadline;
+  }
+  if (prev) prev->next=rq->next;
+  else queue=rq->next;
+  return intleave(KDSE_OK);
+}
+
 server("iobasics","timing")
 implements("wakeup")
+method("cancel") _cancel(void* nul, register struct ti_cancel_msg* m);
 method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m) 
 {
   m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
-	       m->delay,TIME_ONE_SHOT);
+	       m->delay,TIME_SINGLE_EVENT);
   return KDSE_OK;
 }
 
 method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
 {
   m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
-	       m->when - *uptime,TIME_ONE_SHOT);
+	       m->when - *uptime,TIME_SINGLE_EVENT);
   return KDSE_OK;
 }
 end
+implements("notify")
+method("cancel") _cancel(void* nul, register struct ti_cancel_msg* m);
+method("setAfter") _setafter2(void *nul, register struct tin_setAfter_msg* m)
+{
+  m->id=_setup((eId)m->notify,getSysGlocals()->thread->pnfo,
+	       m->delay, TIME_NOTIFY);
+  return KDSE_OK;
+}
+method("setAt") _setat2(void *nul, register struct tin_setAt_msg* m)
+{
+  m->id=_setup((eId)m->notify, getSysGlocals()->thread->pnfo,
+	       m->when - *uptime, TIME_NOTIFY);
+  return KDSE_OK;
+}
+end
+
 end
 
 
 service("timing","default")
-     interface("wakeup",{"setAfter","setAt"});
+     interface("wakeup",{"cancel","setAfter","setAt"});
+     interface("notify",{"cancel","setAfter","setAt"});
      interface("clock",{"getUptime","getSystime"});
 end

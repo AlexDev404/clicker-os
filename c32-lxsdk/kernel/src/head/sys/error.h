@@ -48,6 +48,7 @@ typedef enum kError {
   KERR_MCODE,  //!< invalid resource method id.
   KERR_STARVE, //!< some resources are exhausted
   KERR_FORMAT, //!< some external file has not the appropriated format.
+  KERR_HARDWARE, //!< hardware command went bad
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure

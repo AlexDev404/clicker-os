@@ -4,6 +4,8 @@
  ** Ata drivers scanning                                         **
  **--------------------------------------------------------------**
  ** Initial release : Pype - 10.02.03                            **
+ **    massively inspired from ATA.C driver of The Mobius        **
+ **    $Id: atascan.c,v 1.3 2003/03/21 16:43:54 pype Exp $    **
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
@@ -21,12 +23,36 @@
 #include <sys/process.h>
 #include <sys/thread.h>
 
+ioOwner ioAtaModule;
+
 symbols 
 /*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
  *  if the system doesn't know it ;)
  */
 import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
+group("system.io")
+group("port")
+objexp("IDE0") 
+     ioResource idePrimaryPort=IO_PORTS_DEF(REG_BASE0,
+					    REG_BASE0+15,&ioAtaModule);
+objexp("IDE0-ctrl")
+     ioResource idePrimaryCtrl=IO_PORTS_DEF(REG_BASE0+REG_CTL,
+					    REG_BASE0+REG_CTL,&ioAtaModule);
+objexp("IDE1") 
+     ioResource ideSecondaryPort=IO_PORTS_DEF(REG_BASE1,
+					    REG_BASE1+15,&ioAtaModule);
+objexp("IDE1-ctrl")
+     ioResource ideSecondaryCtrl=IO_PORTS_DEF(REG_BASE1+REG_CTL,
+					    REG_BASE1+REG_CTL,&ioAtaModule);
 end
+group("irq")
+objexp("IDE0") ioResource idePrimaryIrq=IO_IRQ_DEF(ATA_IRQ0);
+objexp("IDE1") ioResource ideSecondaryIrq=IO_IRQ_DEF(ATA_IRQ1);
+end
+end
+end
+
+
 /*! waits for a given amount of microsecond, assuming the amount of cycles
  *  needed for one microsecond has been stored in cpuspeed.
  */
@@ -48,6 +74,78 @@ _nanosleep(unsigned count)
 
 }
 
+ataDeviceNfo* _createDeviceNfo() 
+{
+  ataDeviceNfo* nfo=NULL;
+  nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
+	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE
+	     ATA_NFO_SERIAl_SIZE+ATA_NFO_FIRMWARE_SIZE);
+  
+  if (!nfo) 
+    *nfo=(ioAtaDevice){
+      ID:0, mode:ATA_PHYSICAL_DEVICE,
+      info:{
+	physical:{
+	  serial=(nfo+1),
+	  firmware=(nfo+1)+ATA_NFO_SERIAL_SIZE,
+	  model=(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
+	}
+      },
+      geo:(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE,
+    };
+  return nfo;
+}
+
+void _printable_status(byte status, char *target)
+{
+  char *decoder="EICDSWRB";
+  char *t;
+  target[8]=0;
+  for (t=target;t<target+8;t++,status=status>>1,decoder++) 
+    if (status&1) *t=*decoder;
+    else *t='-';
+}
+
+
+//! waits until a given condition appears on the STATUS register.
+/*! this is a busy-waiting loop (assuming the controller will respond
+ *  fast enough). As it can wait up to 5000 clock tics, it should be
+ *  wise to start re-scheduling or to make it probed by the timer if
+ *  it hasn't turned to the proper value after the first IRQ0 fired
+ *  up.
+ *
+ *  WARNING: it might turn to a dead end if interrupts are disabled.
+ */
+kStatus _waitFor(volatile ioAtaController *ctrl, byte mask, byte value) 
+{
+  timeID notifier;
+  byte status;
+
+  enter(DBIO|DBSYNC,"ata::waitfor");
+  ctrl->timeout=0;
+  if ((inb(ctrl->base+REG_STATUS)& mask)==value) return intleave(SUCCESS);
+
+  sign("programming the time-out: ");
+  notifier=timing_notify_setAfter(5000,&ctrl->timeout);
+  
+  do {
+    status=inb(ctrl->base+REG_STATUS);
+  } while ((status & mask)!=value && !ctrl->timeout);
+  
+  if (ctrl->timeout) {
+    char pstatus[9];
+    _printable_status(status, pstatus);
+    log(KLOG_WARNING,0,"ATA[%s]: timeout (guru meditation %s)",
+	ctrl->pname,pstatus);
+    ctrl->needreset++;
+    return intleave(FAIL);
+  } else {
+    timing_notify_cancel(notifier);
+    return intleave(SUCCESS);
+  }
+}
+
+
 
 //! send a "reset" command to the controller.
 /*! that command is just a pulse with "RESET|INT_DISABLE" on the control
@@ -56,7 +154,7 @@ _nanosleep(unsigned count)
 void ataReset(ioAtaController *ctrl)
 {
   enter(DBIO,"ataCtrl::reset");
-  sign("/~~");
+  sign("/--");
   outb(ctrl->base+REG_CTL,CTL_RESET|CTL_INTDISABLE);
   /** here should come a small delay, 400ns according to Mobius */
   _nanosleep(400);
@@ -70,9 +168,49 @@ void ataReset(ioAtaController *ctrl)
 /*! the ioAtaDeviceNfo for primary slave will be in
  *  kds://system.device.disk.ide0.slave
  */
-char drive_names[]={"master","slave"};
+char drive_name[]={"master","slave"};
 
 
+kStatus ataIdentifyDrive(volatile ioAtaController *ctrl, 
+			 int drive, ataIdentify *info)
+{
+  timeID notifier;
+
+  enter(DBIO|DBINIT,"ataCtrl::identify");
+
+  ctrl->handler->info.flags|=IRQ_ACTIVE;
+
+  sign("selecting driver");
+  if (!_waitfor(ctrl, STATUS_BSY,0)) 
+    errsign(KERR_HARDWARE,"controller not ready");
+  outb(ctrl->base+REG_LDH,ldh_init(drive));
+  if (!_waitfor(ctrl, STATUS_BSY,0))
+    errsign(KERR_HARDWARE,"drive not ready");
+  sign("sending the command byte.\n");
+  ksemWait(ctrl->lock);
+  outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
+  ctrl->command=ATA_IDENTIFY;
+  ctrl->status=STATUS_BSY;
+  ksemSignal(ctrl->lock);
+
+  sign("
+  notifier=timing_notify_setAfter(5000,ctrl->timeout);
+  
+  
+
+
+
+
+
+
+
+//! check whether the controller identified by CTRL is present or not.
+/*! if the controller exists, then we register it as 
+ *  "kds://system.device.set.(ctrl->pname).controller" and we start
+ *  scanning the drives on that controller.
+ *
+ *  inspiration comes from mobius://src/drivers/ata.c?AtaInitController
+ */
 kStatus ataInitController(ioAtaController *ctrl)
 {
   byte r;
@@ -97,30 +235,42 @@ kStatus ataInitController(ioAtaController *ctrl)
     return intleave(FAIL);
   } else sign("ok.\n");
 
+  sign("- adding controller to KDS");
   kdset=(kdsNamer*)kdsRegister(_kds("system.device.disk"),ctrl->pname,KSET(NULL));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
   for (i=0;i<DRIVES_PER_CONTROLLER;i++) {
-    ioAtaDeviceNfo *nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
-			       sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE
-			       ATA_NFO_SERIAl_SIZE+ATA_NFO_FIRMWARE_SIZE);
-    if (!nfo) errsign(0,"can't create info structure");
-    *nfo=(ioAtaDevice){
-      ID:0, mode:ATA_PHYSICAL_DEVICE,
-      info:{
-	physical:{
-	  serial=(nfo+1),
-	  firmware=(nfo+1)+ATA_NFO_SERIAL_SIZE,
-	  model=(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
-	}
-      },
-      geo:(nfo+1)+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE,
-    };
+    ioAtaDeviceNfo *nfo=NULL;
+    ataIdentify info;
+
+    sign("- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
+    if (!ataIdentify(ctrl,i,info)) 
+      continue;
+    sign("- creating device info ...\n")
+    if (!(nfo=_createDeviceNfo())) 
+      errsign(0,"can't create info structure");
     
+  }
 
 }
 
+
+
+irqHandler ataPrimaryCtrlIrq={pname:"ata primary controller"}:
+irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"}:
+
+ioAtaController ataPrimary={
+  pname:"ide0",
+  base:REG_BASE0,
+  irq:ATA_IRQ0,
+};
+
+ioAtaController ataSecondary={
+  pname:"ide1",
+  base:REG_BASE1,
+  irq:ATA_IRQ1,
+};
 
 
 /**
@@ -134,7 +284,22 @@ kStatus init()
 {
   enter(DBIO|DBINIT,"ATA::scan");
 
+  sign("installing IRQ handlers for controller operations...\n");
+  irqSetHandler(irq(ATA_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
+		&ataPrimary, IRQ_LEVELBLOCK,IRQ_PHIGH);
+  irqSetHandler(irq(ATA_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
+		&ataSecondary,IRQ_LEVELBLOCK,IRQ_PHIGH);
   
+  sign("preparing controller structures...\n");
+  ataPrimary->handler=&ataPrimaryCtrlIrq;
+  ataSecondary->handler=&ataSecondaryCtrlIrq;
+
+  ataPrimary->lock=ksemNew(1);
+  ataSecondary->lock=ksemNew(1);
+
+  sign("initializing...\n")
+  ataInitController(&ataPrimary);
+  ataInitController(&ataSecondary);
   
-  leave();
+  return intleave(SUCCESS);
 }

@@ -3,8 +3,10 @@
  **----------------------------------------------------------**
  ** Initial Release : import from The Mobius project         **
  **                   mobius.sf.net                          **
- ** $Id: ata.h,v 1.2 2003/03/20 20:46:09 pype Exp $   **
+ ** $Id: ata.h,v 1.3 2003/03/21 16:43:54 pype Exp $   **
  **************************************************************/
+
+#include <sys/io.h>
 
 
 /* I/O Ports used by winchester disk controllers. */
@@ -100,6 +102,44 @@
 #define ATAPI_SECTOR_SIZE       2048
 #define DRIVES_PER_CONTROLLER   2
 
+
+//! result structure for the ATA_IDENTIFY command
+/*! this is how the data are structured in the "virtual sector" returned
+ *  when we call ATA_IDENTIFY command. If it don't please you, complain
+ *  to the hdd manufacturers :)
+ */
+struct ataIdentify
+{
+  short config;		/* obsolete stuff */
+  short cylinders; 	   /* logical cylinders */
+  int  :16;
+  short heads;		   /* logical heads */
+  int :16; // useless
+  int :16; // useless
+  short sectors;		  /* logical sectors */
+  short vendor_id[3];
+  char serial[20];		/* serial number */
+  int :16;
+  int :16;
+  short vend_bytes_long;	  /* no. vendor bytes on long cmd */
+  char firmware[8];
+  char model[40];
+  short mult_support;	  /* vendor stuff and multiple cmds */
+  short _reserved_48;
+  short capabilities;
+  short _reserved_50;
+  short pio;
+  short dma;
+  short _reserved_53;
+  short curr_cyls; 	   /* current logical cylinders */
+  short curr_heads;	/* current logical heads */
+  short curr_sectors;	  /* current logical sectors */
+  uint32_t capacity;		  /* capacity in sectors */
+  short _pad[256-59];	  /* don't need this stuff for now */
+};
+
+
+
 /*!
  *  imported from mobius::ata_drive_t
  *  Note: it seems to make sense to distinguish logical cylinders (used
@@ -124,16 +164,28 @@ typedef struct ioAtaGeometry {
  */
 typedef struct ioAtaController {
   char *pname; //!< identifies the controller within KDS.
-  ushort base; //!< base address to access this controller
-  kMutex lock; //!< guarantees exclusive access to the controller.
-  byte command; //!< what is this for ??
-  byte status; //!< and this ??
-  byte needReset; //!< ?
+  io_port base; //!< base address to access this controller
+  kSemaphore *lock; //!< guarantees access to the controller.
+  /*!< a kMutex wouldn't be wise in a code that expects so much
+   *   from interrupts
+   */
+  byte timeout; //!< used to get notified from time outs ...
+  byte command; //!< stores the last command issued.
+  byte status; //!< stores the lat status read out.
+  byte needReset; //!< set to true when something went wrong.
+  /*!< if this byte is true, then the next command will reset the
+   *   controller before anything else.
+   */
+  io_interrupt irq; //!< which interrupt is this controller related to ?
+  irqHandler *handler;
 } ioAtaController;
 
 typedef enum ioAtaMode {
+  ATA_DEAD_DEVICE,
   ATA_PHYSICAL_DEVICE,
   ATA_PARTITION_DEVICE,
+} ioAtaMode;
+
 
 #define ATA_NFO_SERIAL_SIZE 20
 #define ATA_NFO_FIRMWARE_SIZE 8

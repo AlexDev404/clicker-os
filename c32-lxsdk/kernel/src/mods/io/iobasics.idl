@@ -9,6 +9,10 @@ declare {
 
 service timing {
   interface wakeup {
+    /** removes a request from the system
+     */
+    void cancel(timeID id);
+    
     /** ask the system to be waken up after a given time offset.
      *  The delay will be expressed in system ticks.
      */
@@ -18,6 +22,18 @@ service timing {
      */
     timeID setAt(time_t when; eId event) id;
   }
+
+
+  interface notify {
+    /** removes a request from the system
+     */
+    void cancel(timeID id);
+    /** ask the system to change a variable at a given time offset.
+     */
+    timeID setAfter(delay_t delay; byte* notify) id;
+    timeID setAt(delay_t when; byte* notify) id;
+  }
+
   interface clock {
     /** how long has the system been up and running ?
      */
