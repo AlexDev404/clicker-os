@@ -66,10 +66,10 @@ void mod_check(summary *info)
       int size;
       fseek(f,0,SEEK_END);
       size=(int)ftell(f);
-      App.xheaders_size+=8+size;
       App.xheaders[i].size=size;
+      App.xheaders_size+=8+size;
       fclose(f);
-    }
+    } else App.xheaders[i].size=-1; // mark as a bad kext.
   }
   sign("detected %i bytes in %i extra headers",App.xheaders_size,App.xheaders_cnt);
   leave();
@@ -118,7 +118,10 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
 
     memcpy(&(kext.magic),App.xheaders[i].tag,4);
     kext.size=App.xheaders[i].size;
-    if (fwrite(&kext,sizeof(kext),1,f)==1) {
+    if (kext.size==0) fprintf(stderr,"WARNING: extension %s has null size\n",
+			      App.xheaders[i].tag);
+    // there is no point opening the file if the extension's size is 0.
+    if (kext.size!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && kext.size!=0) {
       char data[kext.size];
       FILE* source=fopen(App.xheaders[i].file,"r");
       if (!source || fread(data,1,kext.size,source)!=kext.size) readError();

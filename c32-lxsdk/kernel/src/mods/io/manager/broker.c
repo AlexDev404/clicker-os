@@ -17,6 +17,9 @@ kdsNamer *ioBuses;
 client("sys.kds","module",{"load","remove"}) ModulesClient;
 client("sys.files","map") sys_filesClient;
 
+#undef __FAIL_RETURN
+#define __FAIL_RETURN(x) goto fail
+
 //! decode a driver information (from the driver file itself).
 /*! we already have a pointer on the raw kdrv_header structure
  *  describing the driver and the size of this structure. 
@@ -28,34 +31,56 @@ client("sys.files","map") sys_filesClient;
  *
  *  Note that the module is not actually loaded.
  */
-_addDriver(struct kdrv_header* raw, char* modname, int size) {
+kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   char *busname=raw->data+raw->bus_offset;
+  int len=strlen(modname),i;
   ioBusNfo *bus=NULL;
   ioDriverNfo *drv=NULL;
   void *tank=NULL;
 
   enter(DBIO|DBSTORE,"ioBroker::addDriver");
-  
-  if (bus=kdsLookup(ioBuses,busname,NULL).ptr) {
-    int len=strlen(modname),i;
-
-    drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo));
-    tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioFeature*));
-    drv->name=tank;
-    drv->bus=bus;
-    
-    memcpy(tank,modname,len+1); tank+=len+1;
-    drv->features=tank; tank+=raw->nbfeatures*sizeof(ioFeature*);
-    memcpy(tank,raw+raw->features_offset,size-raw->features_offset);
-
-    for (i=0;i<raw->nbfeatures;i++) {
-      drv->features[i]=(ioFeature*)tank;
-      tank+=drv->features[i]->size;
-    }
-    drv->next=bus->drivers;
-    bus->drivers=drv;
+  if (len>8) len=8;
+  bus=kdsLookup(ioBuses,busname,NULL).ptr;
+  if (!bus) {
+    if (!(bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) errsign(KERR_NOMEM,"!bus");
+    *bus=(ioBusNfo){kdsIntern(ioBuses->dom,busname)};
+    if (!kdsRegister(ioBuses,busname,KOBJ(bus))) errsign(0,"can't register");
   }
+  log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
+
+  drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo));
+
+  sign("initializing driver structure @%x",drv);
+
+  if (!(tank=kalloc(KMEM_USER,len+1+size+raw->nbfeatures*sizeof(ioFeature*))))
+    errsign(KERR_NOMEM,"can't allocate driver info");
+  drv->name=tank;
+  drv->bus=bus;
+  
+  memcpy(tank,modname,len); tank+=len+1; *(char*)(tank-1)=0;
+  drv->features=tank; 
+  tank+=raw->nbfeatures*sizeof(ioFeature*);
+  memcpy(tank,raw->data+raw->features_offset,size-raw->features_offset);
+  
+  sign("indexing %i features",raw->nbfeatures);
+  for (i=0;i<raw->nbfeatures;i++) {
+    drv->features[i]=(ioFeature*)tank;
+    tank+=drv->features[i]->size;
+  }
+  sign("adding into system.io.bus.%s.*",busname);
+  drv->next=bus->drivers;
+  bus->drivers=drv;
+  log(KLOG_LOG,0,"successfully added info for driver [%s]",drv->name);
+  return intleave(SUCCESS);
+ fail:
+  sign("something got wrong. recovering ...");
+  if (tank) kfree(tank);
+  if (drv) kfree(drv);
+  return intleave(FAIL);
 }
+
+#undef __FAIL_RETURN
+#define __FAIL_RETURN(x) return x
 
 //! extracts the driver header from a module file.
 /*! We have to read the module header and then we read bytes of the
@@ -88,7 +113,8 @@ kStatus _scanSFSFile(char *name)
       sign("got driver info");
       _addDriver((struct kdrv_header*) data, name, ext.size);
       anykey();
-    } else idx+=ext.size;
+    }
+    idx+=ext.size+8;
   }
   sfsClose(img);
   return intleave(SUCCESS);
@@ -117,7 +143,7 @@ _scanSFSDirectory(SFSdirentry *directory)
       i++;
     }
   }
-  log(KLOG_LOG,0,"ioBroker found %i driver(s)\n");
+  log(KLOG_LOG,0,"ioBroker found %i driver(s)\n",i);
   sign("done\n");
   leave();
 }
