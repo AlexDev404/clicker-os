@@ -15,10 +15,10 @@ $(BINDIR)/%.o: %.c ../head/*.h
 	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
 
 clean:
-	@echo '  * tools.misc.shared.clean'
+	@echo '  * modmaker.misc.clean'
 	@echo '    Cleaning object files ...'
 	@ -$(RM) *.o $(NOERROR)
 	@echo '    Cleaning backup files...'
 	@ -$(CLEANUP) $(NOERROR)
-	@echo '  * tools.misc.shared.clean: Done.'
+	@echo '  * modmaker.misc.clean: Done.'
 

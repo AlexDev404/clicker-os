@@ -33,4 +33,4 @@ clean:
 	@ -$(RM) cfrename$(EXE_SUFFIX) $(NOERROR)
 	@ -$(RM) *.o  $(NOERROR)
 	@ -$(RM) bin$(DIRSEP)*.o  $(NOERROR)
-	@ $(CLEANUP) $(NOERROR)
+	@ -$(CLEANUP) $(NOERROR)
