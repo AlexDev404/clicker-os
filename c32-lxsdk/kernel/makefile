@@ -36,7 +36,7 @@ KdsObjs=bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
 	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o
 
 TaskObjs=bin/thread.o bin/dispatch.o bin/defsched.o bin/events.o bin/process.o\
-	bin/schshare.o bin/procman.o
+	bin/schshare.o bin/mrhyde.o
 #bin/resource.o
 
 kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) $(KdsObjs) \

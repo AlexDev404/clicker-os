@@ -7,7 +7,7 @@ cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall
 rulebody=../rule.mak
 
 objects=$(bin)/thread.o $(bin)/dispatch.o $(bin)/defsched.o $(bin)/events.o \
-	$(bin)/process.o $(bin)/schshare.o $(bin)/procman.o
+	$(bin)/process.o $(bin)/schshare.o $(bin)/mrhyde.o
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
