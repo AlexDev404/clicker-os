@@ -31,6 +31,7 @@
 
 extern console logCon;
 extern int switching;
+extern int initLevel;
 
 kMutex irqLock;
 
@@ -247,10 +248,10 @@ void irqSetHandler(int intno, irqHandler *toset,
   irqHandler *curr;
 
   enter(DBINIT,"irq::setHandler");
-
-  log(KLOG_LOG,0,"adding handler %x, code=%x, info=%x for irq %i",
-      toset,code,flags,intno);
-
+  if(initLevel>INIT_STAGE1) {
+    log(KLOG_LOG,0,"adding handler %x, code=%x, info=%x for irq %i",
+	toset,code,flags,intno);
+  }
   kSysLock(&irqLock);
 
   sign("checking intno (%2x): ",intno);
@@ -289,7 +290,7 @@ void irqSetHandler(int intno, irqHandler *toset,
   sign("prev=%x , *prev=%x\ntoset= %x , toset->next = %x\n",
 	prev,*prev,toset,toset->next);
   kSysUnlock(&irqLock);
-  anykey();
+  //  anykey();
 #ifdef __PARANOIA__
   backup_list[intno]=irqListHead(intno);
 #endif  
