@@ -33,6 +33,7 @@ enum ioResourceClass {
   IO_PORTS, 
   IO_DMACHANNEL, 
   IO_IRQCHANNEL,
+  IO_MAXCLASSES,
 };
 
 

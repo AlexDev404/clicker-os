@@ -11,12 +11,6 @@
 #include <api/kernel.api>
 
 
-#define ioMemToString ioToString
-#define ioPortToString ioToString
-#define ioDmaToString ioToString
-#define ioIrqToString ioToString
-
-
 char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 {
   int n;
@@ -42,16 +36,61 @@ char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
   return xleave(char*, buf);
 }
 
+dword ioLookup(kdsRecognizer* oracle, kdsObject obj, 
+	       char *path, byte *type)
+{
+  static char *fields[]={"lo","hi","channel",NULL};
+  ioResource* res=obj;
+  byte tp=KDS_INVALID;
+
+  switch(*path) {
+  case '*':
+    v=(dword) acCtor(fields);
+    tp=KDS_POINTER;
+    break;
+  case 'l':
+    if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
+      v=res->req.mem.lo;
+      tp=KDS_ATOMIC|KDSA_INTEGER;
+    }
+    break;
+  case 'h':
+    if (res->clss == IO_MEMORY || res->clss==IO_PORTS) {
+      v=res->req.mem.hi;
+      tp=KDS_ATOMIC|KDSA_INTEGER;
+    }
+    break;
+  case 'c':
+    if (res->clss == IO_DMACHANNEL || res->clss==IO_IRQCHANNEL) {
+      v=res->req.dma;
+      tp=KDS_ATOMIC|KDSA_INTEGER;
+    }
+    break;
+  default:
+    break;
+  }
+  if (type) *type=tp;
+  return v;
+}
+
+int ioExecute(kdsRecognizer *oracle, kdsObject obj, char *action, void *args)
+{
+  log(LOG_ERROR,KERR_NOIMP,"operation %s not implemented on system.io.*");
+  return FAIL;
+}
+
+void ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
+{
+  // add code to check if no resource conflict occurs ...
+  ((ioResource *)obj)->uid=serial;
+}
+
+
 kStatus init()
 {
   static char *classes[]={ "mem", "port", "dma", "irq", NULL };
 
-  static kdsRecognizer recognizers[] = {
-    kdsRecognizerInit(ioMem),
-    kdsRecognizerInit(ioPort),
-    kdsRecognizerInit(ioDma),
-    kdsRecognizerInit(ioIrq),
-  }
+  static kdsRecognizer recognizer = kdsRecognizerInit(io);
 
   kdsNamer *system=kdsLookup(NULL,"system",NULL);
   kdsNamer *io=NULL;
@@ -66,7 +105,7 @@ kStatus init()
     for (i=0; classes[i]; i++) {
       if (!(store=kdsRegister(io,classes[i],KMKSET(KDS_HAS_REVERSE_INDEX,32))))
 	errsign(0,"cannot create system.io.%s",classes[i]);
-      if (!(kdsRegister(store,"?",KPTR(recognizers+i))))
+      if (!(kdsRegister(store,"?",KPTR(&recognizer))))
 	errsign(0,"cannot register recognizer for system.io.%s",classes[i]);
     }
     
