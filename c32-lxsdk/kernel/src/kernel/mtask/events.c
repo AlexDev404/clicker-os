@@ -13,14 +13,16 @@
 #include <sys/thread.h>
 #include <sys/events.h>
 
-//! this is a trick to ensure they won't display ;)
-#define DBEVENT 65535
-
-
 #define newPending() (ePending*)kalloc(KMEM_USER,sizeof(ePending))
 #define freePending(x) kfree(x)
 #define newRequest() (eRequest*)kalloc(KMEM_KERNEL,sizeof(eRequest))
 #define freeRequest(x) kfree(x)
+
+
+
+
+
+
 
 
 /*********************************************************************

@@ -1,0 +1,8 @@
+<teacup author="pype" date="4.1.3">
+  <component cast="mtask" name="events">
+    <info name="lifecycle" title="Life Cycle of an Event">
+      <step title="Emission">
+	The event emission is started with |eSend| which will analyze the
+	target PID and the event ID, check the current process has the credits
+	to send that kind of event to that process and then build the 
+	\struct@eMsg{"event message"}.

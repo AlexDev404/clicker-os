@@ -115,7 +115,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
   kStatus ok=FAIL;
   enter(DBEVENT|DBSTORE,"eventQueue::enqueue");
   
-    kSysLock(queue->lock);
+  kSysLock(queue->lock);
 
   if (m=_newMsg(id,d1,d2)) {
     if (queue->tail) {
@@ -132,6 +132,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
       queue->emergency[queue->ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
       sign("enqueued as emergency[%i]\n",queue->ecount);
       queue->ecount++;
+      queue->state|=EQUEUE_EMERGENCY;
       seterrno(KTE_EVENT_EMERGENCY);
       ok=SUCCESS;
     } else {
@@ -140,10 +141,25 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
       eDropped();
     }
   }
-  
+  if (ok) eActivate(queue);
   kSysUnlock(queue->lock);
   return intleave(ok);
 }
+
+kStatus eActivate(eQueue *queue)
+{
+  enter(DBEVENT|DBSTORE,"eventQueue::activate");
+  
+  if (queue->state & EQUEUE_ACTIVE) errsign(errno,"already activated");
+  if (!queue->owner) errsign("no queue owner");
+
+  queue->next=queue->owner->events.queues;
+  queue->owner->events.queues=queue;
+  queue->state|=EQUEUE_ACTIVE;
+
+  return intleave(SUCCESS);
+}
+
 
 kStatus eEmergency (eQueue *queue, eMsg *target) 
 {

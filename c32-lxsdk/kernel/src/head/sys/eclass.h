@@ -28,6 +28,19 @@ typedef struct eMsg {
 #define EQUEUE_EMERGENCY_SIZE 2
 
 
+typedef enum eQueueState{
+  EQUEUE_ACTIVITY_MASK=0xff,
+  EQUEUE_EMPTY=0,
+  EQUEUE_ACTIVE=1,
+  EQUEUE_EMERGENCY=2,
+
+  EQUEUE_OPTIONS_MASK=0xff00,  
+  EQUEUE_BYTHREAD=0x100, //!< the queue is thread-dedicated
+  EQUEUE_BYCLASS=0x200,  //!< the queue is event class-dedicated
+  EQUEUE_ALLOW_SPECIAL_SCHEDULING=0x400, 
+  //!< the thread can be pushed in urgent queue by the scheduler.
+} eQueueState;
+
 //! every eMsg will be stored in an eQueue until a thread read them.
 /*! eMsg should be stored in a cell-allocated microkernel area.
  *  Because we want the system to be as reliable as possible, 
@@ -35,13 +48,17 @@ typedef struct eMsg {
  *  kernel events, and we also wish that kernel events never
  *  get lost.
  */
-
 typedef struct eQueue {
-  eMsg emergency[EQUEUE_EMERGENCY_SIZE]; //!< a pre-allocated storage for kernel message
+  kThread *owner; //!< the thread to be waken up when a message is added.
+  struct eQueue *next; //!< the "active queues" list.
+  eQueueState state;
+  eMsg emergency[EQUEUE_EMERGENCY_SIZE]; 
+  //!< a pre-allocated storage for kernel message
   /*!< this is used in case of "NOMEM" only. 
    *   the kernel message will then be added to the emergency[] array
    *   and the thread will be waken up.
    */
+  
   //! counts emergency messages that are present.
   int ecount;
   eMsg *messages; //!< other "normal" message are here.
@@ -86,7 +103,6 @@ typedef struct eHandler {
 kError eEnqueue(eQueue *q, eId, dword, dword);
 
 
-
 //! check for a emergency message and store it into target
 /*! if there is no ememrgency message, the target is left 
  *  unmodified and the call returns "FAIL".
@@ -102,3 +118,48 @@ eMsg* eDequeue(eQueue *q);
 #endif
 
 
+//! The event store
+/*! This is a set of [EID..EID] -> eDefinition that knows what should
+ *  be done when an event is received.
+ */
+
+typedef struct eStore {
+  struct kProcess *owner;
+  avl_object *store;
+  eId mask;
+  /*!< the mask can be used to quickly discard some events, classes, etc.
+   */
+  struct eStore *more;
+  /*!< Event stores can be chained so that an event that can't be resolved
+   *   using the head-store can be tested with further stores. This gives
+   *   a facility to fall back to the default behaviour when a system 
+   *   event were hooked and is now restored.
+   */
+} eStore;
+
+
+//! looks up the given event store and get the eDefinition that matches it.
+/*! if the event eId hasn't been set up in that store or if it correspond to
+ *  a handler that has not been activated (EVT_DROP or EVT_CHECKFLAG with the
+ *  check byte left to 0), then NULL is returned.
+ */
+eDefinition* eResolve(eStore *,eId);
+
+
+
+
+
+/*! a resolved and pending event.
+ */
+typedef struct eTask {
+  struct eTask *next; //!< next pending event in the same priority class
+  struct eDefinition* def; //!< the resolved definition for the event.
+  eId id;
+  dword data[2];
+} eTask;
+  
+
+//! events-related variables stored at thread level.
+typedef struct eThreadVars {
+  eQueue *queues; //!< all the active queues for that thread are here.
+};
