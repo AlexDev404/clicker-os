@@ -1,5 +1,11 @@
 /* -- slang -- */
-
+/***********************************************************************
+ ** API to the events system.                                         **
+ **-------------------------------------------------------------------**
+ ** Initial release : pype, feb.2003                                  **
+ ** Last change: added eWait() and eCancel().                         **
+ ** Last debug: target=_newStore(...) in eRegister(EOPT_CREATE)       **
+ ***********************************************************************/
 #include <api/process.h>
 
 /*! as it seems dangerous to cancel the handler while handling the event,
@@ -216,7 +222,7 @@ kStatus eRegister(eId from, eId to, ePriority prio, eHandler *hndlr, char* key)
     sign(".");
   sign("%s\n",target?"<found>":"<not found>");
   if (!target && (prio&EOPT_CREATE))
-    _newStore(sg->thread->pnfo,key,0);
+    target=_newStore(sg->thread->pnfo,key,0);
 
   if (!target) errlog(KLOG_ERROR,KTE_EVENT_NOSTORE,
     "evtapi.c: cannot get a target store to register [%x..%x]",from,to);

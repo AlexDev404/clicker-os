@@ -45,8 +45,10 @@ static int _handler(int no, void *data)
 
   pgNbFaults=0;
 #ifdef __PARANOIA__
+#ifdef __VISUAL_CLOCK__
   /** flash the upper-left corner of the screen */
   (*(char*)a2l((char*)0xB8003))++;
+#endif
 #endif
 }
 /**** modinit_h ****/

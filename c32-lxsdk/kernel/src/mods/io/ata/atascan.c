@@ -58,7 +58,7 @@ end
 /*! the ioAtaDeviceNfo for primary slave will be in
  *  kds://system.device.disk.ide0.slave
  */
-char drive_name[]={"master","slave"};
+char *drive_name[]={"master","slave"};
 
 eId ataTimeOutEvent;
 eId ataCtrlCompleteEvent;
@@ -89,12 +89,14 @@ _nanosleep(unsigned count)
 ioAtaDeviceNfo* _createDeviceNfo() 
 {
   ioAtaDeviceNfo* nfo=NULL;
-  enter(DBIO|DBSTORE,"ataDeviceNfo::ataDeviceNfo");
+  enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
   nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
 	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
 	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE);
   
   if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
+  sign("initializing ataDeviceNfo structure @ %x",nfo);
+  anykey();
   *nfo=(ioAtaDeviceNfo){
     ID:0, mode:ATA_PHYSICAL_DEVICE,
     info:{
@@ -139,13 +141,14 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
   byte status;
   volatile byte *timeout=&(ctrl->timeout);
 
-  enter(DBIO|DBSYNC,"ata::waitfor");
+  enter(DBIO,"ata::waitfor");
   *timeout=0;
   if ((inb(ctrl->base+REG_STATUS)& mask)==value) return intleave(SUCCESS);
 
   sign("programming the time-out: ");
+  anykey();
   notifier=timing_notify_setAfter(5000,&(ctrl->timeout));
-  
+  sign("5000 ticks to go for %x",notifier);
   do {
     status=inb(ctrl->base+REG_STATUS);
   } while ((status & mask)!=value && !*timeout);
@@ -159,6 +162,8 @@ kStatus _waitFor(ioAtaController *ctrl, byte mask, byte value)
     return intleave(FAIL);
   } else {
     timing_notify_cancel(notifier);
+    sign("wait_for completed succesfully. status=%i",status);
+    anykey();
     return intleave(SUCCESS);
   }
 }
@@ -173,11 +178,11 @@ void ataReset(ioAtaController *ctrl)
 {
   enter(DBIO,"ataCtrl::reset");
   sign("/--");
-  outb(ctrl->base+REG_CTL,CTL_RESET|CTL_INTDISABLE);
+  outb(CTL_RESET|CTL_INTDISABLE,ctrl->base+REG_CTL);
   /** here should come a small delay, 400ns according to Mobius */
   _nanosleep(400);
 
-  outb(ctrl->base+REG_CTL,0);
+  outb(0,ctrl->base+REG_CTL);
   sign("\\__");
   leave();
 }
@@ -191,30 +196,33 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   eId e;
   volatile byte *timeout=&(ctrl->timeout);
 
-  enter(DBIO|DBINIT,"ataCtrl::identify");
+  enter(DBIO,"ataCtrl::identify");
 
   ctrl->handler->info.flags|=IRQ_ACTIVE;
 
-  sign("selecting driver");
+  sign("selecting driver:");
+  anykey();
   if (!_waitFor(ctrl, STATUS_BSY,0)) 
     errsign(KERR_HARDWARE,"controller not ready");
-  outb(ctrl->base+REG_LDH,ldh_init(drive));
+  outb(ldh_init(drive),ctrl->base+REG_LDH);
   if (!_waitFor(ctrl, STATUS_BSY,0))
     errsign(KERR_HARDWARE,"drive not ready");
   sign("sending the command byte.\n");
+  anykey();
   ksemWait(ctrl->lock);
-  outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
+  outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   ctrl->command=ATA_IDENTIFY;
   ctrl->status=STATUS_BSY;
   ctrl->requestor=getSysGlocals()->thread;
   ksemSignal(ctrl->lock);
   
-  log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s",ctrl->pname,
-      drive_name[drive]);
+  log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
+      drive_name[drive],drive);
 
   notifier=ti_setAfter(5000,ataTimeOutEvent);
   
-//  e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent);
+  sign("waiting for event");
+  e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent,NULL);
   if (e==ataTimeOutEvent) {
     log(KLOG_LOG,0,"operation timed out");
     return intleave(FAIL);
@@ -225,13 +233,15 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     
     log(KLOG_DEBUG,0,"ATA_IDENTIFY completed");
     ti_cancel(notifier);
-    
+    sign("extracting data from disk ...");
     for (i=0;i<256;i++) ptr[i]=inw(ctrl->base+REG_DATA);
     log(KLOG_LOG,0,"found %s - %s - %s",info->model, info->firmware, 
 	info->serial);
+    sign("done\n");
+    anykey();
     return intleave(SUCCESS);
   }
-  
+  return intleave(FAIL);
 }
   
 
@@ -266,31 +276,40 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  of this actual content (no controller  --> port is read as a constant)
    */
   ataReset(ctrl);
+  anykey();
   r=inb(ctrl->base + REG_CYL_LO);
-  outb(ctrl->base + REG_CYL_LO, ~r);
+  outb((~r),ctrl->base + REG_CYL_LO);
+  sign("read out %i,",r);
   if (inb(ctrl->base + REG_CYL_LO) == r)  {
-    sign("not found, sorry.\n");
+    sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
     return intleave(FAIL);
   } else sign("ok.\n");
 
-  sign("- adding controller to KDS");
+  sign("- adding controller to KDS...");
+  anykey();
   kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname,KSET(NULL));
   if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
+
+  sign("done\n");
 
   for (i=0;i<DRIVES_PER_CONTROLLER;i++) {
     ioAtaDeviceNfo *nfo=NULL;
     struct ataIdentify info;
 
     sign("- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
+    anykey();
     if (!ataIdentifyDrive(ctrl,i,&info)) 
       continue;
     sign("- creating device info ...\n");
+    anykey();
     if (!(nfo=_createDeviceNfo())) 
       errsign(0,"can't create info structure");
-    
+    kdsRegister(kdset,drive_name[i],KPTR(nfo));
   }
-  
+  sign("- all done\n");
+  anykey();
+  return intleave(SUCCESS);
 }
 
 
@@ -299,6 +318,7 @@ kStatus _controllerISR(int no, void *c)
   ioAtaController *ctrl=c;
   
   ctrl->status = inb(ctrl->base + REG_STATUS);
+  log(KLOG_DEBUG,"ATA[%s] : interrupt %i",ctrl->pname, ctrl->status);
   eSend(ctrl->requestor->pnfo, ataCtrlCompleteEvent, 
 	ctrl->command, ctrl->status);
   return SUCCESS;
@@ -333,6 +353,9 @@ kStatus init()
   kdsNamer *n=kdsLookup(NULL,"system",NULL).set;
 
   enter(DBIO|DBINIT,"ATA::scan");
+
+  sign("- creating namespace");
+  anykey();
   kdsDisks=(kdsNamer*)kdsRegister(n,"device.disk",KSET(NULL));
   n=(kdsNamer*)kdsRegister(n,"events.io-ata",KSET(NULL));
 
@@ -340,6 +363,7 @@ kStatus init()
   ataCtrlCompleteEvent=kdsRegister(n,"ctrl-complete",KSERIAL());
 
   sign("installing IRQ handlers for controller operations...\n");
+  anykey();
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
 		&ataPrimary, IRQ_LEVELBLOCK,IRQ_PHIGH);
 
@@ -347,6 +371,7 @@ kStatus init()
 		&ataSecondary,IRQ_LEVELBLOCK,IRQ_PHIGH);
   
   sign("preparing controller structures...\n");
+  anykey();
   ataPrimary.handler=&ataPrimaryCtrlIrq;
   ataSecondary.handler=&ataSecondaryCtrlIrq;
 
@@ -354,8 +379,13 @@ kStatus init()
   ataSecondary.lock=ksemNew(1);
 
   sign("initializing...\n");
+  anykey();
   ataInitController(&ataPrimary);
+  sign("initializing again...\n");
+  anykey();
   ataInitController(&ataSecondary);
   
+  sign("all done\n");
+  anykey();
   return intleave(SUCCESS);
 }

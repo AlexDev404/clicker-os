@@ -214,7 +214,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   notifier=ti_setAfter(5000,ataTimeOutEvent);
   
-  e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent);
+//  e=eWait(ataTimeOutEvent,ataCtrlCompleteEvent);
   if (e==ataTimeOutEvent) {
     log(KLOG_LOG,0,"operation timed out");
     return intleave(FAIL);

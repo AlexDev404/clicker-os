@@ -1844,3 +1844,8 @@ h@cked?	Hmmm i have the modules loaded, but nothing tells the module manager
 
 	I'll try third option first as it only implies a modification on the
 	modules themselves.
+	
+26.3.3	
+n1ght	i was wondering why i couldn't initialize bochs' hdd ...
+	what a fool.
+	i was using outb (port, value) instead of outb(value, port)
