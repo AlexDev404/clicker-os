@@ -34,8 +34,8 @@ irqHandler timeHandler={pname:"iobasics:timer.c"};
 symbols group("system.io")
  objexp("port.PIT")
      ioResource PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
-  end
-  group("services-var.sys.timer")
+     end
+     group("services-var.sys.timer")
      export("queue") timeRequest *queue=NULL;
      export("uid") timeID uid=1;
   end

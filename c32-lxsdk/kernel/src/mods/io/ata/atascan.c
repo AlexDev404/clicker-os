@@ -27,6 +27,8 @@
 
 ioOwner ioAtaModule;
 
+client("timing","notify") timing_notifyClient;
+
 symbols 
 /*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
  *  if the system doesn't know it ;)
@@ -35,17 +37,13 @@ import("system.hardware.cpuspeed") unsigned cpuspeed=1000;
 group("system.io")
 group("port")
 objexp("IDE0") 
-     ioResource idePrimaryPort=IO_PORTS_DEF(REG_BASE0,
-					    REG_BASE0+15,&ioAtaModule);
-objexp("IDE0-ctrl")
-     ioResource idePrimaryCtrl=IO_PORTS_DEF(REG_BASE0+REG_CTL,
-					    REG_BASE0+REG_CTL,&ioAtaModule);
+     ioResource idePrimaryPort=IO_PORTS_DEF(REG_BASE0, REG_BASE0+15,&ioAtaModule);
+objexp("IDE0ctrl")
+     ioResource idePrimaryCtrl=IO_PORTS_DEF(REG_BASE0+REG_CTL, REG_BASE0+REG_CTL,&ioAtaModule);
 objexp("IDE1") 
-     ioResource ideSecondaryPort=IO_PORTS_DEF(REG_BASE1,
-					    REG_BASE1+15,&ioAtaModule);
-objexp("IDE1-ctrl")
-     ioResource ideSecondaryCtrl=IO_PORTS_DEF(REG_BASE1+REG_CTL,
-					    REG_BASE1+REG_CTL,&ioAtaModule);
+     ioResource ideSecondaryPort=IO_PORTS_DEF(REG_BASE1, REG_BASE1+15,&ioAtaModule);
+objexp("IDE1ctrl")
+     ioResource ideSecondaryCtrl=IO_PORTS_DEF(REG_BASE1+REG_CTL, REG_BASE1+REG_CTL,&ioAtaModule);
 end
 group("irq")
 objexp("IDE0") ioResource idePrimaryIrq=IO_IRQ_DEF(AT_IRQ0,&ioAtaModule);
@@ -184,10 +182,10 @@ kStatus ataIdentifyDrive(volatile ioAtaController *ctrl,
   ctrl->handler->info.flags|=IRQ_ACTIVE;
 
   sign("selecting driver");
-  if (!_waitfor(ctrl, STATUS_BSY,0)) 
+  if (!_waitFor(ctrl, STATUS_BSY,0)) 
     errsign(KERR_HARDWARE,"controller not ready");
   outb(ctrl->base+REG_LDH,ldh_init(drive));
-  if (!_waitfor(ctrl, STATUS_BSY,0))
+  if (!_waitFor(ctrl, STATUS_BSY,0))
     errsign(KERR_HARDWARE,"drive not ready");
   sign("sending the command byte.\n");
   ksemWait(ctrl->lock);
@@ -233,8 +231,8 @@ kStatus ataInitController(ioAtaController *ctrl)
    */
   ataReset(ctrl);
   r=inb(ctrl->base + REG_CYL_LO);
-  out(ctrl->base + REG_CYL_LO, ~r);
-  if (in(ctrl->base + REG_CYL_LO) == r)  {
+  outb(ctrl->base + REG_CYL_LO, ~r);
+  if (inb(ctrl->base + REG_CYL_LO) == r)  {
     sign("not found, sorry.\n");
     return intleave(FAIL);
   } else sign("ok.\n");
@@ -250,7 +248,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     struct ataIdentify info;
 
     sign("- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
-    if (!ataIdentify(ctrl,i,info)) 
+    if (!ataIdentifyDrive(ctrl,i,&info)) 
       continue;
     sign("- creating device info ...\n");
     if (!(nfo=_createDeviceNfo())) 
@@ -261,9 +259,17 @@ kStatus ataInitController(ioAtaController *ctrl)
 }
 
 
+kStatus _controllerISR(int no, void *c)
+{
+  ioAtaController *ctrl=c;
+  
+  ctrl->status = inb(ctrl->base + REG_STATUS);
+  return SUCCESS;
+}
 
-irqHandler ataPrimaryCtrlIrq={pname:"ata primary controller"}:
-irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"}:
+
+irqHandler ataPrimaryCtrlIrq={pname:"ata primary controller"};
+irqHandler ataSecondaryCtrlIrq={pname:"ata secondary controller"};
 
 ioAtaController ataPrimary={
   pname:"ide0",
@@ -292,17 +298,18 @@ kStatus init()
   sign("installing IRQ handlers for controller operations...\n");
   irqSetHandler(irq(AT_IRQ0),&ataPrimaryCtrlIrq,_controllerISR,
 		&ataPrimary, IRQ_LEVELBLOCK,IRQ_PHIGH);
+
   irqSetHandler(irq(AT_IRQ1),&ataSecondaryCtrlIrq,_controllerISR,
 		&ataSecondary,IRQ_LEVELBLOCK,IRQ_PHIGH);
   
   sign("preparing controller structures...\n");
-  ataPrimary->handler=&ataPrimaryCtrlIrq;
-  ataSecondary->handler=&ataSecondaryCtrlIrq;
+  ataPrimary.handler=&ataPrimaryCtrlIrq;
+  ataSecondary.handler=&ataSecondaryCtrlIrq;
 
-  ataPrimary->lock=ksemNew(1);
-  ataSecondary->lock=ksemNew(1);
+  ataPrimary.lock=ksemNew(1);
+  ataSecondary.lock=ksemNew(1);
 
-  sign("initializing...\n")
+  sign("initializing...\n");
   ataInitController(&ataPrimary);
   ataInitController(&ataSecondary);
   
