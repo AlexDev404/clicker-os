@@ -364,6 +364,7 @@ cmObject *cmReuse(cmClass *clss, int size)
 
 /*! @} */
 end
+end
 
 //==================================================================
 // UTILITY METHODS

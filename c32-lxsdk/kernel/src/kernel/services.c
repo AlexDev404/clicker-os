@@ -40,8 +40,8 @@ group("ksyms")
      export("SOSptr") extern struct SOSptr Sptr;
 group("core")
      export("lzSystem") extern struct lzObject lzSystem;
-end
-end
+     end // group ksyms.core
+     end // group ksyms
 end
 
 server("microKernel","sys.kds")
@@ -74,13 +74,15 @@ group("services-var")
      group("display")
      extern export("smallBox") dspBoxPattern smallBox;
      extern export("bigBox") dspBoxPattern bigBox;
-     end
+     end // group dispplay
+
      /*     group("sys")
 	    group("kds")
 	    //     extern export("root") kdsNamer *kdsMain;
 	    end
 	    end*/
-end
+
+end // group services-var
 group("ksyms")
      export("kds-all") kdsProcPtr *kds_all_functions[]={
        (kdsProcPtr*)kdsSend,(kdsProcPtr*)kdsAddClient,
@@ -91,8 +93,8 @@ group("ksyms")
        (kdsProcPtr*)kdsUpdate,(kdsProcPtr*) kdsFindPath,
        (kdsProcPtr*)kdsIntern,(kdsProcPtr*)kdsValidate,(kdsProcPtr*)kdsDiscard
      };
-     end
-end
+end // group ksyms
+end // symbols
 
 
 symbols

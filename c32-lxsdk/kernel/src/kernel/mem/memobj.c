@@ -1,4 +1,4 @@
-/* -- slang -- */
+/* -- was using slang -- */
 #define __MEMOBJ_C
 /********************************************************
 **      memory objects support                         **

@@ -34,8 +34,8 @@ kStatus moInit()
   return SUCCESS;
 }
 
-symbols group("ksyms.mo")
-
+symbols 
+group("ksyms.mo")
      export("findSystemClass")
 //! get the root copy of a memory class from it's symbolic id.
 /*! unlike what happens with moFindClass, no cloning operation
@@ -219,3 +219,6 @@ moClass *moFindClass(char *name)
   }
   return xleave(moClass*,it);
 }
+
+end // group
+end // symbols
