@@ -3,8 +3,8 @@ include ../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
-SUBDIRS=debug memobjs tests modman pgdebug
-#  pager2 user procman process ee io
+SUBDIRS=debug memobjs tests modman pgdebug procman
+#  pager2 user process ee io
 # modsupport is now obsolete ...
 #modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
 mods-start=debug pgdebug memobjs

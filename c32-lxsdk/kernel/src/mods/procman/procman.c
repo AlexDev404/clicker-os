@@ -131,6 +131,13 @@ void getPids()
 	break;
      }
    }
+   if (!lastViewable) {
+     showed[0]=(struct pidmsg){
+       pid:	getSysGlocals()->thread->pnfo->pid,
+       proc:    getSysGlocals()->thread->pnfo
+     };
+     lastViewable++;
+   }
    leave();
 }
 
@@ -347,8 +354,9 @@ method("refresh") _refresh(void *s,console *con){
   displayProcessTable(con);
   displayProcessInfos(con);
 
-  if (showed[viewed].proc->stat==KPROC_RUNNING ||
-      showed[viewed].proc->stat==KPROC_BUILDING	){
+  if (showed[viewed].proc && 
+      (showed[viewed].proc->stat==KPROC_RUNNING ||
+       showed[viewed].proc->stat==KPROC_BUILDING)){
   switch(subpannel){
   case THREADS_PANNEL:
 	displayThreadsPannel(con);
@@ -397,14 +405,17 @@ void sliderg(console* con, char k)
   sendRefresh(con);
 }
 
+
 void killpid(console *con, char k)
 {
+#ifdef __DEL_KILLS__
   if (dbPagingSetSpace) {
     dbPagingSetSpace(showed[0].proc->space);
   }
   if (viewed)
     procKill(showed[viewed].proc,NULL);
   viewed=0;
+#endif
   sendRefresh(con);
 }
 
