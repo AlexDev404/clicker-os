@@ -17,20 +17,24 @@ void init()
 {
   unsigned video=
     syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
-  unsigned char *vram;
+  unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
 
   if (!video) *((unsigned*)0xdeadbeaf)=1;
-  vram=(unsigned char *)
-    syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (int[]){0x115}, sizeof(int));
-
+  {
+    struct dev__display_modes_setMode_msg m={
+      mode:0x115
+    };
+    if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, &m, sizeof(m))==KDSE_OK)
+      vram=m.vram;
+  }
   if (!video) *((unsigned*)0xdeadbeaf)=2;
   
   for (row=0;row<600;row++) {
     for (col=0;col<800;col++,vram+=3) {
-      vram[0]=0;
-      vram[1]=(row+col)/25;
-      vram[2]=44+row/30;
+      vram[0]=255;
+      vram[1]=(row+col)/12;
+      vram[2]=44+row/22;
     }
   }
 }

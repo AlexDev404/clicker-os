@@ -7,6 +7,7 @@
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 #include <mem/pglist.h>
+#include <x86/descrtbl.h>
 
 using "dev.display":modes as video;
 
@@ -142,32 +143,32 @@ server "dev.display" {
       vmi=vbeGetModeInfo(m->mode);
 
       if (vmi) {
-	struct pgFlist pf={
+	struct pgfList pf={
 	  from: mm_abs2mm(vmi->physbase),
 	  to:   mm_abs2mm(vmi->physbase+vbe->vib->totalMemory*65536),
 	  next:NULL,
 	};
-	pgAreaInfo pi=
+	pgAreaInfo* pi=
 	  pgaAlloc(NULL,vbe->vib->totalMemory*65536,
 		   getSysGlocals()->thread->pnfo->userSpace,
 		   &fbObject);
 	pgSetMap(pgaBase(pi), pgaLimit(pi), &pf, PGMAP_READWRITE);
-      }
-      {
-	word selector=segUser();
-	m->vram=pgaBase(pi)-segGetBase(selector);
-	log(KLOG_DEBUG,0,"frame buffer mapped at user address %x\n",
-	    m->vram);
-      }
 
-      log(KLOG_DEBUG,0,"switching to mode %x",m->mode);
-      sign("ready to switch to mode %x\n",in.x.bx);
-      anykey();
-      vm86_callBIOS(0x10,&in,&out,NULL);
-      log(KLOG_DEBUG,0,"BIOS replied with %4x", out.x.ax);
-      if (out.x.ax != 0x004f) return intleave(KERR_PARAM);
-      /* we need to map phys... before we can do some painting there */
-      
+	{
+	  word selector=segUser();
+	  m->vram=pgaBase(pi)-segGetBase(selector);
+	  log(KLOG_DEBUG,0,"frame buffer mapped at user address %x\n",
+	      m->vram);
+	}
+
+	log(KLOG_DEBUG,0,"switching to mode %x",m->mode);
+	sign("ready to switch to mode %x\n",in.x.bx);
+	anykey();
+	vm86_callBIOS(0x10,&in,&out,NULL);
+	log(KLOG_DEBUG,0,"BIOS replied with %4x", out.x.ax);
+	if (out.x.ax != 0x004f) return intleave(KERR_PARAM);
+	/* we need to map phys... before we can do some painting there */
+      }
       return intleave(KDSE_OK);
     }
   }
