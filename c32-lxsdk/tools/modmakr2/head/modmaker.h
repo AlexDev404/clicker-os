@@ -29,6 +29,7 @@ typedef struct SectionInfo {
 } SectionInfo;
 
 #define INVALID_ADDR 0xFFFFFFFFL
+#define SECTION_ADDR 0xFFFFFFFEL
 
 typedef struct SymTable {
   char *name; //! the name of the symbol

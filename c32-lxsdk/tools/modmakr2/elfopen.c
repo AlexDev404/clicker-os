@@ -135,7 +135,7 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 
   for (i=0;i<symtab->sh_size/symtab->sh_entsize;i++) {
     if (fread(&temp,1,sizeof(temp),f)!=sizeof(temp)) readError();
-    sign("%i : \t%x (%i) class=%i\t",
+    sign("%i : \t%x\t (%i) class=%i\t",
 	 i,temp.st_value,temp.st_shndx,temp.st_info);
 
     tgt[i].name=(temp.st_name?strings+temp.st_name:"**NONAME**");
@@ -154,9 +154,11 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
     case STT_OBJECT:
     case STT_FUNC:
       if (temp.st_shndx>0 && temp.st_shndx<=sum->nbSections && 
-	  ELF32_ST_BIND(temp.st_info)==STB_GLOBAL) {
+	  (ELF32_ST_BIND(temp.st_info)==STB_GLOBAL||
+	   ELF32_ST_BIND(temp.st_info)==STB_WEAK)) {
+	sign("\tbase@%x",sum->sectionsBase[temp.st_shndx]);
 	//	if (!(temp.e_sclass==C_STAT && temp.e_type==T_NULL))
-	tgt[i].addr=sum->sectionsBase[temp.st_shndx-1]+temp.st_value;
+	tgt[i].addr=sum->sectionsBase[temp.st_shndx]+temp.st_value;
 	//	else tgt[i].addr=temp.e_value; // section ;)
 	sign("<%x>\n",tgt[i].addr);
       } else {
@@ -171,6 +173,8 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 	}
 	break;
       case STT_SECTION:
+	tgt[i].addr=sum->sectionsBase[temp.st_shndx];
+	break;
       case STT_FILE:
 	fprintf(stderr,"dunno what to do with %s related to section %i\n",
 		tgt[i].name, temp.st_shndx);
@@ -499,23 +503,30 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
 	 ELF32_R_SYM(temp.r_info));
     if (sum->symbols[ELF32_R_SYM(temp.r_info)].fromsection!=0) {
       /* regular relocation */
-      elf_symbolvalue(sum,ELF32_R_SYM(temp.r_info));
+      ulong sv = elf_symbolvalue(sum,ELF32_R_SYM(temp.r_info));
       switch(ELF32_R_TYPE(temp.r_info)) {
       case R_386_32: {
 	/* absolute relocation : adding target. */
 	sign("  old value was %x -- relocated to %x\n",
 	     *((ulong*)(s->data+(temp.r_offset))),
-	     *((ulong*)(s->data+(temp.r_offset)))+target);
+	     *((ulong*)(s->data+(temp.r_offset)))+target+sv);
 	*((ulong*)(s->data+(temp.r_offset)))+=target;
 	s->relocs=lCons(s->base+temp.r_offset,s->relocs);
 	s->nbreloc++;
 	break;
       }
-      case R_386_PC32:
+      case R_386_PC32: {
       	/* relative relocation : just linking. */
-	sign("  old value was %x -- no relocation is necessary\n",
-	     *((ulong*)(s->data+temp.r_offset)));
+	sign("  old value was %x -- linked to %x\n",
+	     *((ulong*)(s->data+temp.r_offset)),
+	     *((ulong*)(s->data+temp.r_offset)) + sv - 
+	     (temp.r_offset + s->base)
+	     
+	     );
+	*((ulong*)(s->data+temp.r_offset))+=sv -(temp.r_offset+s->base);
+
 	break;
+      }
       default: {
 	static char *reloc_modes[]={
 	  "NONE","32","PC32","GOT32","PLT32","COPY",
