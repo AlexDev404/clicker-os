@@ -1,13 +1,11 @@
-/* -- slang -- */
 #include <sys/global.h>
 #include <koLib/list.h>
 #include <mem/cellman.h>
-#include <slang.h>
+@plugin "symbols.pl"
 
-symbols
-export("koLib.misc.listCellProvider")
-cmObject *kolistCellProvider=NULL;
-end
+group "koLib.misc" {
+  cmObject* export("listCellProvider") kolistCellProvider=NULL;
+}
 
 cmInit kolistCmInit={
   KMEM_KERNEL,KMEM_USER,

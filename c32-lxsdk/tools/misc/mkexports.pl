@@ -23,7 +23,7 @@ my @files=@ARGV;
 print OUT <<___
 /* THIS FILE HAS BEEN GENERATED AUTOMATICALLY
  * --- PLEASE DO NOT MODIFY ---
- * by: tools/misc/mkexports.pl 
+ * by: tools/misc/mkexports.pl (c) S. Martin 2004
  * on: @ARGV
  * 4 : $ENV{USER}\@$ENV{HOSTNAME}
 ___
@@ -106,6 +106,15 @@ foreach (@files) {
 print OUT "   {KDSX_END}\n";
 
 print OUT "\n};\n\n";
+close OUT;
+
+if ($exports{__target_filename}) {
+  print STDERR "invoking mksyms for $exports{__target_filename}.sym\n";
+  system 'perl', "$ENV{CLICKER}/tools/misc/mksyms.pl",
+    $exports{__target_filename},
+      "$ENV{CLICKER}/kernel/src/head/api/$exports{__target_filename}.sym",
+	"$outname.c";
+}
 
 
 # we have one 'implement' entry per server. It may contain any number

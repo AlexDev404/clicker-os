@@ -180,7 +180,7 @@ kStatus vsetsKdsSetup()
   set_class sample;
   kdsNamer* class;
   class=(kdsNamer*)kdsRegister(NULL,"koLib.set.class",
-		    KDS_SET,(kdsValue){i:0});
+			       KDS_SET,(kdsValue){i:0});
 
   kprint("preparing koLib.set.class");
   anykey();

@@ -382,50 +382,57 @@ sub process {
     # we create it, process any tag and use the remaining 
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
-      push @{$context->{body}}, "@lineno\n";
+      if (not $lists_depth) {
+	push @{$context->{body}}, "@lineno\n";
 #	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
 #      @lastlineno=@lineno;
       
-      &create_new_block();
-      #      push @{$context->{body}}, "// entering BLOCK on $input\n";
-      $context->{indent}=$indent;
-      $indent.=$options{indent};
-      push @running, {type=>'SBLK', content=>''};
-      if (@tagged) {
-	&process_tags('BLOCK');
-	push @{$context->{upper}->{body}},&flatten(\@running);
+	&create_new_block();
+	#      push @{$context->{body}}, "// entering BLOCK on $input\n";
+	$context->{indent}=$indent;
+	$indent.=$options{indent};
+	push @running, {type=>'SBLK', content=>''};
+	if (@tagged) {
+	  &process_tags('BLOCK');
+	  push @{$context->{upper}->{body}},&flatten(\@running);
+	} else {
+	  $context->{name}=&flatten(\@running);
+	}
       } else {
-	$context->{name}=&flatten(\@running);
+	push @running,{type=>'LSEP',content=>'{'};
       }
     }
 
     # the block is complete. We can now add the 'template'
     # to the upper block's body.
     if ($input=~s/^\}[\s\t]*//) {
-      my $upper = $context->{upper};
-
-      # blocks like enums, structure initialization, etc. does not
-      # end with an instruction, so we need to operate on remaining
-      # things in such cases ...
-      &process_tags('EBLCK') if @tagged;
-      push @{$context->{body}}, $indent . &flatten(\@running);
-      &{$context->{whendone}} if exists $context->{whendone};
-
-      #      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
-      push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
-	if !$context->{naked};
-      push @{$upper->{body}}, "@{$context->{init}}";
-      push @{$upper->{body}}, "@{$context->{body}}\n";
-      push @{$upper->{body}}, "@{$context->{cleanup}}";
-      push @{$upper->{body}}, $context->{indent}."}\n"
-	if !$context->{naked};
-      $indent=$context->{indent};
-      $context=$upper;
+      if (not $lists_depth) {
+	my $upper = $context->{upper};
+	
+	# blocks like enums, structure initialization, etc. does not
+	# end with an instruction, so we need to operate on remaining
+	# things in such cases ...
+	&process_tags('EBLCK') if @tagged;
+	push @{$context->{body}}, $indent . &flatten(\@running);
+	&{$context->{whendone}} if exists $context->{whendone};
+	
+	#      push @{$upper->{body}}, "// leaving BLOCK on $input\n";
+	push @{$upper->{body}}, $context->{indent} . $context->{name}. "{\n"
+	  if !$context->{naked};
+	push @{$upper->{body}}, "@{$context->{init}}";
+	push @{$upper->{body}}, "@{$context->{body}}\n";
+	push @{$upper->{body}}, "@{$context->{cleanup}}";
+	push @{$upper->{body}}, $context->{indent}."}\n"
+	  if !$context->{naked};
+	$indent=$context->{indent};
+	$context=$upper;
+      } else {
+	push @running,{type=>'LSEP',content=>'}'};
+      }
     }
-
     push @running, {type=>'LSEP', content=>','}
       if ($input =~ s/^,[\s\t]*//);
-
+    
     if ($l == length $input) {
       $input =~ s/([^\s\ta-zA-Z_0-9\(\)\{\},;]+)[\s\t]*//;
       push @running, {type=>'OPER', content=>$1};

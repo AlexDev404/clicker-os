@@ -30,7 +30,7 @@
 #include <koLib/cursor.h>
 #include <sys/kalloc.h>
 #include <sys/error.h>
-#include <slang.h>
+
 
 #include "noexport.h"
 
@@ -904,3 +904,6 @@ void btShow(bTree *tree, void (*show)(void* record))
 }
 
 #endif
+
+
+

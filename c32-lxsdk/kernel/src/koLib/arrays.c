@@ -12,7 +12,7 @@
  ** Initial release : pype@30.03.03                       **
  ***********************************************************/
 @plugin "symbols.pl"
-@symbols "kernel";
+symbols "kernel";
 
 #include <sys/global.h>
 #include <sys/kalloc.h>

@@ -8,7 +8,7 @@ $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
 my $ctx=new Tokens::Context('symbols');
 $ctx->sethook(\&group_block_hook,'group');
-$ctx->sethook(\&symbols_hook,'@symbols');
+$ctx->sethook(\&symbols_hook,'symbols');
 $ctx->terminator(\&write_back_exports);
 
 # lists the groups
@@ -29,6 +29,15 @@ true;
 sub write_back_exports {
   dbmopen %exports, $export_file_name ,0600;
   $QUIET or print STDERR "writing exports for $context->{name}\n";
+
+  if (exists $context->{symbols_filename}) {
+    !$exports{__target_filename} 
+      or $exports{__target_filename} eq $context->{symbols_filename}
+	or die ".exports is already bound to $exports{__target_filename}, cannot rebind to $context->{symbols_filename}";
+    $exports{__target_filename}=$context->{symbols_filename}
+  } else {
+    print STDERR "no 'symbols ...' defined\n";
+  }
 
   @building=();
   &write_exports_for(\%groups,"");
@@ -66,7 +75,7 @@ sub symbols_hook {
   my ($mode,$tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
-  $mode eq 'INSTR' or die "unexpected '\@symbols' in mode '$mode'";
+  $mode eq 'INSTR' or die "unexpected 'symbols' in mode '$mode'";
 
   if ($code->match(0,qw(THIS LITT EOI))) {
     my $filename=$code->content(1);

@@ -7,6 +7,10 @@ use Tokens::Context;
 $ENV{C32QUIET} or print STDERR "[client.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
+my $export_file_name=".exports";
+$export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}
+  if exists $ENV{CMSYMBOLS_EXPORT_FILE};
+
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
 
@@ -32,7 +36,7 @@ sub write_back_exports {
   unshift @{$context->{init}}, "#include <sys/global.h>\n";
   unshift @{$context->{init}}, "#include <api/kernel.api>\n";
 
-  dbmopen %exports, ".exports",0666;
+  dbmopen %exports, $export_file_name, 0600;
 
   $QUIET or print STDERR "writing exports for $context->{name}\n";
 

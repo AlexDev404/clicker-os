@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******** avl.c *********************************************************
  ** binary balanced trees (AVL)                                        **
  **--------------------------------------------------------------------**
@@ -12,12 +11,14 @@
  ** pype - 09.05.01 - force "root->up=NULL" after deletion             **
  ** pype - 01.07.03 - root->up=NULL must check root!=NULL first        **
  ************************************************************************/
+@plugin "symbols.pl"
+
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <sys/kalloc.h>
 #include <mem/cellman.h>
 #include <koLib/cursor.h>
-#include <slang.h>
+
 #include "noexport.h"
 
 /*=======================================================================
@@ -39,21 +40,20 @@
 static void _avlBalance(avlNode *from,avlNode *to,char add);
 void* _avlSeek(avlTree* tree,void* key,avlNode **up,int *lastdir);
 
-symbols group("koLib.set")
-     export("avl")
-//------------------------------------------------------------------------
-//! class structure for AVL trees
-/*! Defines virtual functions we will use and set caps.
- *///---------------------------------------------------------------------
-avl_class
-setAvlClass=avl_init(0,avlNew,avlKill,
-		     SET_REFS|SET_SORTED|SET_FIND_N_MAP|SET_CALLER_ALLOC,
-		     avlAdd, 
-		     (avl_delMethod*)avlDel, 
-		     avlFind, 
-		     (avl_mapMethod*)avlMap);
-end
-end
+group "koLib.set" {
+ 
+  //------------------------------------------------------------------------
+  //! class structure for AVL trees
+  /*! Defines virtual functions we will use and set caps.
+   *///---------------------------------------------------------------------
+  avl_class export("avl")
+    setAvlClass=avl_init(0,avlNew,avlKill,
+			 SET_REFS|SET_SORTED|SET_FIND_N_MAP|SET_CALLER_ALLOC,
+			 avlAdd, 
+			 (avl_delMethod*)avlDel, 
+			 avlFind, 
+			 (avl_mapMethod*)avlMap);
+}
 
 // -----------------------------------------------------
 //! AVL tree builder
