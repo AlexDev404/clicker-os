@@ -1,10 +1,12 @@
 /* -- slang -- */
-/********************************************************
- ** Input/Output subsystem ... 
- ** Timing management.
- **----------------------------------------------------**
- ** Initial release : Pype - 10.02.03                  **
- *******************************************************/
+/******************************************************************
+ ** Input/Output subsystem ...                                   **
+ ** Timing management.                                           **
+ **--------------------------------------------------------------**
+ ** Initial release : Pype - 10.02.03                            **
+ ** Last Debug :                                                 **
+ ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
+ ******************************************************************/
 
 #include <sys/global.h>
 
@@ -23,6 +25,11 @@
 ioOwner ioBasicsModule;
 irqHandler timeHandler={pname:"iobasics:timer.c"};
 
+/** exports resources consumptions.
+ * we expect iomanager module to be present and handle the request.
+ * unfortunately, it seems that loading this module before ioman is
+ * presents leads to some inconsistencies.
+ */
 symbols group("system.io")
  objexp("port.PIT")
      ioResource PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
@@ -33,8 +40,10 @@ symbols group("system.io")
   end
 end
 
+  /** import system.uptime */
 extern int* uptime;
 
+//! prevent threads to mess the pool or the timing UID feature.
 kSemaphore *uid_sync;
 timeRequest* pool;
 int poolsize;
@@ -60,6 +69,9 @@ timeRequest* alloc()
   }
 }
 
+//! timer allocation/free system.
+/*! \see alloc
+ */
 void free(timeRequest* rq)
 {
   enter(DBIO|DBALLOC,"timerRequest::free");
@@ -75,6 +87,12 @@ void free(timeRequest* rq)
   ksemSignal(uid_sync);
   leave();
 }
+
+//! defines a new time-out request. 
+/*! this methods takes care of the UID, the request handle allocation,
+ *  and inserts the request descriptor at its proper location in the 
+ *  request list.
+ */
 static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
 {
   timeRequest* req, *prev, *ptr;
@@ -101,16 +119,12 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
     prev=ptr;
   }
 
-  
-
   sign("\ninstalling after %x...",prev?prev->id:0);
   if (prev) {
     req->next=prev->next;
     prev->next=req;
     sign("done\n");
   } else {
-    // !prev => queue==null
-    // prev->deadline > req-> deadline ==> queue->deadline > req->deadline
     req->next=queue;
     queue=req;
     sign("first deadline changed\n");
@@ -120,7 +134,11 @@ static timeID _setup(eId id, kProcess *proc, delay_t when, enum timeMode mode)
   leave();
 }
 
-
+//! clock handler. 
+/*! checks whether a request deadline has been met and fire the event
+ *  for that request. The request descriptor is freed.
+ *  TODO : handle other request policies.
+ */
 static int _handler(int no, void *data)
 {
   timeRequest *rq;
@@ -137,6 +155,7 @@ static int _handler(int no, void *data)
   }
   leave();
 }
+
 
 kStatus init()
 {

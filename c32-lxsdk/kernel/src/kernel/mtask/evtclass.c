@@ -7,7 +7,7 @@
  ** eDefinition: _newDefinition, _checkEventsGlocal, _disposeDefinition
  ** eStore: _newStore, _disposeStore
  **-------------------------------------------------------------------**
- ** Initial release -- pype - not released yet.
+ ** Initial release -- pype - 11.03.03
  ** Last Change : --
  ** Last Debug : --
  ***********************************************************************/
@@ -184,7 +184,7 @@ kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
     }
   }
   if (ok) {
-    log(KLOG_DEBUG,0,"%x succesfully queued in %x",id,queue);
+    sign("%x succesfully queued in %x",id,queue);
     eActivate(queue);
   }
   kSysUnlock(queue->lock);

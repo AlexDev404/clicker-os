@@ -1,10 +1,12 @@
 /* -- slang -- */
-/********************************************************
- ** Input/Output subsystem ... 
- ** IO resources manager. 
- **----------------------------------------------------**
- ** Initial release : Pype - 10.02.03                  **
- *******************************************************/
+/*******************************************************************
+ ** Input/Output subsystem ...                                    **
+ ** IO resources manager.                                         **
+ **---------------------------------------------------------------**
+ ** Initial release : Pype - 10.02.03                             **
+ ** Last Debug :                                                  **
+ ** Pype -- 11.03.03 : system.io may have been registered earlier.**
+ *******************************************************************/
 
 #include <sys/global.h>
 #include <api/kernel.api>
@@ -155,15 +157,21 @@ kStatus ioSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 
 char *classes[]={ "mem", "port", "dma", "irq", NULL };
 
+/*! do the initialisation of the classes.
+ *  the system.io.* namespace and every sub-space (.mem.*, .port.*, .dma.* ...)
+ *  are registered and the appropriated recognizer is set to the sub-spaces.
+ */
 kStatus init()
 {
+  //! creates the recognizer structure, using ioLookup, ioToString ...
   static kdsRecognizer recognizer = kdsRecognizerInit(io);
-
+  byte type;
   kdsNamer *system=kdsLookup(NULL,"system",NULL).set;
   kdsNamer *io=NULL;
   enter(DBINIT,"iomanager::init");
   
-  if (io=(kdsNamer*)kdsRegister(system,"io",KSET(NULL))) {
+  if (((io=kdsLookup(system,"io",&type).set) && type==KDS_SET) ||
+      (io=(kdsNamer*)kdsRegister(system,"io",KSET(NULL)))) {
     int i;
     kdsNamer *store;
 
