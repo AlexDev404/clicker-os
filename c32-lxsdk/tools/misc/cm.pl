@@ -165,7 +165,7 @@ sub print_output {
     #the 'hash' rule is mandatory to keep things working with the preprocessor
     s/^\s*#/\#/g;
     # but those other rulez are just here for prettyness...
-    s/\s*\(/(/g;
+    s/\s*\(/(/g if !/^#/;
 #    s/\s*,/,/g;
     print OUT ;
   }
@@ -364,12 +364,12 @@ sub process {
     # once translations have occured, lists are flattened
     # and the result is written to the current block's body.
     if ($lists_depth==0 && $input=~s/^;//) {
-      #      $QUIET or print "@tagged";
+
+      push @running, {type=>'EOI',content=>''};
       my $tokens=@tagged?(&process_tags('INSTR')):1;
       my $flat=&flatten(\@running);
       push @{$context->{body}}, "@lineno\n" if $flat; 
-#&& ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
-#      @lastlineno=$tokens?():@lineno;
+
       push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"\n");
     }
 
@@ -481,18 +481,35 @@ sub process_tags {
 
 # scans a list and makes a flat string out of its content,
 # diving recursively into 'lists' that are there...
+# BEWARE : flattening flushes the list.
 sub flatten {
   my $lst = shift;
   my @flat;
   while (@{$lst}) {
     my $item = shift @{$lst};
     if ($item->{type} eq 'LIST') {
-      push @flat, " ( ".&flatten($item->{content})." ) ";
+      push @flat, ($item->{naked}?"":" ( ")
+	.&flatten($item->{content}).
+	  ($item->{naked}?"":" ) ");
     } else {
       push @flat, $item->{content};
     }
   }
   return join(" ",@flat);
+}
+
+sub makeflat {
+  my $lst = shift;
+  my @flat;
+  foreach my $item (@{$lst}) {
+    if ($item->{type} eq 'LIST') {
+      push @flat, " ( ".&makeflat($item->{content})." ) ";
+    } else {
+      push @flat, $item->{content};
+    }
+  }
+  return join(" ",@flat);
+  
 }
 
 # simply introduces a new context and chains it with the current one.
@@ -506,4 +523,18 @@ sub create_new_block {
        hooks=>{},
     };
   $context=$new_context;
+}
+
+sub dump_code {
+  my $coderef=shift;
+  print stderr "[";
+  foreach my $i (@{$coderef}) {
+    print stderr $i->{type}.":";
+    if ($i->{type} eq 'LIST') {
+      dump_code($i->{content});
+    } else {
+      print stderr $i->{content};
+    }
+  }
+  print stderr "]";
 }

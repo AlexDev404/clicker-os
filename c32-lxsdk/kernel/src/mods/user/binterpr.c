@@ -55,14 +55,11 @@ struct kProcessClass userProgramClass = {
     max_threads:1,
 };
 
-/* -- later -- 
-  group "system.templates.thread" {
-  export("program")
-*/
-     //! creates a thread for user-level.
-     /*! this is the offered template for user-level programs and
-      *  will usually be called through progDoThread.
-      */
+
+//! creates a thread for user-level.
+/*! this is the offered template for user-level programs and
+ *  will usually be called through progDoThread.
+ */
 
 group "system.templates.thread" {
 

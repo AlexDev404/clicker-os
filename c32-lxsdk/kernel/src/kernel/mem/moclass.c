@@ -129,6 +129,7 @@ kStatus moRegisterClass(moClass *me)
   if (!moPackVtable(me)) return intleave(FAIL);
 
   switch(me->mode) {
+  case MOCLASS_STATIC:
   case MOCLASS_SINGLETON:
   case MOCLASS_KREFERENCE:
   case MOCLASS_POOL:

@@ -20,19 +20,21 @@ sub new {
   my $class=shift;
   my @path=split /:/,shift;
   my $coderef=shift;
-
+  
   my $self = {};
   bless $self;
-
+  
   # PATH is the complete path (as a list) within the CODE
   $self->{PATH}=\@path;
   # CODE points towards the whole @running stack
   $self->{CODE}=$coderef;
-
+  
   foreach (0 ... $#path-1) {
-    $$coderef[$path[$_]]->{type} eq 'LIST' or 
-      die "unexpected $$coderef[$path[$_]]->{type} decoding ".
+    $$coderef[$path[$_]]->{type} eq 'LIST' or do {
+      &main::dump_code($coderef);
+      die "unexpected type '$$coderef[$path[$_]]->{type}' for '$$coderef[$path[$_]]->{content}'($_) decoding ".
 	join ":",@path;
+    };
     $coderef = $$coderef[$path[$_]]->{content};
   }
 
@@ -49,7 +51,11 @@ sub show {
   my $name="path @{$self->{PATH}} leads to [";
 
   foreach (@{$self->{HERE}}) {
-    $name.="$_->{type}:$_->{content} ";
+    if ($_->{type} eq 'LIST') {
+      $name.="LIST:[".&main::makeflat($_->{content})."] ";
+    } else {
+      $name.="$_->{type}:$_->{content} ";
+    }
   }
   $name.="]";
 
@@ -161,8 +167,23 @@ sub content {
     $self->{"_$i"}->{type}=$_?'TRAN':'----';
     $i++;
   }
-  return &main::flatten($self->{"_$n"}->{content})
+  return &main::makeflat($self->{"_$n"}->{content})
     if ($self)->{"_$n"}->{type} eq 'LIST';
   return $self->{"_$n"}->{content};
 }
 
+sub rawcontent {
+  my $self=shift;
+  my $n = shift;
+
+  return $self->{"_$n"};
+}
+
+sub lcontent {
+  my $self=shift;
+  my $n = shift;
+
+  die "lcontent on non-list item".$self->show
+    if $self->{"_$n"}->{type} ne 'LIST';
+  return $self->{"_$n"}->{content};
+}

@@ -37,6 +37,7 @@ extern int fastClock;
 #define DEFAULT_CPUSPEED 10*(fastClock?:1)
 
 //#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
+#define __MOBIUS_ATA_CONTROLLER_DETECTION
 
 //kdsNamer *kdsDisks;
 kdsNamer *ioFeatures;
@@ -216,7 +217,6 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
  */
 kStatus ataInitController(ioAtaController *ctrl)
 {
-  //  byte r;
   kdsNamer *kdset=NULL;
   int i;
 
@@ -236,28 +236,33 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  actual content, and we see if we can write and re-read the *negation*
    *  of this actual content (no controller  --> port is read as a constant)
    */
-
-  r=inb(ctrl->base + REG_CYL_LO);
-  outb((~r),ctrl->base + REG_CYL_LO);
-  _nanosleep(100);
-  sign("read out %i,",r);
-  if (inb(ctrl->base + REG_CYL_LO) == r)  {
-    sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
-    errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
-	inb(ctrl->base + REG_CYL_LO));
-  } else sign("ok.\n");
+  {
+    byte r;
+    r=inb(ctrl->base + REG_CYL_LO);
+    outb((~r),ctrl->base + REG_CYL_LO);
+    _nanosleep(100);
+    sign("read out %i,",r);
+    if (inb(ctrl->base + REG_CYL_LO) == r)  {
+      sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
+      errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
+	     inb(ctrl->base + REG_CYL_LO));
+    } else sign("ok.\n");
+  }
 #endif
 #ifdef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
-  outb(ldh_init(0),ctrl->base+ REG_LDH);
-  _nanosleep(400);
-  r=inb(ctrl->base + REG_DRVADDR);
-  sign("read out %i.\n",r);
-  if (r==0 || r==0xff ||
-      (r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
-    sign("(drvaddr=%i) not found, sorry.\n",r);
-    errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
-    //return intleave(FAIL);
-  } else sign("ok.\n");
+  {
+    byte r;
+    outb(ldh_init(0),ctrl->base+ REG_LDH);
+    _nanosleep(400);
+    r=inb(ctrl->base + REG_DRVADDR);
+    sign("read out %i.\n",r);
+    if (r==0 || r==0xff ||
+	(r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
+      sign("(drvaddr=%i) not found, sorry.\n",r);
+      errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
+      //return intleave(FAIL);
+    } else sign("ok.\n");
+  }
 #endif
 
 #ifndef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION

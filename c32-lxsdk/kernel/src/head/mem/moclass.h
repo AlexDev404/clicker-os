@@ -22,6 +22,7 @@ typedef enum moClassMode {
    *   There is only one class structure and one object structure per
    *   MOCLASS_SINGLETON. Every process shares the same one.
    */
+  MOCLASS_STATIC,     //!< the moClass is system-wide and needs no cloning.
   MOCLASS_KREFERENCE, //!< the moClass is a system-wide reference
   MOCLASS_EREFERENCE, //!< the moClass is a environment-wide reference
   MOCLASS_KCLONED,    //!< the moClass has been cloned from a kref

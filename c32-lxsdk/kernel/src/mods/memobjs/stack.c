@@ -36,7 +36,7 @@ stkClass stkCoreClass={
     pname:STK_MAGIC,
     size:sizeof(stkClass),
     ipsize:sizeof(stkInit),
-    mode:MOCLASS_KREFERENCE,
+    mode:MOCLASS_STATIC,
     super:&moDefaultClass,
     handler:(moHandler*)stkHandler,
     create:(moCreate*)stkCreate,
