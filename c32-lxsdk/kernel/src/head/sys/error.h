@@ -56,12 +56,12 @@ typedef enum kError {
   //--- modules errors  -----------
   KERR_MODUNKNOWN=32, //!<                      (see sys/module.h)
   //---- erreurs KDS (cf KDSE_...). ----
-  KERR_KDS=48, // (see sys/kds.h)
+  KERR_KDS=48, //!< (see sys/kds.h)
   //---- memory management errors ----
   KERR_GDTREQ=64, //!< attempt to build a GDT resource in local table
   KERR_LOCK,
   //---- multitasking errors (0x60..0x7f) ----
-  KERR_PROC=96,
+  KERR_PROC=96, //!< (see sys/process.h and sys/thread.h)
   //---- i/o subsystem errors (0x80 .. 0xff) ----
   KERR_IOERROR=128, //!< (see sys/io.h)
   KERR_IOLASTERROR=255,

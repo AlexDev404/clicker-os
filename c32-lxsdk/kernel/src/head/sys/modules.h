@@ -2,16 +2,19 @@
 #define __MODULES_H
 #include <sys/error.h>
 #include <file/kmod.h>
+//! identifies possible errors loading a module.
 enum modErrors {
   KERR_MODSTRUCT=KERR_MODUNKNOWN+1, //!< bad module structure.
-  KERR_MODMTHD, //!< mauvaise m,Ai(Bthode dans une interface existante.
-  KERR_MODBASEITF, //!< interface ,A`(B ,Ai(Btendre inexistante.
-  KERR_MODPOLICY, //!< politique de service introuvable.
-  KERR_MODSVC,    //!< service introuvable.
-  KERR_MODMAP,    //!< mise en m,Ai(Bmoire du module impossible
-  KERR_MODREG,    //!< module d,Ai(Bj,A`(B enregistr,Ai(B.
-  KERR_MODNOTEMPLATE, //!< impossible de trouver un mod,Ah(Ble d'objet.
+  KERR_MODMTHD, //!< bad method in an existing interface
+  KERR_MODBASEITF, //!< cannot find the base interface to be extended
+  KERR_MODPOLICY, //!< service policy cannot be resolved
+  KERR_MODSVC,    //!< service cannot be found
+  KERR_MODMAP,    //!< cannot map the module in memory
+  KERR_MODREG,    //!< cannot register the module (duplicate load request ?)
+  KERR_MODNOTEMPLATE, //!< object template (for queues, threads, etc) cannot be found.
 };
+
+
 /* XXX: now, there are KINT, KSTR, KMKSET, etc. this should be deprecated.
  */
 #define STR(x) KDS_ATOMIC|KDSA_ALPHA, {str: x}
