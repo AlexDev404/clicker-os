@@ -129,7 +129,10 @@ void kinit()
 
   while (initLevel<INIT_AFTER) {
 #ifdef __PARANOIA__
-    if (getSysGlocals()->_DbTop!=1) error("bad init: unbalanced enter/leave");
+    if (getSysGlocals()->_DbTop!=1) {
+      kprint(KERROR "unbalanced enter/leave\n");
+      error("bad init: unbalanced enter/leave");
+    }
 #endif
     for (i=0;modinitTab[i].modname;i++) {
       if (modinitTab[i].priority==initLevel && modinitTab[i].init) {

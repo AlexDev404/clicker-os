@@ -132,7 +132,7 @@ kStatus sharersMonitor()
 #else
   log(KLOG_DEBUG,0,"sharers monitoring disabled");
 #endif
-  return intleave(SUCCESS);
+  return SUCCESS;
 }
 
 /**** modinit ****
