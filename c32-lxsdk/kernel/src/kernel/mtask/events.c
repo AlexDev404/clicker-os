@@ -47,7 +47,8 @@ void eDefer(eMsg** q,eMsg *m)
   p=m->info.def->priority;
   sign("queues starting at %x, current priority is %i",q,p);
   if (p>=EVENTS_PRIORITY_NCLASSES)
-    errlog(KLOG_SEVERE,0,"dropped event %x: invalid priority %i",m->id,p);
+    errlog(KLOG_SEVERE,0,"dropped event %x (def=%x): invalid priority %i",
+	   m->id,m->info.def,p);
   m->next=NULL;
   if (q[p*2+1]) {
     sign("%x queued in class[%i]\n",m->id,p);
@@ -158,23 +159,23 @@ kStatus eDoEventsProcessing()
   ePreprocess(events);
   sign("done\n");
 
-  sign("current priority=%i, %i events pending\n",
+  sign("curr prior=%i, %i evt pending\n",
 	events->curr_priority, events->pending_count);
-  for (;events->pending_count && i<EVENTS_PRIORITY_CLASSES && 
+  for (;events->pending_count && i<EVENTS_PRIORITY_CLASSES &&
 	 i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
-    sign("dispatching events from class %i:",i);
-    for (m=events->pending[i*2];m && goon;m=nxt) {
+    sign("dispatching [class %i]:",i);
+    for (m=events->pending[i*2],nxt=NULL;m && goon;m=nxt) {
       sign("[%x]",m->id);
       nxt=m->next;
+      events->pending_count--;
       goon=eDispatch(m);
       _disposeMsg(m);
-      events->pending_count--;
     }
     sign("pending[%i].head=%x",i,nxt);
     events->pending[i*2]=nxt;
     if (!events->pending[i*2]) {
-      sign("done\n");
+      sign("done(%i)\n",i);
       events->pending[i*2+1]=NULL;
     } else sign("suspended\n");
   }
@@ -241,6 +242,7 @@ eDefinition* eResolve(eStore* s,eMsg *m)
   }
 
   if (def) {
+    m->info.def=def;
     sign("definition found.");
     if (def->handler.type & EVT_TYPEMASK == EVT_DROP) 
       errlog(KLOG_WARNING,0,"event %i received by DROP handler" 
@@ -280,7 +282,7 @@ kStatus eDispatch(eMsg* m)
   events->nested++;
   old_p=events->curr_priority;
   events->curr_priority=def->priority;
-  sign("dispatching %x using definition %x\n",m,m->info.def);
+  sign("dispatching %x (def=%x)\n",m,m->info.def);
   anykey();
   switch(def->handler.type&EVT_TYPEMASK) {
   case EVT_KERNEL:
@@ -334,7 +336,7 @@ group("ksyms.events")
      void eHandlerIgnore(eId id, dword d1, dword d2) 
 {
   char *pname = kdsRLookup(wellknown_events,"*",id,NULL);
-  log(KLOG_DEBUG,0,"ignoring event %x (%s)",id,pname);
+  log(KLOG_LOG,0,"ignoring event %x (%s)",id,pname);
 }
 end
 end
@@ -377,6 +379,7 @@ kStatus eTest()
     
   w->handler=(eHandler){type:EVT_KERNEL,code:eHandlerIgnore};
   w->priority=EVENTS_PRIORITY_KERNEL;
+  log(KLOG_LOG,0,"definition set up at %x\n",w);
 
   sign("creating an events store\n");
   anykey();
