@@ -8,10 +8,13 @@
 
 use Tokens::Filter;
 
-print STDERR "using CLIENT plugin for $context->{name}\n";
+print STDERR "using CLIENT plugin for module\n";
 
 dbmopen %kdsidl,"$ENV{CLICKER}/.kdsidl",0444 or 
   die "cannot access kds/idl binary database";
+
+dbmopen %exports,".exports",0666 or 
+  die "cannot access/create exports binary database";
 
 exists $context->{hooks}->{'@using'} and 
   die "client.pl: keyword '\@using' already registered";
@@ -36,10 +39,11 @@ sub client_declaration_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
   
-  if ($code->match(0,qw(THIS LIST OPER:: WORD OPER:= WORD))) {
+  if ($code->match(0,qw(THIS LITT OPER:: WORD WORD:as WORD))) {
     my $service=  $code->content(1);
     my $interface=$code->content(3);
     my $prefix=   $code->content(5);
+    $service=~s/"(.*)"/$1/;
     my $apiname=  $kdsidl{"whereis-$service"};
 
     $apiname or die "service '$service' isn't known\n";
@@ -47,14 +51,29 @@ sub client_declaration_hook {
     $kdsidl{$service}=~ /$interface/ or 
       die "no interface '$interface' in $apiname, $service\n";
 
-    if (! $context->{kds_api}=~ /$apiname/ ) {
+   
+    my $svc=$kdsidl{"macro-$service"};
+    $svc or die "no macro for $service";
+
+    if (! ($context->{kds_api}=~ /$apiname/) ) {
       $context->{kds_api}.=$apiname;
-      push @{$context->{init}}, "#include $apiname\n";
+      $code->content(0,"#include $apiname\n");
+      # push @{$context->{init}}, "#include $apiname\n";
+    } else {
+      $code->content(0,"");
     }
-    my $svc=$dbm{"macro-$service"};
+
+
+    $code->content(1,'kdsClient*');
+    $code->content(2,"/*$service*/");
+    $code->content(3,'');
+    $code->content(4,'');
+    $code->content(5,$prefix."Client");
+
     while ($interface) {
-      unshift @{$context->{init}},"#define __\U$svc\E_$\U$interface\E_PREFIX(x) $prefix##x\n";
-      $interface=$dbm{"base-$service:$interface"};
+      unshift @{$context->{init}},"#define __\U$svc\E".
+	"_\U$interface\E_PREFIX(x) $prefix##x\n";
+      $interface=$kdsidl{"base-$service:$interface"};
     }
   } else {
     print STDERR  $code->show."\n";

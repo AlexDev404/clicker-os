@@ -119,7 +119,7 @@ sub match {
     } elsif (defined $val) {
        $self->{mismatch}="$self->{HERE}->[$start+$_]->{type} '"
 	.$self->{HERE}->[$start+$_]->{content}."' doesn't match content '$val'";
-      return 0 if !($self->{HERE}->[$start+$_]->{content} ne $val);
+      return 0 if ($self->{HERE}->[$start+$_]->{content} ne $val);
     }
 
     # okay. the whole expression match, let's record the value.

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -14,9 +13,7 @@
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/process.h>
-//#include <api/kpaging.api>
 #include <syscall.h>
-#include <slang.h>
 
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -27,9 +24,7 @@ typedef enum syscodes{
 
 void processSyscall();
 
-//kdsClient *pidClient;
-
-client (sys.binterpreter):program = prog;
+client "sys.binterpreter":program as prog;
 
 kStatus init()
 {
@@ -42,12 +37,3 @@ kStatus init()
   return intleave(ok);
 
 }
-  
-/* 
-   kdsClient* pidClient;
-
-   // note: we should define another policy than "default" for this service!
-   service("sys.binterpreter","default")
-   interface("program",{"check","init"});
-   end
-*/
