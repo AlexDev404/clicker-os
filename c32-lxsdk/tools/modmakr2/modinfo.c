@@ -8,6 +8,10 @@
 //#include "debug.h"
 
 #define AUTOSIZE 0
+typedef ulong dword;
+typedef ushort word;
+
+#include <sys/naming.h>
 #include <sys/kdsdef.h>
 
 //#include "coff.h"
@@ -55,8 +59,17 @@ sfs_analyse(sfsHeader *h)
   leave();
 }
 
+kds_name(char *target, kdefSyms *symbol) {
+  sign("symbol name @ %x",symbol->name);
+  fseek(App.inFile,symbol->name+mod.body,SEEK_SET);
+  fread(target,1,256,App.inFile);
+}
+
+
 kds_analyse() {
-  
+  static char *types="-@*#&%$--@*#&%$-";
+  static char tree[256];
+  char* tptr=tree;
   kdefModule kmd;
   enter(DBFILE,"kmod::kds_analyze");
   sign("moving to %x",sfs.entry+mod.body);
@@ -71,6 +84,47 @@ kds_analyse() {
   printf("init function  @ %x\n",kmd.init);
   printf("reset function @ %x\n",kmd.reset);
   printf("autosyms list  @ %x\n",kmd.autosyms);
+
+  if (kmd.autosyms) {
+    static char name[256];
+    long p=(long)mod.body+((void*)kmd.autosyms)-mod.target;
+    kdefSyms s={type:KDSX_IMPORT};
+    
+    printf("symbols (from file offset %x):\n",p);
+
+    while ((s.type&KDSX_COMMANDMASK)!=KDSX_END) {
+      fseek(App.inFile,p,SEEK_SET);
+      if (fread(&s,sizeof(s),1,App.inFile)!=1)
+	error("cannot read entry");
+      anykey();
+      switch(s.type&KDSX_COMMANDMASK) {
+      case KDSX_GROUP:
+	kds_name(name,&s);
+	printf(   "%s+-- |/_/ %s\n",tree,name);
+	strcpy(tptr,"|    ");
+	tptr+=5;
+	break;
+      case KDSX_ENDGROUP:
+	if (tptr-tree<0) error("unbalanced commands");
+	printf("%s=\n",tree);
+	tptr-=5;
+	*tptr=0;
+	break;
+      case KDSX_SYMPORT:
+	kds_name(name,&s);
+	printf(   "%s+-- %c%s\n",tree,types[kdsExportType(s.type)],name);
+	break;
+      case KDSX_END:
+	if (tptr-tree!=0) error("pending open groups");
+	printf("-\n");
+	break;
+      default:
+	printf("unknown command %i!\n",s.type);
+	
+      }      
+      p+=sizeof(s);
+    }
+  }
   leave();
 }
 
