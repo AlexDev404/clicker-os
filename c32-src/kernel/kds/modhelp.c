@@ -427,7 +427,7 @@ int rmodCompare(void *rmod1, void *rmod2)
 {
   kdsModule *key1=*(kdsModule**)rmod1;
   kdsModule *key2=*(kdsModule**)rmod2;
-  enter(DBKDS,"rmod::Compare");
+  enter(DBKDS|DBSTORE,"rmod::Compare");
   sign("key1:%x(@%x), key2:%x(@%x)\n",key1,rmod1,key2,rmod2);
   anykey();
   sign("k1=[%x .. %x], k2=[%x .. %x]",key1->base,key1->base+key1->size,
@@ -441,7 +441,7 @@ int rmodCompare(void *rmod1, void *rmod2)
 kStatus rmodAdd(kdsModule *mod)
 {
   rmod_object *obj;
-  enter(DBKDS,"rmod::add");
+  enter(DBKDS|DBSTORE,"rmod::add");
   obj=kalloc(KMEM_KDS,sizeof(rmod_object));
   *obj=(rmod_object){mod:mod};
   mod->refcount=0;
@@ -462,7 +462,7 @@ kStatus rmodAdd(kdsModule *mod)
 kStatus rmodDel(kdsModule *mod)
 {
   rmod_object *obj;
-  enter(DBKDS,"rmod::del");
+  enter(DBKDS|DBSTORE,"rmod::del");
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
   obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {

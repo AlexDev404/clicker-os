@@ -595,7 +595,8 @@ kStatus threadKill(threadID_t id)
   }
 
   if (id) {
-    sign("killing remote thread %x @ %x (stat=%2x) shield=%2x",
+    sign("current = %x\n",getSysGlocals()->thread->id);
+    sign("killing remote thread %x @ %x (stat=%2x) shield=%2x\n",
 	id,th,th->stat,th->shield);
     if (th->shield) {
       threadSetFlag(th,KT_KILLING);
@@ -637,9 +638,10 @@ kStatus threadKill(threadID_t id)
     } else {
       sign("task %x : self-killing", th->id);
       kSysLock(&trashLock);
-      kUseTrashTask();
       if (!(th->stat & KT_TSSOWNER)) {
 	((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;
+      } else {
+	kUseTrashTask();
       }
       if (procRemoveThread(proc,th->id,1)) {
 
@@ -814,7 +816,7 @@ symbols group("system.templates")
 end
 group("queue")
      export("default") kQueue* _defaultQueueCtor() {
-     return kmsgNew(10);
+     return kmsgNew(10,NULL,0);
    }
 end
 end

@@ -380,7 +380,7 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
 	else {
 	  struct kMsg m={0,{imp->methods[nb],msg,imp->methods[0]}};
 	  sign("delegating call to queue %x\n",imp->messages);
-	  kmsgPut(imp->messages,&m);
+	  kmsgPut(imp->messages,&m,NULL);
 	}
       } else errn=KDSE_NOMETHOD;
       sign("releasing access\n");

@@ -103,7 +103,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
       if (self) {
 	struct kMsg m={PROC_KILLTHREAD,pgCurrSpace(),th};
 	sign("delegating thread %4x termination to process manager.",th->id);
-	kmsgPut(procManagerJobList,&m);
+	kmsgPut(procManagerJobList,&m,NULL);
       }
       else threadTerminate(th);
     } else {
@@ -115,7 +115,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self)
     if (proc->stat=KPROC_KILLED && proc->nbthreads==0) {
       struct kMsg m={PROC_KILLPROCESS,proc,proc->lastchance,(void*)proc->pid};
       sign("sending PROC_KILLPROCESS back\n");
-      kmsgPut(procManagerJobList,&m);
+      kmsgPut(procManagerJobList,&m,NULL);
     }
 
   } else errsign(KERR_NOENT,"No such thread !");

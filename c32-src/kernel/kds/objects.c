@@ -130,7 +130,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   kdsError err=KDSE_OK;
   enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
-  sign("interface = %x(%s)\n",me->itf,me->itf->name);
+  sign("interface = %x\n",me->itf);
   kAccessRead(&(me->itf->sharer));
   sign("access granted %x\n",me->stat);
   switch(me->stat) {
@@ -151,7 +151,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
      struct kMsg m={0,{me->methods[no],msg,me->imp->methods[0]}};
      sign("queuing call for method %x into %x",me->methods[no],
 	   me->imp->messages);
-     kmsgPut(me->imp->messages,&m);
+     kmsgPut(me->imp->messages,&m,NULL);
     }
     break;
   default:
@@ -254,7 +254,7 @@ void kdsAsyncServerLoop()
   for(;;) {
     kdsProcPtr *f;
     enter(DBKDS|DBPROC,"kds::asynchronous server loop");
-    kmsgGet(q,&m);
+    kmsgGet(q,&m,NULL);
     sign("processing kds message (%x %x %x)",m.data[0],m.data[1], m.data[2]);
     f=(kdsProcPtr*)m.data[0];
     f(m.data[2],m.data[1]);

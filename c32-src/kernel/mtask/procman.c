@@ -50,7 +50,7 @@ export("procPostJob")
 procPostJob(int code, void* d0, void* d1, void* d2)
 {
   struct kMsg m={code,{d0,d1,d2}};
-  kmsgPut(procManagerJobList,&m);
+  kmsgPut(procManagerJobList,&m,NULL);
 }
 
 export("procUnregisterJob")
@@ -93,7 +93,7 @@ void procManager()
   log(KLOG_LOG,0,"Process Manager %Cready%C",
 	CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
-    kmsgGet(procManagerJobList,&job);
+    kmsgGet(procManagerJobList,&job,NULL);
     enter(DBPROC,"procman::loop");
     sign("procman received job %x\n",job.code);
     switch(job.code&PROC_MESSAGE) {
@@ -158,7 +158,7 @@ kStatus procInit()
 
   enter(DBINIT,"process::init");
   sign("joblist for process manager :");
-  procManagerJobList=kmsgNew(16);
+  procManagerJobList=kmsgNew(16,NULL,0);
   sign("got %x\n",procManagerJobList);
 
   sign("stack for process manager...");
