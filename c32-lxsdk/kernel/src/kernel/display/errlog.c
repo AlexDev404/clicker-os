@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** Error Log                                                     **
  **---------------------------------------------------------------**
@@ -15,33 +14,27 @@
  ** Last debug:                                                   **
  ** 3.7.3 : make sure the logBackTrace will not raise GPF.        **
  *******************************************************************/
+@plugin "client.pl"
+
 #include <sys/global.h>
 
-#define __SYS__ERROR_LOG_PREFIX(x) log##x
-#define __SYS__ERROR_LOGCONTROL_PREFIX(x) log##x
-#include <api/display.api>
-#include <slang.h>
-#include <sys/error.h>
-#include <sys/svcstruc.h>
+extern kdsClient initialLogClient;
+client "sys.error":log as log=&initialLogClient;
+client "sys.error":logcontrol as log;
+
 #include <sys/mutex.h>
 #include <sys/thread.h>
 #include <sys/sos.h>
 
 
-/*console logCon={
-  (char*)0xba0a0,(char*)0xbaf00,NULL,
-  160,23,LGREY
-  };*/
-
-
 int logEntry;
-symbols
-export("system.uptime") int uptime;
-group("services-var.error")
-     export("logcon")
-     console logCon=CONSOLE(2,1,24,LGREY);
-end
-end
+group "system" {
+  int public uptime;
+}
+group "services-var.error" {
+  console export("logcon") logCon=CONSOLE(2,1,24,LGREY);
+}
+
 
 int logLevel=KLOG_DEBUG;
 
@@ -57,136 +50,128 @@ char *logClass[]={
 
 extern int nestedexc;
 
-server("microKernel","sys.error")
-_open_ _logOpen() { 
-  kprintc(&logCon,"Starting Log ...\n"); 
-  log(KLOG_LOG,KERR_OK,"Kernel Log self-testing %i %i %i ...",1,2,3);
-  log(KLOG_LOG,KERR_OK,"test successful.");
-  kprint("\nLog system ready: use SHIFT+F3 to view the system log\n");
-  return SUCCESS;
-}
-implements("log")
-
-//! write a record in error log
-method("log") _log(void *s, register struct log_log_msg *m)
-{
-  int j=(int)&logCon;
-  register sysGlocals *sg=getSysGlocals();
-  register int* p;
-  int start;
-
-  if (!nestedexc)
-    kprintc(&(banners[2]),"%Clog %x, err %i : [%s]",
-	    CON_GOTO(0,0),logEntry,errno,m->format);
-
-  if (m->lvl <= logLevel) {
-
-    kprintc(&logCon,"%C%4x (%4x, %i):> %s",
-	    CON_COLOR(LGREY,BLACK),
-	    logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
-    /* kprintc should have handled null sg->dsp_buffer */
-    p=&(sg->dsp_ptr);
-    start=sg->dsp_ptr++;
-    
-    sg->dsp_buffer[(*p)++]=CON_SWITCH;
-    (*p)+=sizeof(int);
-    memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
-    __kprint_internal(m->args,m->format,NULL);
-    sg->dsp_buffer[(*p)++]=0;
-    SOS_print(sg->dsp_buffer+start+1);
-    *p=start;
-    
-    kprintc(&logCon,"\n");
-    logEntry++;
+server "sys.error" {
+  on open() { 
+    kprintc(&logCon,"Starting Log ...\n"); 
+    log(KLOG_LOG,KERR_OK,"Kernel Log self-testing %i %i %i ...",1,2,3);
+    log(KLOG_LOG,KERR_OK,"test successful.");
+    kprint("\nLog system ready: use SHIFT+F3 to view the system log\n");
+    return SUCCESS;
   }
-  return KDSE_OK;
-}
+  
+  implements log {
+    //! write a record in error log
+    method log(void *s, message m) {
+      int j=(int)&logCon;
+      register sysGlocals *sg=getSysGlocals();
+      register int* p;
+      int start;
+      
+      if (!nestedexc)
+	kprintc(&(banners[2]),"%Clog %x, err %i : [%s]",
+		CON_GOTO(0,0),logEntry,errno,m->format);
+      
+      if (m->lvl <= logLevel) {
+	
+	kprintc(&logCon,"%C%4x (%4x, %i):> %s",
+		CON_COLOR(LGREY,BLACK),
+		logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
+	/* kprintc should have handled null sg->dsp_buffer */
+	p=&(sg->dsp_ptr);
+	start=sg->dsp_ptr++;
+	
+	sg->dsp_buffer[(*p)++]=CON_SWITCH;
+	(*p)+=sizeof(int);
+	memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
+	__kprint_internal(m->args,m->format,NULL);
+	sg->dsp_buffer[(*p)++]=0;
+	SOS_print(sg->dsp_buffer+start+1);
+	*p=start;
+	
+	kprintc(&logCon,"\n");
+	logEntry++;
+      }
+      return KDSE_OK;
+    }
 
-//! display a stack backtrace starting at EBP
-/*! rules for stopping the backtrace are :
- *  - more than 10 entries have been displayed
- *  - the "next frame" pointer is null
- *  - the instruction pointer (return address) is null
- *  - the "next frame" is not a previous stack frame
- */
-method("backtrace") _bt(void *s,dword *ebp){
-  int i;
-  struct log_log_msg m={KLOG_LOG,0,"backtrace:",NULL};
-  dword lastebp=0;
-
-  _log(NULL,&m);
-  if (!ebp) asm volatile ("mov %%ebp,%0":"=g"(ebp));
-  for (i=0;i<16 && (dword)ebp>0x10000 && *(ebp+1) && ((dword)ebp>lastebp);i++) {
+    //! display a stack backtrace starting at EBP
+    /*! rules for stopping the backtrace are :
+     *  - more than 10 entries have been displayed
+     *  - the "next frame" pointer is null
+     *  - the instruction pointer (return address) is null
+     *  - the "next frame" is not a previous stack frame
+     */
+    method backtrace(void *s, message m){
+      int i;
+      struct log_log_msg lm={KLOG_LOG,0,"backtrace:",NULL};
+      dword lastebp=0;
+      
+      _log(NULL,&lm);
+      if (!m->ebp) asm volatile ("mov %%ebp,%0":"=g"(m->ebp));
+      for (i=0;i<16 && (dword)m->ebp>0x10000 && *(m->ebp+1) && ((dword)m->ebp>lastebp);i++) {
 #ifdef __LOG_SHOWS_STACK__
-    kprintc(&logCon,"(%x, eip=%x)",ebp,*(ebp+1));
+	kprintc(&logCon,"(%x, eip=%x)",m->ebp,*(m->ebp+1));
 #else
-    kprintc(&logCon,"(%x)",*(ebp+1));
+	kprintc(&logCon,"(%x)",*(m->ebp+1));
 #endif
-    lastebp=(dword)ebp;
-    if (lastebp==0xffffffff) break;
-    ebp=(dword*)*ebp;
+	lastebp=(dword)m->ebp;
+	if (lastebp==0xffffffff) break;
+	m->ebp=(dword*)*m->ebp;
+      }
+      kprintc(&logCon,"\n");
+      return KDSE_OK;
+    }
+
+    method actionDiscarded(void*s, message m) {
+      log(KLOG_DEBUG,0,"%s %s completed",
+	  m->action->_class?:"<class>", m->action->pname?:"<action>");
+      return KDSE_OK;
+    }
+
+    method actionCancelled(void *s, message m) {
+      log(KLOG_SEVERE,0,"%s %s cancelled",
+	  m->action->_class?:"<class>", m->action->pname?:"<action>");
+      return KDSE_OK;
+    }
   }
-  kprintc(&logCon,"\n");
-  return KDSE_OK;
+
+  implements logcontrol {
+    method setLevel(void *s, message m) {
+      logLevel=m->lvl;
+      return KDSE_OK;
+    }
+
+    method getLevel(void *s, message m) {
+      m->lvl=logLevel;
+      return KDSE_OK;
+    }
+  }
 }
 
-method("actionDiscarded") _ad(void*s, struct log_actionDiscarded_msg *m) 
-{
-  log(KLOG_DEBUG,0,"%s %s completed",
-      m->action->_class?:"<class>", m->action->pname?:"<action>");
-  return KDSE_OK;
-}
 
-method("actionCancelled") _ac(void *s, struct log_actionCancelled_msg *m) 
-{
-  log(KLOG_SEVERE,0,"%s %s cancelled",
-      m->action->_class?:"<class>", m->action->pname?:"<action>");
-  return KDSE_OK;
-}
-end
-
-
-implements("logcontrol")
-method("setLevel") _logSetLevel(void *s, struct log_setLevel_msg *m)
-{
-  logLevel=m->lvl;
-  return KDSE_OK;
-}
-
-method("getLevel") _logGetLevel(void *s, struct log_getLevel_msg *m)
-{
-  m->lvl=logLevel;
-  return KDSE_OK;
-}
-
-end // interface log
-end // server
-
-extern kdsClient initialLogClient;
-client("sys.error","log") logClient=&initialLogClient;
 
 kMutex logLock;
 
 // the client stub...
-symbols
-export("ksyms.log")
+group "ksyms" {
+
 //! writes an error message in the kernel's log (stellar date ... :)
 /*! \ingroup KPI
  *  This is just a wrapper function to the log service, but though there
  *  is no reason to re-implement it everywhere :)
  */
-void log(kErrlevel lvl, kError code,char *format,...)
-{
-  va_list args;
-  logLogMsg m;
-  va_start(args,format);
-  kSysLock(&logLock);
-  if (code) seterrno(code);
-  m=(logLogMsg){lvl,code,format,args};
-  kdsInvoque(logClient,1,&m);
-  kSysUnlock(&logLock);
+  void public log(kErrlevel lvl, kError code,char *format,...)
+    {
+      va_list args;
+      logLogMsg m;
+      va_start(args,format);
+      kSysLock(&logLock);
+      if (code) seterrno(code);
+      m=(logLogMsg){lvl,code,format,args};
+      kdsInvoque(logClient,1,&m);
+      kSysUnlock(&logLock);
+    }
 }
-end
 
 void logBackTrace(dword *ebp)
 {

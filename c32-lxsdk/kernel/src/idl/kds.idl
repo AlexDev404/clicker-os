@@ -1,0 +1,15 @@
+/* -*- C -*- */
+declare {
+#include <sys/kds.h>
+} end
+
+
+service sys.kds {
+  interface module {
+    status load(char* name;);
+    status remove(char* name;);
+  }
+  interface modulex extends module {
+    kStatus loadx(char* name; kdsModule** target;) result;
+  }
+}
