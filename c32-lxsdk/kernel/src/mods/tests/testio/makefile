@@ -8,11 +8,12 @@ moddir=../..
 
 modname=IO-subsystem-tester
 modtarget=0x200000
-modtype=system
-
-include ../../makemod.$(OSTYPE)
+modtype=system --x-auto
+#slang-extra=-dblevel 5
 
 all: $(targetdir)/$(module).kmd
+
+include ../../makemod.$(OSTYPE)
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
@@ -26,4 +27,3 @@ exports.s: exports.c
 
 clean: modclean
 	@ $(clean_backup)
-	@ -$(rm) memobjs.kmd

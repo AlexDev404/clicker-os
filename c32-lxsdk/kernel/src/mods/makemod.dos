@@ -18,9 +18,18 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
 rulebody=$(moddir)/rule.mak
 bin=.
 
+.first: all
+
+$(targetdir)/$(module).drv: $(module).mo $(modmaker)
+	@ echo 'converting with $(modmaker)'
+
+	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) \
+	-t $(modtarget) --x-auto --x-hdr KDRV $(drvnfo) $(moddebug) --x-dos
+
 
 $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 	@ echo 'converting with $(modmaker)'
+
 	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) $(moddebug) --x-dos
 
 # -n	no page-alignment.

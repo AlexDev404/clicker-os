@@ -12,9 +12,9 @@ modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
-include ../makemod.$(OSTYPE)
-
 all: $(targetdir)/$(module).kmd
+
+include ../makemod.$(OSTYPE)
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
