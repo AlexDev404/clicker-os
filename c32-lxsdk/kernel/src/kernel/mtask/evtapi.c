@@ -25,7 +25,8 @@ void _notifier(eId id, dword d1, dword d2)
     *sg->events->waitNotified=id;
     *(sg->events->waitNotified+1)=d1;
     *(sg->events->waitNotified+2)=d2;
-    log(KLOG_DEBUG,0,"notified reception of %x at %x",id,sg->events->waitNotified);
+    log(KLOG_DEBUG,0,"notified reception of %x at %x (stat=%2x)",id,
+	sg->events->waitNotified, getSysGlocals()->thread->stat);
     sg->events->waitNotified=NULL;
   } else log(KLOG_WARNING,0,"cannot notify event reception: no target");
   threadActivate(sg->thread);
@@ -352,7 +353,8 @@ eId eWait(eId from, eId to,dword *data)
   _checkEventGlocals(getSysGlocals());
   sge=getSysGlocals()->events;
 
-  log(KLOG_DEBUG,0,"@ewait: ge@%x->proc@%x, waitNotif:=%x",sge,sge->proc,res);
+  log(KLOG_DEBUG,0,"@ewait: waitNotif:=%x (state=%2x)",res,
+      getSysGlocals()->thread->stat);
 
   if (!eRegister(from,to,EPRIO_NORMAL|EOPT_CREATE,&h,"wait"))
     errlog(KLOG_WARNING,0,"@ewait: registration failed (%i)",errno);

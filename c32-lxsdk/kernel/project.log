@@ -1949,3 +1949,15 @@ woow	It's beeen a haaaard daaaay's niiight
 25.6.3	
 haha	almost ready for disk reading tests. but for some unknown
 	reason, the broker tells there's no driver for ATA bus :(
+
+
+3.7.3	
+pfeew.	The ATA works sometimes, but there's something that looks like being
+	wrong in the "event blocking" scheme ... from time to times, the 
+	scheduler stops (should be fixed now that i made sure that eWait()
+	doesn't affect the state of urgent-queued thread, so that there's no
+	risk they get queued twice -- therefore introducing loops in the queue)
+	or i get ATA commands interrupted by unexpected events.
+
+	task 38 sends event in response to ATA interrupt (enqueued as80050002),
+	 but it looks like an empty message (0-0-0) is received instead :-/

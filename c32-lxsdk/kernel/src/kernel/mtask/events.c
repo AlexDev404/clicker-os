@@ -245,6 +245,8 @@ void eKickBlocked(glocalEvents *events)
       sign("q>");
       events->pending_count++;
       eDefer(events->pending,m);
+      log(KLOG_DEBUG,0,"Kicking blocked %x. (state=%2x)",m->id,
+	  getSysGlocals()->thread->stat);
     } else {
       sign("d>");
       _disposeMsg(m);

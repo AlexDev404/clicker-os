@@ -118,7 +118,7 @@ method("event")
     it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
-  if ((it->stat&KT_EVENTMASK)!=KT_NOEVENT) {
+  if (it->stat&KT_EVENTMASK) {
     log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
 	it->pnfo->pid,it->id);
     goto fail;
@@ -139,6 +139,13 @@ method("event")
     sysDispatcher.urg=it;
     sign("(current=%x, queue=%x)\n",sysDispatcher.curr, sysDispatcher.urg);
   }
+  
+  if (it->e_next == it) {
+    log(KLOG_PANIC,0,"introduced a loop on %4x.%4x (state=%2x, active=%x)",
+	it->pnfo->pid, it->id, it->stat, it->events.queues);
+    fatal("urgent threads");
+  }
+
   //#ifdef __PARANOIA__
   log(KLOG_DEBUG,0,"enqueued event thread Q[%4x] %4x<%4x>%4x",
       (sysDispatcher.urg?sysDispatcher.urg->id:0),

@@ -59,7 +59,7 @@ void dispatchNext(struct kDispatcher *me, int backme);
 union ia32_descriptor *_segGet(word sel, word ldt);
 
 void eDiscardAll(kThread *t);
-kStatus eDoEventsProcessing();
+kStatus eDoEventsProcessing(kStatus preprocess);
 
 
 struct glocalEvents;

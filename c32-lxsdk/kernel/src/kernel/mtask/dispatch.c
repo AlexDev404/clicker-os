@@ -196,7 +196,8 @@ kStatus dispatchEmergencies(kDispatcher *me)
     if ((me->urg=me->curr->e_next)) me->urg->e_prev=me->curr->e_prev;
     
     if (me->urg==me->curr) {
-      log(KLOG_PANIC,0,"loop in urgent queue. halting delivery");
+      log(KLOG_PANIC,0,"loop on %4x.%4x in urgent queue. halting delivery", 
+	  me->curr->pnfo->pid, me->curr->id);
       me->urg=NULL;
       fatal("urgent threads");
     }
@@ -290,7 +291,7 @@ void dispatchNext(kDispatcher *me, int backme)
     if (old!=me->curr) {
       do_switch(me,old,me->curr);
     }
-    eDoEventsProcessing();
+    eDoEventsProcessing(E_DO_PREPROCESS);
     /** if the thread's state is "running", then the thread is "resumable"
      * and we can simply exit the dispatcher. Otherwise, we need to dispatch
      * another thread.
