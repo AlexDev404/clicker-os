@@ -498,11 +498,6 @@ kStatus modLoad(char *name, kdsModule **target)
 
       init=link->init;
       //---[5]---> making available <--------------------------
-#ifdef __MOD_V1_1__
-#error "this is obsolete code"
-      sign("wiping bss (%x .. %x)\n",placed+head->bodysz,placed+head->runsize);
-      memset(placed+head->bodysz,0,head->runsize-head->bodysz);
-#endif
       sign("opening servers");
       for (servers=mod->servers;servers;servers=lCdr(servers)) {
 	kdsServer *it=lCar(servers);
