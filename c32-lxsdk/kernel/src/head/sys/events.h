@@ -53,6 +53,7 @@ typedef struct eRequest {
 typedef struct eThreadVars {
   struct eQueue *queues; //!< all the active queues for that thread are here.
   struct eQueue *custom; //!< queue for the custom events that thread generates
+  short UID; //!< used for internal events allocation.
 } eThreadVars;
 
 typedef struct eProcVars {

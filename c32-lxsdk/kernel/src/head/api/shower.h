@@ -1,6 +1,9 @@
 #ifndef __API_SHOWER_H
 #define __API_SHOWER_H
 
+// use display interface : client("display","box") boxClient
+// use box     interface : client("sys.showinfo","basic") nfoClient
+
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/kds.h>
@@ -97,4 +100,7 @@ static __inline__ kStatus nfoTest(int no)
   kdsInvoque(nfoClient,NFO_TEST,&m);
   return m.nb;
 }
+
+
+
 #endif

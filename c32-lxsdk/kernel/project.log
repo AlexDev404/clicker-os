@@ -1746,3 +1746,10 @@ wash ..	The IO manager module has a bug that prevent it from being loaded.
 	
 
 	
+27.02.03
+Hmm	I've been implementing a "test" module for timing interface. it 
+	just registers a new "thread-custom" event and asks the timer
+	system to issue it 100 ticks later ... it appears that the 
+	timeout is accepted, but not scheduled (or something alike)
+	or maybe it's just that the event is sent but not received ..
+	i should investigate still a bit ..

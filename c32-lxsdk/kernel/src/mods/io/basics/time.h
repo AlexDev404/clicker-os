@@ -11,8 +11,6 @@ enum timeMode {
   TIME_REPEATED,
 };
 
-typedef unsigned timeID;
-
 typedef struct timeRequest {
   timeID id;
   delay_t deadline;

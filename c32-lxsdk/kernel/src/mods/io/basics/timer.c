@@ -146,7 +146,7 @@ kStatus init()
   return intleave(SUCCESS);
 }
 
-server("iobasics","sys.timer")
+server("iobasics","timing")
 implements("wakeup")
 method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m) 
 {
@@ -165,7 +165,7 @@ end
 end
 
 
-service("sys.timer","default")
+service("timing","default")
      interface("wakeup",{"setAfter","setAt"});
      interface("clock",{"getUptime","getSystime"});
 end
