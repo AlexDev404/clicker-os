@@ -192,12 +192,17 @@ method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
     sign("bus %s doesn't exist already. Creating ...\n",m->busname);
     if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
       errsign(KERR_NOMEM,"!bus");
-    *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
+    *m->bus=(ioBusNfo){
+      m->busname,
+      /** register handles internment
+       * kdsIntern(ioBuses->dom,m->busname)
+       */
+    };
     if (!kdsRegister(ioBuses,m->bus->name,KOBJ(m->bus))) {
-      kdsDiscard(ioBuses->dom,m->bus->name);
+      //      kdsDiscard(ioBuses->dom,m->bus->name);
       errsign(0,"can't register");
     }
-    kdsValidate(ioBuses->dom,m->bus->name);
+    //    kdsValidate(ioBuses->dom,m->bus->name);
   }
   return intleave(KDSE_OK);
 }
@@ -346,13 +351,15 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 	sign("invalid name");
 	continue;
       }
-      n=kdsIntern(ioBuses->dom,feat->name);
-      sign("interned as \"%s\",",n);
+      /** register handles internment
+       * n=kdsIntern(ioBuses->dom,feat->name);
+       *      sign("interned as \"%s\",",n);
+       */
       drv->features[i]=(ioFeature){
 	mode: feat->mode,
-	serial: kdsRegister(ioFeatures,n,KDS_REUSE|KDS_SERIAL,(kdsValue){}),
+	serial: kdsRegister(ioFeatures,feat->name,KDS_REUSE|KDS_SERIAL,(kdsValue){}),
       };
-      kdsValidate(ioBuses->dom,n);
+      //      kdsValidate(ioBuses->dom,n);
       sign(" registered as %i\n",drv->features[i].serial);
       for (n=feat->name+feat->size-1;n>extra;n--)
 	drv->features[i].extra=(drv->features[i].extra<<8)+ *(unsigned char*)n;

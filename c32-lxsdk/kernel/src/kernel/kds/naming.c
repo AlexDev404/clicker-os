@@ -13,6 +13,7 @@
  ** Initial Release: Pype - 14.11.00 -                                **
  ** Last Change: Pype - 24.11.00 - Added "kdsUpdate" & "kdsUnregister"**
  **              pype - 10.2.1 - registering a KDS_SET returns a namer**
+ ** pype - 06.9.4 - registering a symbol makes its key interned       **
  ** LAst debug : Pype - 20.10.01 - kds_alloc for btree nodes.         **
  ** pype@1.7.3 : protection against null path                         **
  ***********************************************************************/
@@ -193,27 +194,33 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
   }
 
   sign("handling special types\n");
+  key=kdsIntern(target->dom,key);
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:
+    kdsDiscard(target->dom,key);
     errlog(KLOG_WARNING,KDSE_REJECTED,"attempt to register an INVALID key!");
   case KDS_OBJECT|KDS_SERIAL_REQUEST:
   case KDS_SERIAL: 
     sign("checking key...");
-    return intleave(_registerSerial(target,key,f,val));
+    ok=_registerSerial(target,key,f,val);
+    break;
 
   case KDS_SET:
     sign("making new namer...");
-    return intleave(_createSubset(target,key,val));
+    ok=_createSubset(target,key,val);
+    break;
 
   default:
     v=val.i;
+    sign("making the binding");
+    kdsMakeBinding(key,v,f,&b);
+    
+    sign("try to add it...");
+    ok=vsetAdd(target->store,&b);
     break;
   }
-  sign("making the binding");
-  kdsMakeBinding(key,v,f,&b);
-
-  sign("try to add it...");
-  ok=vsetAdd(target->store,&b);
+  if (ok) kdsValidate(target->dom, key);
+  else kdsDiscard(target->dom, key);
 
   sign(ok?"all done\n":"failed\n");
   return intleave(ok);

@@ -2439,3 +2439,19 @@ l8	Time to get some sleep... but still, i managed to restore the Lost
 	MileStone: running user level programs with the new memory manager
 
 	got to synchronize before SF goes down ...
+
+05.09.04
+TR@K	New feature: the Kernel Action Tracking. We should be able to attach
+	a printable name to a high-level current action, set an "object" 
+	responsible for this action (thus allowing an external component to
+	get access to "the module being loaded"), attach "undo" operations
+	to the current action ...
+
+	What's still missing is an option to register error messages (LOG-like)
+	with formatting in a "per-action log" that we can just unroll when needed.
+	A small buffer should be enough for the action (passing the buffer to 
+	sub-actions started unless specified otherwise), collecting all strings 
+	for error report there.
+
+	The 'error strings buffer' would be returned to a pool when the action is
+	completed.

@@ -130,8 +130,10 @@ kStatus modCreateDefaultSets()
   kdsFlushInterner(&kdsMain);
 
   for (i=0;*(toAdd[i].name);i++) {
-    char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
-    sign("registering %s -",s);
+    /* register interns key
+       char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
+    */
+    sign("registering %s -",toAdd[i].name);
     anykey();
     if (!kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value)
 	&& errno!=KDSE_SYMDUP)

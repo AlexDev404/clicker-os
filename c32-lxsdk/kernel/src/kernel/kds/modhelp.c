@@ -30,18 +30,20 @@
  *///--------------------------------------------------------------------------
 kStatus modExportOneSymbol(kdefSyms *def)
 {
-  char *interned;
+  //  char *interned;
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("interning ...");
-  interned=kdsIntern(lCar(modNamers)->dom,def->name);
+  /** register handles internment
+      interned=kdsIntern(lCar(modNamers)->dom,def->name);
+  */
   sign("registering ...");
   anykey();
-  if(!kdsRegister(lCar(modNamers),interned,kdsExportType(def->type),
+  if(!kdsRegister(lCar(modNamers),def->name,kdsExportType(def->type),
 		  (kdsValue){ptr:def->value})) {
     sign("discarding ...");
     anykey();
-    kdsDiscard(lCar(modNamers)->dom,interned);
+    //    kdsDiscard(lCar(modNamers)->dom,interned);
     kdsLookup(lCar(modNamers),def->name,&type);
     if (type!=KDS_INVALID)
       log(KLOG_WARNING,KERR_SYMDUP,"symbol %s already registered\n",def->name);
@@ -49,7 +51,7 @@ kStatus modExportOneSymbol(kdefSyms *def)
   } else {
     sign("validating ...");
     anykey();
-    kdsValidate(lCar(modNamers)->dom,interned);
+    //    kdsValidate(lCar(modNamers)->dom,interned);
   }
   sign("all done\n");
   return intleave(SUCCESS);
@@ -90,12 +92,15 @@ kStatus modCreateGroup(kdefSyms *def)
   case  KDS_INVALID:
     sign("creating...\n");
     if(!(n=(kdsNamer*)kdsRegister(lCar(modNamers),
-				  c=kdsIntern(lCar(modNamers)->dom,def->name),
+				  /** register handles internment
+				   *  c=kdsIntern(lCar(modNamers)->dom,def->name),
+				   */
+				  def->name,
 				  KDS_SET,(kdsValue){i:0}))) {
-      kdsDiscard(lCar(modNamers)->dom,c);
+      //      kdsDiscard(lCar(modNamers)->dom,c);
       fail("cannot create group [%s]\n",def->name);
     }
-    kdsValidate(lCar(modNamers)->dom,c);
+    //    kdsValidate(lCar(modNamers)->dom,c);
     type=KDS_SET;
     /* continues as a KDS_SET */
  case  KDS_SET:

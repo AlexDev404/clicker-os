@@ -158,9 +158,7 @@ kStatus moRegisterClass(moClass *me)
 
   if (!where) errsign(KERR_NOENT,"no KDS system classes defined");
   
-  ok=kdsRegister(where,
-		 kdsIntern(where->dom,me->pname),
-		 KOBJ(me));
+  ok=kdsRegister(where, me->pname, KOBJ(me));
 
   log(KLOG_DEBUG,0,"registered in [%s] as [%s]: %i",
       (where && where->name)?where->name:"<unknown>",me->pname,ok);
