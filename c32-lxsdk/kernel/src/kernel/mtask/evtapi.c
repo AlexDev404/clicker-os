@@ -1,4 +1,3 @@
-/* -- slang -- */
 /***********************************************************************
  ** API to the events system.                                         **
  **-------------------------------------------------------------------**
@@ -10,12 +9,19 @@
  ** pype@27.3.3:   adding _newStore(...) to the stores chain for proc.**
  ** pype@29.6.3:   make eBlock() work and lookup for sg->events       **
  ***********************************************************************/
+@plugin "symbols.pl","client.pl"
+
 #define __NO_SYMBOLS__
 #include <api/process.api>
 #undef __NO_SYMBOLS__
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
-#include <api/kthread.api>
+
+client "sys.scheduler":events as thread;
+
+#include <sys/events.h>
+#include <sys/eclass.h>
+#include "noexport.h"
+
+
 
 //-----------------------------------------------------------------------------
 //! event handler used by eWait()
@@ -37,9 +43,7 @@ void _notifier(eId id, dword d1, dword d2)
 }
 
 
-symbols group("ksyms")
-     group("events")
-     export ("send")
+group "ksyms.events" {
 
 //! sends the event "ID" to the process "proc", carrying D1 and D2.
 /*! - for thread-targetted events, we will use the TSSMASK part of
@@ -49,7 +53,7 @@ symbols group("ksyms")
  *    list of queues and then activate the thread that is responsible
  *    for this class
  */
-kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
+kStatus export ("send") eSend(kProcess *proc, eId id, dword d1, dword d2)
 {
   kThread* th=NULL;
   eQueue * q=NULL;
@@ -92,7 +96,7 @@ kStatus eSend(kProcess *proc, eId id, dword d1, dword d2)
   return intleave(SUCCESS);
 }
 
-export("setQueue")
+
 
      //! installs a new queue that will receive events for a given owner.
      /*! this call will create a new queue, owned by "owner" and install
@@ -102,7 +106,7 @@ export("setQueue")
       *  description is registered by a thread.
       */
  
-kStatus eSetQueue(kThread* owner, int clss)
+kStatus export("setQueue") eSetQueue(kThread* owner, int clss)
 {
   eQueue *q;
   kProcess *proc;
@@ -130,7 +134,7 @@ kStatus eSetQueue(kThread* owner, int clss)
 }
 
 
-export("block")
+
      //! blocks some priority class.
      /*! prevents all events which match (from <= id <= to) from being
       *  decoded and dispatched.
@@ -139,7 +143,7 @@ export("block")
       *  if you try to block a system-defined event, you should setup a 
       *  queue first using eSetQueue().
       */
-void eBlock(eId from, eId to)
+void export("block") eBlock(eId from, eId to)
 {
   glocalEvents *sge;
   kThread *th=getSysGlocals()->thread;
@@ -164,9 +168,9 @@ void eBlock(eId from, eId to)
 }
 
 
-export("cancel")
 
-kStatus eCancel(eId id, char *key) 
+
+kStatus export("cancel") eCancel(eId id, char *key) 
 {
   eStore *target=NULL;
   eDefinition *def=NULL;
@@ -195,7 +199,7 @@ kStatus eCancel(eId id, char *key)
   return intleave(SUCCESS);
 }
 
-export("register")
+
      //! set up a new event handler for the current process.
      /*! we will expect the caller to fill in a "handler" structure at a 
       *  good memory location (KMEM_USER), so that all we have to do is
@@ -220,7 +224,7 @@ export("register")
       *
       *  \error KTE_EVENTS_NOSTORE: if no store can be found for registration
       */
-kStatus eRegister(eId from, eId to, eOptions opts, eHandler *hndlr, char* key)
+kStatus export("register") eRegister(eId from, eId to, eOptions opts, eHandler *hndlr, char* key)
 {
   eDefinition *def=NULL;
   eStore *target=NULL;
@@ -328,7 +332,7 @@ kStatus eRegister(eId from, eId to, eOptions opts, eHandler *hndlr, char* key)
 }
 
 
-export("wait")
+
 
      //! wait for some event to occur.
      /*! this is just a wrapper on eRegister and friends. It will assume
@@ -345,7 +349,7 @@ export("wait")
       *
       *  Note: if any "event blocker" was set before this, we just remove it.
       */
-eId eWait(eId from, eId to,dword *data)
+eId export("wait") eWait(eId from, eId to,dword *data)
 {
   volatile dword res[3]={0,0,0};
   glocalEvents *sge;
@@ -388,7 +392,6 @@ eId eWait(eId from, eId to,dword *data)
 }
 
 
-end
-end
-end
+}
+
 

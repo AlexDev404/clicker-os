@@ -14,13 +14,7 @@
 #ifndef __ECLASS_H
 #define __ECLASS_H
 
-#ifdef __OPTIMIZE__
-#define private static __inline__
-#else
-#define private static
-#endif
 
-  
 
 typedef struct eMsg {
   eId id; //!< the identification code for the event

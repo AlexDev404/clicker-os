@@ -5,6 +5,8 @@
 #ifndef __MTASK_NOEXPORT
 #define __MTASK_NOEXPORT
 
+#define private
+
 #ifdef __COMPONENT__
 #define __COMPONENT__ MOZART
 #error "__COMPONENT__ already defined"
@@ -69,5 +71,25 @@ void eKickBlocked(struct glocalEvents *events);
 #define HYDE_MAXDYNJOBS 32
 extern kQueue *mrHydeJobList;
 
+/*!
+ * \class eMsg
+ * Events messages. This has code to generate and free message objects.
+ * don't forget to call the _initMsgClass function before using _newMsg.
+ */
 
+#define EVT_MSG_BLOCKS 16 //still 64Kb of messages allowed :)
+#define DBEALLOC DBEVENT|DBMEM
+#define DBESTORE DBEVENT
+
+#include <koLib/setavl.h>
+#include <sys/eclass.h>
+private eMsg* _newMsg(eId id, dword data1, dword data2);
+private void _disposeMsg(eMsg *m);
+private void eFlush(eQueue *q);
+private eQueue* _newQueue(kThread *owner);
+kStatus _checkEventGlocals(struct sysGlocals* sg);
+private eStore* _newStore(struct kProcess *owner, char* pname, eId mask);
+private kStatus _initEventClass();
+eDefinition* _newDefinition(int from, int to);
+kStatus _disposeDefinition(eDefinition *def);
 #endif

@@ -21,15 +21,7 @@
 #include <mem/cellman.h>
 #include <koLib/cursor.h>
 
-/*!
- * \class eMsg
- * Events messages. This has code to generate and free message objects.
- * don't forget to call the _initMsgClass function before using _newMsg.
- */
-
-#define EVT_MSG_BLOCKS 16 //still 64Kb of messages allowed :)
-#define DBEALLOC DBEVENT|DBMEM
-#define DBESTORE DBEVENT
+#include "noexport.h"
 
 /*! blocks that should be 'released' by the messages pool
  *  are simply moved to a free pool ;)

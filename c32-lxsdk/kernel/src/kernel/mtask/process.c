@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** process manipulations functions                                    **
  **--------------------------------------------------------------------**
@@ -20,12 +19,12 @@
  ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.      **
  ** pype - 08.06.04 - reducing the size of syslocked-regions in rmth   **
  ***********************************************************************/
-
+@plugin "symbols.pl","client.pl"
+#define __PROCESS_NO_SYMBOLS__
 #include <sys/global.h>
-#define __NO_SYMBOLS__
-#define __SYS__PROCESS_PIDTABLE_PREFIX(x) pid##x
-#include <api/process.api>
-#undef __NO_SYMBOLS__
+
+using "sys.process":pidTable as pid;
+
 #include <sys/thread.h>
 #include <koLib/share.h>
 #include <mem/paging.h>
@@ -36,44 +35,51 @@
 
 #include "noexport.h"
 
-#include <slang.h>
+
 
 //int setWordCompare(void* key1, void* key2);
 
-symbols 
-export("ksyms.sysProcess")
-kProcess sysProcess={
-  pid:1,
-  progname:"C32 microkernel",
-  flags:KPROC_KERNAL|KPROC_DONTKEEPZOMBIES,
-  stat:KPROC_RUNNING,
-  defData:KERNEL_DATA_SEG,
-  defCode:KERNEL_CODE_SEG,
-  threads:NULL,
-  events:NULL,
-};
-end
+group "ksyms" {
+  kProcess export("sysProcess") sysProcess={
+    pid:1,
+    progname:"C32 microkernel",
+    flags:KPROC_KERNAL|KPROC_DONTKEEPZOMBIES,
+    stat:KPROC_RUNNING,
+    defData:KERNEL_DATA_SEG,
+    defCode:KERNEL_CODE_SEG,
+    threads:NULL,
+    events:NULL,
+  };
+}
 
-server("not-implemented","sys.process")
-implements("pidTable")
-method("newPid") procNoimp(void* s, void* m);
-method("storeProcess") procNoimp(void* s, void* m);
-method("enumerate") procNoimp(void* s, void* m);
-method("lookup") procNoimp(void* s, void* m) { return KDSE_NOIMP; }
-end
-end
+server "sys.process" {
+  implements pidTable {
+    method newPid(void* s, message m) {
+      return KDSE_NOIMP;
+    }
+    method storeProcess(void* s, message m) {
+      return KDSE_NOIMP;
+    }
+    method enumerate(void* s, message m) {
+      return KDSE_NOIMP;
+    }
+    method lookup(void* s, message m) {
+      return KDSE_NOIMP;
+    }
+  }
+}
 
-kStatus procCheckGroup(kPid pid, kPid group) 
+kStatus procCheckGroup(kPid pid, kPid grp) 
 {
   enter(DBPROC,"process::checkgroup");
   
   if (pid&KPID_MODEMASK) 
     errsign(PERR_BADPID,"procCheckGroup called with complex PID argument");
-  switch(group&KPID_MODEMASK) {
+  switch(grp&KPID_MODEMASK) {
   case KPID_SINGLE:
-    return intleave(pid==group);
+    return intleave(pid==grp);
   default:
-    errlog(KLOG_WARNING,PERR_BADPID,"procCheckGroup cannot handle group %x",group);
+    errlog(KLOG_WARNING,PERR_BADPID,"procCheckGroup cannot handle group %x",grp);
   }
 }
 

@@ -27,7 +27,7 @@ char activity[]="|/-\\|/-\\";
 char activity2[]="]|[|";
 extern console logCon;
 kSemaphore *sem;
-moClass *sstkclass;
+struct moClass *sstkclass;
 
 
 void _dumpQueue(kDispatcher *d)
@@ -47,7 +47,7 @@ void _dumpTree(avlTree *tree, void (*show)(console *con,void* data))
   enter(DBSTORE|DBSUB,"dumpTree");
 
   sign("retreiving cursor...");
-  if (( c=avlMap(tree) )) {
+  if (( c=(avlCursor*)avlMap(tree) )) {
     void *p;
     sign("cursor = %x, class= %x, move=%x ",c,c->_class,c->_class->move);
     for(p=c->_class->move(c,SET_SEEKBOF);p;p=c->_class->move(c,SET_SEEKNEXT)) {

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************
  ** Dispatcher                                                   **
  **--------------------------------------------------------------**
@@ -12,6 +11,8 @@
  ** pype - 14.06.02 - XLR8 extension.                            **
  ** pype - 11.03.03 - events support.                            **
  ******************************************************************/
+@plugin "symbols.pl","client.pl"
+client "sys.scheduler":events as thread;
 
 #include <sys/global.h>
 #include <sys/thread.h>
@@ -20,7 +21,6 @@
 #include <sys/interrpt.h>
 #include <sys/display.h> // for debug
 #include <sys/kvars.h>
-#include <slang.h>
 
 #include "noexport.h"
 
@@ -29,13 +29,13 @@
 farptr toswitch;
 
 kThread* haltTask;
-symbols group("services-var.sys.scheduler")
-group("dispatchers")
-export("CPU0") kDispatcher sysDispatcher;
-end
-export("cpuCount") int cpuCount=1;
-end
-end
+
+group "services-var.sys.scheduler" {
+  group "dispatchers" {
+    kDispatcher export("CPU0") sysDispatcher;
+  }
+  int export("cpuCount") cpuCount=1;
+}
 
 static void dumpDispatcher()
 {
@@ -209,8 +209,8 @@ kStatus dispatchEmergencies(kDispatcher *me)
 }
 
 
-symbols group("ksyms.thread")
-     export("dispatchNext")
+group "ksyms.thread" {
+
      //-------------------------------------------------------------------
      //! Ask switching to the next task
      /*! backme tells wether it's necessary to put the thread back in the
@@ -222,7 +222,7 @@ symbols group("ksyms.thread")
       *  until we found a thread that has some non-urgent task to perform.
       * \ingroup threads
       *///----------------------------------------------------------------
-void dispatchNext(kDispatcher *me, int backme)
+void export("dispatchNext") dispatchNext(kDispatcher *me, int backme)
 {
   kThread *old=me->curr;
   enter(DBDISPATCH,"dispatch::next");
@@ -303,9 +303,7 @@ void dispatchNext(kDispatcher *me, int backme)
   }
     leave();
 }
-end
-end
-
+}
 
 
 irqHandler dispatch_handler;
@@ -439,7 +437,7 @@ kStatus dispatchInit()
 
 #include "../tests/dispatch.c"
 
-client("sys.scheduler","events") threadClient;
+
 
 /**** modinit ****
 	{"dispatcher",INIT_STAGE4|INIT_USES,dispatchInit},

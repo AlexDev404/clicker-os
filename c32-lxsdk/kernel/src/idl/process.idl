@@ -5,7 +5,7 @@ declare {
    */
 #include <sys/process.h>
 
-#ifndef __NO_SYMBOLS__
+#ifndef __PROCESS_NO_SYMBOLS__
 #include <api/process.sym>
 
 kProcess*   procCreate(struct pgSpace *space, char *name,kProcFlags flgs);

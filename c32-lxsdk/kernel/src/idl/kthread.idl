@@ -12,7 +12,7 @@ service sys.scheduler {
     void suspendAny(kThread* t;);
     void resched();
   }
-  interface events extend default {
+  interface events extends default {
     void event(kThread* t);
   }
 

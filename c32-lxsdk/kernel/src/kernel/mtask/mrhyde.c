@@ -1,4 +1,3 @@
-/* -- slang -- */
 /**************************************************************
  ** Mr Hyde -- the background executor ...                   **
  **----------------------------------------------------------**
@@ -13,12 +12,12 @@
  ** Last change:                                             **
  ** pype - 28.01.04 : rewriten for explicit notification     **
  **************************************************************/
+@plugin "client.pl","symbols.pl"
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/process.h>
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
-#include <api/kthread.api>
+
+client "sys.scheduler":events as thread;
 
 #include <koLib/share.h>
 #include <mem/paging.h>
@@ -26,7 +25,7 @@
 #include <sys/display.h>
 #include <x86/descrtbl.h>
 #include "noexport.h"
-#include <slang.h>
+
 
 kQueue *mrHydeJobList;
 kdsNamer *mrHydeJobs;
@@ -73,9 +72,9 @@ static void hydeInvoke(int code, struct kMsg *job)
 }
 
 
-symbols group("ksyms")
-     export("hydeRegisterJob")
-int hydeRegisterJob(char *name,hydeJob *job)
+group "ksyms" {
+  
+int export("hydeRegisterJob") hydeRegisterJob(char *name,hydeJob *job)
 {
   int i=0;
   enter(DBPROC,"mrHyde::registerJob");
@@ -92,7 +91,7 @@ int hydeRegisterJob(char *name,hydeJob *job)
   return intleave(i);
 }
 
-export("hydePostJob")
+
      //! post a job for MRHYDE. 
      /*! The operation defined by this job will be performed once mrhyde
       *  will be done with its previous tasks. If the caller set the
@@ -102,7 +101,7 @@ export("hydePostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
+kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
 {
   struct kMsg m={code,{d0,d1,d2}};
 
@@ -138,9 +137,9 @@ kStatus hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
   return intleave(SUCCESS);
 }
 
-export("hydeWaitJobs")
+
      //! wait for asynchronous jobs to complete.
-kStatus hydeWaitJobs(hydeContext *hc)
+kStatus export("hydeWaitJobs") hydeWaitJobs(hydeContext *hc)
 {
   enter(DBSYNC,"mrhyde::waitJobs");
   if (getSysGlocals()->thread==mrHydeThread)
@@ -154,8 +153,8 @@ kStatus hydeWaitJobs(hydeContext *hc)
   return intleave(SUCCESS);
 }
 
-export("hydeUnregisterJob")
-void hydeUnregisterJob(char *name)
+
+void export("hydeUnregisterJob") hydeUnregisterJob(char *name)
 {
   int i;
   i=kdsLookup(mrHydeJobs,name,NULL).i;
@@ -164,8 +163,7 @@ void hydeUnregisterJob(char *name)
     kdsUnregister(mrHydeJobs,name);
   }
 }
-end
-end
+}
 
 
 
