@@ -97,7 +97,7 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
     drv->features[i]=(ioFeature*)tank;
     tank+=drv->features[i]->size;
   }
-  sign("adding into system.io.bus.%s.*",busname);
+  sign("adding into system.io.drivers.%s.*",busname);
   drv->next=bus->drivers;
   bus->drivers=drv;
   log(KLOG_LOG,0,"successfully added info for driver [%s]",drv->name);
@@ -251,7 +251,7 @@ initializor ioBrokerInit()
   static kdsRecognizer recognizer = kdsRecognizerInit(iobus);
   enter(DBIO|DBINIT,"ioBroker::init");
 
-  ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.bus",KSET(NULL));
+  ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
   if(ioBuses) {
     int dirsize;
     SFSdirentry *directory=NULL;
