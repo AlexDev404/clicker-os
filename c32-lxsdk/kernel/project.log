@@ -2070,3 +2070,10 @@ Err ??	Slang looks like moving Clients definition to the next file:
 	kdsClient *pgZeroClient;
 	// symbol definitions from moclass.c
 	#endif
+
+31.12.03
+Hmmm	It looks like this problem comes from the fact slang declare files
+	as soon as input changes while it declare exports when they're
+	reduced.
+	I don't clearly see how this could be fixed, but at least moving
+	problematic clients to services.c hack works.

@@ -24,7 +24,7 @@
 #include <slang.h>
 #include "noexport.h"
 
-client("sys.paging","zero") pgZeroClient;
+extern kdsClient *pgZeroClient;
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {

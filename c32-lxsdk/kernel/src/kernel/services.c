@@ -266,6 +266,7 @@ end //server sys.showinfo
 
 
 client("sys.files","map") sys_filesClient;
+client("sys.paging","zero") pgZeroClient;
 
 
 service("sys.process","default")
