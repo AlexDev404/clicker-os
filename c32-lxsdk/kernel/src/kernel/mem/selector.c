@@ -64,8 +64,8 @@ int irqGpfHandler (int no, void *data)
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);
 
-  irqDumpState((struct excCpuState*) no);
-  logBackTrace(NULL);
+  irqDumpState(cpu);
+  logBackTrace(cpu->ebp);
   fatal("GPF");
 
   return intleave(FAIL);

@@ -243,11 +243,16 @@ sub get_input {
   }
   chomp $ln if defined $ln;
 
-  $ln =~ /^\@plugin[\s\t]+"(.*)"$/ and do {
-    -r "$ENV{CLICKER}/kernel/plugins/$1" or die "### no such plugin $1";
-    $QUIET or print STDERR "[processing plugin $1: ";
-    do "$ENV{CLICKER}/kernel/plugins/$1" or die "### plugin $1 cannot be applied ($!, $@)";
-    $QUIET or print STDERR "ok]\n";
+  $ln =~ /^\@plugin[\s\t]+(".*")$/ and do {
+    my @toload=split /,/,$1;
+    
+    foreach (@toload) {
+      s/"(.*)"/$1/;
+      -r "$ENV{CLICKER}/kernel/plugins/$_" or die "### no such plugin $_";
+      $QUIET or print STDERR "[processing plugin $_: ";
+      do "$ENV{CLICKER}/kernel/plugins/$_" or die "### plugin $_ cannot be applied ($!, $@)";
+      $QUIET or print STDERR "ok]\n";
+    }
     $ln=&get_input();
   };
 
@@ -255,7 +260,7 @@ sub get_input {
     $fh=new IO::Handle;
     open($fh,"<$1") or die "### cannot include file $1";
     push @files,$fh;
-    $QUIET or print STDERR "[including gile $1]\n";
+    $QUIET or print STDERR "[including file $1]\n";
     $ln=&get_input();
   };
     

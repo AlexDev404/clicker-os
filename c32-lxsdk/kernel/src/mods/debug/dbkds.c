@@ -208,7 +208,8 @@ void dbknBottomPannel(console *con)
     switch(currBinding.key.kdsFlags & KDS_TYPEMASK) {
     case KDS_ATOMIC | KDSA_POINTER:
       kprintc(con,"0x%x (deref=0x%x)",currBinding.value.i,
-	      *(int*)currBinding.value.i);
+	      (currBinding.value.i>4096 && l2a(currBinding.value.ptr)<0x00400000)
+	      ?*(int*)currBinding.value.i:0xdeadbeef);
       break;
     case KDS_SERIAL:
     case KDS_ATOMIC | KDSA_INT:
@@ -378,14 +379,21 @@ static void _parent(console *con, char k)
   enter(DBMISC|DBSUB|DBNFO,"dbkn::parent");
   
   if (l>1) {
-    while (l>0 && suffix[l]!='.') l--;
-    suffix[l]='*';
+    suffix[0]='*';
+    suffix[1]=0;
   } else {
+    currNamer=currNamer->parent;
+  }
+
+  if (currNamer->parent!=currNamer) {
     l=strlen(path);
     while (l>0 && path[l]!='.') l--;
     path[l]=0;
+  } else {
+    /* since the 'enter' command blindly erase the last char ... */
+    path[0]='*';
+    path[1]=0;
   }
-  currNamer=currNamer->parent;
   currIndex=0;
   dbKdsNaming(con);
   leave();

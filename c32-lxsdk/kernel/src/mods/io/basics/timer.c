@@ -9,8 +9,7 @@
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
-@plugin "client.pl"
-@plugin "symbols.pl"
+@plugin "client.pl","symbols.pl"
 
 using "timing":wakeup as ti;
 using "timing":clock as ti;

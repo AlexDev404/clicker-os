@@ -522,6 +522,20 @@ kStatus kdsLocalInit()
     errlog(KLOG_ERROR,0,"cannot register ppo object %s",pe.pname);
   newlocal=pe.reference;
   *newlocal=*oldlocal;
+  oldlocal->parent=0xdeadbeef;
+  {
+    /** we need to fix 'parent' references !! */
+    struct xsetcursor_object *c;
+    kdsBinding *b=NULL;
+    c=kdsLookup(newlocal,"*",NULL).ptr;
+    for (b=c->_class->move(c,SET_SEEKBOF);b;
+	 b=c->_class->move(c,SET_SEEKNEXT)) {
+      if ((b->key.kdsFlags&KDS_TYPEMASK)==KDS_SET) {
+	b->value.set->parent=newlocal;
+      }
+    }
+    c->_class->kill(c);
+  }
 
   sign("copied bits for kds://local to %x\n",newlocal);
 
