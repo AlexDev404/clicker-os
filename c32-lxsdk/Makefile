@@ -14,6 +14,8 @@ _tools:
 _kernel:
 	@ echo "compiler $CC (gcc 2.95.3 expected)"
 	@ $(CC) -v
+	@ echo "building with $MAKE (GNU make 3.80 expected)"
+	@ $(MAKE) -v
 	@ echo "re-building kernel & modules"
 	@ $(MAKE) -C kernel all
 

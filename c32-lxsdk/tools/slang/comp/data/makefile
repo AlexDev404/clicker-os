@@ -24,7 +24,7 @@ $(BINDIR)/special.o: special.c $(SPECIALHEADERS)
 
 $(BINDIR)/%.o: %.c $(HEADERS)
 	@ echo "    Generating object from $< ..."
-	@$(cc) $(CFLAGS) $(DEBUG) -c -o $(BINDIR)/$@ $<
+	@$(cc) $(CFLAGS) $(DEBUG) -c -o $@ $<
 
 
 

@@ -11,7 +11,7 @@ apipath=$(CLICKER)/kernel/src/head/api
 filter=$(toolpath)/misc/depfiltr
 filter2=$(toolpath)/misc/dpfiltr2
 
-depend=$(toolpath)/misc/depend.pl
+depend=perl $(toolpath)/misc/depend.pl
 
 mkinit=$(toolpath)/misc/mkinit
 verfltr=$(toolpath)/misc/verfltr
