@@ -1,22 +1,21 @@
-/* -- slang -- */
 /******************************************************************
  ** Input/Output subsystem ...                                   **
  ** Timing management.                                           **
  **--------------------------------------------------------------**
  ** Initial release : Pype - 10.02.03                            **
+ ** Last Change:                                                 **
+ ** Pype - 05.10.04 -- @plugin ;)                                **
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
+@plugin "client.pl"
+@plugin "symbols.pl"
 
-#include <api/kernel.api>
-#include <sys/global.h>
+using "timing":wakeup as ti;
+using "timing":clock as ti;
+using "timing":notify as tin;
 
-#define __TIMING_WAKEUP_PREFIX(x) ti##x
-#define __TIMING_CLOCK_PREFIX(x) ti##x
-#define __TIMING_NOTIFY_PREFIX(x) tin##x
-#include <api/iobasics.api>
-#include <slang.h>
 #include <sys/io.h>
 #include <sys/naming.h>
 #include <sys/interrpt.h>
@@ -33,17 +32,15 @@ irqHandler timeHandler={pname:"iobasics:timer.c"};
  * unfortunately, it seems that loading this module before ioman is
  * presents leads to some inconsistencies.
  */
-symbols group("system.io")
- objexp("port.PIT")
-     ioResource PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
-     end
-     group("services-var.sys.timer")
-     export("queue") timeRequest *queue=NULL;
-     export("uid") timeID uid=1;
-  end
-end
+group "system.io" {
+  ioResource objexp("port.PIT") PIT=IO_PORTS_DEF(0x40,0x4f,&ioBasicsModule);
+}
+group "services-var.sys.timer" {
+  timeRequest* export("queue") queue=NULL;
+  timeID export("uid") uid=1;
+}
 
-  /** import system.uptime */
+/** import system.uptime */
 extern int* uptime;
 
 //! prevent threads to mess the pool or the timing UID feature.
@@ -189,7 +186,7 @@ kStatus init()
 
 
 //! cancels a request.
-int _cancel(void *nul, register struct ti_cancel_msg* m)
+static int _cancel(void *nul, register struct ti_cancel_msg* m)
 {
   timeRequest *rq=NULL,*prev=NULL;
   enter(DBIO,"timer::cancel");
@@ -215,44 +212,36 @@ int _cancel(void *nul, register struct ti_cancel_msg* m)
   return intleave(KDSE_OK);
 }
 
-server("iobasics","timing")
-implements("wakeup")
-method("cancel") _cancel(void* nul, register struct ti_cancel_msg* m);
-method("setAfter") _setafter(void *nul, register struct ti_setAfter_msg* m) 
-{
-  m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
-	       m->delay,TIME_SINGLE_EVENT);
-  return KDSE_OK;
-}
+server "timing" {
+  implements wakeup {
+    method cancel (void* nul, message m) {
+      return _cancel(nul,m);
+    }
+    method setAfter (void *nul, message m) {
+      m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
+		   m->delay,TIME_SINGLE_EVENT);
+      return KDSE_OK;
+    }
 
-method("setAt") _setat(void *nul, register struct ti_setAt_msg* m)
-{
-  m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
-	       m->when - *uptime,TIME_SINGLE_EVENT);
-  return KDSE_OK;
+    method setAt(void *nul, message m) {
+      m->id=_setup(m->event,getSysGlocals()->thread->pnfo,
+		   m->when - *uptime,TIME_SINGLE_EVENT);
+      return KDSE_OK;
+    }
+  }
+  implements notify {
+    method cancel(void* nul, message m) {
+      return _cancel(nul,m);
+    }
+    method setAfter(void *nul, message m) {
+      m->id=_setup((eId)m->notify,getSysGlocals()->thread->pnfo,
+		   m->delay, TIME_NOTIFY);
+      return KDSE_OK;
+    }
+    method setAt(void *nul, message m) {
+      m->id=_setup((eId)m->notify, getSysGlocals()->thread->pnfo,
+		   m->when - *uptime, TIME_NOTIFY);
+      return KDSE_OK;
+    }
+  }
 }
-end
-implements("notify")
-method("cancel") _cancel(void* nul, register struct ti_cancel_msg* m);
-method("setAfter") _setafter2(void *nul, register struct tin_setAfter_msg* m)
-{
-  m->id=_setup((eId)m->notify,getSysGlocals()->thread->pnfo,
-	       m->delay, TIME_NOTIFY);
-  return KDSE_OK;
-}
-method("setAt") _setat2(void *nul, register struct tin_setAt_msg* m)
-{
-  m->id=_setup((eId)m->notify, getSysGlocals()->thread->pnfo,
-	       m->when - *uptime, TIME_NOTIFY);
-  return KDSE_OK;
-}
-end
-
-end
-
-
-service("timing","default")
-     interface("wakeup",{"cancel","setAfter","setAt"});
-     interface("notify",{"cancel","setAfter","setAt"});
-     interface("clock",{"getUptime","getSystime"});
-end

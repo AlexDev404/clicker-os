@@ -112,7 +112,7 @@ sub write_implements {
   local $"="\n";
 
   foreach $s (@servers) {
-    my $itf=1;
+#    my $itf=1;
     my @interfaces=split /,/,$exports{$s};
     my @prefixes  =split /,/,$exports{"prefix-$s"};
 
@@ -128,6 +128,7 @@ sub write_implements {
       }
       push @value,     "   },";
       shift @prefixes;
+      $imp++;
     }
 
 

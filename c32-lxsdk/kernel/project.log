@@ -2468,3 +2468,6 @@ hehe	The 'code monkey' starts doing great job. It already works with IDL and
 	back the methods from base interfaces aswell ;)
 
 Hmm.	Fixed, but now the binterpreter cannot find "program" thread template...
+
+Yeah.	Works, added the "objexp" in *very* little seconds ;)
+	iobasic now uses the @plugin style aswel ;)

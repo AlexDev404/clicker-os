@@ -85,8 +85,8 @@ sub group_block_hook {
     
     $context->{kdspath}=$group;
     $context->{naked}='yes';
-    $context->{hooks}->{export}=['SYMBOLS.EXPORT', \&symbols_export_hook];
-
+    $context->{hooks}->{export}=['KDSX_SYMBOL', \&symbols_export_hook];
+    $context->{hooks}->{objexp}=['KDSX_SYMBOL|(KDS_OBJECT<<8)', \&symbols_export_hook];
       
     $context->{naked}='yes';
     $code->content(0,'','');
@@ -104,20 +104,22 @@ sub symbols_export_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
+  
+
   if ($mode eq 'INSTR' && $code->match(0,qw(THIS LIST WORD))) {
    
       my $name=$code->content(1);
       my $cname=$code->content(2);
       
       push @decls, "extern void* $cname;";
-      push @{$export_symbols{$context->{kdspath}}}, "{KDSX_SYMBOL, $name, &$cname}";
+      push @{$export_symbols{$context->{kdspath}}}, "{$tagname, $name, &$cname}";
       $code->content(0,'','');
   } elsif ($mode eq 'INSTR' && $code->match(0,qw(THIS LIST FUNC))) {
       my $name=$code->content(1);
       my $cname=$code->content(2);
       
       push @decls, "void $cname(void);";
-      push @{$export_symbols{$context->{kdspath}}}, "{KDSX_SYMBOL, $name, $cname}";
+      push @{$export_symbols{$context->{kdspath}}}, "{$tagname, $name, $cname}";
       $code->content(0,'','');
   } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST FUNC))) {
       my $name=$code->content(1);
@@ -125,12 +127,13 @@ sub symbols_export_hook {
       $code->content(0,'','');
       
       push @decls,"void $cname(void);";
-      push @{$export_symbols{$context->{upper}->{kdspath}}}, "{KDSX_SYMBOL, $name, $cname}";
+      push @{$export_symbols{$context->{upper}->{kdspath}}}, "{$tagname, $name, $cname}";
 #      print STDERR "$name->$cname registered in $context->{upper}->{kdspath}\n";
 #      print STDERR "@{$export_symbols{$context->{upper}->{kdspath}}}\n";
   } else {
       die "invalid construct with 'export' in context $context->{name}: ".$code->show();
   }
+  return 1;
 }
 
 

@@ -362,8 +362,8 @@ sub process {
       #      $QUIET or print "@tagged";
       my $tokens=@tagged?(&process_tags('INSTR')):1;
       my $flat=&flatten(\@running);
-      push @{$context->{body}}, "@lineno\n" 
-	if $flat && ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
+      push @{$context->{body}}, "@lineno\n" if $flat; 
+#&& ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
 #      @lastlineno=$tokens?():@lineno;
       push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"");
     }
@@ -377,8 +377,8 @@ sub process {
     # we create it, process any tag and use the remaining 
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
-      push @{$context->{body}}, "@lineno\n"
-	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
+      push @{$context->{body}}, "@lineno\n";
+#	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
 #      @lastlineno=@lineno;
       
       &create_new_block();

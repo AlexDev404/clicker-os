@@ -1,6 +1,8 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./timer.c
+HIDDEN=.
+
+modsources=./$(HIDDEN)timer.c
 
 module=iobasics
 modcflags = -O3 -fno-builtin -ffreestanding -I ../include
@@ -17,6 +19,14 @@ slang-extra=-dblevel 0
 all: drvnfo.bin $(targetdir)/$(module).drv
 
 include ../../makemod.$(OSTYPE)
+
+
+$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $<"
+	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
+
+exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
 
 %.bin: %.asm
 	nasm -fbin $< -o $@
