@@ -177,7 +177,7 @@ void pgFlushTlbs()
 static __inline__
 void pgFlushOneTlb(void *m)
 {
-  asm volatile("invlpg %0"::"m" (*m));
+  asm volatile("invlpg %0"::"m" (*(dword*)m));
 }
 
 
