@@ -42,6 +42,9 @@ typedef struct kSemaphore{
  *  a normal semaphore would do.
  */
 typedef struct kOnwedSem {
+#ifdef __DEBUG__
+  char *pname, *holder;
+#endif
   struct kThread *owner; //!< who has the resource
   int deep;       //!< how much reentrant lock did we take
   struct kThread *waiters; //!< wait queue for other threads.

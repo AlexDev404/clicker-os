@@ -17,6 +17,8 @@
 #include <sys/thread.h>
 #include <slang.h>
 
+
+
 #ifdef __MULTIPROCESSOR_SUPPORT__
 #error "not ready for multiprocessor platforms"
 #endif
@@ -232,6 +234,10 @@ kownNew(void)
     me->owner=NULL;
     me->waiters=NULL;
     me->deep=0;
+#ifdef __DEBUG__
+    me->pname=DbNam[getSysGlocals()->_DbTop-1];
+    me->holder=NULL;
+#endif
   } else errlog(KLOG_SEVERE,KERR_NOMEM,"cannot create a new kOwned");
   return xleave(kOwnedSem*,me);
 
@@ -259,6 +265,12 @@ export("wait")
    else {
      if (s->owner) {
        sign("waiting for semaphore %x",s);
+#ifdef __DEBUG__
+       log(KLOG_DEBUG,0,"%x@%s will wait for %s hold by %x@%s",
+	   me,DbNam[getSysGlocals()->_DbTop-1],s->pname,s->owner,s->holder);
+       logBackTrace(NULL);
+
+#endif
        if (s->waiters) {
 	 kThread *tail=s->waiters->prev;
 	 tail->next=me;
@@ -285,6 +297,9 @@ export("wait")
        sign("thread %x resumed ;)",kCurrentTask());
      }
      s->owner=me;
+#ifdef __DEBUG__
+     s->holder=DbNam[getSysGlocals()->_DbTop-1];
+#endif
      s->deep=0;
    }
    kSysUnlock(&(s->lock));

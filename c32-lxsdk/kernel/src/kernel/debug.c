@@ -89,7 +89,7 @@ void indent()
   int cnt; 
   kprintc(&debugCon,"\n");
   for (cnt=0;cnt<DbTop;cnt++) 
-    kprintc(&debugCon,"` ");
+    kprintc(&debugCon,"  ");
   DbNewLine=1;
 }
 void unindent()                                    

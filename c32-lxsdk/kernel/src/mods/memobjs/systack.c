@@ -72,7 +72,7 @@ systkCreate(stkClass *class,systkInit *params)
   word sel=0;
 
   enter(DBMISC,"systack::systack");
-  skiplevel=-1;
+  //  skiplevel=-1;
   sign("- allocating memory for descriptor...");
   me=(stkObject*)kalloc(KMEM_USER,sizeof(stkObject));
   //  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));

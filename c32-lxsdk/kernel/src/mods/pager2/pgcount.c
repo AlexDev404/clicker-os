@@ -129,6 +129,7 @@ byte *pgcount_tbl;
  *  Each allocated page will have 4096 bytes, which each encodes the
  *  status of one 4K page, so we should divide the amount of memory
  *  in slices of 16MB to know how much pages are required.
+ *  The veryLastPage causes trouble, so we leave it untouched ...
  */
 mmPages_t pgCountInit()
 {
@@ -142,13 +143,13 @@ mmPages_t pgCountInit()
   toAlloc=(phys_max_size)>>24;
   if (phys_max_size & 0xffffff) toAlloc++;
 
-  counter_area=pgaSetup(NULL,(vaddr_t)0xffc00000 + ((0x400-toAlloc)<<12),
-			(vaddr_t)0xffffffff, 
+  counter_area=pgaSetup(NULL,(vaddr_t)0xffc00000 + ((0x3ff-toAlloc)<<12),
+			(vaddr_t)0xfffff000, 
 			&pgcounter_object);
   if (!counter_area) 
     errlog(KLOG_ERROR,0,"cannot setup %i pages from %x for pgcount",
 	   toAlloc, 0xfffff000 - (toAlloc<<12));
-  if (!pgSetMap(0xfffff000 - (toAlloc<<12),0xffffffff,NULL,PGMAP_AUTOZERO))
+  if (!pgSetMap(0xfffff000 - (toAlloc<<12)-1,0xfffff000,NULL,PGMAP_AUTOZERO))
     errlog(KLOG_ERROR,0,"cannot setup mapping for pgcount pages");
 
   pgcount_tbl=a2l(pgaBase(counter_area));

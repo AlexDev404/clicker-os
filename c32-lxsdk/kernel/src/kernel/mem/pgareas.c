@@ -509,7 +509,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
   if (!owner) owner=&moDefaultPool;
   kownWait(set->lock); // readProlog
 
-  if (!owner || !set || limit<=base) errsign(KERR_PARAM,"check parameters");
+  if (!owner || !set || limit<=base) errlog(KLOG_WARNING,KERR_PARAM,"check parameters");
 
   sign("setting up [%x..%x]=>%s@%x on %x\n",base,limit,owner->_class->pname,
        owner,set);
@@ -517,7 +517,7 @@ pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 
   sign("- allocating using %x",set->alloc);
   if (!(nfo=cmNew(set->alloc)))
-    errsign(KERR_NOMEM,"cannot allocate memory for the new area info");
+    errlog(KLOG_WARNING,KERR_NOMEM,"cannot allocate memory for the new area info");
   
   sign("initializing info structure @%x",nfo);
   *nfo=(pgAreaInfo){
