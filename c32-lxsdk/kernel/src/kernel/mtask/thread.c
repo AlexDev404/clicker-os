@@ -14,6 +14,7 @@
  ** PYpe - 18.03.01 : glocal structure is wiped at allocation         **
  ** Pype - 08.06.02 : turned to XLR8 extension.                       **
  ** Pype - 01.12.03 : memobj --> moclass conversion.                  **
+ ** Pype - 26.04.04 : DoubleFault & InvalidTSS -> crashtask           **
  ** Last Debug :                                                      **
  ** Pype - 09.07.01 - thread->glocals really refers to glocal block   **
  ** pype - 03.10.01 - (_segLimit(tss->ss0.raw)- ... ); parenthesed    **
@@ -829,7 +830,10 @@ kStatus threadInit()
 			   KT_STACK|KT_MAKECPUSTATE,&crashInit);
   crashThread->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
   crashThread->ptrTss->eflags&=(~IA32_INTERRUPT);
-  irqInstallTask(STACK_FAULT,crashThread->TSS_ID);
+
+  irqInstallTask(CPU_STACK_FAULT,crashThread->TSS_ID);
+  irqInstallTask(CPU_DOUBLE_FAULT,crashThread->TSS_ID);
+  irqInstallTask(CPU_INVALID_TSS,crashThread->TSS_ID);
 
   log(KLOG_LOG,0,"Kernel-Supervising task %4x activated!",crashThread->TSS_ID);
   return intleave(SUCCESS);

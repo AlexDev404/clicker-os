@@ -33,7 +33,7 @@
 //! should be defined if the paging system must install an exception handler
 #define PG_HAS_EXCEPTION
 //! the exception number that corresponds to the page fault
-#define PG_FAULT_EXC 0xe
+#define PG_FAULT_EXC CPU_PAGE_FAULT
 
 //! given a virtual address x, what's the directory entry that maps it ?
 #define PG_DIRIDX(x) ((x)>>22)
@@ -196,7 +196,7 @@ dword pgGetDirectoryAddress()
 static __inline__
 void pgSetDirectoryAddress(dword pdbr)
 {
-  scr3(pdbr);
+  wcr3(pdbr);
   //  asm volatile("mov %0,%%cr3"::"r"(pdbr));
 }
 

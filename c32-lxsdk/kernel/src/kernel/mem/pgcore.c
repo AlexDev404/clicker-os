@@ -75,7 +75,12 @@ int irqPageHandler (int no, void *data)
     pde:NULL
   };
   
-  if (!sp) fatal("invalid address space descriptor");
+  if (!sp || !sp->lock) fatal("invalid address space descriptor");
+  if (!sp->areas) {
+    log(KLOG_PANIC,0,"page fault while building address space %x[%x]",
+	sp,sp->pdbr_copy);
+    return intleave(FAIL);
+  }
   if (sp->lock->owner==getSysGlocals()->thread) {
     /** if a page fault occurs while we were trying to decode the previous
      *  page fault, we should release the access to the process's directory
@@ -86,6 +91,7 @@ int irqPageHandler (int no, void *data)
     pgUnlockMap();
     fatal("nested page fault");
   }
+
   enter(DBMEM|DBPAGING,"pageFault Handler");
   
   pgLockMap();
@@ -99,29 +105,31 @@ int irqPageHandler (int no, void *data)
 
   fault.pte=pgMapEntry(fault.addr);
 
-  sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
-  pgUnlockMap();
-  owner=pgaLookup(sp->areas,fault.addr)->owner;
-  sign("%s@%x\n",owner->_class->pname,owner);
-
-  sign("checking table %x presence",pde);
-  if (!(pgIsPresent(sp->directory[pde]))) {
-    sign(" missing page table ...\n");
-    ok=moSend(owner,MOERR(TABLE,&fault));
-  } else {
-    int access = (PG_PRESENT|PG_WRITABLE|PG_USER) &
-      fault.pde->ia.flags & fault.pte->ia.flags;
-    /* the most restrictive of the page directory and page table entry
-     * will win. We simply report the error regardless it addresses the
-     * table or the page.
-     */
-    ok=moSend(owner, (moMessage) {code:pgerrors[access],&fault});
+  if (sp->areas) {
+      sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
+      pgUnlockMap();
+      owner=pgaLookup(sp->areas,fault.addr)->owner;
+      sign("%s@%x\n",owner->_class->pname,owner);
+      
+      sign("checking table %x presence",pde);
+      if (!(pgIsPresent(sp->directory[pde]))) {
+	sign(" missing page table ...\n");
+	ok=moSend(owner,MOERR(TABLE,&fault));
+      } else {
+	int access = (PG_PRESENT|PG_WRITABLE|PG_USER) &
+	  fault.pde->ia.flags & fault.pte->ia.flags;
+	/* the most restrictive of the page directory and page table entry
+	 * will win. We simply report the error regardless it addresses the
+	 * table or the page.
+	 */
+	ok=moSend(owner, (moMessage) {code:pgerrors[access],&fault});
+      }
   }
-
   if (!ok) {
     errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",fault.addr);
     fatal("EXC 0E: page fault");
   }
+  return intleave(SUCCESS);
 }
 #endif
 

@@ -21,6 +21,8 @@
 kdsNamer *moSystemClasses=NULL;
 kdsNamer *moSysLocalClasses=NULL;
 
+#define DBMOMSG DBMEM|DBSYNC
+
 
 //! initialise the memory classes framework
 /*! looks like we don't have much things to do anymore. The KDS sets
@@ -181,7 +183,7 @@ kStatus moSend(moObject *obj, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
-  enter(DBMEM/*|DBSYNC*/,"mo::send");
+  enter(DBMOMSG,"mo::send");
   for (clss=obj->_class; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements.all[type].max==-1 ||
@@ -209,7 +211,7 @@ kStatus moClassSend(moClass *cls, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
-  enter(DBMEM/*|DBSYNC*/,"moclass::send");
+  enter(DBMOMSG,"moclass::send");
   for (clss=cls; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements.all[type].max==-1 ||

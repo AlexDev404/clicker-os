@@ -135,17 +135,16 @@ kStatus init()
   level=0;
   kprint("enabling system Copy On Write support...");
 
-  scr0(0x10000);
+  scr0(CR0_WP);
 
   /*
-  
-  {
+    {
     dword cr0;
     asm volatile("mov %%cr0,%0":"=r"(cr0));
     
     cr0|=0x10000; // toggle the CR0.wp flag...
     asm volatile("mov %0,%%cr0"::"r"(cr0));
-  }
+    }
   */
 
   level++;

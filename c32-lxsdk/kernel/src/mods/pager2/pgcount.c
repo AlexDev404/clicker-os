@@ -249,8 +249,15 @@ kStatus pgCopyOnWriteHandler(struct moClass* mc, pgEntry *pte, void* addr)
 }
 #endif
 
+moClass pgCounterClass={
+  pname:"frameCounter",
+  mode: MOCLASS_SINGLETON,
+  super: &moRootClass,
+  handler: NULL,
+};
+
 moObject pgcounter_object={
-  _class:&moDefaultClass,
+  _class:&pgCounterClass,
 };
 
 pgAreaInfo *counter_area;

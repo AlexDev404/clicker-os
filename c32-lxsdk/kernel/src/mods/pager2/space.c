@@ -311,8 +311,11 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
       
     }
     cur->_class->kill(cur);
-
+    if (count) *count=i;
+    sign("address space preparation completed. %i items kept\n",i);
+    anykey();
   }    
+  
   return xleave(moSerialized*,mos);    
 
  fail:
@@ -358,6 +361,7 @@ kStatus newProcessJob(struct kMsg *job)
   log(KLOG_DEBUG,0,"Space Initialisation: mode %i, descriptor@%x, pnfo@%x",
       copyMode,newSpace,parent);
   sign("moving into the new address space (pdbr=%x)...\n",newSpace->pdbr_copy);
+  anykey();
   pgSwitchSpace(newSpace);
 
   sign("PDBR is now %x\n",pgGetDirectoryAddress());

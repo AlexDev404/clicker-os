@@ -2251,3 +2251,11 @@ woo	I took a few hours to code and once again it's l4t3 ... quite much
 damn!	I get a triple fault when trying to build the new address space :(
 	The 'page directory' for the private heap is flushed at some time.
 	the crash address looks to be within the module itself (?)
+
+26.04.04
+lunch	That was a real wonderful week end with my faery ... but now i'm
+	fighting with that **** 3rd exception :( Binding Double Fault to
+	Krash TSS didn't help. I hope this is simply because i'm trying
+	to lookup the PG areas while the tree isn't there yet ...
+
+	okayy. I was simply using "scr3" instead of "wcr3" macro :-P

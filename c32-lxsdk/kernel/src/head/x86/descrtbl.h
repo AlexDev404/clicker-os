@@ -19,8 +19,8 @@
 //#include <mem/paging.h>
 #define PACKED __attribute__((packed))
 
-#define GENERAL_PROTECTION_FAILURE 0xD
-#define STACK_FAULT 0xC
+#define GENERAL_PROTECTION_FAILURE CPU_GENERAL_PROTECTION
+//#define STACK_FAULT CPU
 #define USS 0x10
 
 #define KERNEL_CODE_SEG 0x08

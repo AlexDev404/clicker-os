@@ -1,6 +1,39 @@
 #ifndef __CPU_H
 #define __CPU_H
 
+/*********************************************************************
+ ** This file collects all the 'interresting' constants for the CPU **
+ ** according to the Intel manuals.                                 **
+ **-----------------------------------------------------------------**
+ ** Initial release : Pype - april 2004                             **
+ *********************************************************************/
+
+//! exceptions description.
+/*! \see System Programming Guide, Chapter 5, section 3.1, table 5-1
+ */
+enum cpuException {
+  CPU_DIVIDE_ERROR,     // no error code
+  CPU_DEBUG,            // nec
+  CPU_NMI,              // nec
+  CPU_BREAKPOINT,       // nec
+  CPU_OVERFLOW,         // nec
+  CPU_BOUND_EXCEED,     // nec
+  CPU_INVALID_OPCODE,   // nec
+  CPU_NO_MATH,          // nec
+  CPU_DOUBLE_FAULT,     // zero error code
+  CPU_MATH_SEGMENT,     // nec
+  CPU_INVALID_TSS,      // error code = tss
+  CPU_SEGMENT_NOT_PRESENT, // error code = missing segment
+  CPU_STACK_FAULT,      // error code = faulty selector
+  CPU_GENERAL_PROTECTION, // error code = faulty selector
+  CPU_PAGE_FAULT,       // error code = ?
+  CPU_FLOAT_ERROR=16,   // nec
+  CPU_ALIGNMENT,        // zec
+  CPU_MACHINE,          // nec
+  CPU_SIMD_ERROR,       
+};
+
+
 //! defines the 'machine status' flags.
 typedef enum ia32Flags {
   IA32_INITFLAGS=         2,   //!< default eFlags value

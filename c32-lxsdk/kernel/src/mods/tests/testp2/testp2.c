@@ -198,7 +198,7 @@ kStatus spaceTest(void*s,void*m)
   enter(DBMISC,"space::testCleanCTOR");
 
   log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-  pgs_create(PG_CLEANSPACE,st1init);
+  pgs_create(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
 
   return intleave(KERR_OK);
 }
