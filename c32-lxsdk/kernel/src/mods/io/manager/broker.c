@@ -147,7 +147,7 @@ server "sys.iobroker" {
       enter(DBIO,"ioBroker::addDevice");
       
       if ((bus=kdsLookup(ioBuses,m->busname,NULL).ptr) &&
-	  (m->dev=kalloc(KMEM_USER,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
+	  (m->dev=kalloc(KMEM_KERNEL,sizeof(ioDeviceNfo)+nb*sizeof(ioFeature)))) {
 	sign("initializing %s.%s @ %x\n",m->busname, m->devname, m->dev);
 	*m->dev=(ioDeviceNfo) {
 	  pname:m->devname,
@@ -184,19 +184,19 @@ server "sys.iobroker" {
       m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
       if (!m->bus) {
 	sign("bus %s doesn't exist already. Creating ...\n",m->busname);
-	if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
+	if (!(m->bus=kalloc(KMEM_KERNEL,sizeof(ioBusNfo)))) 
 	  errsign(KERR_NOMEM,"!bus");
+	/* while kdsRegister handles name internment, we want the bus->name to 
+	 * be an interned string aswell, so we intern it ourselves.
+	 */
 	*m->bus=(ioBusNfo){
-	  m->busname,
-	  /** register handles internment
-	   * kdsIntern(ioBuses->dom,m->busname)
-	   */
+	  kdsIntern(ioBuses->dom,m->busname)
 	};
 	if (!kdsRegister(ioBuses,m->bus->name,KOBJ(m->bus))) {
-	  //      kdsDiscard(ioBuses->dom,m->bus->name);
+	  kdsDiscard(ioBuses->dom,m->bus->name);
 	  errsign(0,"can't register");
 	}
-	//    kdsValidate(ioBuses->dom,m->bus->name);
+	kdsValidate(ioBuses->dom,m->bus->name);
       }
       return intleave(KDSE_OK);
     }
@@ -253,13 +253,17 @@ server "sys.iobroker" {
 	errlog(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
       
       dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
+      sign("located type=%i, dev=%x",type,dev);
+      anykey();
+
       if (type==KDS_OBJECT) {
 	ioBusNfo *bus=dev->bus;
 	ioDriverNfo *drv=NULL, *bestdrv=NULL;
 	int utility, ubest=-1;
 	koList *comp=NULL,*cptr=NULL;
 	
-	sign("located device at %x on bus %x\n",dev,bus);
+	sign("located device at %x on bus %x (drv@%x)\n",dev,bus,bus->drivers);
+	anykey();
 	
 	sign("filtering compatible drivers from bus %s",bus->name);
 	for (drv=bus->drivers; drv; drv=drv->next) {
@@ -341,14 +345,14 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
 
   log(KLOG_LOG,0,"target bus [%s] @ %x",busname,bus);
 
-  if (!(drv=(ioDriverNfo*)kalloc(KMEM_USER,sizeof(ioDriverNfo))))
+  if (!(drv=(ioDriverNfo*)kalloc(KMEM_KERNEL,sizeof(ioDriverNfo))))
     errsign(KERR_NOMEM,"!drv");
 
   sign("initializing driver structure @%x",drv);
   /**
    * the 'tank' will hold the bus name plus every feature descriptor.
    */
-  if (!(tank=kalloc(KMEM_USER,len+1+raw->nbfeatures*sizeof(ioFeature))))
+  if (!(tank=kalloc(KMEM_KERNEL,len+1+raw->nbfeatures*sizeof(ioFeature))))
     errsign(KERR_NOMEM,"can't allocate driver info");
   drv->name=tank;
   drv->loaded=NULL;

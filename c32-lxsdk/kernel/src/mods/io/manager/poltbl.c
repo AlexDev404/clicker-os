@@ -187,8 +187,9 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
       return xleave(kdsImplement*, p->imp);
     }
   }
-  
-  errlog(KLOG_WARNING,KDSE_NOSERVER,
+
+  kReleaseRead(&itf->sharer);
+  log(KLOG_WARNING,KDSE_NOSERVER,
 	 "select: no driver to handle request to device %i",(ioDevID)clnt->preferences
 	 );
   

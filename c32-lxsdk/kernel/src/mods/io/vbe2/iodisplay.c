@@ -8,7 +8,7 @@ using "dev.display":modes as video;
 
 @driver {
  bus:"pci";
- provide:"display-vesa2";
+ provide:"display","vesa2";
 }
 
 #define MK_FAR(_vbeFarPtr) a2l(_vbeFarPtr[0]+_vbeFarPtr[1]*16)
@@ -73,10 +73,9 @@ struct vbeModeInfo* vbeGetModeInfo(short mode)
 {
   X_REGS16 in,out;
   X_SREGS16 segs;
-
   vaddr_t buffer          =DOS_alloc(256);// cf VBE core p 38
   struct vbeModeInfo  *vmi=a2l(buffer);
-  
+
   segs.es=buffer>>4;
   in.x.ax=0x4f01;
   in.x.cx=0x4115;

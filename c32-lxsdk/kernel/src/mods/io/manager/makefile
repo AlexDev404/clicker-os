@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 modsources=$(RECODE)ioman.c $(RECODE)broker.c $(RECODE)poltbl.c $(RECODE)buffer.c
 module=ioman
-modcflags = -O3 -fno-builtin -I ../include $(C32TARGET)
+modcflags = -O3 -fno-builtin -I ../include $(C32TARGET) -g
 targetdir=$(disk)
 moddir=../..
 
