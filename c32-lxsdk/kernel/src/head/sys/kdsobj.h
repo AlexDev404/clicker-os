@@ -79,4 +79,6 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
 			      kdsToStringFct* tostring,
 			      kdsSetIdFct* setid);
 
+#define kdsRecognizerInit(prefix) (kdsRecognizer){_class:#prefix, toString:prefix##ToString, lookup:prefix##Lookup, execute:prefix##Execute, setid:prefix##SetId}
+
 #endif

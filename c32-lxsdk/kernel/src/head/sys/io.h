@@ -24,7 +24,7 @@ __OUT(l,,int);
 __IN(b,"b",unsigned char);
 __IN(w,"w",unsigned short);
 __IN(l,,unsigned int);
-#endif
+
 
 //! describe hardware resources for IO subsystem.
 enum ioResourceClass {
@@ -35,10 +35,6 @@ enum ioResourceClass {
   IO_IRQCHANNEL,
 };
 
-typedef struct ioOwner {
-  void* object;
-  kStatus (*release)(ioOwner *,struct ioResource*);
-} ioOwner;
 
 typedef unsigned short io_port;
 typedef unsigned io_addr;
@@ -48,7 +44,7 @@ typedef unsigned char io_interrupt;
 typedef struct ioResource {
   enum ioResourceClass clss; //!< describes the class of resource.
   int uid;  //!< key for the resource.
-  ioOwner owner; //!< the owner object.
+  struct ioOwner *owner; //!< the owner object.
   union {
     struct {
       io_port lo,hi;
@@ -61,3 +57,8 @@ typedef struct ioResource {
   } req;
 };
   
+typedef struct ioOwner {
+  void* object;
+  kStatus (*release)(struct ioOwner *,struct ioResource*);
+} ioOwner;
+#endif
