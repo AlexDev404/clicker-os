@@ -1,3 +1,18 @@
+/***********************************************************************
+ ** subclasses for the -events- package.
+ **-------------------------------------------------------------------**
+ ** eMsg : _newMsg, _disposeMsg
+ ** eQueue: _newQueue, _disposeQueue, eFlush, eEnqueue, eActivate, 
+ **         eEmergency, eDequeue, 
+ ** eDefinition: _newDefinition, _checkEventsGlocal, _disposeDefinition
+ ** eStore: _newStore, _disposeStore
+ **-------------------------------------------------------------------**
+ ** Initial release -- pype - not released yet.
+ ** Last Change : --
+ ** Last Debug : --
+ ***********************************************************************/
+
+
 #include <sys/global.h>
 #include <sys/thread.h>
 #include <sys/events.h>
@@ -258,7 +273,7 @@ eDefinition* _newDefinition(int from, int to)
   eDefinition* def=NULL;
   enter(DBEVENT|DBALLOC,"eventDefinition::eventDefinition");
  
-  if (!_checkEventGlocals(sg)) return xleave(eDefinition,NULL);
+  if (!_checkEventGlocals(sg)) return xleave(eDefinition*,NULL);
 
   if (!sg->events->defs_allocator) {
     moObject *it=cmClass.new(&cmClass,&defsInit);
@@ -298,10 +313,11 @@ kStatus _disposeDefintion(eDefinition *def)
  */
 private eStore* _newStore(struct kProcess *owner, char* pname, eId mask) 
 {
+  struct sysGlocals *sg=getSysGlocals();
   eStore* store=NULL;
   enter(DBEVENT|DBALLOC,"eventStore::eventStore");
-  if (store=kalloc(KMEM_USER,sizeof(eStore)) && _checkEventGlocals(sg)) {
-    struct sysGlocals *sg=getSysGlocals();
+  if ((store=kalloc(KMEM_USER,sizeof(eStore))) && _checkEventGlocals(sg)) {
+
     struct eStore *prev;
     *store=(eStore) {
       owner:owner,

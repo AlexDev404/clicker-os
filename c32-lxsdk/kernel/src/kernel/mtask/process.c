@@ -55,6 +55,21 @@ method("lookup") procNoimp(void* s,void *m) { return KDSE_NOIMP; }
 end
 end
 
+kStatus procCheckGroup(kPid pid, kPid group) 
+{
+  enter(DBPROC,"process::checkgroup");
+  
+  if (pid&KPID_MODEMASK) 
+    errsign(PERR_BADPID,"procCheckGroup called with complex PID argument");
+  switch(group&KPID_MODEMASK) {
+  case KPID_SINGLE:
+    return intleave(pid==group);
+  default:
+    errlog(KLOG_WARNING,PERR_BADPID,"procCheckGroup cannot handle group %x",group);
+  }
+}
+
+
 //! registers a new thread in the process' threads set
 void procNewThread(kProcess *proc ,kThread *thread)
 {
@@ -131,3 +146,4 @@ kThread *procFindThread(kProcess *proc, word id)
 }
 
 //client("sys.process","pidTable") pidClient;
+

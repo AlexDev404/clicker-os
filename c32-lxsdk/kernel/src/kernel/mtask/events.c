@@ -14,11 +14,6 @@
 #include <sys/events.h>
 #include <sys/eclass.h>
 
-#define newPending() (ePending*)kalloc(KMEM_USER,sizeof(ePending))
-#define freePending(x) kfree(x)
-#define newRequest() (eRequest*)kalloc(KMEM_KERNEL,sizeof(eRequest))
-#define freeRequest(x) kfree(x)
-
 #include "evtclass.c"
 
 
@@ -30,40 +25,12 @@
  ** xxx there should be possible to restore the old handler (kernel)
  *********************************************************************/
 
-#ifdef __OLDIES__
-//--------------------------------------------------------------------
-//! Positionne une définition d'évènement dans la liste "pending"
-/*! La liste des évènements en attente est ordonnée en fonction de la 
- *  classe indiquée dans le descripteur de l'évènement.
- *///-----------------------------------------------------------------
-void _event_append(eDefinition *def, kThread *th)
-{
-  ePending *n, *p, *t;
-  enter(DBPROC|DBSUB|DBEVENT,"event::append");
-  
-  n=newPending();
-  n->class=def->class;
-  n->def=def;
-  sign("sweeping...");
-  for (p=NULL,t=th->e_pending;t;p=t,t=t->next)
-    if (t->class < n->class) break;
-  if (p) {
-    sign("inserting event %x after %x",def->id,p->def->id);
-    n->next=p->next;
-    p->next=n;
-  } else {
-    sign("first pending event %x",def->id);
-    n->next=th->e_pending;
-    th->e_pending=n;
-  }
-
-  leave();
-}
-#endif
-
 //! push a resolved event into one of the thread's queues.
 /*! the thread queue is selected based on the definition's priority
  *  code.
+ *
+ *  eDoEventProcessing --> [ePreprocess]:ep -->^"*[every event]eResolve" [eStore]
+ *  :ep:-/>^"[non-emergency]eDefer" [ pending:eQueue ]
  */
 void eDefer(eMsg** q,eMsg *m)
 {
@@ -231,6 +198,8 @@ void eDiscardAll(kThread *t)
   leave();
 }
 
+#undef __FAIL_LEAVE(x)
+#define __FAIL_LEAVE(x) xleave(eDefinition*,x)
 
 //! get the eDefinition that matches a given message.
 /*! if a eDefinition is returned, we know that:
@@ -252,10 +221,25 @@ eDefinition* eResolve(eStore* s,eMsg *m)
     if (!(s->mask&m->id)) continue;
     def=(eDefinition*) avlFind(s->store,&key);
   }
-    
+
+  if (def) {
+    sign("definition found.");
+    if (def->handler.type & EVT_TYPEMASK == EVT_DROP) 
+      errlog(KLOG_WARNING,0,"event %i received by DROP handler" 
+	     "%s:[%i..%i]", m->id,s->pname,def->from, def->to);
+    if ((def->handler.type & EVT_CHECKFIRST) && ! *(def->active))
+      errlog(KLOG_DEBUG,0,"event %i received by inactive handler"
+    	     "%s:[%i..%i]",m->id,s->pname,def->from, def->to);
+    if ((def->handler.type & EVT_PIDFILTER) && 
+	!procCheckGroup(m->info.sender,def->senders))
+      errlog(KLOG_WARNING,0,"event %i coming from unwanted PID %i at handler"
+	     "%s:[%i..%i](senders=%i)",
+	     m->id,m->info.sender,s->pname,def->from, def->to,def->senders);
+  }
   return xleave(eDefinition*,def);
 }
-
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 
 
@@ -305,6 +289,12 @@ kStatus eDispatch(eMsg* m)
   return intleave(SUCCESS);
 }
 
+//! check if there are some pending events.
+/*! returns the total number of running (nested) events.
+ *  this code is called by the ASM 'end-of-event' system call to check
+ *  the user code actually may end an event (and prevent kernel stack underflow).
+ */
+ 
 int eNested()
 {
   if (!getSysGlocals()->events->nested)

@@ -12,6 +12,7 @@
  **--------------------------------------------------------------**
  ** Initial release : pype, about april '01                      **
  ** Last change: pype - 19.09.01 - english comments              **
+ ** pype - 21.01.03 - don't change "errno" with err(0).          **
  ** pype - 21.04.02 - support for C++ inclusion                  **
  ******************************************************************/
 
@@ -111,7 +112,7 @@ void seterrno(kError x)
  *  {status_variable = x ; goto fail_label} to add fail recovery code
  *  (exception-like, but more awful ;)
  */
-#define err(x) { seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
+#define err(x) { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
 
 //! same as err(x), but combined with a message output
 #define errsign(x,fmt,args...) { sign(fmt, ## args); err(x);}
