@@ -6,10 +6,10 @@ aflags=-fcoff -i ../../head/
 cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
-objects=$(bin)/blocman.o $(bin)/cellman.o $(bin)/selector.o \
+objects=$(bin)/$(RECODE)blocman.o $(bin)/$(RECODE)cellman.o $(bin)/selector.o \
 	$(bin)/pgareas.o $(bin)/pgcore.o $(bin)/pgmapper.o\
 	$(bin)/moclass.o $(bin)/moroot.o $(bin)/memmap.o \
-	$(bin)/bitmem.o $(bin)/bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o \
+	$(bin)/$(RECODE)bitmem.o $(bin)/$(RECODE)bufmem.o $(bin)/lostzone.o $(bin)/usercopy.o \
 	$(bin)/pvheap.o $(bin)/pgzone.o
 
 sources=$(subst .o,.c,$(notdir $(objects)))

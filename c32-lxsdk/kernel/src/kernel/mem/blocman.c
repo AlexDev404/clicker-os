@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************************
  ** Name:	Bloc Manager.						    **
  ** Class:	Memory Object						    **
@@ -31,7 +30,7 @@
  **   pype - 30.12.03 - Made sure no 'negative count' was transmitted to    **
  **                     paging:blocman commands (as they don't like them)   **
  ****************************************************************************/
-
+@plugin "client.pl","symbols.pl"
 #define __BLOCMAN_USES_KDS
 #define __NO_SYS_PAGING_TABLE
 #define __NO_SYS_PAGING_ZONE
@@ -39,16 +38,11 @@
 
 #include <sys/global.h>
 #include <sys/display.h>
-#include <slang.h>
 #include <mem/blocman.h>
-
-#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
-#include <api/kpaging.api>
+#include <sys/kds.h>
 
 extern kdsClient InitialBlocmanClient;
-client("sys.paging","blocman") blocmanPagingClient=&InitialBlocmanClient;
-
-
+client "sys.paging":blocman as pgb=&InitialBlocmanClient;
 
 static void* _new(bmObject *me,int size);
 static void _free(bmObject *me,void *pos);
@@ -67,11 +61,11 @@ struct bmImport _kernelImports={
   _memmap_lock,  _memmap_lock,  _memmap_give,  _memmap_take,  _memmap_check
 };
 
-#define lock me->import.lock
-#define unlock me->import.unlock
-#define pg_check me->import.chck
-#define pg_take me->import.take
-#define pg_give me->import.give
+#define lock me->importer.lock
+#define unlock me->importer.unlock
+#define pg_check me->importer.chck
+#define pg_take me->importer.take
+#define pg_give me->importer.give
 
 extern bmObject *esysHeap;
 
@@ -91,47 +85,46 @@ static inline vaddr_t alnup(vaddr_t x) {
  **-----------------------------------------------------------------**
  ** Descriptions and methods for the memory class "BLOCMAN"         **
  *********************************************************************/
-symbols
-export("system.moclass.BLOC")
-//! Memory class descriptor
-/*! \ingroup einstein 
- *  as the class is a 'helper' and will not register objects into
- *  pgArea system, it does not need any "super" or "handler" thingy.
- */
-bmClass bmCoreClass={
-  _:{
-    pname:BLOC_MAGIC,
-    size:sizeof(bmClass),
-    mode:MOCLASS_SINGLETON,
-    super:NULL,
-    handler:NULL,
-    create:(moCreate*)bmCreate,
-    destroy:(moDestroy*)bmDestroy,
-  },
-  size:_size,
-  new:_new,
-  free:_free,
-  alnew:_alnew,
-};
-
+group "system.moclass" {
+  //! Memory class descriptor
+  /*! \ingroup einstein 
+   *  as the class is a 'helper' and will not register objects into
+   *  pgArea system, it does not need any "super" or "handler" thingy.
+   */
+  bmClass export("BLOC") bmCoreClass={
+    _:{
+      pname:BLOC_MAGIC,
+      size:sizeof(bmClass),
+      mode:MOCLASS_SINGLETON,
+      super:NULL,
+      handler:NULL,
+      create:(moCreate*)bmCreate,
+      destroy:(moDestroy*)bmDestroy,
+    },
+    size:_size,
+    new:_new,
+    free:_free,
+    alnew:_alnew,
+  };
+}
 
 
 /*! \addtogroup einstein 
  * @{
  */
-group("ksyms.mo.blocman")
-     export("Create")
-//======================================================================
-//! BLOC manager builder
-// ---------------------------------------------------------------------
-/*! We get a structure bmInit as param wich groups every initialisation
- *  parameters like position and size of controlled memory and the  
- *  BLOCMAN object used to allocate system zones of this manager
- *///===================================================================
-bmObject *bmCreate(bmClass *class,bmInit *params)
+group "ksyms.mo.blocman" {
+
+  //======================================================================
+  //! BLOC manager builder
+  // ---------------------------------------------------------------------
+  /*! We get a structure bmInit as param wich groups every initialisation
+   *  parameters like position and size of controlled memory and the  
+   *  BLOCMAN object used to allocate system zones of this manager
+   *///===================================================================
+bmObject* export("Create") bmCreate(bmClass *class,bmInit *params)
 {
   bmObject *me=NULL;
-  //  moObject *myMo;
+
   bmObject *up=params->bm;
   
   enter(DBMEM,"blocman::blocman");
@@ -140,9 +133,8 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
   if (!up) fatal("no memory provider");
 
   sign("o allocating memory for descriptor\n");
-  me=(bmObject*) up->_class->new(up,sizeof(bmObject)/*+sizeof(moObject)*/);
-  /*  myMo=(moObject*)(me+1);
-      me->mo=myMo;*/
+  me=(bmObject*) up->_class->new(up,sizeof(bmObject));
+
   me->up=up;
   me->_class=class;
   sign("o got %x\n",me);
@@ -170,37 +162,22 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
 
     sign("ok.\n");
     sign("o Initializing memoryObject...");
-    //    memset(myMo,0,sizeof(moObject));
+
     me->base=l2a(params->base);
     me->size=params->size;
     sign("(@%x, #%x)ok\n",me->base,me->size);
     anykey();
 
-      /*     
-	     if (!moAddObject(class,myMo)) {
-	     sign("X zone already managed!\n");
-	     lzKill(lost);
-	     up->_class->free(up,lost);
-	     up->_class->free(up,me);
-	     leave();
-	     return NULL;
-      }
-      */
 
     sign("o Initializing controller...");
     anykey();
 
-    if (params->import) {
-      me->import=*params->import;
+    if (params->importer) {
+      me->importer=*params->importer;
     } else {
-      me->import=_defaultImports;
+      me->importer=_defaultImports;
     }
 
-    /*    me->size=_size;
-	  me->new=_new;
-	  me->free=_free;
-	  me->alnew=(alnew_type*)_alnew;
-    */
     sign("ok\n");
 
     sign("o Mapping first page(s)...");
@@ -227,12 +204,11 @@ bmObject *bmCreate(bmClass *class,bmInit *params)
       _free(me,((void*)zone)+8);
     }
     sign("ok.\n");
-  }// else myMo=NULL;
+  }
   leave();
-  return me; //myMo;
+  return me;
 }
 
-export("Destroy")
 // ==============================================================
 //! Destroys a bloc manager
 // --------------------------------------------------------------
@@ -241,19 +217,11 @@ export("Destroy")
  * 
  * This will fail if the manager was not registered into bmClass
  *///============================================================
-kStatus bmDestroy(bmClass *class,bmObject *me)
+kStatus export("Destroy") bmDestroy(bmClass *class,bmObject *me)
 {
-  //  bmObject *me=(bmObject*)myMo->controller;
+
   enter(DBMEM,"blocman::~blocman");
   sign("killing blocman @ %x",me);
-
-    /*
-      if (!moDelObject(class,myMo)) {
-      sign("\nX cannot remove this object.\n");
-      leave();
-      return FAIL;
-    }
-    */
 
   sign("o Unmapping all managed pages...");
   {
@@ -277,29 +245,16 @@ kStatus bmDestroy(bmClass *class,bmObject *me)
 }
 
 
-export("Handler")
+
 //! messages handler, NYI
-kStatus bmMan(moClass *class,moObject *it, moMessage msg)
+kStatus export("Handler") bmMan(moClass *class,moObject *it, moMessage msg)
 {
   return FAIL;
 }
 
 /*! @} */
 
-end
-end
-
-#ifdef __OBSOLETE__
-//! find back a BLOCMAN from one address it manages.
-kStatus bmFind(moClass *class,void *addr, moObject **res)
-{
-  moKey k={addr,0};
-  enter(DBMEM|DBMISC,"blocman::find");
-  *res=(moObject*)moFindObject(class,&k);
-  return (res!=NULL);
 }
-#endif
-
 
 /****************************************************************
  ** CONTROLER METHODS                                          **
@@ -377,7 +332,7 @@ void* _new(bmObject *me,int size)
     sign("lo=%x, hi=%x\n",lo,hi);
     anykey();
     if (lo<hi)
-      pg_take(lo,(hi-lo)>>12,0/*,PG_SYSTEM|PG_PRESENT|PG_SYSOBJECT*/);
+      pg_take(lo,(hi-lo)>>12,0 /*,PG_SYSTEM|PG_PRESENT|PG_SYSOBJECT*/);
   }
   unlock();
   return xleave(void*,((void*)b)+8);
@@ -584,3 +539,5 @@ int lzCheck(lzObject *me,dword size,dword* ret)
   }
 }
 #endif
+
+

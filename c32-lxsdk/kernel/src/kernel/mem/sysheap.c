@@ -32,7 +32,7 @@ int esysHeapInit()
 	size:0x00400000-(dword)l2a(Sptr.himembase),
 	bm:&sysHeap,
 	/*KMEM_KERNEL|KMEM_ALIGNED|KMEM_KDS|KMEM_USER,*/
-	import:&_kernelImports
+	importer:&_kernelImports
   };
   enter(DBINIT,"esysHeap::init");
 
@@ -81,7 +81,7 @@ int sysHeapInit()
     lost:&lzSystem,
     base:l2a(Sptr.lomembase),
     size:(vaddr_t)Sptr.lomemtop - (vaddr_t)Sptr.lomembase,
-    import:_kernelImports,
+    importer:_kernelImports,
     up:NULL,
   };
 
