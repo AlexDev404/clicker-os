@@ -5,7 +5,8 @@ include ../makefile.$(OSTYPE)
 # RM=del
 FEATURE_MODS=memobjs pager2 process io user
 #  user ee io
-DEMO_MODS=debug tests modman pgdebug procman video
+DEMO_MODS=debug tests modman pgdebug procman 
+#  video
 SUBDIRS=$(FEATURE_MODS) $(DEMO_MODS)
 
 mods-start=debug pgdebug memobjs
