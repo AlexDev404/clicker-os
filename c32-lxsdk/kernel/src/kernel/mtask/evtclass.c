@@ -95,6 +95,10 @@ private eQueue* _newQueue(kThread *owner)
   } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eQueue*,queue);
 }
+
+private void eFlush(eQueue *q) {
+  fatal("eFlush not yet implemented");
+}
     
 private void _disposeQueue(eQueue *m)   
 {
@@ -309,6 +313,3 @@ private eStore* _disposeStore(eStore *st)
   return xleave(eStore*,next);
 }
 
-private void eFlush(eQueue *q) {
-  fatal("eFlush not yet implemented");
-}

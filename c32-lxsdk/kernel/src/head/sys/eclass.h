@@ -99,6 +99,7 @@ typedef enum eType {
   EVT_KERNEL, //!< the event will be processed by a callback kernel function
   EVT_OWNSTACK, //!< the event is delivered on a specific stack
   EVT_USERSTACK, //!< steals some place on the default user stack
+  EVT_TYPEMASK=7,
   EVT_CHECKFIRST=8, //!< test the value of *active before calling ...
   EVT_NOCOPY=16, //!< discard copy of the message into the user space.
   /*!< this will boost up some message, but it can also lead the system
@@ -138,7 +139,7 @@ typedef struct eDefinition{
   struct avlNode pointers;
   eId from,to;  //!< event identifier
   word tss; //!< target thread
-  farptr handler; //!< handler address (code+segment)
+  eHandler handler; //!< handler address (code+segment)
 
   kPid senders; //!< defines which processes are allowed to send that event.
   /*!< note that it can be a group or a single process. If the pid appears
@@ -155,6 +156,9 @@ typedef struct eDefinition{
    *   event handling status.
    */
  
+  ePriority priority;
+  
+
   word stack; //!< the stack that will handle the call.
   // todo: possibily miss a selector for the stack segment.
 } eDefinition;

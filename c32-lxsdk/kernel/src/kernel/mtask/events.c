@@ -22,10 +22,6 @@
 #include "evtclass.c"
 
 
-
-
-
-
 /*********************************************************************
  ** Add code for events management:
  ** - eSetup(handler, eid_range, requested priority, kernel/user mode.
@@ -33,13 +29,6 @@
 
  ** xxx there should be possible to restore the old handler (kernel)
  *********************************************************************/
-
-
-
-
-
-
-
 
 #ifdef __OLDIES__
 //--------------------------------------------------------------------
@@ -132,6 +121,7 @@ int ePreprocess(glocalEvents* events)
   sign("checking emergency messages");
   for(q=th->events.queues; q; q=q->next) {
     eMsg m;
+    // resolve m and dispatch it.
     kSysLock(&(q->lock));
     while (eEmergency(q,&m)) {
       if (eResolve(events->store,&m))
@@ -221,6 +211,7 @@ kStatus eDoEventsProcessing()
 void eDiscardAll(kThread *t)
 {
   eQueue *q;
+  glocalEvents* events=getSysGlocals()->events;
   int i;
   
   enter(DBEVENT,"events::discardAll");
@@ -232,7 +223,7 @@ void eDiscardAll(kThread *t)
   for (i=0;i<EVENTS_PRIORITY_CLASSES;i++) {
     eMsg *m,*nxt;
     sign("dropping pending events from class %i:",i);
-    for (m=events->pending[i];m && goon;m=nxt) {
+    for (m=events->pending[i];m ;m=nxt) {
       sign("[%x]",m->id);
       nxt=m->next;
       _disposeMsg(m);
@@ -258,22 +249,38 @@ eDefinition* eResolve(eStore* s,eMsg *m)
     eId from,to;
   } key={m->id,m->id};
   enter(DBEVENT|DBSTORE,"event::resolve");
-
+  
   sign("scanning stores");
   for (;!def && s;s=s->more) {
-    sign("[%s]",s->pname;
+    sign("[%s]",s->pname);
     if (!(s->mask&m->id)) continue;
     def=(eDefinition*) avlFind(s->store,&key);
   }
-
-   
-
+    
   return xleave(eDefinition*,def);
 }
 
+
+//! push a resolved event into one of the thread's queues.
+/*! the thread queue is selected based on the definition's priority
+ *  code.
+ */
 void eDefer(eMsg** q,eMsg *m)
 {
-  fatal("eDefer not yet implemented");
+  ePriority p=m->info.def->priority;
+  enter(DBEVENT|DBSTORE,"event::defer");
+  
+  m->next=NULL;
+  if (q[p*2+1]) {
+    sign("%x queued in class[%i]\n",m->id,p);
+    q[p*2+1]->next=m;
+  } else {
+    sign("%x queued as start of class[%i]\n",m->id,p);
+    q[p*2]=m;
+  }
+  q[p*2+1]=m;
+
+  leave();
 }
 
 
@@ -284,10 +291,22 @@ void eDefer(eMsg** q,eMsg *m)
  */
 kStatus eDispatch(eMsg* m)
 {
+  eDefinition *def = m->info.def;
+
   enter(DBEVENT|DBSYNC,"event::dispatch");
 
-  
+  switch(def->handler.type&EVT_TYPEMASK) {
+  case EVT_KERNEL:
+    sign("kernel dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    def->handler.code(m->id,m->data[0],m->data[1]);
+    return intleave(SUCCESS);
+  case EVT_OWNSTACK:
+    sign("own stack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    return intleave(FAIL);
+  case EVT_USERSTACK:
+    sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
+    return intleave(FAIL);
+  }
 
   leave();
-  
 }
