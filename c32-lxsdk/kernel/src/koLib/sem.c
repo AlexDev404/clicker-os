@@ -300,14 +300,16 @@ void kownSignal(kOwnedSem* s)
    
   if (s->deep) s->deep--;
   else {
-    kThread *waked=s->waiters;    
-    sign("semaphore %x waking up thread %4x (next=%x)",
-	 s,waked->TSS_ID,waked->next);
-    s->waiters=waked->next;
-    if (s->waiters) s->waiters->prev=waked->prev;
-    else s->owner=NULL;
-    threadActivate(waked);
-    sign("%4x activated!",waked->TSS_ID);
+    if(s->waiters) {
+      kThread *waked=s->waiters;    
+      sign("semaphore %x waking up thread %4x (next=%x)",
+	   s,waked->TSS_ID,waked->next);
+      s->waiters=waked->next;
+      if (s->waiters) s->waiters->prev=waked->prev;
+      else s->owner=NULL;
+      threadActivate(waked);
+      sign("%4x activated!",waked->TSS_ID);
+    }
   }
   kSysUnlock(&(s->lock));
 }
