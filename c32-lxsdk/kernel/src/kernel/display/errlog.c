@@ -85,6 +85,14 @@ method("log") _log(void *s, register logLogMsg *m)
     logEntry++;
   }
 }
+
+//! display a stack backtrace starting at EBP
+/*! rules for stopping the backtrace are :
+ *  - more than 10 entries have been displayed
+ *  - the "next frame" pointer is null
+ *  - the instruction pointer (return address) is null
+ *  - the "next frame" is not a previous stack frame
+ */
 method("backtrace") _bt(void *s,dword *ebp){
   int i;
   logLogMsg m={KLOG_LOG,0,"backtrace:",NULL};
@@ -92,7 +100,7 @@ method("backtrace") _bt(void *s,dword *ebp){
 
   _log(NULL,&m);
   if (!ebp) asm volatile ("mov %%ebp,%0":"=g"(ebp));
-  for (i=0;i<10 && ebp && ((dword)ebp>lastebp);i++) {
+  for (i=0;i<10 && ebp && *(ebp+1) && ((dword)ebp>lastebp);i++) {
     kprintc(&logCon,"(ebp=%x, eip=%x)",ebp,*(ebp+1));
     lastebp=(dword)ebp;
     if (lastebp==0xffffffff) break;

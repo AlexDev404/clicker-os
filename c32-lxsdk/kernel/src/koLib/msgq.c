@@ -26,20 +26,20 @@ static void kmsgCheckInvariant(kQueue *q, char *op)
 {
 #ifdef __PARANOIA__
   kSysLock(&q->lock);
-  if (q->left->count + q->msg->count != q->places) {
+  if (q->places - q->left->count + q->msg->count > 1) {
     log(KLOG_SEVERE,0,"[MSGQ] %s: rule left(%i) + msg(%i) = places(%i) broken for %x",
 	op, q->left->count, q->msg->count, q->places, q);
-    logBackTrace();
+    logBackTrace(NULL);
   }
   if (q->readnext < q->writenext) {
     if (q->writenext - q->readnext != q->msg->count) {
       log(KLOG_SEVERE,0,"[MSGQ] %s: rule write(%i) - read(%i) = msg(%i) broken for %x",
 	  op, q->writenext, q->readnext, q->msg->count, q);
-      logBackTrace();
+      logBackTrace(NULL);
     } else if (q->readnext - q->writenext != q->left->count) {
       log(KLOG_SEVERE,0,"[MSGQ] %s: rule read(%i) - write(%i) = left(%i) broken for %x",
 	  op, q->writenext, q->readnext, q->msg->count, q);
-      logBackTrace();
+      logBackTrace(NULL);
     }
   }
   kSysUnlock(&q->lock);
@@ -159,7 +159,9 @@ void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
   sign("one message dropped in queue\n");
   ksemSignal(q->msg);
   
-  kmsgCheckInvariant(q, "</put>");  
+  kmsgCheckInvariant(q, "</put>");
+  //  the signal() may have activated a reader instead of increasing msg :-/
+
 
   leave();
 }
