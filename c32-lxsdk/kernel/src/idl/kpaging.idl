@@ -19,15 +19,18 @@ service sys.paging {
   interface blocman { 
     /** client-driven pages allocation
      */     
-    void check(mmAddr_t pos;);
-    void give(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
-    void take(mmAddr_t pos; mmPages_t size; mmAttribute attr;);
+    void check(vaddr_t pos;);
+    void give(vaddr_t pos; mmPages_t size; mmAttribute attr;);
+    void take(vaddr_t pos; mmPages_t size; mmAttribute attr;);
   }
 
+  /** the server should allocate a new page and zero it (or use
+   *  a pre-wiped page). The page is then bound to logical address addr.
+   *  When releasing, we give the address of a mapping that is freed.
+   **/
   interface zero {
-    /* the server should allocate a new page and zero it */
-    mmAddr_t get(vaddr_t addr) page;
-    void release(mmAddr_t addr;);
+    mmAddr_t get(vaddr_t addr;) page;
+    void release(vaddr_t addr;);
   }
 
   interface zeroed extends zero {
