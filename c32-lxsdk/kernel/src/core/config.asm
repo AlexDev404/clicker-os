@@ -66,7 +66,6 @@ ConfigGDT:
 ;== Expects ds:esi = the config file.                                       ==
 ;=============================================================================
 	pushad
-;	push esi
 	sign 'ConfigGdt:'
 ;----> 1. Tests <-----------------------------------------------------------
 	with esi,kinit_header

@@ -39,6 +39,45 @@ Cglobal task_switch
 Cglobal resume_switch
 Cglobal processIrqEnd
 
+Cglobal user_callback
+Cextern eNested
+
+;;; C prototype : (*dword new_esp0, eip,cs,eflgs,esp,ss,ds)
+user_callback:
+	push ebp
+	mov ebp,esp
+	pushad
+	pushfd
+	push fs
+	mov edx,[ebp+8]		; get new_esp0_addr
+	mov [edx],esp
+	push dword [ebp+32]		; gs
+	push dword [ebp+32]		; fs
+	push dword [ebp+32]		; ds
+	push dword [ebp+32]		; es
+	push dword [ebp+28]		; ss
+	push dword [ebp+24]		; esp
+	push dword [ebp+20]		; flags
+	push dword [ebp+16]		; cs
+	push dword [ebp+12]		; eip
+	iretd
+
+event_resume:
+	call eNested
+	cmp eax,0
+	je .noNestedEvent
+	add esp,36
+	pop fs
+	popfd
+	popad
+	pop ebp
+	ret
+.noNestedEvent:	
+	iret
+
+	
+	
+
 ;;; C code for effective handling of interrupts/exceptions.
 Cextern processIrqList
 Cextern processExcList

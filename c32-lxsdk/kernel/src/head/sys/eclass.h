@@ -19,7 +19,8 @@ typedef enum ePriority {
   EVENTS_PRIORITY_SERVER,
   EVENTS_PRIORITY_NORMAL,
   EVENTS_PRIORITY_NICEST,
-  EVENTS_PRIORITY_NCLASSES
+  EVENTS_PRIORITY_NCLASSES,
+  EVENTS_PRIORITY_NOTHING_RUNNING=EVENTS_PRIORITY_NCLASSES
 } ePriority;
 
 typedef struct eMsg {
@@ -122,6 +123,7 @@ typedef struct eHandler {
   
   dword spointer; //!< if needed, the starting stack pointer
   word stackSeg;  //!< if needed too, the stack to be used.
+  word dataSeg;
   word codeSeg;   //!< if needed, the code selector ...
 } eHandler;
 
@@ -235,12 +237,17 @@ typedef struct glocalEvents {
   //< the controller to allocate events definition in this address space.
   struct cmControl* defs_allocator;
   struct eStore* store;
-  int pending_count;
+  int pending_count; //!< how many events in the pending queues
+  int nested; //!< how many events being processed
+  ePriority curr_priority; //!< the priority of the current processed event if any
   eMsg* pending[EVENTS_PRIORITY_CLASSES*2];
   //!< stores pending messages for a given thread.
   /*! this has 2 pointer per priority class P : pending[P*2] is for
    *  the head of the list and pending[P*2+1] is for its tail ...
    */
+  dword *saved_esp0; //!< saves the kernel stack pointer while processing a user-level event.
+  
+  
 } glocalEvents;
 
 #endif

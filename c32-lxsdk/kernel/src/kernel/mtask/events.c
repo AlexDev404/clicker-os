@@ -59,38 +59,29 @@ void _event_append(eDefinition *def, kThread *th)
 
   leave();
 }
-
-
-//-------------------------------------------------------------------------
-//! Dispatch an event.
-/*! We have basically 2 types of events : kernel-type (the event handler is
- * called directly at microkernel level) and user-level events.         
- * user-level events are processed as soon as the kernels returns to user
- * mode. If a user-level event is found, the function returns with 'FAIL' (?)
- *///----------------------------------------------------------------------
-kStatus eProcess(kThread *th, ePending *event)
-{
-  if (event->def->flags & EF_KERNEL) {
-    eFunction* fct=(eFunction*)event->def->handler.off;
-    int id=event->def->id;
-
-    enter(DBPROC|DBEVENT,"event::process(K)");
-    th->stat=(th->stat&~KT_EVENTMASK)|KT_PROCESSINGEVENT;
-    th->e_pending=event->next;
-    freePending(event);
-    sign("calling back %x for event %x", fct, id);
-    fct(id);
-
-    return intleave(SUCCESS);
-  } else {
-    enter(DBPROC|DBEVENT,"event::process(U)");
-    
-    return intleave(FAIL);
-  }
-
-}
 #endif
 
+//! push a resolved event into one of the thread's queues.
+/*! the thread queue is selected based on the definition's priority
+ *  code.
+ */
+void eDefer(eMsg** q,eMsg *m)
+{
+  ePriority p=m->info.def->priority;
+  enter(DBEVENT|DBSTORE,"event::defer");
+  
+  m->next=NULL;
+  if (q[p*2+1]) {
+    sign("%x queued in class[%i]\n",m->id,p);
+    q[p*2+1]->next=m;
+  } else {
+    sign("%x queued as start of class[%i]\n",m->id,p);
+    q[p*2]=m;
+  }
+  q[p*2+1]=m;
+
+  leave();
+}
 
 //----------------------------------------------------------------------
 //! Decodes event request for the current thread.
@@ -164,8 +155,13 @@ int ePreprocess(glocalEvents* events)
 
   return intleave(events->pending_count);
 }
-
-
+/*!
+ *  Note that we will not process any event whose priority is higher or
+ *  equal to the current event priority.
+ *  For instance, if the thread has been interrupted while processing
+ *  EVENTS_PRIORITY_SERVER, only EVENTS_PRIORITY_KERNEL events can
+ *  be dispatched.
+ */
 kStatus eDoEventsProcessing()
 {
   glocalEvents* events=getSysGlocals()->events;
@@ -181,7 +177,7 @@ kStatus eDoEventsProcessing()
   // flush the queues and do the decoding job.
   ePreprocess(events);
 
-  for (;i<EVENTS_PRIORITY_CLASSES && goon;i++) {
+  for (;i<EVENTS_PRIORITY_CLASSES && i<events->curr_priority && goon;i++) {
     eMsg *m,*nxt;
     sign("dispatching events from class %i:",i);
     for (m=events->pending[i*2];m && goon;m=nxt) {
@@ -261,27 +257,6 @@ eDefinition* eResolve(eStore* s,eMsg *m)
 }
 
 
-//! push a resolved event into one of the thread's queues.
-/*! the thread queue is selected based on the definition's priority
- *  code.
- */
-void eDefer(eMsg** q,eMsg *m)
-{
-  ePriority p=m->info.def->priority;
-  enter(DBEVENT|DBSTORE,"event::defer");
-  
-  m->next=NULL;
-  if (q[p*2+1]) {
-    sign("%x queued in class[%i]\n",m->id,p);
-    q[p*2+1]->next=m;
-  } else {
-    sign("%x queued as start of class[%i]\n",m->id,p);
-    q[p*2]=m;
-  }
-  q[p*2+1]=m;
-
-  leave();
-}
 
 
 //! execute the handler for a given event.
@@ -292,21 +267,47 @@ void eDefer(eMsg** q,eMsg *m)
 kStatus eDispatch(eMsg* m)
 {
   eDefinition *def = m->info.def;
+  glocalEvents* events=getSysGlocals()->events;
+  kThread *th=getSysGlocals()->thread;
+  ePriority old_p;
+
 
   enter(DBEVENT|DBSYNC,"event::dispatch");
-
+  
+  th->stat|=KT_PROCESSINGEVENT;
+  events->nested++;
+  old_p=events->curr_priority;
+  events->curr_priority=def->priority;
   switch(def->handler.type&EVT_TYPEMASK) {
   case EVT_KERNEL:
     sign("kernel dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
     def->handler.code(m->id,m->data[0],m->data[1]);
-    return intleave(SUCCESS);
-  case EVT_OWNSTACK:
+    break;
+  case EVT_OWNSTACK: {
+    eHandler *hnd=&(def->handler);
+    kThread *th=getSysGlocals()->thread;
     sign("own stack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
-    return intleave(FAIL);
+    events->saved_esp0=(void*)th->ptrTss->esp0;
+    user_callback(&(th->ptrTss->esp0),
+		  hnd->code,hnd->codeSeg,IA32_INITFLAGS|IA32_INTERRUPT,
+		  hnd->spointer, hnd->stackSeg, hnd->dataSeg);
+    break;
+  }
   case EVT_USERSTACK:
     sign("userstack dispatching of %x(%x,%x)\n",m->id,m->data[0],m->data[1]);
-    return intleave(FAIL);
+    break;
   }
+  
+  events->curr_priority=old_p;
+  events->nested--;
+  th->stat&=(~KT_PROCESSINGEVENT);
 
-  leave();
+  return intleave(SUCCESS);
+}
+
+int eNested()
+{
+  if (!getSysGlocals()->events->nested)
+    log(KLOG_SEVERE,KTE_EVENT_NOEVENT,"attemp to terminate an inexistent event callback session");
+  return getSysGlocals()->events->nested;
 }
