@@ -133,7 +133,8 @@ sub server_hook {
     $context->{servername}.=keys %kdefServer;
     $kdefServer{$context->{servername}}={};
 
-    $context->{hooks}->{on}=['CLIENT.ON', \&server_control_hook];
+    $context->{hooks}->{with}=['SERVER.WITH', \&server_vars_hook];
+    $context->{hooks}->{on}=['SERVER.ON', \&server_control_hook];
     $context->{hooks}->{implements}=['CLIENT.IMPLEMENTS', \&server_implements_hook];
     $context->{servicename}=$service;
     $context->{naked}='yes';
@@ -143,6 +144,37 @@ sub server_hook {
   }
 }
 
+sub server_vars_hook {
+  my %vars=(queue=>"kQueue", thread=>"kThread");
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+  
+  if ($mode eq 'INSTR') {
+    my $servicename=$context->{servicename};
+    my $servername=$context->{servername};
+    if ($code->match(0,qw(THIS WORD WORD OPER:= LITT))) {
+      my $type=$code->content(1);
+      my $var=$code->content(2);
+      my $val=$code->content(4);
+      
+      print STDERR "processing declaration of variable $var for $servername\n";
+      
+      exists $vars{$type} or 
+	die "invalid with-var statement ".$code->show;
+      push @{$kdefServer{$servername}->{details}},
+	"$type\_name : $val, $type\_target: & $var";
+      push @{$kdefServer{$servername}->{"details-decls"}},
+	"extern struct $vars{$type}* $var;";
+      $code->content(0,'',"struct $vars{$type}*",$var,'','');
+      return 1;
+    } else {
+      die "invalid construct with 'with'".$code->show;
+    }
+  } else {
+    die "cannot use 'on' in '$mode' mode".$code->show;
+  }
+
+}
 
 # now we have 'on <control method> (<args>);' or 
 #             'on <control method> (<args>) { <code> }'

@@ -65,7 +65,7 @@ exports.c: $(slangsources) $(slang)
 
 $(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
 	@ echo "transcoding $<"
-	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
+	perl $(CLICKER)/tools/misc/cm.pl $< out $@
 
 
 modclean:
