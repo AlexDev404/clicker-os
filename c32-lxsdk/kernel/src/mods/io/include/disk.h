@@ -97,13 +97,19 @@ static __inline__ ioDiskRequest *ioDiskListPut(ioDiskList *list,
 					       ioDiskRequest *item)
 {
   item->next=NULL;
+  sign("<write>");
   ksemWait(list->write);
+  sign("<lock>");
   kSysLock(&list->lock);
+  sign("<tail>");
   item->prev=list->tail;
   if (list->tail) list->tail->next=item;
   list->tail=item;
+  sign("</tail>");
   kSysUnlock(&list->unlock);
+  sign("</lock>");
   ksemSignal(list->write);
+  sign("</write>");
 }
 
 //! "steal" the whole list so that we can reorder it.

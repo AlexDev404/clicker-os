@@ -53,9 +53,10 @@ method("submit") _submit(void *instance, register struct q_submit_msg *m)
     errlog(KLOG_ERROR,0,"I/O request for device %i badly routed to %i",
 	   m->dev, q->dev->ID);
   
-  sign("adding the request to queue %x",&q->ctl->pending);
+  sign("adding the request to queue %x...",&q->ctl->pending);
   /** a good scheduler should check the block number isn't bad **/
   ioDiskListPut(&q->ctl->pending,m->rq);
+  sign("done\n");
   m->status=KERR_IO_OK;
   return intleave(KDSE_OK);
 }
@@ -185,5 +186,10 @@ kStatus ataQueueInit()
   anykey();
   ataPrimary.handler=&ataPrimaryCtrlIrq;
   ataSecondary.handler=&ataSecondaryCtrlIrq;
-  return intleave(SUCCESS);
+
+  sign("creating control semaphores...\n");
+  if ( (ataPrimary.pending.write=ksemNew(1)) &&
+       (ataSecondary.pending.write=ksemNew(1)))
+    return intleave(SUCCESS);
+  else return intleave(FAIL);
 }
