@@ -1,4 +1,4 @@
-include ../../tools/config.dos
+include ../../tools/config.$(OSTYPE)
 image=$(CLICKER)/tools/misc/image$(EXE_SUFFIX)
 files=$(wildcard *.kmd) $(wildcard *.dat) $(wildcard *.prg)
 diskimg=../ramdisk.sfs
