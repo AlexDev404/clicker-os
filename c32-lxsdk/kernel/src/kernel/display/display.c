@@ -46,7 +46,7 @@
 //#define __PARANOIA__
 #ifdef __PARANOIA__
 #include <mem/paging.h> //for paranoia mode only :)
-#include <einstein.h>
+
 extern int pgActivated;
 #endif
 static int _consoleSwap(int no,void *data);

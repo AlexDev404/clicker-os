@@ -33,8 +33,11 @@ static kStatus krtRealloc(kRefTable *me,int newsize)
   memcpy(&(tbl[0]),&(me->data[0]),
 	 ((me->nb<newsize)?me->nb*sizeof(int):newsize*sizeof(int)));
 #else
-  for (i=0;i<((me->nb<newsize)?me->nb:newsize);i++) {
-    tbl[i]=me->data[i];sign(".%i\n",i);
+  {
+    int i;
+    for (i=0;i<((me->nb<newsize)?me->nb:newsize);i++) {
+      tbl[i]=me->data[i];sign(".%i\n",i);
+    }
   }
 #endif
   sign("freeing ...");

@@ -246,7 +246,7 @@ kStatus init()
 {
   int level=0;
   enter(DBINIT,"modulemanager::init");
-  DbPid=getSysGlocals()->thread->id;
+  //  DbPid=getSysGlocals()->thread->id;
   if (!(pannel=nfoRegister("module Manager",modmanDisplay))) goto failed;
   level++;
   sign("got pannel %i\n",pannel);

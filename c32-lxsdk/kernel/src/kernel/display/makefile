@@ -21,9 +21,12 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
+#	@echo 'dependencies for $< . . .'
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter2) "bin" $@ $(rulebody) >$@
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
 
 -include $(sources:.c=.d)

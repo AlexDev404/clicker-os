@@ -6,6 +6,7 @@
  ** Initial Release 25/8/00 (Pype)                               **
  ** Last Debug      -nope-                                       **
  ** Last Change     30.09.00 Pype - SOS_show does returns        **
+ **   20.01.04: SOS_crash doesn't return to SOS until #define'd  **
  ******************************************************************/
 
 #ifndef __SOS_H
@@ -173,15 +174,22 @@ __inline__ void SOS_exit()
 
 extern int SystemCrash;
 
-#ifndef __PARANOIA__
+#ifdef __USE_SOS_CRASH__
 __inline__ void SOS_crash()
 {
   SystemCrash=1;
   asm volatile("jmp *%0" :: "m" (Sapi.crash));
 }
 #else
+#include <sys/io.h>
 __inline__ void SOS_crash()
 {
+  SOS_show(1);
+  *(char*)a2l(0xb9002)='S';
+  *(char*)a2l(0xb9004)='O';
+  *(char*)a2l(0xb9006)='S';
+
+  outb(0xfd,0x21);
   while (1) {
     asm volatile("sti ; hlt");
   }

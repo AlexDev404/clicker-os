@@ -9,7 +9,7 @@
  ** Last Changes   : Pype - 10.10.00 - systemheap initializing    **
  **       Pype - xx.03.01 - use System Log instead of ERROR       **
  *******************************************************************/
-#define __PARANOIA__
+//#define __PARANOIA__
 #define __DEBUG__
 #define __SYNCHRONIZED_EXIT__
 #include <sys/global.h>

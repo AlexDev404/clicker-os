@@ -295,6 +295,7 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     *gp->__sys=(sysGlocals) {
       thread:t,
       space:pnfo->space,
+      _DbTop:1,
     };
     
     ctx->esp0-=(12+sizeof(sysGlocals));

@@ -200,8 +200,9 @@ void leave()
   } else DbTop--;
   if (DbTop<0) {
     DbTop=10; 
+    log(KLOG_SEVERE,0,"DbTop = %i for task %x",DbTop,kCurrentTask());
     logBackTrace(NULL);
-    fatal("DbTop<0: unbalanced enter/leave");
+    fatal("[leave]DbTop<0: unbalanced enter/leave");
   }
 }
 
@@ -222,7 +223,10 @@ int intleave(int r)
   }
   else DbTop--;
   } else DbTop--;
-  if (DbTop<0) {DbTop=10; fatal("unbalanced enter/leave");}
+  if (DbTop<0) {
+    log(KLOG_SEVERE,0,"DbTop = %i for task %x",DbTop,kCurrentTask());
+    DbTop=10; fatal("[leave] unbalanced enter/leave");
+  }
   return r;
 }
 
@@ -561,6 +565,7 @@ void fatal(char *cause)
   DbPid=8; // 0x08 is the segment code and will never match any TSS.
   SystemCrash=1;
   SOS_crash();
+  
 }
 
 

@@ -25,7 +25,7 @@
   #undef __FAST_CLOCK__
   #endif
 */
-#define __PARANOIA__
+//#define __PARANOIA__
 
 irqHandler clockHandler={pname:"clock.c"};
 

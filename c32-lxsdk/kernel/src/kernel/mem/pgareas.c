@@ -29,7 +29,7 @@
 
 
 
-#ifdef __PARANOIA__
+#ifdef __MORE_PARANOIA__
 #define parano_dump(x) __parano_dump(x,__FUNCTION__)
 
 void SpaceSizeDump(struct paranoia_sz *node)

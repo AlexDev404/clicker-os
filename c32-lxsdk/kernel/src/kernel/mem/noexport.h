@@ -2,6 +2,8 @@
 #ifndef __MEM_NOEXPORT
 #define __MEM_NOEXPORT
 
+//#define __PARANOIA__
+
 #ifdef __COMPONENT__
 #define __COMPONENT__ EINSTEIN
 #error "__component__ already defined"
