@@ -2032,3 +2032,8 @@ WoW	Breaking the 4MB barrier is more difficult that i initially
 	latest documentation about the work in progress ...
 
 	
+19.12.3
+Hai    I'm finally back from Japan and i've integrated the pgmapper stuff.
+       The microkernel almost initializes, but currently does not set up
+       paging :-/ I also miss an implementation for svc://sys.paging:blocman
+       
