@@ -24,4 +24,8 @@ SECTIONS {
 	.exports.o(.strs)
 	. = ALIGN(0x04);
   }
+  /DISCARD/ : {
+	*(.stab)
+	*(.stabstr)
+  }
 }

@@ -123,7 +123,7 @@ typedef struct kThread {
   kCpuCtx cpuState;           //!< stored cpu state.
   word TSS_ID;               //!< identifier of the actual TSS.
 
-
+  unsigned sched_stat_save;  //!< we need this in schedAccess :-/
 
 
   //--- dispatching ------------

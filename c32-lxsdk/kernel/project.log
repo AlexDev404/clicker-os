@@ -2515,3 +2515,8 @@ Hmm	finally have the ioman loading with all busdrivers scanning devices
 Nice.	The whole 'testio' now works again... testp2, however, seems to
 	have troubles: when procCreate is invoked, it stalls the processor
 	in the newly created thread ... Interrupts don't respond anymore.
+
+19.01.05
+Hmm	Investigating the 'procCreate' trouble. It appears that interrupts
+	are disabled in the new process... i don't exactly know why nor if
+	they're disabled right from the start ... I'll try to figure out.

@@ -256,7 +256,7 @@ char *errormsg[]={
 	NULL
 };
 
-int selected=0;
+unsigned int selected=0;
 
 
 // these functions are the front-end, using SHOWINFO interface.

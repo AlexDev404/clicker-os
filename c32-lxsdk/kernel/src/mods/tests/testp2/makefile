@@ -2,7 +2,7 @@ include ../../../makefile.$(OSTYPE)
 
 modsources=$(RECODE)testp2.c
 module=testp2
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -g
 targetdir=$(disk)
 moddir=../..
 
