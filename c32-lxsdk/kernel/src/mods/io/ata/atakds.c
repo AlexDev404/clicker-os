@@ -5,12 +5,12 @@
  ** Initial release : Pype, 29.05.03                      **
  ***********************************************************/
 
+#include <api/kernel.api>
 #include <sys/global.h>
 
 #define __TIMING_WAKEUP_PREFIX(x) ti##x
 #define __TIMING_CLOCK_PREFIX(x) ti##x
 #define __SYS__IOBROKER_MANAGER_PREFIX(x) io##x
-#include <api/kernel.api>
 #include <api/iobasics.api>
 #include <api/iobroker.api>
 #include <slang.h>

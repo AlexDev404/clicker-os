@@ -8,7 +8,7 @@ moddir=../..
 
 modname=IO-manager
 modtarget=0x200000
-modtype=kernal --x-auto
+modtype=kernal --x-auto --x-mihdr MDEP pager2
 
 slang-extra=-dblevel 0
 

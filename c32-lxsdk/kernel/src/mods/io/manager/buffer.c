@@ -15,14 +15,14 @@
 #include <slang.h>
 
 
-symbols
-import("koLib.cellProvider")
-struct cmObject *kolistCellProvider=NULL;
-end
-
-client("sys.paging","table") pgTableClient;
+/*symbols
+  import("koLib.cellProvider")
+  struct cmObject *kolistCellProvider=NULL;
+  end
+*/
+//client("sys.paging","table") pgTableClient;
 // hum. actually, table access needs a zone client ... hum hum. just for locking.
-client("sys.paging","zone") pgZoneClient;
+//client("sys.paging","zone") pgZoneClient;
 client("sys.paging","multiFrameViewer") pfvClient;
 
 

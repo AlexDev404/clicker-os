@@ -180,5 +180,8 @@ client("sys.error","log") logClient;
 
 service("sys.paging","default")
      interface("frameViewer",{"map","unmap","replace"});
+     interface("multiFrameViewer",{"rangeMap","listMap","munmap"})
+        extends("frameViewer");
+     interface("cow",{"share","take","map","release"});
      interface("space",{"create","destroy"});
 end

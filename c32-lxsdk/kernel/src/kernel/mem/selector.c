@@ -59,7 +59,7 @@ irqHandler gpfHandler={pname:"default GPF"};
 int irqGpfHandler (int no, void *data)
 {
   excCpuState *cpu=(excCpuState*)no;
-  log(KLOG_PANIC,0,"General Protection Failure (%x)",no);
+  log(KLOG_PANIC,0,"General Protection Failure (%x)",cpu->errcode);
 
   enter(DBMAIN,"GPF Handler");
   sign("caught %2x",no);

@@ -9,7 +9,7 @@ DEMO_MODS=debug tests modman pgdebug procman
 SUBDIRS=$(FEATURE_MODS) $(DEMO_MODS)
 
 mods-start=debug pgdebug memobjs
-mods-more=modman testp2 procman
+mods-more=modman #testp2 procman
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
 pppsources=$(shell $(pppfilter) $(fullsources))
 

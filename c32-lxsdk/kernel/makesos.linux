@@ -2,7 +2,7 @@
 # include config.$(OSTYPE)
 # dosflags=/v /d /c /3
 
-#sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
+sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
 sosflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -fobj -g
 sosflopflags=-isrc/head -isrc/head/asm/ -isrc/sosflppy/ -fobj -g
 # soscomflags=-isrc/head/ -i src/head/asm/ -isrc/init/ -d__XMS_SUPPORT__ -g

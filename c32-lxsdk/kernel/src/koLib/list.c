@@ -4,7 +4,10 @@
 #include <mem/cellman.h>
 #include <slang.h>
 
+symbols
+export("koLib.misc.listCellProvider")
 cmObject *kolistCellProvider=NULL;
+end
 
 cmInit kolistCmInit={
   KMEM_KERNEL,KMEM_USER,

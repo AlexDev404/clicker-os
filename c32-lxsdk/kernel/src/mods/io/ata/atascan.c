@@ -48,9 +48,9 @@ client("timing","wakeup") tiClient;
 client("sys.iobroker","manager") ioClient;
 
 symbols 
-import("koLib.cellProvider")
-     struct cmObject* kolistCellProvider=NULL;
-
+/*import("koLib.cellProvider")
+  struct cmObject* kolistCellProvider=NULL;
+*/
 /*! should be the amount of cycles required for 1 microsecond. 1GHz assumed
  *  if the system doesn't know it ;)
  */

@@ -45,11 +45,6 @@ client("sys.iobroker","manager") ioClient=LOCAL;
 
 //  <<<<<<< broker.c
 #define KOLIST_ITEM_TYPE ioFeature*
-/* symbols
-   import("koLib.cellProvider")
-   struct cmControl* kolistCellProvider=NULL;
-   end
-*/
 
 //! make sure the provider fits the requestor
 /*! this function will browse the two features list and decide 
@@ -195,7 +190,7 @@ method("createBus") _mkBus(void *s, struct io_createBus_msg* m)
   
   m->bus=kdsLookup(ioBuses,m->busname,NULL).ptr;
   if (!m->bus) {
-    sign("bus %s doesn't exist already. Creating ...\n");
+    sign("bus %s doesn't exist already. Creating ...\n",m->busname);
     if (!(m->bus=kalloc(KMEM_USER,sizeof(ioBusNfo)))) 
       errsign(KERR_NOMEM,"!bus");
     *m->bus=(ioBusNfo){kdsIntern(ioBuses->dom,m->busname)};
