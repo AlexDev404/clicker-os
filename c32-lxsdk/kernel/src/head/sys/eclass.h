@@ -1,3 +1,11 @@
+#include <sys/events.h>
+#include <sys/mutex.h>
+
+#ifdef __OPTIMIZE__
+#define private static __inline__
+#else
+#define private static
+#endif
 
 
 typedef struct eMsg {
@@ -15,7 +23,7 @@ typedef struct eMsg {
    *  enforced PID field because most events will come from well-known
    *  process (servers)
    */
-}
+} eMsg;
 
 #define EQUEUE_EMERGENCY_SIZE 2
 
@@ -51,10 +59,8 @@ typedef enum eType {
   EVT_OWNSTACK, //!< the event is delivered on a specific stack
   EVT_USERSTACK, //!< steals some place on the default user stack
   EVT_CHECKFLAG=8, //!< test the value of *flag before calling ...
-} eType
+} eType;
 
-
-typedef void (eFunction)(eId id, dword d1, dword d2);
 
 typedef struct eHandler {
   eType type; //!< how should the event be processed ?
@@ -85,7 +91,9 @@ kError eEnqueue(eQueue *q, eId, dword, dword);
 /*! if there is no ememrgency message, the target is left 
  *  unmodified and the call returns "FAIL".
  */
-kStatus eEmergency(eQueue *q, eMsg *target)
+kStatus eEmergency(eQueue *q, eMsg *target);
+
+eMsg* eDequeue(eQueue *q);
 
 #ifdef __LOG_EVENT_DROPS__
 #define eDropped() getSysGlocals->thread->drops++

@@ -38,7 +38,7 @@
 
 
 
-
+#ifdef __OLDIES__
 //--------------------------------------------------------------------
 //! Positionne une définition d'évènement dans la liste "pending"
 /*! La liste des évènements en attente est ordonnée en fonction de la 
@@ -136,9 +136,12 @@ void ePreprocess()
   leave();
 }
 
+#endif
+
 //! supprime tout évènement en attente
 /*! aussi bien les "incoming events" que les "pending events" seront détruits
  */
 void eDiscardAll(kThread *t)
 {
 }
+

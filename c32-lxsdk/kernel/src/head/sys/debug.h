@@ -39,6 +39,7 @@ enum debugmasks
   DBSCALL=2048, // system call
   DBSYNC=4096, // process synchronisation
   DBALLOC=8192, // resource allocation (mem, etc.)
+  DBEVENT=16384, //!< event processing.
 };
 
 #define DEBUG_NBCLASSES 14

@@ -28,7 +28,7 @@ typedef enum eId{
   EIDC_PRIORITY =0x60000000, //!< event priority
 
   EID_PRIORITYMASK=0xf0000000, //!< event priority bits.
-}eId;
+} eId;
 
 #define eCUSTOM(tss,id) EID_CUSTOM|((tss<<13)&EIDC_TSSMASK)|(EIDC_IDMASK&id)
 #define eSYSTEM(clss,id) EID_WELLKNOWN|((clss<<24)&EIDW_CLASSMASK)|(id&EIDW_IDMASK)
@@ -38,7 +38,8 @@ enum eFlags {
   EF_KERNEL=1, //!< the event is to be processed by the kernel itself.
 };
 
-typedef void (eFunction)(eId);
+typedef void (eFunction)(eId id, dword d1, dword d2);
+
 
 //! Informations stored for a registered event.
 /*! These informations are grouped into a SET (avl) available from the

@@ -1,4 +1,5 @@
 #include <sys/global.h>
+#include <sys/thread.h>
 #include <sys/events.h>
 #include <sys/eclass.h>
 #include <mem/cellman.h>
@@ -20,8 +21,12 @@ cmInit messagesInit = {
   4096,
   16
 };
-
-static eMsg* _newMsg(eId id, dword data1, dword data2) 
+/*!
+ * creates a new message carrying an event description. 
+ * The memory for that message is allocated in the microkernel space
+ * from the messages cell allocator.
+ */
+private eMsg* _newMsg(eId id, dword data1, dword data2) 
 {
   eMsg* msg=NULL;
   enter(DBEVENT|DBALLOC,"eventMsg::eventMsg");
@@ -30,19 +35,20 @@ static eMsg* _newMsg(eId id, dword data1, dword data2)
     msg->data[0]=data1;
     msg->data[1]=data2;
     sign("created event@%x = {%x(%x,%x)}",msg,id,data1,data2);
-  } else seterrno(KERR_EVENT_NOMEM);
+  } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eMsg*,msg);
 }
     
-static void _disposeMsg(eMsg *m)   
+private void _disposeMsg(eMsg *m)   
 {
-  enter(DBEVENT|DBALLOCn,"eventMsg::~eventMsg");
+  enter(DBEVENT|DBALLOC,"eventMsg::~eventMsg");
   if (m)
     messages->free(messages,m);
   leave();
 }
 
-static kStatus _initMsgClass() {
+private kStatus _initMsgClass() 
+{
   moObject *it=NULL;
   if (it=cmClass.new(&cmClass,&messagesInit)) {
     messages = (cmControl*) it->controller;
@@ -65,7 +71,7 @@ cmInit queuesInit = {
   16
 };
 
-static eQueue* _newQueue(eId id, dword data1, dword data2) 
+private eQueue* _newQueue(eId id, dword data1, dword data2) 
 {
   eQueue* queue=NULL;
   enter(DBEVENT|DBALLOC,"eventQueue::eventQueue");
@@ -73,11 +79,11 @@ static eQueue* _newQueue(eId id, dword data1, dword data2)
     queue->ecount=0;
     queue->messages=NULL;
     sign("created event@%x = {%x(%x,%x)}",queue,id,data1,data2);
-  } else seterrno(KERR_EVENT_NOMEM);
+  } else seterrno(KTE_EVENT_NOMEM);
   return xleave(eQueue*,queue);
 }
     
-static void _disposeQueue(eQueue *m)   
+private void _disposeQueue(eQueue *m)   
 {
   enter(DBEVENT|DBALLOC,"eventQueue::~eventQueue");
   if (m)
@@ -85,7 +91,8 @@ static void _disposeQueue(eQueue *m)
   leave();
 }
 
-static kStatus _initQueueClass() {
+private kStatus _initQueueClass() 
+{
   moObject *it=NULL;
   if (it=cmClass.new(&cmClass,&queuesInit)) {
     queues = (cmControl*) it->controller;
@@ -94,14 +101,21 @@ static kStatus _initQueueClass() {
   return FAIL;
 }
 
-static kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
+
+//! creates an event message for (id,d1,d2) and push it into queue
+/*! if no more memory can be allocated for the message, we have 2 options:
+ *  either this is a kernel message (using well-known class #0) and we will
+ *  try to set it into the "emergency" queue, or it's just a userlevel message
+ *  and it will be dropped (errno is then set to KTE_EVENT_DROPPED).
+ */
+
+kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
 {
   eMsg *m=NULL;
   kStatus ok=FAIL;
   enter(DBEVENT|DBSTORE,"eventQueue::enqueue");
   
-  
-  kSysLock(queue->lock);
+    kSysLock(queue->lock);
 
   if (m=_newMsg(id,d1,d2)) {
     if (queue->tail) {
@@ -109,22 +123,54 @@ static kStatus eEnqueue(eQueue *queue, eId id, dword d1, dword d2)
     }
     queue->tail=m;
     if (!queue->messages) queue->messages=m;
+    sign("message queued in normal mode\n");
     ok=SUCCESS;
   } else {
-    if (ecount < EQUEUE_EMERGENCY_SIZE && 
+    sign("cannot enqueue %x in %x ...",id,queue);
+    if (queue->ecount < EQUEUE_EMERGENCY_SIZE && 
 	((id & EID_TYPEMASK == EID_WELLKNOWN) && (id&EIDW_CLASSMASK==0))) {
-      emergency[ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
-      ecount++;
+      queue->emergency[queue->ecount]=(eMsg){id:id, next:NULL, data:{d1,d2}};
+      sign("enqueued as emergency[%i]\n",queue->ecount);
+      queue->ecount++;
       seterrno(KTE_EVENT_EMERGENCY);
       ok=SUCCESS;
     } else {
       seterrno(KTE_EVENT_DROPPED);
+      sign("dropped");
       eDropped();
     }
   }
   
-  
   kSysUnlock(queue->lock);
-  leave();
-
+  return intleave(ok);
 }
+
+kStatus eEmergency (eQueue *queue, eMsg *target) 
+{
+  enter(DBEVENT|DBSTORE,"eventQueue::EmergencyCheck");
+
+  if (queue->ecount) {
+    sign("%i emergency events awaiting ...",queue->ecount);
+    *target = queue->emergency[0];
+    sign("event message copied\n");
+    if (queue->ecount>1) queue->emergency[0]=queue->emergency[1];
+    queue->ecount--;
+    return intleave(SUCCESS);
+  } return intleave(FAIL);
+  
+}
+
+eMsg* eDequeue(eQueue *queue) 
+{
+  eMsg *msg=NULL;
+  enter(DBEVENT|DBSTORE,"eventQueue::dequeue");
+  
+  if (queue->messages) {
+    msg=queue->messages;
+    if (queue->tail == msg) queue->tail=NULL;
+    queue->messages=msg->next;
+  }
+  
+  return xleave(eMsg*,msg);
+}
+

@@ -185,6 +185,8 @@ typedef struct ktInit {
 enum kThreadError {
   KTE_CODE=PERR_THREAD,  //!< code segment is not valid
   KTE_TSS,             //!< no more selectors to make a TSS.
+  KTE_EVENT_NOMEM, //!< not enough memory to create an event message :(
+  /*!< internal use only */
   KTE_EVENT_EMERGENCY, //!< the event has been tagged "emergency"
   KTE_EVENT_DROPPED, //!< the event has been dropped.
 };
