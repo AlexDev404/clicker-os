@@ -189,7 +189,7 @@ void SemRout_text_1(void) {
 	tt_node *sons[1];
 	enter(DBSUB," SemRout:text_1 ");
 	FROMSTACK (sons[1 - 1],0);
-	ttCREATE_MODEL("{}};\n\nkdefServer export_servers[]={%1",GC_TEXT,sons[0],ptr_main);
+	ttCREATE_MODEL("{}};\n\nkdefServer export_servers[]={%1,",GC_TEXT,sons[0],ptr_main);
 	REDUCE_STACK(1-1,GC_TEXT,ptr_main);
 	leave();
 }
@@ -340,13 +340,13 @@ tt_node *imps;
 	FROMSTACK (sons[2 - 1],1);
 	FROMSTACK (sons[2 - 2],2);
 	ttSIBLING_LINK (sons[1-1],sons[1]);
-imps=(tt_node *)extractImplements();
-if (imps) {
-  tt_node *imps_command=NULL;
-  ttCREATE_MODEL("imps:%1_implements",GC_VOID,imps,imps_command);
-  sons[1]->sibling=imps_command;
-}
-ctxPop();
+	imps=(tt_node *)extractImplements();
+	if (imps) {
+	  tt_node *imps_command=NULL;
+	  ttCREATE_MODEL("imps:%1_implements",GC_VOID,imps,imps_command);
+	  sons[1]->sibling=imps_command;
+	}
+	ctxPop();
 	ttCREATE_MODEL("{%1,%2 %3}\n",GC_SERVER_BLOC,sons[0],ptr_main);
  	DISCARD((3 - 1) - 2);
 	REDUCE_STACK(3-1,GC_SERVER_BLOC,ptr_main);
@@ -354,36 +354,36 @@ ctxPop();
 }
 // <scl>::=<server-command>
 void SemRout_server_commands_list_1(void) {
-	tt_node *ptr_main=NULL;
-	tt_node *sons[1];
-	enter(DBSUB," SemRout:server_commands_list_1 ");
-	FROMSTACK (sons[1 - 1],0);
-	ttCREATE_STANDARD(GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
-	REDUCE_STACK(1-1,GC_SERVER_COMMANDS_LIST,ptr_main);
-	leave();
+  tt_node *ptr_main=NULL;
+  tt_node *sons[1];
+  enter(DBSUB," SemRout:server_commands_list_1 ");
+  FROMSTACK (sons[1 - 1],0);
+  ttCREATE_STANDARD(GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
+  REDUCE_STACK(1-1,GC_SERVER_COMMANDS_LIST,ptr_main);
+  leave();
 }
 // <scl>::=<scl> <c-statement>
 void SemRout_server_commands_list_2(void) {
-	tt_node *ptr_main=NULL;
-	tt_node *sons[1];
-	enter(DBSUB," SemRout:server_commands_list_2 ");
-	FROMSTACK (sons[1 - 1],1);
-	ttCREATE_STANDARD(GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
- 	DISCARD((2 - 1) - 1);
-	REDUCE_STACK(2-1,GC_SERVER_COMMANDS_LIST,ptr_main);
-	leave();
+  tt_node *ptr_main=NULL;
+  tt_node *sons[1];
+  enter(DBSUB," SemRout:server_commands_list_2 ");
+  FROMSTACK (sons[1 - 1],1);
+  ttCREATE_STANDARD(GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
+  DISCARD((2 - 1) - 1);
+  REDUCE_STACK(2-1,GC_SERVER_COMMANDS_LIST,ptr_main);
+  leave();
 }
 // <scl>::=<scl> <server-command>
 void SemRout_server_commands_list_3(void) {
-	tt_node *ptr_main=NULL;
-	tt_node *sons[2];
-	enter(DBSUB," SemRout:server_commands_list_3 ");
-	FROMSTACK (sons[2 - 1],0);
-	FROMSTACK (sons[2 - 2],1);
-	ttSIBLING_LINK (sons[1-1],sons[1]);
-	ttCREATE_MODEL("%1\n %2",GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
-	REDUCE_STACK(2-1,GC_SERVER_COMMANDS_LIST,ptr_main);
-	leave();
+  tt_node *ptr_main=NULL;
+  tt_node *sons[2];
+  enter(DBSUB," SemRout:server_commands_list_3 ");
+  FROMSTACK (sons[2 - 1],0);
+  FROMSTACK (sons[2 - 2],1);
+  ttSIBLING_LINK (sons[1-1],sons[1]);
+  ttCREATE_MODEL("%1\n %2",GC_SERVER_COMMANDS_LIST,sons[0],ptr_main);
+  REDUCE_STACK(2-1,GC_SERVER_COMMANDS_LIST,ptr_main);
+  leave();
 }
 /**
  * règles du type open/close/respawn/sleep/wake
@@ -391,17 +391,17 @@ void SemRout_server_commands_list_3(void) {
  * la structure.
  */
 void SemRout_server_command_1(void) {
-	tt_node *ptr_main=NULL;
-	tt_node *sons[2];
-	enter(DBSUB," SemRout:server_command_1 ");
-	FROMSTACK (sons[2 - 1],0);
-	FROMSTACK (sons[2 - 2],1);
-	ttSIBLING_LINK (sons[1-1],sons[1]);
-declare(ttGetLitteral(sons[1]),ctxSpec(SF_CLSS));
-	ttCREATE_MODEL("%1:%2,",GC_SERVER_COMMAND,sons[0],ptr_main);
-ctxPopSpec();
-	REDUCE_STACK(2-1,GC_SERVER_COMMAND,ptr_main);
-	leave();
+  tt_node *ptr_main=NULL;
+  tt_node *sons[2];
+  enter(DBSUB," SemRout:server_command_1 ");
+  FROMSTACK (sons[2 - 1],0);
+  FROMSTACK (sons[2 - 2],1);
+  ttSIBLING_LINK (sons[1-1],sons[1]);
+  declare(ttGetLitteral(sons[1]),ctxSpec(SF_CLSS));
+  ttCREATE_MODEL("%1:%2,",GC_SERVER_COMMAND,sons[0],ptr_main);
+  ctxPopSpec();
+  REDUCE_STACK(2-1,GC_SERVER_COMMAND,ptr_main);
+  leave();
 }
 /**
  * règle pour _private_

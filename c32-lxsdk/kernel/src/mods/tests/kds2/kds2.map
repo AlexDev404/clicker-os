@@ -11,47 +11,62 @@ Name             Origin             Length             Attributes
 
 Linker script and memory map
 
-                0x000000dc                .=SIZEOF_HEADERS
+                0x00000034                . =  SIZEOF_HEADERS 
 
-.text           0x00000000      0x280
+.text           0x00000000      0x2c0
  *(.text)
- .text          0x00000000      0x280 namespce.o
-                0x000001b0                HelloOpen
-                0x000001e0                HelloClose
-                0x00000194                _bye
-                0x000001fc                init
-                0x00000178                _hello
-                0x00000164                useless(void)
-                0x00000280                .=ALIGN(0x10)
+ .text          0x00000000      0x130 namespce.o
+                0x00000000                useless(void)
+                0x00000090                HelloClose
+                0x00000020                _hello
+                0x00000040                _bye
+                0x000000b0                init
+                0x00000060                HelloOpen
+ *(.rodata)
+ *fill*         0x00000130       0x10
+ .rodata        0x00000140      0x180 namespce.o
+                0x000002c0                . =  ALIGN (0x10)
 
-.data           0x00000280        0x0
+.data           0x000002c0        0x0
  *(.data)
-                0x00000280                .=ALIGN(0x10)
+                0x000002c0                . =  ALIGN (0x10)
 
-.bss            0x00000280        0x4
+.eh_frame       0x00000000      0x104
+ .eh_frame      0x00000000      0x104 namespce.o
+
+.bss            0x000002c0        0x4
  *(.bss)
  *(COMMON)
- COMMON         0x00000280        0x4 test.o
+ COMMON         0x000002c0        0x4 test.o
                                   0x0 (size before relaxing)
-                0x00000280                x
-                0x00000284                .=ALIGN(0x4)
+                0x000002c0                x
+                0x000002c4                . =  ALIGN (0x4)
 
-.link           0x00000284      0x120
-                0x00000284                C32_MODULE_TRAILER=.
+.link           0x000002c4      0x134
+                0x000002c4                C32_MODULE_TRAILER = .
  exports.o(.link)
- .link          0x00000284      0x100 exports.o
-                0x00000284                moduleLinkInfos
-                0x000002b0                test_hello_implements
-                0x00000308                export_servers
-                0x000002fc                export_symbols
-                0x000002d0                define_services
-                0x000002a4                define_clients
+ *fill*         0x000002c4       0x1c
+ .link          0x000002e0      0x100 exports.o
+                0x00000300                define_clients
+                0x00000364                export_servers
+                0x00000358                export_symbols
+                0x000002e0                moduleLinkInfos
+                0x0000030c                test_hello_implements
+                0x0000032c                define_services
  exports.o(.strs)
- .strs          0x00000384       0x20 exports.o
-                0x000003a4                .=ALIGN(0x4)
+ .strs          0x000003e0       0x17 exports.o
+                0x000003f8                . =  ALIGN (0x4)
+ *fill*         0x000003f7        0x1
 LOAD test.o
 LOAD namespce.o
-OUTPUT(kds2.mo coff-go32)
+OUTPUT(kds2.mo elf32-i386)
 
-.eh_frame       0x000003a4      0x104
- .eh_frame      0x000003a4      0x104 namespce.o
+.note           0x00000000       0x3c
+ .note          0x00000000       0x14 exports.o
+ .note          0x00000014       0x14 test.o
+ .note          0x00000028       0x14 namespce.o
+
+.comment        0x00000000       0x69
+ .comment       0x00000000       0x23 exports.o
+ .comment       0x00000023       0x23 test.o
+ .comment       0x00000046       0x23 namespce.o

@@ -41,4 +41,4 @@ kdefServer export_servers[]={{id:{name:"test"},service:{name:"hello"},private:&x
  open:HelloOpen,
  close:HelloClose,
   imps:test_hello_implements}
-{}};
+,{}};
