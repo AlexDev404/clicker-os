@@ -5,6 +5,7 @@
  ** Initial Release : pype - 10.10.00                             **
  ** Last Change: pype - 20.10.00 : auto-init                      **
  **   pype - 19.03.02 - Adapted to C version of lostzone          **
+ **   pype - 27.11.03 : porting to the new moclass framework.     **
  *******************************************************************/
 #include <sys/sos.h>
 #include <sys/display.h>

@@ -17,6 +17,7 @@
  ** Writer: 	Pype - 3/11/98						    **
  ** Last change:02/02/99: new conventionCall for Btree			    **
  **   pype - 19.03.02 - Adapted to C version of lostzone                    **
+ **   pype - 27.11.03 - Ported to the new moclass framework                 **
  ** Last debug: none							    **
  ****************************************************************************/
 #ifndef __BLOCMAN_H

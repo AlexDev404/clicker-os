@@ -22,6 +22,7 @@
  **   pype - 24.02.02 : pgtake/pggive attributes are obsolete.              **
  **   pype - 19.03.02 - Adapted to C version of lostzone                    **
  **   pype - 02.04.02 : removed OLD_LOSTZONE references.                    **
+ **   pype - 27.11.03 : porting to the new moclass framework.               **
  ** Last debug: pype - 18.04.01 - very w8rd things in alnew corrected       **
  **   pype - 29.04.01 - fault due to a bad sign in "free"                   **
  **   pype - 01.05.01 - A clean version of _alnew brought to you ;)         **
