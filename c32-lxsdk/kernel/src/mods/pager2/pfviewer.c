@@ -164,17 +164,53 @@ kError pfvMap(void *s, register struct pfv_map_msg *m)
   firstFreePage=pfvTable[free].h.next;
 
   sign("page[%i] removed from the free list\n",free);
-  if (free==PG_NIL) 
+  if (free==PG_NIL) {
+    pgUnlockMap();
     errlog(KLOG_ERROR,KERR_NOMEM,"lacking pages to map %x",m->tomap);
+  }
   mapped=(vaddr_t)0xffc00000+free*PG_SIZE;
 
   m->mapped=mapped;
-  if (pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM))
-    return intleave(KDSE_OK);
+  sign("mapping frame %x @%x\n",m->tomap, mapped);
+  if (!pgSetMap(mapped, mapped+PG_SIZE, &lst, PGMAP_SYSTEM)) {
+    sign("failed. returning page to the free list\n");
+    m->mapped=INV_VADDR;
+    pfvTable[free].h.next=firstFreePage;
+    firstFreePage=free;
   
-  m->mapped=INV_VADDR;
-  pfvTable[free].h.next=firstFreePage;
-  firstFreePage=free;
+  }
+  pgUnlockMap();
+  return intleave(KDSE_OK);
+}
+
+kError pfvUnmap(void *s, register struct pfv_unmap_msg *m)
+{
+  mmAddr_t real=MM_NOTFOUND;
+  unsigned tofree;
+  enter(DBPAGING,"pfv::unmap");
+
+  pgLockMap();
+
+  sign("Releasing frame %x mapped at %x\n",m->mapped,m->at);
+  if (!pgGetMap(m->at,m->at+PG_SIZE,&real) || real!=m->mapped) {
+    pgUnlockMap();
+    errlog(KLOG_ERROR,KERR_PARAM,"Physical address mismatch %x should be %x\n",
+	   m->mapped, real);
+  }
+  sign("physical address confirmed: unmapping\n");
+  pgSetMap(m->at,m->at+PG_SIZE,NULL,PGMAP_UNMAPPED);
+  
+  tofree=(m->at - 0xffc00000)/PG_SIZE;
+
+  sign("inserting %x back in the free list\n",tofree);
+  
+  pfvTable[tofree].h.next=firstFreePage;
+  firstFreePage=tofree;
+
+  pgUnlockMap();
+
+  sign("all done\n");
+  
   return intleave(KDSE_OK);
 }
 

@@ -111,7 +111,7 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   hydePostJob(HYDE_NEWPROCESS|HYDE_EXTRA(m->mode&PG_SPACEMODE),
 	      me,getSysGlocals()->thread->pnfo,m->init,
 	      (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
-  pgViewer_unmap(l2a(newtbl));
+  pgViewer_unmap(l2a(newtbl),dirframe);
 
   avlAdd(addressSpaces,me,NULL);
   if (!avlFind(addressSpaces,&(me->pdbr_copy)))
