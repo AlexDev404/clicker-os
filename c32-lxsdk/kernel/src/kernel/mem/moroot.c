@@ -26,6 +26,16 @@ static kStatus _rootKill(moClass* _class, moObject *it)
   return FAIL;
 }
 
+/**
+ * message handler.
+ * - any 'MOCMD' is invalid and result in an error log plus a 'fail' status
+ * - any 'MOQRY' is invalid too.
+ * - any 'MOERR' is reported in the logs. By returning 'FAIL' on error, the
+ *   handler will make sure the handler will call 'fatal()' internal call
+ *   to terminate the faulty thread.
+ *
+ *   there's nothing like a 'generic recovery policy' here.
+ */
 static kStatus _rootHandler(moClass* _class, moObject *it, moMessage msg)
 {
   int ok=FAIL;
@@ -52,7 +62,9 @@ static kStatus _rootHandler(moClass* _class, moObject *it, moMessage msg)
   return intleave(ok);
 }
 
-
+//! the root of the memory classes hierarchy.
+/*! this will log errors and return 'FAIL' so that the process is terminated.
+ */
 struct moClass moRootClass = {
   pname: "root",
   size: sizeof(struct moClass),
@@ -65,5 +77,18 @@ struct moClass moRootClass = {
     {NULL,-1}, //!< catch all commands
     {NULL,-1}, //!< catch all queries
     {NULL,-1}, //!< catch all errors
+  }
+};
+
+
+struct moClass moDefaultClass = {
+  pname: "default",
+  size: sizeof(struct moClass),
+  mode: MOCLASS_SINGLETON,
+  super:&moRootClass,
+  handler: _defaultHandler,
+  new: _rootNew,
+  kill: _rootKill,
+  implements: {
   }
 };

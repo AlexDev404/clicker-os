@@ -40,7 +40,13 @@ typedef kStatus (moKill)(moClass *_class, moObject *it);
 typedef kStatus (moHandler)(moClass *_class, moObject *it,moMessage msg);
 
 
-
+//! describes which messages are supported by a handler.
+/*! 1. if max==-1, any message is accepted
+ *  2. any message >max is rejected.
+ *  3. for other message, the message is accepted if its bit is true.
+ *
+ *  no 'bits' are required when max==-1.
+ */
 struct moImplemented {
   dword* bits;
   int max;
@@ -108,8 +114,9 @@ static inline kStatus moSend(moObject *obj, moMessage msg)
   int code=MOSMG_CODE(msg);
   kStatus ok=FAIL;
   for (clss=obj->_class; clss ;clss=clss->super) {
-    if (code < clss->implements[type].max && 
-	bitGet(clss->implements[type].bits, type))
+    if (clss->implements[type].max==-1 ||
+	(code < clss->implements[type].max && 
+	 bitGet(clss->implements[type].bits, type)))
       ok=clss->handler(clss, obj, msg);
   }
   return ok;
