@@ -206,7 +206,8 @@ void pgSetDirectoryAddress(dword pdbr)
 #define pgZoneFlags(x) (pgIsFree(x)?((x).h.flags & (PG_HEAD|PG_TAIL)):(x).h.flags)
 #define pgAddress(x) (void*)(pgIsPresent(x)?((x).ia.frame_addr<<12):0)
 #define pgFrameNo(x) ((x).ia.frame_addr)
-#define pgMkEntry(flags,extra,addr) (pgEntry) {ia:{flags,extra,(addr)>>12}}
+#define pgMkEntry(flags,extra,vaddr) (pgEntry) {ia:{flags,extra,(vaddr)>>12}}
+#define pgMake(flags,extra,mmaddr) (pgEntry) {ia:{flags,extra,mmaddr}}
 #define pgWriteDisable(x) (x).raw&=(~PG_WRITABLE)
 #define pgWriteEnable(x) (x).raw|=PG_WRITABLE
 #define pgWriteProtect(x) (x).raw=((x).raw & (~PG_WRITABLE))|PG_MIRROR

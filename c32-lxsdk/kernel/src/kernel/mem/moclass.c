@@ -132,7 +132,7 @@ kStatus moSend(moObject *obj, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
-  enter(DBMEM,"mo::send");
+  enter(DBMEM|DBSYNC,"mo::send");
   for (clss=obj->_class; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements[type].max==-1 ||
@@ -159,7 +159,7 @@ kStatus moClassSend(moClass *cls, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
- enter(DBMEM,"moclass::send");
+ enter(DBMEM|DBSYNC,"moclass::send");
   for (clss=cls; clss ;clss=clss->super) {
     sign("%s@%x: ",clss->pname,clss);
     if (clss->implements[type].max==-1 ||

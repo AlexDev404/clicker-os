@@ -2086,3 +2086,12 @@ Pfeew	There was a long time since i had such a debugging session ...
 	There are still troubles with mmMultiAlloc which still returns
 	a NULL list and things like these, but this should be easier to
 	solve ;)
+
+Back	Actually, we're tomorrow, but it's still the same day ;)
+	there's a crash while testing the stack objects, but it is likely
+	to be due to a non-initialisation of the page frames when pgSetMap
+	is called ...
+
+Wow.	Much work done . Stacks can be build but i still have something 
+	to fix in pgCheckDirectory so that they can be destroyed, but it's
+	now *really* time to goto bed ...

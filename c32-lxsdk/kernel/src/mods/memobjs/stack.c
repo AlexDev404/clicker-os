@@ -129,12 +129,14 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
       sign("frames allocated at %x\n",frames);
       anykey();
       if (!frames) goto fail;
+      ksemWait(pgCurrSpace()->lock);
       pgSetMap(stacklowest, toload,NULL,PGMAP_AUTOZERO);
       sign("[%x..%x] set in autozero mode\n",stacklowest,toload);
       anykey();
       pgSetMap(toload, toload+params->minsize*PG_SIZE,frames,PGMAP_READWRITE);
       sign("[%x..%x] loaded with frames\n");
       anykey();
+      ksemSignal(pgCurrSpace()->lock);
       pgListDrop(frames);
       sign("dropped frames list\n");
       anykey();
@@ -146,9 +148,11 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
       _class: class,
       area:area,
       selector:sel,
+      ldt:params->ldt,
       base:stacklowest,
       size:(asize<<12),
     };
+    sign("all done\n");
   }
   leave();
   return me;
@@ -168,18 +172,30 @@ stkObject *stkCreate(stkClass *class,stkInit *params)
 /*! release every used resources (covered addresses, memory used
  *  in controlers, etc)
  *///============================================================
-kStatus stkDestroy(stkClass *class,stkObject *myMo)
+kStatus stkDestroy(stkClass *class,stkObject *me)
 {
-  
+  mmAddr_t* frames;
+  int i;
+
   enter(DBMEM,"stack::~stack");
-  sign("destroying stack @ %x",myMo);
-  sign("o deleting selector(s)...\n");
-  {
-    segFree(0,myMo->selector);
-  }
+  sign("destroying stack @ %x",me);
+  sign("o deleting selector (%x in %x)...\n",me->selector, me->ldt);
+  anykey();
+  segFree(me->ldt,me->selector);
+
   sign("o freeing pages...\n");
-  //  pgClusterFree(stkCluster(class),(dword)myMo->base,(myMo->size>>12));
-  pgaSetup(NULL,myMo->area->ad.k.base,myMo->area->ad.k.limit,NULL);
+  anykey();
+  ksemWait(pgCurrSpace()->lock);
+  frames=pgGetMap(me->base,me->base+me->size,NULL);
+  pgSetMap(me->base,me->base+me->size,NULL,PGMAP_UNMAPPED);
+  ksemSignal(pgCurrSpace()->lock);
+  for (i=0;i<me->size/PG_SIZE;i++) {
+    mmPage(frames[i],MM_FREE,MM_PAGED);
+  }
+
+  sign("o releasing addresses...\n");
+  //  pgClusterFree(stkCluster(class),(dword)me->base,(me->size>>12));
+  pgaSetup(NULL,me->area->ad.k.base,me->area->ad.k.limit,NULL);
   leave();
   return SUCCESS;
 }
@@ -245,13 +261,20 @@ kStatus stkTest()
   sign("allocating a stack...");
   if((ret=(stkObject*)class->create(class,&params))) {
     sign("ok (%x)\n",ret);
+    anykey();
     /*    sign(" base = %x\n size= %x\n table=%x\n selector=%x\n",
 	  ret->base,ret->size,ret->alist->table,ret->alist->selector);*/
     sign("base=%x, size=%x\nselector=%x\n",ret->base,ret->size,ret->selector);
+    anykey();
     sign("area=<size=%x, base=%x, limit=%x>\n",
 	 ret->area->sz.k.size, ret->area->ad.k.base, ret->area->ad.k.limit);
+    anykey();
+    sign("removing object...\n");
+    anykey();
     class->destroy(class,(moObject*)ret);
+    sign("done\n");
   } else sign("fail :(");
+  anykey();
   class->create(class,&params);
   class->create(class,&params);
   class->create(class,&params);

@@ -7,7 +7,7 @@ SUBDIRS=debug memobjs tests modman pgdebug
 #  pager2 user procman process ee io
 # modsupport is now obsolete ...
 #modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
-mods-start=debug memobjs pgdebug
+mods-start=debug pgdebug memobjs
 mods-more=modman
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
 pppsources=$(shell $(pppfilter) $(fullsources))

@@ -72,7 +72,7 @@ dword  pte_selected;
  * this command out if you plan to use DEBUG module before PAGER2
  * is loaded .
  */
-client("sys.paging","frameViewer") frameViewerClient;
+//client("sys.paging","frameViewer") frameViewerClient;
 #endif
 
 
@@ -215,6 +215,7 @@ void dbpgShowTable(console *con,pgEntry *mapped, int selected)
       case PG_FREE|PG_HEAD|PG_TAIL: datas[i]='P';break;
       case PG_DISK: datas[i]='D';break;
       case PG_ZERO: datas[i]='0';break;
+      case 0: datas[i]='-';break;
       default: datas[i]='?';break;
       }
     }

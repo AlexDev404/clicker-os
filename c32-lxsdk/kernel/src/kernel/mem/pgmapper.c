@@ -25,6 +25,9 @@
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <mem/pglist.h>
+#define __SYS__PAGING_ZERO_PREFIX(x) pgZero##x
+#include <api/kpaging.api>
+
 #include <slang.h>
 #include "noexport.h"
 
@@ -49,6 +52,15 @@ dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
   PG_PRESENT|PG_USER,
   PG_ZERO,
   //  PG_PRESENT|PG_USER|PG_MIRROR,
+};
+
+dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={
+  0,
+  PG_PRESENT,
+  PG_PRESENT|PG_USER,
+  PG_PRESENT|PG_USER|PG_WRITABLE,
+  PG_PRESENT|PG_USER,
+  PG_PRESENT|PG_USER|PG_WRITABLE,
 };
 
 symbols
@@ -141,8 +153,6 @@ void pgListDrop(pgfList *list)
 }
 
 
-
-
 export("mapSet")
 //! sets mapping and attributes for pages defining virtual addresses vaddr.
 /*! for attributes set that actually require page frame, we will check that
@@ -167,6 +177,8 @@ kStatus pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgAttributes attr)
     frm=*frames;
     frames=&frm;
   }
+
+  if (!pgCheckDirectory(spc,from,to,attr)) errsign(0,"failed to access directory");
 
   if (_setFlags[attr]&PG_PRESENT) {
     int covered=(to-from)/PG_SIZE;
@@ -232,7 +244,7 @@ pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
 
   for (i=0;i<(to-from)/PG_SIZE;i++) {
     if (pgIsPresent(*pte)) frames[i]=pgFrameNo(*pte);
-    else frames[i]=-1;
+    else frames[i]=MM_NOTFOUND;
     pte++;
   }
 
@@ -278,3 +290,37 @@ vaddr_t pgFilter(vaddr_t *from, vaddr_t to,pgAttributes attr, unsigned max)
 }
 end //group
 end //symbols
+
+//! makes sure the page table directory is ready for a given attribute set.
+kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes attr)
+{
+  kStatus ok=SUCCESS;
+  unsigned i;
+  enter(DBPAGING|DBMISC,"pgmap::CheckDirectory");
+
+  sign("checking for tables [%i..%i]:",PG_DIRIDX(from),PG_DIRIDX(to-1));
+  for (i=PG_DIRIDX(from);i<=PG_DIRIDX(to-1);i++) {
+    anykey();
+    if (!spc->directory[i].raw) {
+      /* the table is not present. We create one and give it the good attributes. */
+      mmAddr_t table=pgZero_get((vaddr_t)0xff800000+i*PG_SIZE);
+      sign("n[%x]",table);
+      spc->directory[i]=pgMake(_setTable[attr],0,table);
+      pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));
+    } else {
+      if ((spc->directory[i].raw&_setTable[attr])==_setTable[attr] && 
+	  (spc->directory[i].raw&_clearFlags[attr])==0) {
+	/* the table is present and has the correct attributes. go on. */
+	sign(".");
+      } else {
+	sign("x[%x+%x-%x]",spc->directory[i].raw,
+	     _setFlags[attr],_clearFlags[attr]);
+	errlog(KLOG_SEVERE,KERR_DENIED,
+	       "cannot change attributes of table %i into mode %i",i,attr);
+      }
+    }
+  }
+
+
+  return intleave(SUCCESS);
+}
