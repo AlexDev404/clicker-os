@@ -1,4 +1,6 @@
 include ../../makefile.$(OSTYPE)
+
+# make file for the whole GuIDL project
 # CC=$(cc)
 # RM=del
 SUBDIRS=manager basics ata idelba pci
@@ -29,3 +31,5 @@ clean:
 #	@ $(clean_backup)
 	$(cleanall)
 
+$(srcpath)/src/head/api/%.api: %.idl
+	@ perl $(toolpath)/misc/tidy.pl $< >$@

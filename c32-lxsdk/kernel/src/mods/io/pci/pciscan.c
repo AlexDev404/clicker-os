@@ -17,7 +17,6 @@ ioBusNfo *pciBus ;
 client("sys.iobroker","manager") ioClient;
 
 kdsNamer *ioFeatures;
-kdsNamer *n;
 
 void pci_enum(void)
 {
@@ -41,7 +40,9 @@ void pci_enum(void)
         if(pci_nfo->vendor != 0xFFFF)
         {
           pciReadCfgWord(&pci_nfo->pci_id, PCICFG_DEVICEID, &pci_nfo->device) ;
-          pciReadCfgWord(&pci_nfo->pci_id, 0xA, &pci_nfo->class) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, 0xB, &pci_nfo->class) ;
+	  pciReadCfgByte(&pci_nfo->pci_id, 0xA, &pci_nfo->subclass) ;
+
           registerPciDevice(pci_nfo) ;
           count++ ;
         }
@@ -60,7 +61,6 @@ kStatus init()
   enter(DBIO|DBINIT,"PCI::scan") ;
 
   ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set ;
-  n=kdsLookup(NULL,"system",NULL).set;
 
   sign("-creating namespace") ;
   anykey() ;
