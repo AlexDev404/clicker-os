@@ -1,12 +1,14 @@
 /******************************************************************/
-/*! \file                                                        * 
- * \brief Definitions of everywhere-used types                   * 
- **--------------------------------------------------------------* 
- ** defines types such as version, status, identifier, etc.      * 
- **--------------------------------------------------------------* 
- ** Initial Release 25/8/00 (Pype)                               * 
- ** Last Debug      -nope-                                       * 
- ** Last Change : 14.07.03 (Pype) : removed deprectated sysObject * 
+/*! \file                                                         * 
+ * \brief Definitions of everywhere-used types                    * 
+ **---------------------------------------------------------------* 
+ ** defines types such as version, status, identifier, etc.       * 
+ **---------------------------------------------------------------* 
+ ** Initial Release 25/8/00 (Pype)                                * 
+ ** Last Debug      -nope-                                        * 
+ ** Last Change :                                                 *
+ **   14.07.03 (Pype) : removed deprectated sysObject             *  
+ **   29.12.03 (Pype) : importing vaddr_t, l2a and a2l definitions*
  ******************************************************************/
 
 #ifndef __KTYPES_H
@@ -141,6 +143,21 @@ enum modInitPriority {
 
 //! a virtual address as the Areas use them.
 typedef dword vaddr_t;
+
+extern void *code32a;
+/* convert logical (relative to kernel segments) to absolute
+   (relative to 0x0000000) pointer
+*/
+static __inline__ vaddr_t l2a(void *p)
+{
+  return (vaddr_t) (p+(unsigned)code32a);
+}
+
+static
+__inline__ void *a2l(vaddr_t p)
+{
+  return (void *)(p - (dword)code32a);
+}
 
 
 #endif /* ktypes.h */

@@ -1,6 +1,6 @@
 #ifndef __API_PAGING_H
 #define __API_PAGING_H
-
+#ifdef __OBSOLETE__
 /*******************************************************************
  ** Basic paging system API.
  ** All these services are guaranteed to be offered by microkernel
@@ -210,4 +210,7 @@ static __inline__ int pgBigZone(pgTable *tbl)
 }
 #endif
 #endif
-#endif
+#else
+#error "using obsolete API kernel/src/head/api/paging.h"
+#endif // defined __OBSOLETE__
+#endif // defined __API_PAGING_H

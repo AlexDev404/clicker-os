@@ -50,23 +50,6 @@ struct pgCRMsg {
   dword size;
 };
 
-//#ifdef __MODULE__
-#ifndef __EINSTEIN_H
-// macros de conversion d'adresse logique/absolue.
-#ifdef __MODULE__
-extern void *code32a;
-#endif
-static inline void *l2a(void *p)
-{
-  return p+(int)code32a;
-}
-
-static inline void *a2l(void *p)
-{
-  return (void *)((int)p - (int)code32a);
-}
-#endif // EINSTEIN.H
-//#endif // MODULE
 
 #ifndef __DONT_USE_SPACES__
 

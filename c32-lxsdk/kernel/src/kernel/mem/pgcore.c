@@ -9,12 +9,15 @@
  ************************************************************/
 
 #include <sys/global.h>
+#define __SYS__PAGING_ZERO_PREFIX(x) pgz##x
+#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
+#include <api/kpaging.api>
 #include <mem/paging.h>
 #include <mem/pgareas.h>
 #include <sys/kalloc.h>
 #include <sys/interrpt.h> // for the PageFault handler
 #include <mem/memmap.h>
-#include <einstein.h>     
+#include <einstein.h>
 #include <sys/sos.h>      // for the "paging" flag
 #include <mem/momsg.h>
 #include <slang.h>
@@ -168,7 +171,7 @@ kStatus pgCoreInit()
       {"Paging Core",INIT_STAGE2|INIT_MISC,pgCoreInit},
 ******************/
 
-server("pager1","sys.paging") 
+server("k-pager","sys.paging") 
   implements("zero") 
     method("get")
       
@@ -177,30 +180,31 @@ server("pager1","sys.paging")
  *  new "clean" physical page
  *  "ACCESSED" and "DIRTY" flags are reset.
  *///-------------------------------------------------------
-      _zeroPage(pgEntry *pte,void *addr)
+      _zeroPage(void *server, register struct pgz_get_msg *m)
 {
-  dword page=0;
+  
 
   enter(DBALLOC|DBPAGING,"paging::zero");
-  sign("allocating a page.\n");
-  addr=(void*)(((dword)addr)&0xfffff000);
-  page=mmAlloc(MM_PAGED);
+  m->page=0;
+  sign("allocating a m->page.\n");
+  m->addr=(void*)((m->addr)&0xfffff000);
+  m->page=mmAlloc(MM_PAGED);
 
-  if (page!=MM_NOTFOUND) {
-    sign("setting page %x frame to %x\n",addr,page);
-    pte->raw=(pte->raw&0xfff)|(page<<12)|PG_PRESENT;
-    /* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(addr).
+  if (m->page!=MM_NOTFOUND) {
+    sign("setting page %x frame to %x\n",m->addr,m->page);
+    pte->raw=(pte->raw&0xfff)|(m->page<<12)|PG_PRESENT;
+    /* pype - 12.7.1 - replaced a a2l((void*)page) by a2l(m->addr).
      * the page is a page frame and invlpg requires a logical address!
      */
-    pgFlushOneTlb(a2l(addr));
+    pgFlushOneTlb(a2l(m->addr));
     sign("wiping...");
-    memset(a2l((void*)addr),0,PG_SIZE);
+    memset(a2l(m->addr),0,PG_SIZE);
     pte->raw=(pte->raw&~(PG_ACCESSED|PG_DIRTY));
     sign("done\n");
-    return intleave(SUCCESS);
+    return intleave(KDS_OK);
   } else {
     dword ebp;
-    log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",addr);
+    log(KLOG_SEVERE,KERR_NOMEM,"no more free page frames for %x",m->addr);
     asm volatile("movl %%ebp,%0":"=g"(ebp));
     logBackTrace(ebp);
   }

@@ -23,6 +23,7 @@
  **   pype - 19.03.02 - Adapted to C version of lostzone                    **
  **   pype - 02.04.02 : removed OLD_LOSTZONE references.                    **
  **   pype - 27.11.03 : porting to the new moclass framework.               **
+ **   pype - 29.12.03 : cleaning up vaddr_t and l2a things                  **
  ** Last debug: pype - 18.04.01 - very w8rd things in alnew corrected       **
  **   pype - 29.04.01 - fault due to a bad sign in "free"                   **
  **   pype - 01.05.01 - A clean version of _alnew brought to you ;)         **
@@ -39,7 +40,9 @@
 #include <slang.h>
 #include <mem/blocman.h>
 #include <einstein.h>
-#include <api/paging.h>
+//#include <api/paging.h>
+#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
+#include <api/kpaging.api>
 
 extern kdsClient InitialBlocmanClient;
 client("sys.paging","blocman") blocmanPagingClient=&InitialBlocmanClient;
@@ -99,6 +102,16 @@ bmClass bmCoreClass={
   free:_free,
   alnew:_alnew,
 };
+
+static inline vaddr_t alnup(vaddr_t x) {
+  return ((x)&~(PG_SIZE-1));
+}
+
+static inline vaddr_t alndn(vaddr_t x) {
+  if (!(x&(PG_SIZE-1)))
+    return x;
+  else return alndn(x)+PG_SIZE;
+}
 
 
 /*! \addtogroup einstein 
@@ -241,10 +254,10 @@ kStatus bmDestroy(bmClass *class,bmObject *me)
 
   sign("o Unmapping all managed pages...");
   {
-    void *lo=alnup(me->base);
-    void *hi=alndn(me->base+me->size);
+    vaddr_t lo=alnup(me->base);
+    vaddr_t hi=alndn(me->base+me->size);
     lock();
-    pg_give(lo,hi-lo>>12,0); // just set it free...
+    pg_give(lo,(hi-lo)>>12,0); // just set it free...
     unlock();
     sign("ok.\n");
   }
@@ -353,8 +366,8 @@ void* _new(bmObject *me,int size)
 
   sign("engaging main...\n");
   {
-    void* lo=alnup(l2a(b)+8);
-    void* hi=alndn(l2a(b)+size-1);
+    vaddr_t lo=alnup(l2a(b)+8);
+    vaddr_t hi=alndn(l2a(b)+size-1);
 
     sign("lo=%x, hi=%x\n",lo,hi);
     anykey();
@@ -389,8 +402,8 @@ void* _alnew(bmObject *me, int size, kmemProp prop, dword align)
 
 */
 
-#define absolute(x) ((dword)l2a(x))
-#define _alnup(x,y,z) a2l((void*)((absolute(x) & ~(y-1))+z))
+#define absolute(x) (l2a(x))
+#define _alnup(x,y,z) a2l(((absolute(x) & ~(y-1))+z))
 
 
   if (prop & KMEM_ALIGNED) {
@@ -504,7 +517,8 @@ void _free(bmObject *me,void *pos)
       sign("id=%x hi=%x, limit=%x",
 		b->magic.id,hi,(a2l(me->base)+me->size));
     } else {
-      void* vl,*vh,*new;
+      vaddr_t vl,vh;
+      void* new;
       lock();
       vl=alnup(l2a(b)+8);
       vh=alndn(l2a(hi));
@@ -517,10 +531,11 @@ void _free(bmObject *me,void *pos)
       new=lzAdd(me->lost,b,b->size);
       sign("ok\n");
       {
-	void *pstart=alndn(l2a(b)),
-	  *pend=vh,
-	  *qstart=alndn(l2a(new)+8),
-	  *qend=alndn(l2a(new)+((lzZone *)new)->size);
+	vaddr_t 
+	  pstart=alndn(l2a(b)),
+	  pend=vh,
+	  qstart=alndn(l2a(new)+8),
+	  qend=alndn(l2a(new)+((lzZone *)new)->size);
 
 	sign("post-virtualizing [%x .. %x]...",new,new+((lzZone *)new)->size);
 

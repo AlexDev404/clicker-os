@@ -22,6 +22,9 @@ all:
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib
 
+make-idl:
+	@$(MAKE) -C idl
+
 ppp:
 	@echo "Ppreprocessing on { $(pppsources) }"
 	@$(ppp) $(pppsources)

@@ -17,12 +17,12 @@ ia32_descriptor *_segGet(word sel, word ldt);
 
 static inline pgEntry *pgMapEntry(register vaddr_t apos)
 {
-  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(apos>>12));
+  return (pgEntry*)a2l((vaddr_t)0xff800000+(apos>>12)*sizeof(pgEntry));
 }
 
 static inline pgEntry *pgMapEntryNo(register mmAddr_t pos)
 {
-  return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
+  return (pgEntry*)a2l(((vaddr_t)0xff800000)+pos*sizeof(pgEntry));
 }
 
 

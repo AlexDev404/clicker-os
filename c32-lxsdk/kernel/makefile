@@ -72,6 +72,8 @@ bin/test.o: src/test/test.asm
 kfiles:
 	@echo "initiating kernel compilation ..."
 	@$(MAKE) -C src init
+	@echo "reading Interface scripts ..."
+	@$(MAKE) -C src make-idl
 	@echo "creating kernel ..."
 	@echo "core ..."
 	@$(MAKE) -C src/core all

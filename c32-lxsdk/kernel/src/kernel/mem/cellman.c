@@ -373,7 +373,7 @@ end
  *///-----------------------------------------------------------------
 /*static*/ cmBlocHead *_retrieve(cmObject *me,void *ptr)
 {
-  cmBlocHead *b=a2l((void*)((dword)(l2a(ptr))&(~(me->bloc.size-1))));
+  cmBlocHead *b=a2l(((l2a(ptr))&(~(me->bloc.size-1))));
   enter(DBMEM|DBMISC,"cellman::retrieve");
   sign("cell %x seems to come from bloc %x...\n",ptr,b);
   if (krtCheck(&(me->auth),&(b->id))) {

@@ -19,7 +19,9 @@
 #include <sys/showinfo.h>
 #include <sys/svcstruc.h>
 #include <sys/kds.h>
-#include <api/paging.h>
+
+#define __SYS__PAGING_BLOCMAN_PREFIX(x) pgb##x
+#include <api/kpaging.api>
 
 
 
@@ -105,42 +107,46 @@ end
 end
 
 
+#define meth(iprefix, sprefix, name) kdsError sprefix##_##name(void *server, register struct iprefix##_##name##_msg *msg)
+
 
 //==================================================================
 // Methods for default memmap service.
 //==================================================================
-
-kdsError temp_memmap_check(void *s, register pgCheckMessage *m)
+meth(pgb,temp_memmap,check)
+     //kdsError temp_memmap_check(void *s, register pgCheckMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::check");
-  sign("checking %x",m->pos);
-  mmPage(m->pos,MM_USED,MM_UNKNOWN);
+  sign("checking %x",msg->pos);
+  mmPage(msg->pos,MM_USED,MM_UNKNOWN);
   return intleave(KDSE_OK);
 }
 
-kdsError temp_memmap_give(void *s, register pgGiveMessage *m)
+meth(pgb,temp_memmap,give)
+//kdsError temp_memmap_give(void *s, register pgGiveMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::give");
-  if (m->size<=0) {
+  if (msg->size<=0) {
     sign(KWARNING "ignored request for a 0 page area");
     anykey(); leave(); return KDSE_OK;
   }
-  if (m->size>16) anykey();
-  mmArea(m->pos, m->size, MM_FREE,MM_UNKNOWN);
+  if (msg->size>16) anykey();
+  mmArea(msg->pos, msg->size, MM_FREE,MM_UNKNOWN);
 
   return intleave(KDSE_OK);
 }
 
-kdsError temp_memmap_take(void *s,register pgTakeMessage *m)
+meth(pgb,temp_memmap,take)
+//kdsError temp_memmap_take(void *s,register pgTakeMessage *m)
 {
   enter(DBMEM|DBPROC|DBMISC,"temp::take");
-  sign("taking %i pages from %x\n",m->size,m->pos);
-  if (m->size>16) anykey();
-  if (m->size<=0) {
+  sign("taking %i pages from %x\n",msg->size,msg->pos);
+  if (msg->size>16) anykey();
+  if (msg->size<=0) {
     sign(KWARNING "ignored request for a 0 page area");
     anykey();leave(); return KDSE_OK;
   }
-  mmArea(m->pos,m->size,MM_USED,MM_UNKNOWN);
+  mmArea(msg->pos,msg->size,MM_USED,MM_UNKNOWN);
 
   return intleave(KDSE_OK);
 }

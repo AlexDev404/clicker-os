@@ -211,7 +211,7 @@ kStatus segSetSegment(word ldt,word sel, void* base, dword size,
 
 //! builds an LDT entry.
 static __inline__
-kStatus segSetLdt(word ldt, word sel, void* base, int nbentries, struct pgSpace *s)
+kStatus segSetLdt(word ldt, word sel, vaddr_t base, int nbentries, struct pgSpace *s)
 {
   return segSet(ldt,sel,IATYPE_LDT,base,(nbentries*8)-1,s);
 }

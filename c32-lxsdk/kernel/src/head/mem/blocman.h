@@ -49,9 +49,9 @@ typedef struct bmObject bmObject;
 struct bmImport {
   void (*lock)();    //!< locks the paging controller
   void (*unlock)();  //!< unlock it
-  void (*give)(void *pos,int size,int attr);  //!< gives pages back
-  void (*take)(void *pos,int size,int attr);  //!< obtain pages
-  void (*chck)(void *pos);  //!< check if a page is present or not
+  void (*give)(vaddr_t pos,int size,int attr);  //!< gives pages back
+  void (*take)(vaddr_t pos,int size,int attr);  //!< obtain pages
+  void (*chck)(vaddr_t pos);  //!< check if a page is present or not
 }; 
 
 struct bmClass {
@@ -75,7 +75,7 @@ struct bmClass {
 struct bmObject {
   bmClass *_class;
   lzObject *lost;  //!< LostZone controller used for blocs
-  void* base;
+  vaddr_t base;    //!< absolute base address of the object.
   int size;
   struct bmImport import; //!< imported methods
   bmObject *up;  //!< super-object

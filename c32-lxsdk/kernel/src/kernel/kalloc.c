@@ -14,7 +14,8 @@
 #include <sys/global.h>
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
-#include "../core/head/einstein.h"
+//#include "../core/head/einstein.h"
+#include <mem/paging.h>
 #include <slang.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
@@ -90,7 +91,7 @@ void* kalloc(kmemProp p,int size)
 
   for(i=0;t && !ret;i++,t=t>>1) {
     if (t%2)
-      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PAGEGRAN);
+      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PG_SIZE);
   }
   sign("got %x\n",ret);
 

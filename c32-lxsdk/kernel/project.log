@@ -2037,3 +2037,14 @@ Hai    I'm finally back from Japan and i've integrated the pgmapper stuff.
        The microkernel almost initializes, but currently does not set up
        paging :-/ I also miss an implementation for svc://sys.paging:blocman
        
+29.12.3
+Yup.	Cleaning up things before the year is over. moving l2a and mm2abs-like
+	macros as strong-typed inline functions, substituting "void*" with
+	"vaddr_t" wherever it needs to be done ...
+	core/head/einstein.h is likely to be deprecated when i'll be done ...
+
+	An "IDL" directory has been added to kernel/src/ so that we can
+	collect definitions of interfaces in one single place and have them
+	processed before the kernel compiling job is started.
+
+	Note: i should really do something for dead .d files ...

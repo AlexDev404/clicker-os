@@ -149,7 +149,7 @@ kStatus descrTblInit()
 *///=================================================================
 ia32_descriptor *_segGet(word sel, word ldt)
 {
-  void *base=NULL;
+  vaddr_t base=0;
   int limit;
 
   enter(DBMEM,"segment::getDescriptor");
@@ -172,7 +172,7 @@ ia32_descriptor *_segGet(word sel, word ldt)
     }
     sign("ok\n");
     limit=iaSeg_limit(ldtDesc); // ! tables can't be bigger than 64K
-    base=(void*)iaSeg_base(ldtDesc);
+    base=iaSeg_base(ldtDesc);
   }
   else {
     base=gdtr.base;
@@ -208,7 +208,7 @@ static ia32_descriptor *_segTable(word ldt)
     table=_segGet(ldt & ~IA_TIMASK,0);
     if (!table || table->any.type!=IATYPE_LDT) {
       log(KLOG_ERROR,KERR_PARAM,"not a valid LDT %x",ldt);
-    } else table=(ia32_descriptor*)a2l((void*)iaSeg_base(table));
+    } else table=(ia32_descriptor*)a2l(iaSeg_base(table));
     kSysUnlock(&(gdt[0].free.lock));
   } else table=gdt;
   sign("table found @ %x\n",table);
@@ -464,8 +464,8 @@ kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...)
       va_start(args,type);
       switch(type) {
       case IATYPE_LDT: {
-	dword base=va_arg(args,dword);
-	dword limit=va_arg(args,dword);
+	vaddr_t base=va_arg(args,dword);
+	vaddr_t limit=va_arg(args,dword);
 	//	pgSpace *extra=(pgSpace*)va_arg(args,pgSpace*);
 	sign("making a LDT entry");
 	if (ldt) throw(KLOG_ERROR,KERR_GDTREQ,

@@ -32,8 +32,14 @@
  *  divided by the page granularity (we assume 4096)
  */
 typedef dword mmAddr_t;
-#define mm_abs2mm(a)(((mmAddr_t)a) >> MM_PAGESIZE)
-#define mm_mm2abs(m)((void*)(m << MM_PAGESIZE))
+static inline mmAddr_t mm_abs2mm(vaddr_t a) {
+  return (mmAddr_t)(a >> MM_PAGESIZE);
+}
+static inline vaddr_t mm_mm2abs(mmAddr_t m) {
+  return (vaddr_t)(m << MM_PAGESIZE);
+}
+#define l2mm(x) abs2mm(l2a(x))
+#define mm2l(x) a2l(mm2abs(x))
 
 //! an amount of pages.
 typedef dword mmPages_t;
