@@ -584,6 +584,11 @@ relocinner:
 	mov [host wrt SOSDATA],al
 	call ReadConfig		; read the config file
 	call LoadFiles		; read kernel & diskimage
+
+	mov dx,0x3f2		; DigitalOutputRegister for Floppy
+	mov al,0
+	out dx,al		; stops the motor ...
+	
 	call DefineGdt		; sets the GDT
 	pop ax
 	mov di,Config wrt SOSDATA
