@@ -70,18 +70,24 @@ struct pgSpace {
   struct pgAreaSet *areas; //!< lists virtual regions.
 };
 
-typedef struct pgSwapNfo {
-  word from,to;
-  dword inmask,inflags,outmask,outflags;
-} pgSwapNfo;
 
-
+//! returns the pointer to the current pgSpace instance
+/*! it just relies on what has been stored in the sysGlocals pointer
+ */
 static __inline__ pgSpace *pgCurrSpace()
 {
   sysGlocals *sg=getSysGlocals();
   return sg->space;
 }
 
+//! move to a new address space.
+/*! the PDBR register is loaded with the copy in news->pdbr
+ *  and the sysGlocals pointer is modified so that future call
+ *  to pgCurrSpace() return news. The old value is lost.
+ *
+ *  note that this is not a part of the 'normal' task switch:
+ *  it is used by weird threads that move accross address spaces.
+ */
 static __inline__ void pgSwitchSpace(pgSpace* news)
 {
   sysGlocals *sg=getSysGlocals();
@@ -90,12 +96,18 @@ static __inline__ void pgSwitchSpace(pgSpace* news)
   sg->thread->ptrTss->cr3=news->pdbr_copy;
 }
 
-
+// potentially obsolete.
 static __inline__ 
 void pgCopyZone(pgTable *dst, int didx, pgTable *src, int sidx, int nb)
 {
   memcpy(&(dst->datas[didx]),&(src->datas[sidx]),nb*sizeof(pgEntry));
 }
+
+typedef struct pgSwapNfo {
+  word from,to;
+  dword inmask,inflags,outmask,outflags;
+} pgSwapNfo;
+
 
 static __inline__
 void pgSwapFlags(pgTable *tbl, pgSwapNfo *nfo)
@@ -107,6 +119,8 @@ void pgSwapFlags(pgTable *tbl, pgSwapNfo *nfo)
   }
 }
 
+
+#ifdef __OBSOLETE_MO__
 static __inline__
 struct moClass* pgGetMoClass(dword x)
 {
@@ -118,6 +132,7 @@ static __inline__ moClass* moWhichClass(moObject *me)
 {
   return pgGetMoClass((dword)me->base);
 }
+#endif
 
 #ifdef __USES_CLUSTERS__
 //! cluster compound

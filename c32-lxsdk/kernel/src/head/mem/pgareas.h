@@ -6,8 +6,6 @@
 #include <mem/cellman.h>
 #include <mem/memobj.h>
 
-//! a virtual address as the Areas use them.
-typedef dword vaddr_t;
 
 //! structure for an area controller.
 /*! the AreaSet collects AreaInfos in order to know which one are free
@@ -73,6 +71,9 @@ pgAreaInfo *pgaAlloc(pgAreaSet* set, dword size, moObject *old, moObject *new);
 
 
 //! locate the area that covers a given address.
+/*! this function should always return a valid AreaInfo (substituting
+ *  NULL with a fake entry that will be owned by a moRoot instance).
+ */
 pgAreaInfo *pgaLookup(pgAreaSet* set, vaddr_t at);
 
 //! get a cursor on the 'per address' tree.

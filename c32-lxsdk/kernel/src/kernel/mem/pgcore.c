@@ -24,18 +24,17 @@ int pgNbFaults;
 int pgActivated=0; // set to 1 when paging is activated.
 
 
-//! maps intel bits to message codes.
+//! maps intel PTE bits to message codes.
 moMessageCode pgerrors[]={
   MOMSG_ERROR|MOERR_PAGE,      /* P=0, mode==free */
   MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=0 */
-  MOMSG_COMMAND|MOCMD_ZERO,    /* P=0, mode==zero */
+  MOMSG_COMMAND|MOCMD_ZEROPAGE,/* P=0, mode==zero */
   MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=1 (ignored) */
-  MOMSG_COMMAND|MOCMD_SWAP,    /* P=0, mode==ondisk */
+  MOMSG_COMMAND|MOCMD_SWAPIN,  /* P=0, mode==ondisk */
   MOMSG_ERROR|MOERR_NOWRITE,   /* P=1, U=1, W=0 */
   MOMSG_ERROR|MOERR_LOCKED,    /* P=0, mode==locked */
   MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
 };
-
 
 
 #ifdef PG_HAS_EXCEPTION
@@ -44,9 +43,8 @@ irqHandler pageFaultHandler={pname:"paging.c handler"};
 
 //! page faults Handler function
 /*! \ingroup pager 
- *  It is possible for paging extensions to modify the content of 
- *  pgExtraHandler so that it will hook faults (for instance, in
- *  order to implement CopyOnWrite, or things like this.
+ *  Just locate the owner memory object, create a report and deliver
+ *  it. If the message couldn't be handled by the owner, then fatal().
  *
  *  TODO:
  *  - locate the faulty memory object.
@@ -57,64 +55,50 @@ irqHandler pageFaultHandler={pname:"paging.c handler"};
  */
 int irqPageHandler (int no, void *data)
 {
-  dword addr=pgGetPageFaultAddress();
   pgSpace *sp=pgCurrSpace();
-  pgEntry *pte;
-  int pde=addr>>22;
-  moClass* mc;
+  int pde;
+  kStatus ok=FAIL;
+  moFaultReportMessage fault={
+    addr:pgGetPageFaultAddress(),
+    pte:NULL,
+    pde:NULL
+  };
+  
 
   enter(DBMEM|DBPAGING,"pageFault Handler");
 
+  pde=fault.addr>>22;
+  fault.pde=&(sp->directory[pde]);
 
   sign("caught %2x",no);
   pgNbFaults++;
   sign("cr3 = %x - cr2 = %x\n",
 	pgGetDirectoryAddress(),pgGetPageFaultAddress());
-  pte=_mapEntry((void*)addr);
+
+  fault.pte=_mapEntry((void*)fault.addr);
+
+  sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
+  owner=pgaLookup(sp->areas,fault.addr)->owner;
+  sign("%s@%x\n",owner->_class->pname,owner);
+
   sign("checking table %x presence",pde);
-
-  if (!(pgIsPresent(sp->directory[pde]))){
-    DbMsk=0;
-    log(KLOG_PANIC,0,"non-present table %x!",pde);
-    irqDumpState((void*)no);
-    //    logBackTrace(((excCpuState*)no)->ebp);
-    fatal("invalid page table reference");
-    return intleave(FAIL);
-  }
-  
-
-  sign("pgEntry is @ %x:%x",pte,*pte);
-  mc=sp->infos[pde].moClass;
-  if (mc && !mc->handler)
-       errlog(KLOG_SEVERE,KERR_NOENT,"no handler for memory class %x",mc);
-
-  if (pgIsZero(*pte)) {
-    sign("auto-zero page detected...\n");
-    if (mc && (mc->flags&MO_HANDLE_ZERO)) {
-      moObject *mo;
-      if (!mc->find || !mc->find(mc,(void*)addr,&mo)) mo=NULL;
-      return intleave(mc->handler(mc,mo,MOCMD(ZEROPAGE,addr)));
-    }
-    else return intleave(pgZeroPage(pte,(void *)addr));
+  if (!(pgIsPresent(sp->directory[pde]))) {
+    sign(" missing page table ...\n");
+    ok=moSend(obj,MOERR(TABLE,&fault));
   } else {
-    moObject *mo=NULL;
-    /* PAger 1.0 doesn't support copy-on-write protection, but it
-       allows definition of a sub-handler for such cases
-    */
-
-
-    if (pgExtraHandler && pgExtraHandler(mc,pte,(void*)addr))
-      return intleave(SUCCESS);
-    if (mc && (!mc->find || mc->find(mc,(void*)addr,&mo))) {
-      kStatus stat=FAIL;
-      log(KLOG_LOG,0,"propagating fault %x to moclass %x (h@%x)",
-	  addr,mc,mc->handler);
-      stat=mc->handler(mc,mo,MOERR(PAGE,addr));
-      log(KLOG_LOG,0,"propagated (%i).",stat);
-      return intleave(stat);
-    }
+    int access = (PG_PRESENT|PG_WRITABLE|PG_USER) &
+      fault.pde->ia.flags & fault.pte->ia.flags;
+    /* the most restrictive of the page directory and page table entry
+     * will win. We simply report the error regardless it addresses the
+     * table or the page.
+     */
+    ok=moSend(obj, (moMessage) {code:pgerrors[access],&fault});
   }
-  return intleave(FAIL);
+
+  if (!ok) {
+    errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",vaddr_t);
+    fatal("EXC 0E: page fault");
+  }
 }
 #endif
 
@@ -126,5 +110,5 @@ kStatus pgCoreInit()
     kprint("not started");
     return intleave(SUCCESS);
   }
-
+}
   

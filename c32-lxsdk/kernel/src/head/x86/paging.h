@@ -19,6 +19,8 @@
 #error "Wrong Architecture"
 #endif
 
+//! a virtual address as the Areas use them.
+typedef dword vaddr_t;
 
 // Architecture dependent constants.
 //! size in bytes of a page
@@ -171,17 +173,10 @@ void pgFlushOneTlb(void *m)
   asm volatile("invlpg %0"::"m" (m));
 }
 
-/*
-static __inline__
-//! d,Ai(Bfinir un nouveau r,Ai(Bpertoire de pages.
-void pgSetDirectoryAddress(dword d)
-{
-  asm volatile("mov %0,%cr3"::"a"(d));
-}
-*/
+
 static __inline__
 //! get back the absolute address that led to PAGEFAULT exception
-dword pgGetPageFaultAddress()
+vaddr_t pgGetPageFaultAddress()
 {
   dword ret;
   asm volatile("mov %%cr2,%0":"=r"(ret));

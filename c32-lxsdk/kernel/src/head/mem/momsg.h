@@ -27,20 +27,23 @@ typedef struct moMessage {
 
 enum moMessageError {
   MOERR_PRESENT,            //!< absent object report (segment not present...)
-  MOERR_PAGE,               //!< page fault report
-  MOERR_PROTECTED,          //!< protection violation report
+  MOERR_PAGE,               //!< page fault report (pg not present)
+  MOERR_TABLE,              //!< table fault report (tbl not present)
+  MOERR_PROTECTED,          //!< protection violation report (no user-level access)
   MOERR_NOWRITE,            //!< writing to a read-only object
+  MOERR_LOCKED,             //!< page locked against both read&write.
   MOERRCOUNT
 };
 
 enum moMessageCommand {
-  MOCMD_ZEROPAGE,   //!< Zero page initialisation request
+  MOCMD_ZEROPAGE,   //!< (Zero) page initialisation request
   MOCMD_COPYPAGE,   //!< Virtual copy request
   MOCMD_CLONE,      //!< Class cloning request (when duplicating space)
   MOCMD_IMPORT,     //!< Class importing request
   MOCMD_CLEANUP,    //!< kill all objects of the memory class...
   /*!< the message will hold the address of the related pgEntry */
   MOCMD_TERMINATE,  //!< release all memory, including the class descriptor
+  MOCMD_SWAPIN,     //!< get back a page that lies on disk.
   MOCMDCOUNT
 };
 
@@ -70,5 +73,9 @@ struct moCloneMessage {
   int copymode;
 };
 
-
+struct moFaultReportMessage {
+  vaddr_t addr;
+  union pgEntry *direntry;
+  union pgEntry *tblentry;
+};
 #endif /* momsg.h */

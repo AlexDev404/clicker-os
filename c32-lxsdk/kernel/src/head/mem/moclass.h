@@ -94,7 +94,7 @@ typedef struct moClass {
  *  use the MOQRY(VMAP) message to get a cursor on it.
  *///-----------------------------------------------------------------
 typedef struct moObject {
-  struct moClass _class; //!< this is the class pointer
+  struct moClass *_class; //!< this is the class pointer
   union {
     koList *lst;
     pgArea **ary;
