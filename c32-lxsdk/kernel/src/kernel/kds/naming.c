@@ -264,7 +264,7 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type)
 	target,key,target?key:"<invalid>");
 
   if (!kdsCheckDomain(target)) {
-    kdsRemoteLookup(target->dom, target,key,type));
+    kdsRemoteLookup(target->dom, target,key,type);
   goto getout;
   }
   if (!target) goto getout;
