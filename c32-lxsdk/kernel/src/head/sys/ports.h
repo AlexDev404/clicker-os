@@ -6,8 +6,6 @@
 #ifndef __EVENTS_PORTS_H
 #define __EVENTS_PORTS_H
 
-#include <sys/process.h>
-
 #define NIL_KPORT  (unsigned)-1
 
 //! tells the state of a port.
@@ -35,7 +33,7 @@ typedef enum kpState {
   KPORT_DONTUSETHIS,//!< or it'll mean "back to invalid once msg received"
 } kpState;
 
-typedef unsigned kport_id;
+
 
 //! a port. There's where kMsg have to go through.
 typedef struct kPort {

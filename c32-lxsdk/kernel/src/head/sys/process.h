@@ -12,22 +12,6 @@
 
 typedef struct kProcess kProcess;
 
-//! a process identifier
-/*! This can actually identify either a single process or a group of
- *  processes according to the value of KPID_MODEMASK.
- */
-typedef enum kPid{
-  KPID_EMPTY=    0x00000000, //!< pid 0 is reserved for void group.
-  KPID_PIDMASK = 0x0fffffff,
-  KPID_MODEMASK= 0xf0000000, //!< what kind of group is this ?
-  KPID_SINGLE  = 0x00000000, //!< mode0 : single proces
-  KPID_GROUP   = 0x10000000, //!< legacy group (a set of pid)
-  KPID_EXCLUDE = 0x20000000, //!< include all processes but PIDMASK&x
-  KPID_FAMILY  = 0x30000000, //!< include PIDMASK&x and all its childs
-  KPID_CURSED  = 0x40000000, //!< all but PIDMASK&x and all its childs
-} kPid;
-
-
 #include <sys/mutex.h>
 #include <koLib/share.h>
 #include <sys/ports.h>

@@ -20,8 +20,8 @@ $QUIET=0;
 
 $mode=0;
 
-dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0666
-  or die "cannot access/create bin/kdsidl DBM";
+dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0644
+  or die "cannot access/create $ENV{CLICKER}/.kdsidl DBM";
 
 open (OUT,">$ARGV[0]") or die("cannot create output file $ARGV[0]");
 select OUT;

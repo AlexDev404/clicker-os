@@ -123,7 +123,7 @@ kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2
       errlog(KLOG_SEVERE,KERR_PARAM,"mrHyde can't submit SYNC jobs to itself");
     }
     m.code|=HYDE_SIGNALWHENDONE;
-    kmsgPut(mrHydeJobList,&m,(void*)port);
+    kmsgPut(mrHydeJobList,&m,&port);
     kpReceive(port,&reply);
     log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
     ok=reply.data[0];
@@ -137,7 +137,7 @@ kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2
   default:
     m.code|=HYDE_SIGNALWHENDONE;
     hc->pending_ops++;
-    kmsgPut(mrHydeJobList,&m,(void*)hc->notifier);
+    kmsgPut(mrHydeJobList,&m,&hc->notifier);
   }
   return intleave(ok);
 }
@@ -261,7 +261,7 @@ kStatus hydeInit()
     errsign(0,"cannot create internal sems");
   */
 
-  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
+  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kport_id));
   sign("got %x\n",mrHydeJobList);
 
   sign("stack for Mr Hyde...");
