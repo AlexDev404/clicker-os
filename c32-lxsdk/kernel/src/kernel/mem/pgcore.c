@@ -24,15 +24,23 @@ int pgNbFaults;
 int pgActivated=0; // set to 1 when paging is activated.
 
 
+//! maps intel bits to message codes.
+moMessageCode pgerrors[]={
+  MOMSG_ERROR|MOERR_PAGE,      /* P=0, mode==free */
+  MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=0 */
+  MOMSG_COMMAND|MOCMD_ZERO,    /* P=0, mode==zero */
+  MOMSG_ERROR|MOERR_PROTECTED, /* P=1, U=0, W=1 (ignored) */
+  MOMSG_COMMAND|MOCMD_SWAP,    /* P=0, mode==ondisk */
+  MOMSG_ERROR|MOERR_NOWRITE,   /* P=1, U=1, W=0 */
+  MOMSG_ERROR|MOERR_LOCKED,    /* P=0, mode==locked */
+  MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
+};
+
+
+
 #ifdef PG_HAS_EXCEPTION
 //! interrupt handler descriptor for page faults
 irqHandler pageFaultHandler={pname:"paging.c handler"};
-
-/*! \defgroup pager microkernel.pager
- *  Paged memory support 
- */
-
-extern pgExtraHandlerType* pgExtraHandler;
 
 //! page faults Handler function
 /*! \ingroup pager 
@@ -64,15 +72,16 @@ int irqPageHandler (int no, void *data)
 	pgGetDirectoryAddress(),pgGetPageFaultAddress());
   pte=_mapEntry((void*)addr);
   sign("checking table %x presence",pde);
+
   if (!(pgIsPresent(sp->directory[pde]))){
     DbMsk=0;
     log(KLOG_PANIC,0,"non-present table %x!",pde);
     irqDumpState((void*)no);
-//    logBackTrace(((excCpuState*)no)->ebp);
+    //    logBackTrace(((excCpuState*)no)->ebp);
     fatal("invalid page table reference");
     return intleave(FAIL);
   }
-
+  
 
   sign("pgEntry is @ %x:%x",pte,*pte);
   mc=sp->infos[pde].moClass;

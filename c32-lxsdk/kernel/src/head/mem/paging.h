@@ -60,6 +60,11 @@ struct pgSpace {
    /*!< the pgSpace.lock must be acquired before modifying the directory or
     *   creating new virtual regions.
     */
+
+  pgEntry *directory; //!< just for convenience ... 
+  /*!< or in case of a unusual space structure. 
+   */
+
   struct kProcess *owner; //!< which process is responsible for this address spce.
   struct avl_object *moClasses; //!< all the classes of this space ?
   struct pgAreaSet *areas; //!< lists virtual regions.

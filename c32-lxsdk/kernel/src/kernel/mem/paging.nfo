@@ -89,3 +89,54 @@ Virtual Regions Management
 --------------------------
 	
 	
+
+
+
+---------------------
+Exceptions management
+---------------------
+
+	any page fault is caught by the paging interrupt handler, which
+	will locate the faulty page and tell what kind of error occured.
+	it can be a "page" or a "table" error. In both case, the following
+	bits will be inspected:
+
+	[ ... | A V L |XX.XX.XX.XX.XX.XX|US|RW|P ]
+	
+	!P : the page is not present and we'll have to inspect C32 flags
+	     to know what to do.
+
+	P && !US: the page cannot be accessed in user mode (only when the
+		faulty code is at userlevel). A MOERR_PROTECTED message
+		is sent. 
+
+	P && US && !RW: the page is read-only. A MOERR_NOWRITE message is
+		sent. Note that the 'nowrite' property can also be used
+		in order to implement copy-on-write (the AVL0 bit will then
+		be set and we send MOCMD_COPY instead).
+
+		It's up to the memory object to know if the 'nowrite' condition
+		is due to a political reason (i.e. code cannot be overwritten)
+		or is temporary (prevent the program to modify things).
+
+	[ ... | X.X.X |XX.XX.XX.XX.XX.XX|mo.de|!P]
+
+	!P && mode==FREE:
+		the page is not a valid reference and belongs to nothing.
+		a MOERR_PAGE message is issued.
+	!P && mode==ZERO:
+		the page is a valid reference but has no current content
+		and should be loaded with the default content. a MOCMD_ZERO
+		message is issued.
+	!P && mode==ONDISK:
+		the page is being transferred (or has been transferred on
+		a swap device). a MOCMD_SWAP command is issued.
+
+	!P && mode==LOCKED:
+		For political reasons, the page is locked against reading
+		and writing. Don't ask why. a MOERR_LOCKED message is issued.
+
+	For each "page fault" based message, the memory class receives
+	- the virtual faulty address
+	- the corresponding entries up to the 'leaf' table
+
