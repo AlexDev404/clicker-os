@@ -1,3 +1,14 @@
+/**************************************************************
+ ** Ports management                                         **
+ **----------------------------------------------------------**
+ ** Contains the kPort programming API                       **
+ **----------------------------------------------------------**
+ ** Initial release: pype - for 0.9.0                        **
+ ** Last Change: pype - march05 -- kpSwap for send&receive   **
+ ** Last Debug: pype - 05.04.05 -- pass reply information    **
+ **************************************************************/
+
+
 #define MAX_KPORTS 32768
 #define MAX_KHOLDERS 4096
 
@@ -151,9 +162,15 @@ kStatus initPorts()
  ** mailbox operations                                      **
  ************************************************************/
 
-// the message is written to the receiver's box.
+//! the message is written to the receiver's box.
+/*! if the local thread was requesting a reply, the reply 
+ *  configuration is transmitted aswell.
+ */
 static kStatus _direct_deposit(kpPort *kp, struct _Msg *msg) 
 {
+  kThread *self=getSysGlocals()->thread;
+  if (self->mbox.type==KHOLDER_PLEASEREPLY)
+    kp->owner->replyPort=self->replyPort;
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
   threadActivate(kp->owner);
@@ -278,8 +295,13 @@ group "ksyms.events" {
   kPort public kpSwap(kPort sendto, struct _Msg *query,
 			kPort recvfrom, struct _Msg *reply)
     {
+      kThread *self=getSysGlocals()->thread;
       if (recvfrom==NIL_KPORT) recvfrom=kpDefault();
-      getSysGlocals()->thread->mbox.type=KHOLDER_PLEASEREPLY;
+      if (self!=kpPorts[recvfrom].owner)
+	log(KLOG_SEVERE,0,"thread %x may never wake up (not owner of port %i)",
+	    self, recvfrom);
+      self->mbox.type=KHOLDER_PLEASEREPLY;
+      self->replyPort=recvfrom;
       if (kpSubmit(sendto,query))
 	return kpReceive(recvfrom,reply);
       else return recvfrom;
@@ -287,8 +309,10 @@ group "ksyms.events" {
 
 
 
-  // get a single message from a single port.
-  // we do not care about group-listen in this case.
+  //! get a single message from a single port.
+  /*! we do not care about group-listen in this case.
+   *  note: you're better to be the port's owner ...
+   */
   kPort public kpReceive(kPort kpid, struct _Msg *msg)
     {
       kpPort* kp=kpPorts+kpid;
@@ -313,6 +337,8 @@ group "ksyms.events" {
 	    break;
 	  case KHOLDER_PLEASEREPLY:
 	    replyto=_holdOwner(h)->replyPort;
+	    log(KLOG_DEBUG,0,"message submitter %x requested reply on %i",
+		h,replyto);
 	    kpPorts[replyto].state=KPORT_LISTENING;
 	    break;
 	  default:
@@ -374,13 +400,16 @@ group "ksyms.events" {
     }
   
   //! when this call is completed we can give the port id to some other process
+  /*! this call automatically transfer the port's ownership to the caller thread.
+   */
   kPort public kpPrepare(kPort kpid, kPid allowed)
     {
-      if (kpPorts[kpid].owner == getSysGlocals()->thread) {
+      if (kpPorts[kpid].owner->pnfo == getSysGlocals()->thread->pnfo) {
 	enter(DBEVENT,"kp::prepare");
 	kSysLock(&kpMutex);
 	kpPorts[kpid].state=KPORT_BUSY;
 	kpPorts[kpid].allowed=allowed;
+	kpPorts[kpid].owner=getSysGlocals()->thread;
 	kSysUnlock(&kpMutex);
 	return intleave(kpid);
       } else 

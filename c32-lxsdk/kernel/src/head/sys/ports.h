@@ -19,6 +19,7 @@ typedef enum kpState {
   KPORT_INACTIVE,   //!< this port is owned, but it drops every message atm.
   /*!< this is a nice way to avoid queueing of any type when there's no
    *   purpose of receiving messages right now.
+   *   While inactive, a port can be moved to another owner.
    */
   KPORT_ONLYONE =   KPORT_INACTIVE|KPORT_LISTENING,
 

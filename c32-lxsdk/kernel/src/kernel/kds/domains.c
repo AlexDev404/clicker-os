@@ -15,6 +15,7 @@ extern client "sys.scheduler":events as thread;
 #include <sys/domains.h>
 #include <mem/pgareas.h>
 #include <mem/blocman.h>
+#include <koLib/arrays.h>
 #include "noexport.h"
 
 enum domain_protocol {
@@ -72,13 +73,10 @@ struct moLocalObject {
 //! check if the given namer stands in a locally-accessible domain.
 kStatus kdsCheckDomain(kdsNamer *namer)
 {
-  if (!namer) {
-    log(KLOG_WARNING,0,"<checkdom> no namer given");
-    return SUCCESS;
-  }
+#ifdef __PARANOIA__
   if (!namer->dom) log(KLOG_WARNING,0,"<checkdom> namer %s has no domain",namer->name);
   if (!getSysGlocals()->thread) errlog(KLOG_WARNING,0,"<checkdom> no local thread so far");
-  
+#endif  
 
   return !namer->dom->owner || 
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
@@ -89,6 +87,10 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 {
   char *kpath;
   kdsValue ret;
+  byte localtype;
+  kPort replyto=kpDefault();
+  
+  if (!type) type=&localtype;
 
   enter(DBKDS,"domain::lookup");
 
@@ -99,32 +101,54 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     kpath=path;
   }
 
-  {
+  switch(path[strlen(path)-1]) {
+  case '*': {
+    /* we need to request a serialized enumeration and re-create a
+     *  local enumerator for it
+     */
+    static char *fake[]={"mem","port","irq","dma","features","drivers",NULL};
+    ret.ptr=acNew(fake);
+    *type=KDS_ATOMIC|KDSA_POINTER;
+    sign("creating fake enumerator %x\n");
+    break;
+  }
+  case '$': {
+    /* we need to provide an area for storing the 'toString' thing
+     */
+    ret.str="<remote>";
+    *type=KDS_ATOMIC|KDSA_ALPHA;
+    sign("remote toString not implemented\n");
+    break;
+  }
+  default:{
     struct _Msg query={
       code: REMOTE_LOOKUP,
       data: {(unsigned)kpath,(unsigned)target},
     }, reply;
 
-    sign("sending request to port %i\n",to->xchg);
+    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)\n",
+	to->name,query.code,to->xchg,replyto);
     anykey();
-    kpSwap(to->xchg,&query, NIL_KPORT, &reply);
-    sign("replied with %x %x %x",reply.code, reply.data[0],reply.data[1]);
+    kpSwap(to->xchg,&query, replyto, &reply);
+    log(KLOG_LOG,0,"%s:// replied with %x %x %x",
+	to->name,reply.code, reply.data[0],reply.data[1]);
     switch(reply.code&0xfff) {
     case REMOTE_NO_VALUE:
-      *type=KDS_INVALID|KDS_REMOTE;
+      *type=KDS_INVALID;
       ret.i=0;
       break;
     case REMOTE_ATOMIC_VALUE:
-      *type=KDS_ATOMIC|KDS_REMOTE|reply.data[0];
+      *type=KDS_ATOMIC|reply.data[0];
       ret.i=reply.data[1];
       break;
     case REMOTE_FLAT_VALUE:
-      *type=KDS_REMOTE|reply.data[0];
+      *type=KDS_ATOMIC|KDSA_ALPHA;
       log(KLOG_DEBUG,0,"cannot handle flat value %x:%x so far",
 	  reply.code&0xfffff000,reply.data[1]);
       ret.str="<remote>";
       break;
     }
+  }
   }
   if (kpath!=path) kfree(kpath);
   leave();
@@ -139,10 +163,20 @@ void kdsDomainThread(void)
 
   log(KLOG_LOG,0,"thread %x listening kds requests on port %i for domain %s",
       dom->owner,dom->xchg,dom->name);
+  
+  kpPrepare(dom->xchg,0);
 
   while(1) {
-    replyto=kpReceive(dom->xchg,&query);
     enter(DBKDS,"domain::running");
+
+    sign("getting message from port %i",dom->xchg);
+    skiplevel=-1;
+    anykey();
+
+    replyto=kpReceive(dom->xchg,&query);
+    log(KLOG_LOG,0,"%s:// received (%x) on port %i (reply to %i)",
+	dom->name, query.code, dom->xchg, replyto);
+
     switch(query.code & 0xfff) {
     case REMOTE_LOOKUP: {
       byte type;
@@ -186,7 +220,7 @@ group "ksyms.kds" {
   if (!me) errsign(KERR_NOMEM,"cannot create new domain");
   
   me->name=kdsIntern(&kdsMain,pname);
-  me->xchg=kpCreate(KPORT_BUSY);
+  me->xchg=kpCreate(KPORT_INACTIVE);
   if (pflags&KDOMAIN_SETSTORAGE) {
     me->vset=pdata->vset;
     me->reverse=pdata->reverse;
