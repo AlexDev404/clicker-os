@@ -8,23 +8,6 @@ declare {
 
 service sys.iobroker {
   interface resolver {
-    /** ask the system to be waken up after a given time offset.
-     *  The delay will be expressed in system ticks.
-     */
     
-
-    /** ask the system to be waken at a given moment
-     *  if the moment is already gone, then we will send the event immediately
-     */
-    timeID setAt(time_t when; eId event) id;
-  }
-  interface clock {
-    /** how long has the system been up and running ?
-     */
-    delay_t getUptime()    ret;
-    
-    /** how far are we from Epoch ?
-     */
-    time_t getSystime() ret;
   }
 }

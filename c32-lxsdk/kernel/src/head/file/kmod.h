@@ -69,5 +69,29 @@ struct kmodXReloc {
  #define MOD_RESET_OFFSET 24
 */
 
+//! extended information within the mod header.
+/*! such information are pasted after the modHeader structure.
+ *  the rest of the file will load from the modHeader.body offset, so
+ *  everything is just fine ;)
+ */
+struct kmodExtension {
+  dword magic;
+  dword size;
+  char data[0];
+};
+
+/*! this extension holds plain text that is intended to help the human
+ *  user to use this module properly
+ */
+#define KEXT_HELP_MAGIC WORD('H','E','L','P')
+/*! this extension holds plain text that should be displayed on screen
+ *  when the module is loaded in memory
+ */
+#define KEXT_INFO_MAGIC WORD('I','N','F','O')
+/*! this extension holds a list of 0-terminated strings identifying the
+ *  other modules that should be loaded prior to the current one. This
+ *  should help building packages of modules.
+ */
+#define KEXT_MDEP_MAGIC WORD('M','D','E','P')
 
 #endif

@@ -12,8 +12,6 @@ modtype=kernal --x-auto
 
 slang-extra=-dblevel 0
 
-api: $(srcpath)/src/head/api/iobasics.api
-
 all:  $(targetdir)/$(module).kmd
 
 include ../../makemod.$(OSTYPE)
@@ -31,5 +29,3 @@ exports.s: exports.c
 clean: modclean
 	@ $(clean_backup)
 
-$(srcpath)/src/head/api/iobasics.api: iobasics.idl
-	@ perl $(toolpath)/misc/tidy.pl $< >$@
