@@ -10,87 +10,113 @@
 #ifndef __TRACKING_H
 #define __TRACKING_H
 
-#error "no support for tracking.h so far"
-
 typedef kStatus (kResumeFct)(void* item);
 
-//! take the recovery point (see kRecovery)
-/*! the cancel function will have the same argument convention as the
- *  supposed-to-work function that calls krSetup().
+//! describes the running action
+/*! each action collects informations about what has to be undone
+ *  in case of failure, especially for procedures that involve plugins
+ *  that need 'custom' undo actions.
  */
-typedef kStatus (kCancelFct)();
-
-//! descriptor for a 'recovery point'
-/*! these descriptors are chained each time a new "action" that
- *  can be recovered is initiated.
- *  In case of a failure, kCancel() is called, which will release
- *  all the assigned resource until the 'firstres' is reached and
- *  then call the 'cancel()' code.
- */
-typedef struct kRecovery {
-  struct kRecovery *prev;
-  unsigned firstres;
-  void* stackbase;
-  char *pname;
-  int dblevel;
-  kCancelFct *cancel;
+typedef struct kAction {
+  struct kAction *prev; //!< if existing, the action that triggered this one
+  char *pname;          //!< a pretty name if we need to say 'cancelled'
+  koList *undo;         //!< the list of kResumer's to be called if cancelled
+  void *object;         //!< the 'master object' for the action.
+  void *_class;         //!< a pointer that identifies the 'type' of object
+  /*!< the _class is usually a structure/function name or whatever the
+   *   push_undo can consult to see if the top object is what it expect
+   *   to be so that it can consult/alter the object's state in some way
+   */
 } kRecovery;
 
-//! before the cancel() is called, each resumer is invoked.
-typedef struct kResumer {
-  void* item;
-  kResumeFct *resume;
-} kResumer;
-
-//! and now the 'real tracker' structure
-typedef struct kTracker {
-  unsigned free;       //!< the first free slot in the res array
-  kRecovery *recovery; //!< the currently set-up recovery point.
-  kResumer res[0];
-} kTracker;
-
-void krLazyInit(struct sysGlocals* sg);
-
-#ifdef __IA32__
-#include <x86/tracking.h>
-#endif
-
-
-
-
-//! declares kr as the new recovery point, using cancel.
-/*! the recovery point is chained and values filled appropriately
+//! this defines a new 'current action' descriptor.
+/*! the current action has no 'undo' operation and chains back to
+ *  the former current action.
  */
-static inline void krSetup(kRecovery* kr, kCancelFct *cancel, char* pname)
-{
-  if (!__kr_ready()) krLazyInit(NULL);
-  kr->prev =     __kr_get_point();
-  kr->firstres=  __kr_get_index();
-  kr->stackbase= __kr_get_stack();
-  kr->cancel=    cancel;
-  kr->pname =    pname;
-  __kr_set_point(kr);
+static inline void kSetAction(struct kAction *action, char *pname) {
+  struct sysGlocals *sg=getSysGlocals();
+  action->prev=sg->action;
+  action->pname=pname;
+  action->undo=NULL;
+  action->_class=NULL;
+  sg->action=action;
 }
 
-//! everything went fine. Remove the top recovery point
-/*! all resumers installed since this recovery point are
- *  automatically discarded.
+
+//! attach a master object to the current action
+/*! you should only call this if an action has been defined.
  */
-static inline void krCommit(void)
-{
-  kRecovery *kr=__kr_get_point();
-  __kr_set_index(kr->firstres);
-  __kr_set_point(kr->prev);
+static inline void kaSetObject(void *object, void *_class) {
+  struct sysGlocals *sg=getSysGlocals();
+  sg->action->object=object;
+  sg->action->_class=_class;
 }
 
-
-//! install a resumer for an item.
-static inline void* kr(void* item,kResumeFct *fct)
-{
-  unsigned idx=__kr_get_index();
-  __kr_set_resume(idx,item,fct);
-  __kr_increment_index();
-  return item;
+//! scans the 'current actions' stack for an object of a given class
+static inline void* kaGetObject(void *_class) {
+  struct kAction *act=getSysGlocals()->action;
+  for (;act;act=act->prev) {
+    if (act->_class==_class) return act->object;
+  }
 }
+
+//! adds an operation to the 'undo list' of the current action.
+/*! you should only call this if an action has been defined.
+ *  attempt to push undo regardless of whether an action is
+ *  defined will result in NullPointer errors.
+ */
+static inline void kaPushUndo(void *item, kResumeFct *resume) {
+  struct sysGlocals *sg=getSysGlocals();
+  koList *operation=lCons(item,(koList*)resume);
+  sg->action->undo=lCons(operation,sg->action->undo);
+}
+
+//! adds an error message to the list. The message will simply
+/*! be logged if the action is cancelled. the message is not
+ *  disposed (assuming static string or stringbuffer is used)
+ *  
+ *  Due to co-hosting with undo actions, only 4095 first 
+ *  error codes are available.
+ */
+static inline void kaPushError(int erno, char *message) {
+  struct sysGlocals *sg=getSysGlocals();
+  if (erno<PG_SIZE) {
+    koList *operation=lCons(erno,(koList*)message);
+    sg->action->undo=lCons(operation,sg->action->undo);
+  }
+}
+
+//! returns the current action.
+static inline struct kAction* kGetAction(void)
+{
+  return getSysGlocals()->action;
+}
+
+//! removes the current action from the stack
+/*! WARNING: this does *not* automagically free the undo list nor
+ *  does it call any of the 'undo' operations. If the undo list is
+ *  not empty, it will simply be lost.
+ */
+static inline struct kAction* kDropAction(void)
+{
+  struct sysGlocals *sg=getSysGlocals();
+  kAction *act=sg->action;
+  sg->action=act->prev;
+  return act;
+}
+
+//! removes the current action and discards the whole undo list
+/*! notice that 'discarding' the list does *not* call any of the
+ *  'undo' operations. It does, however, free memory used by the
+ *  list.
+ */
+void kDiscardAction(void);
+
+
+//! removes the current action after having undone all actions.
+/*! actions are undone in reverse order (last inserted, first
+ *  called.
+ */
+void kCancelAction(void)
 
 #endif

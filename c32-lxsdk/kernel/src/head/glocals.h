@@ -27,6 +27,7 @@ typedef struct sysGlocals {
   struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer. [norelease]
   struct glocalEvents *events; //!< [threadTerminate]
   //  struct kTrackerInternals *tracker; //!< TrackerExperiment.
+  struct kAction *action; //!< the current action.
 } sysGlocals;
 
 
