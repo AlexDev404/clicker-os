@@ -155,7 +155,7 @@ irqHandler dispatch_handler;
 kStatus dispatchHandlerClock(int no,void* d)
 {
   kDispatcher *disp=(kDispatcher*) d;
-  enter(DBSYNC|DBPROC|DBINT,"dispatcher::clock");
+  enter(/*DBSYNC|DBPROC|*/DBINT,"dispatcher::clock");
   dumpDispatcher();
   sign("stack=%x, dispatcher=%x, thread=%x, timeleft=%x\n",
        &disp,disp,(disp->curr)?disp->curr->tss:0,disp->quantum);
@@ -178,7 +178,7 @@ kStatus deferredHandlerClock(int no,void* d)
 {
   kDispatcher *disp=(kDispatcher*) d;
   word tss=toswitch.segment;
-  enter(DBINT|DBPROC|DBSYNC,"dispatcher-deferred::clock");
+  enter(DBINT|/*DBPROC|DBSYNC*/,"dispatcher-deferred::clock");
   if (tss!=kCurrentTask()) {
       kThread *me;
       sign("switching to %x",tss);

@@ -12,7 +12,7 @@ slangsources=$(shell $(slangfilter) $(fullsources))
 components=$(patsubst %.c,-i %.c,$(slangsources))
 #*/
 
-slangflags=-dblevel 5 -dbfile debug.out -dbnokey
+#slangflags=-dblevel 5 -dbfile debug.out -dbnokey
 
 
 all:

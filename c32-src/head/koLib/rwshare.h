@@ -3,9 +3,11 @@
 #include <koLib/share.h>
 
 typedef struct rwStatus kRWshare;
+#ifndef __NO_KOLIB_RWSHARE_MACROS
 #define kAccessRead(x) if (x) (x)->_class->readProlog(x)
 #define kReleaseRead(x) if (x) (x)->_class->readEpilog(x)
 #define kAccessWrite(x) if (x) (x)->_class->writeProlog(x)
 #define kReleaseWrite(x) if (x) (x)->_class->writeEpilog(x)
 #define krwInit(x) rwsInit(x)
+#endif
 #endif

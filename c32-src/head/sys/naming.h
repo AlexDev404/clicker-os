@@ -159,11 +159,15 @@ typedef struct kdsNamer {
  *
  *  '!' in KDS2.0, apply a specific method to an object
  *	ex: kdsRegister("system.modules.debug!remove",<args>);
+ *
+ *  '@' in KDS2.0, used to create a Wrapper around a given object.
+ *
+ *  '#' in KDS2.0, used to set up a specific reverse set on a subset.
  *///---------------------------------------------------------------------
-#define KDS_STOPCHARS ".$%*:?!"
+#define KDS_STOPCHARS ".$%*:?!@#"
 
 //! characters allowed in names (plus A->Z and a->z)
-#define KDS_VALIDCHARS "0123456789-_@#&"
+#define KDS_VALIDCHARS "0123456789-_&"
 
 #ifndef __MODULE__
 kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user);

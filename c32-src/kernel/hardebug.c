@@ -72,7 +72,7 @@ kStatus hdInit()
    irqSetHandler(exc(1),&debugIrqHandler,
 		debugHandler,NULL,
 		IRQ_ACTIVE|IRQ_MAYBLOCK|IRQ_LEVELBLOCK|IRQ_EXCEPTION,7);
-   setBreakPoints();
+//   setBreakPoints();
    leave();
 }
 /**** modinit ****

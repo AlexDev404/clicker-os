@@ -258,6 +258,7 @@ kStatus modInit()
 
   kdsFlushInterner();
   modCreateDefaultSets();
+  rmodInit();
   sign("exporting symbols...\n");
   anykey();
   ok=modExportSymbols(&microKernel,export_symbols,KMOD_STAGE_BOOT);
@@ -324,6 +325,8 @@ kStatus modLoad(char *name)
   kdsModule *mod=NULL;
   int modtype;
   int fullsize;
+  kStatus registered=FAIL;
+
 
   //---[1]--> loading & filetype checking <---------------------
   enter(DBFILE,"mod::load");
@@ -367,7 +370,7 @@ kStatus modLoad(char *name)
     if (!kdsRegister(_kds("system.modules").set,mod->name,
 		     KDS_OBJECT,(kdsValue){ptr:mod})) 
       fail("cannot register new module :(");
-
+    registered=SUCCESS;
     //---[4]---> Installation & linking <---------------------
     sign("installing... ");
     anykey();
@@ -379,8 +382,10 @@ kStatus modLoad(char *name)
     mod->threads=NULL;
     mod->queues=NULL;
     mod->reset=link->reset;
+
+    rmodAdd(mod);
+
     if (!modLink(link,mod)) {
-      kdsUnregister(_kds("system.modules").set,mod->name);
       fail("link failed");
     } else {
       koList *servers;
@@ -413,6 +418,8 @@ kStatus modLoad(char *name)
   return intleave(SUCCESS);
  moveout:
   sign("something went wrong : recovering ...");
+  if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
+  if (mod && mod->name) kdsDiscard(mod->name);
   if (mod) kfree(mod);
   if (placed) kfree(placed);
   ksemSignal(moduleSemaphore);
@@ -436,9 +443,12 @@ kStatus modRemove(char *modname)
   koList *item;
   
   enter(DBFILE,"mod::remove");
-  sign("retrieving module %s... ");
+  sign("retrieving module %s... ", modname);
   mod=(kdsModule*)_kds_("system.modules",modname).ptr;
-  
+  if (mod->refcount) {
+     errlog(KLOG_WARNING,KERR_MODUNKNOWN,"module %s still used (%i)",
+     mod->name,mod->refcount);
+  }
   if (!mod) {errsign(KERR_NOENT,"no such module :(");}
   else if (mod==&microKernel){ 
     errlog(KLOG_WARNING,KERR_NOENT,"cannot remove microKernel");
@@ -447,6 +457,7 @@ kStatus modRemove(char *modname)
   anykey();
 #ifndef __KMOD_LAZY_REMOVE__  
   ksemWait(moduleSemaphore);
+  rmodDel(mod);
   if (!mod->reset || mod->reset()) {
     sign("closing servers");
     for (item=mod->servers;item;item=lCdr(item)) {

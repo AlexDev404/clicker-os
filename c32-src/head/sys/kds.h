@@ -13,7 +13,7 @@
 #define __KDS_H
 
 #define __VIRTUAL_SETS__
-
+#define __MOD_DEPENDENCIES__
 #include <koLib/rwshare.h>
 #include <koLib/sets.h>
 #include <sys/naming.h>
@@ -214,6 +214,10 @@ struct kdsMessage {
 };
 
 //! loadable module descriptor
+/*! Each module structure is registered under system.modules.* and
+ *  in an internal AVL tree that can be used for quick retrieval of
+ *  a module from the address of a symbol it has exported.
+ */
 struct kdsModule {
   char *name;   //!< module name (must be unique)
   void *base;   //!< memory used by the module
@@ -223,6 +227,10 @@ struct kdsModule {
   kStatus (*reset)(); //!< halting function
   koList *clients;    //!< clients identifiers list
   koList *servers;    //!< servers provided
+#ifdef __MOD_DEPENDENCIES__
+  koList *depends; //!< list of kdsModule this module depends on
+  int refcount; //!< amount of modules that depends on this one.
+#endif
 #ifndef __NO_ASYNC_SERVERS__
   koList *threads; //!< threads built for server management
   koList *queues; //!< message queues built

@@ -486,6 +486,10 @@ hardware_restore:
 	out 0x40,al
 	mov al,0xff
 	out 0x40,al
+
+	mov al,0x20	; enforces liberation of PIC.
+	out 0xa0,al
+	out 0x20,al
 	sti
 	ret
 

@@ -20,6 +20,9 @@
  **         made the record to be lost. PeekRight should be checked for**
  **         the same bug ...                                           **
  **      A "SEVERE" error is now logged by recIns if it happens.       **
+ ** pype - 25.05.02 - peekright was using %nfo->size instead of %nfo->max
+ **  	    recCheck feature added for control of key ordering (only   **
+ **         in __PARANOIA__ mode).                                     **
  ************************************************************************/
 
 #include <sys/global.h>
@@ -31,6 +34,8 @@
 
 #define BTREE_NODE_SIZE 4
 #define BTREE_LEAF_SIZE 6
+
+//#define __PARANOIA__
 
 bTree *btXCtor(int isize, int ksize, int (*cmp)(void* k1, void* k2),
 	       /*struct btXinit*/ void *x);
@@ -58,6 +63,10 @@ btree_class setBtreeClass=xset_init(0,btCtor,btDtor,
 				    btUpdate);
 
 #include "BtreeRec.c"
+
+
+bTree *lasttree=NULL;
+
 
 /**************************************************************************
  **   CONSTRUCTORS - DESCTRUCTORS                                        **
@@ -256,7 +265,7 @@ static int computeTransferSize(setBtNode *n1, setBtNode *n2)
  *///-------------------------------------------------------------
 // ChangeLog: 11.11.00: Computes the "path" when going down
 //----------------------------------------------------------------
-/*! The "cursor" is followed by an array of ints which will hold 
+/*! The "cursor" is followed by an array of ints which will hold
  *  the "path" taken (which pointer has been followed in each node)
  *  This array MUST have enough entries (at least the amount of levels)
  *///=============================================================
@@ -265,9 +274,9 @@ kStatus btSearch(btCursor *cr, void *key)
   bTree *t=cr->tree;
   setBtNode *curr=t->root,*prev=NULL;
   kStatus found;
-  
+
   enter(DBSTORE,"btree::search");
-  
+  lasttree=t;
   sign("moving down to leaf node");
   cr->level=0;
   while (curr && curr->flags==BT_NODE) {
@@ -418,7 +427,11 @@ kStatus btAdd(bTree *tree, void *rec)
   
   //----------------------------------------------------------------
   //! swap records with rightmost sibling
-  //----------------------------------------------------------------
+  /*! Remember selectTarget: we will never put swap records with nodes
+   *    that are not under the same parent : sharing keys with bross/
+   *    sisters is ok, but not with "cousins" ... hence the absence of
+   *    propagation loop for the path update before MSG_KEY is sent.
+   *///----------------------------------------------------------------
   void peekRight()  { 
     setBtNode *b2=c->node->sib[1];
 
@@ -432,6 +445,9 @@ kStatus btAdd(bTree *tree, void *rec)
       anykey();
       pos=0; insert=c->node->sib[1]; 
       msg=MSG_KEY;
+
+      /** missing a next sender ?? **/
+      nextsender=b2;
       if (c->level) path[c->level-1]++;      
     }
     else {
@@ -445,7 +461,9 @@ kStatus btAdd(bTree *tree, void *rec)
       }
       msg=MSG_KEY; nextsender=b2; 
       if (c->level) {
-	c->path[c->level-1]=(c->path[c->level-1]+1)%tree->nodenfo->size;
+	sign("previous position at level %i : %i - node size = %i\n",
+		c->level-1, c->path[c->level-1],tree->nodenfo->max);
+	c->path[c->level-1]=(c->path[c->level-1]+1)%tree->nodenfo->max;
 	sign("position adjusted to %i for level %i\n",
 	     c->path[c->level-1],c->level-1);
       }
@@ -526,6 +544,18 @@ kStatus btAdd(bTree *tree, void *rec)
     sender=oldroot;
     doInsert(); // change the "parent" of sender as being newroot ;)
 
+    /** experimental : try to fix the 'ordering' bug' */
+    if (tree->levels==1) {
+      sign("fixing minimal key entry");
+      if (nfo->minkey)
+	memcpy(newroot->data,nfo->minkey,tree->keysize);
+      else
+	memset(newroot->data,0,tree->keysize);
+#ifdef __PARANOIA__
+      recCheck(newroot,nfo,"addLevel");
+#endif
+    }
+
     tree->root=newroot;
     tree->levels++;
     leave();
@@ -551,6 +581,9 @@ kStatus btAdd(bTree *tree, void *rec)
       pos=path[c->level];
       sign("* updating key for bloc %x into (%x@%i):\n",sender,c->node,pos);
       memcpy(c->node->data+pos*nfo->size,sender->data,tree->keysize);
+#ifdef __PARANOIA__
+      recCheck(c->node,nfo,"MSG_KEY");
+#endif
       if (pos==0)
 	sender=c->node;
       else msg=MSG_NOPE;
@@ -823,21 +856,27 @@ void btShow(bTree *tree, void (*show)(void* record))
    {
      int i,j;
      if (node) {
-       anykey();
        if (node->flags&BT_LEAF) {
 	 INDENT;
 	 sign("DATAS node at %x holding %i records:\n",node,node->items);
+	 anykey();
 	 for (j=0;j<node->items;j++) {
 	   INDENT;
 	   if (show) show(node->data+j*tree->leafnfo->size);
 	   anykey();
 	 }
+	 sign("\n");
        } else {
 	 INDENT;
 	 sign("INDEX node at %x holding %i subnodes:\n",node,node->items);
+	 anykey();
 	 for (j=0;j<node->items;j++) {
+	   sign("@%x:",(node->data + tree->nodenfo->size*j));
+	   if (show) show(node->data+tree->nodenfo->size*j);
+	   sign("\n");
 	   btShowNode(*(setBtNode**)((node->data + tree->nodenfo->size*j)+
 		      tree->keysize),depth+1);
+
 	 }
        }
      }
@@ -846,9 +885,12 @@ void btShow(bTree *tree, void (*show)(void* record))
    }
 
    enter(DBSTORE,"showing BTREE");
+   if (!tree) tree=lasttree;
    sign("%i levels, %i writes since creation",tree->levels, tree->writeno);
+   sign("(show@%x)\n",show);
    btShowNode(tree->root,0);
    sign("--------\n");
+   anykey();
    leave();
 }
 

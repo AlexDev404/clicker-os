@@ -173,7 +173,16 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
     sign("recognizer registered\n");
     return intleave(SUCCESS);
   }
-
+#ifdef __CUSTOM_REVERSE_INDEX__
+  if (*key == '#') {
+    if (target->serializer->reverse)
+    errlog(KLOG_WARNING,0,"Attempt to replace reverse index");
+    target->reverse=(vset_object*)val.ptr;
+    target->flags|=KDS_HAS_REVERSE_INDEX;
+    sign("reverse index set up");
+    return intleave(SUCCESS);
+  }
+#endif
   sign("handling special types\n");
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:

@@ -37,7 +37,12 @@
 #include <glocals.h>
 #include <slang.h>
 
-
+//#define __PARANOIA__
+#ifdef __PARANOIA__
+#include <mem/paging.h> //for paranoia mode only :)
+#include <einstein.h>
+extern int pgActivated;
+#endif
 static int _consoleSwap(int no,void *data);
 static int _readKey(int no, void *data);
 static int _clearDebug(int no, void *data);
@@ -182,6 +187,20 @@ int __kprint_internal(va_list args, char *msg, char *target)
 
 	switch(*msg) {
 	case 's':
+#ifdef __PARANOIA__
+	if (pgActivated) {
+	  int pde=(dword)(l2a((void*)arg))>>22;
+	  pgSpace *sp=pgCurrSpace();
+	  if (!(pgIsPresent(sp->directory[pde]))) {
+	    logBackTrace(NULL);
+	    kprints(buffer+p,14,"<STR@%x>",arg);
+	    p+=14;
+	    fatal("invalid argument to kprint(%%s)");
+	    break;
+	  }
+	}
+#endif
+
 	if (arg)
 	{
 	  /* a string (no command) */

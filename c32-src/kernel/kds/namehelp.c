@@ -40,6 +40,8 @@ int kdsAllCompare;
 int kdsFullCompare;
 #endif
 
+kdsKey kdsMinkey={full:"", hash:0};
+
 //---------------------------------------------------------------------------
 //! comparison functions for kds bindings
 /*! This functions stops on \000 character, but also for every 'stop' char
@@ -50,10 +52,17 @@ int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2)
 {
   int r;
 kdsAllCompare++;
-  sign("comparison : %s vs %s\n",k1->key.full,k2->key.full);
-  if ((r=k1->key.hash-k2->key.hash)) return r;
+  sign("cmp: %x(%s) vs %x(%s)",
+	k1->key.full,k1->key.full,k2->key.full,k2->key.full);
+  if ((r=k1->key.hash-k2->key.hash)) {
+#ifdef __PROFILE__
+    sign("#%x != #%x\n",k1->key.hash,k2->key.hash);
+#endif
+    return r;
+  }
   else {
     char *c1,*c2;
+    sign("<chars>\n",r);
 #ifdef __PROFILE__
     kdsFullCompare++;
 #endif
@@ -63,6 +72,14 @@ kdsAllCompare++;
     return (isStop(*c1)?0:*c1) - (isStop(*c2)?0:*c2);
   }
 }
+
+kdsShow(kdsBinding *b)
+{
+  sign("%i#%s",b->key.hash,b->key.full);
+}
+
+
+kdsReverseBinding kdsRminkey = {value:0};
 
 static
 int kdsCompareValues(kdsReverseBinding *k1, kdsReverseBinding *k2)
@@ -98,10 +115,20 @@ void* _kds_alloc(int size)
  */
 
 setBtInfos kdsDefaultNodeNfo={
-  16,sizeof(kdsKey)+sizeof(void*),0,(comparer*)kdsCompareKeys,_kds_alloc
+  max:16,
+  size:sizeof(kdsKey)+sizeof(void*),
+  keypos:0,
+  cmp:(comparer*)kdsCompareKeys,
+  newnode:_kds_alloc,
+  minkey:&kdsMinkey,
 };
 setBtInfos kdsDefaultLeafNfo={
-  8,sizeof(kdsBinding),0,(comparer*)kdsCompareKeys,_kds_alloc
+  max:8,
+  size:sizeof(kdsBinding),
+  keypos:0,
+  cmp:(comparer*)kdsCompareKeys,
+  newnode:_kds_alloc,
+  minkey:&kdsMinkey,
 };
 
 //! initialisation parameters for sets.

@@ -34,7 +34,7 @@
 
 pgSpace sysSpace;
 int pgNbFaults;
-
+int pgActivated=0; // set to 1 when paging is activated.
 #include "pghelper.c"
 
 #define paging (SOS_env()->flags & KFLG_PAGING)
@@ -72,7 +72,8 @@ int irqPageHandler (int no, void *data)
   if (!(pgIsPresent(sp->directory[pde]))){
     DbMsk=0;
     log(KLOG_PANIC,0,"non-present table %x!",pde);
-    irqDefaultHandler(no,NULL);
+    irqDumpState((void*)no);
+    fatal("invalid page table reference");
     return intleave(FAIL);
   }
 
@@ -252,6 +253,7 @@ kStatus pgInit()
   sign("activating paging...");
   anykey();
   enablePaging();
+  pgActivated=1;
   kprint("Paging %CEnabled!%C",CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok\n"); anykey();
   sign("storing address space pointer...\n");

@@ -6,6 +6,7 @@
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
  ** Last change :
  **  pype - 20.04.02 - updated for automatic symbols
+ **  pype - 20.05.02 - updated for modules dependencies.
  ** Last debug :
  **  pype - 21.04.02 - enforcing GROUP command use group names :)
  *****************************************************************************/
@@ -48,7 +49,8 @@ static inline registering_test(kdefSyms *def)
 }
 #endif
 //======[ Utility functions ]==================================================
-
+/* These functions are used by module loader for boring actions
+ */
 
 
 //-----------------------------------------------------------------------------
@@ -127,7 +129,7 @@ kStatus modCreateGroup(kdefSyms *def)
    /*
     * for identifications purpose, we push a 'nil' before the object namer
     */
-   kdsNamer* newNamer=kdsWrapObject(lCar(modNamers),n);
+   kdsNamer* newNamer=(kdsNamer*)kdsWrapObject(lCar(modNamers),n);
    modNamers=lCons(newNamer,lCons((void*)-1,modNamers));
    return intleave(newNamer!=NULL);
 //   fatal("unsupported access to objects in modload");
@@ -139,7 +141,7 @@ kStatus modCreateGroup(kdefSyms *def)
   }
 }
 
-kStatus modImportOneSymbol(kdefSyms *def)
+kStatus modImportOneSymbol(kdsModule *mod,kdefSyms *def)
 {
   kdsValue v;
   byte type;
@@ -147,6 +149,9 @@ kStatus modImportOneSymbol(kdefSyms *def)
   enter(DBKDS|DBINIT|DBSUB,"mod::importOne");
 
   v=kdsLookup(lCar(modNamers),def->name,&type);
+  if (type==KDS_ATOMIC|KDSA_POINTER)
+     rmodFindOwner(v.ptr,mod);
+
   if (type!=KDS_INVALID) {
     sign("symbol found: mov[%x],%x\n",def->value,v.i);
     *(int*)def->value=v.i;
@@ -187,6 +192,11 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
 	   "missing/bad-typed mandatory symbol %s",def->name);
   }
   sign("returned value %x",v.ptr);
+  if (type==KDS_ATOMIC|KDSA_POINTER)
+	rmodFindOwner(v.ptr,mod);
+/*    errlog(KLOG_ERROR,KERR_SYMMISS,
+	   "symbol %s belongs to no module!",def->name);
+  */
   sign("linking to %s",def->name);
   for (relocs=(dword*)def->value; relocs!=KMOD_RELOC_ENDOFLIST ;
        relocs = (dword*) xr.rel.next) {
@@ -262,7 +272,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       }
     case KDSX_IMPORT:
       sign("imported symbol");
-      modImportOneSymbol(def);
+      modImportOneSymbol(mod,def);
       break;
     case KDSX_SYMPORT:
       if (stg==KMOD_STAGE_AUTO) {
@@ -392,11 +402,15 @@ kStatus modRegisterOneClient(kdefClient *c)
   return intleave(SUCCESS);
 }
 
+/********************************************************************
+ **  system.modules recognizer
+ ********************************************************************/
+
 char *modToString(kdsRecognizer*, kdsModule* mod);
 
 kdsRecognizer kModRecognizer={
    _class:"system.modules.?",
-   tostring:modToString,
+   tostring:(kdsToStringFct*)modToString,
 };
 
 
@@ -415,10 +429,133 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
    enter(DBKDS|DBMISC,"system.modules.?");
    m=sb->cbuffer+sb->used;
    sb->used+=kprints(m,sb->max-sb->used,
-		     "kModule (base=%x, limit=%x, type=%1i)",
-		     mod->base,mod->base+mod->size-1,mod->type);
+		     "kModule ([%x..%x], type=%1i, ref=%i)",
+		     mod->base,mod->base+mod->size-1,mod->type,mod->refcount);
    return xleave(char*, m);
 #endif
 }
+#ifdef __MOD_DEPENDENCIES__
+#include <koLib/setavl.h>
 
+typedef struct rmod_object {
+  avlNode pointers;
+  kdsModule *mod;
+} rmod_object;
+
+
+avlTree *allMods=NULL;
+
+int rmodCompare(void *rmod1, void *rmod2)
+{
+  kdsModule *key1=*(kdsModule**)rmod1;
+  kdsModule *key2=*(kdsModule**)rmod2;
+  enter(DBKDS,"rmod::Compare");
+  sign("key1:%x(@%x), key2:%x(@%x)\n",key1,rmod1,key2,rmod2);
+  anykey();
+  sign("k1=[%x .. %x], k2=[%x .. %x]",key1->base,key1->base+key1->size,
+	key2->base,key2->base+key2->size-1);
+  anykey();
+  if (key1->base > key2->base+key2->size-1) return intleave(1);
+  if (key2->base > key1->base+key1->size-1) return intleave(-1);
+  return intleave(0);
+}
+
+extern int skiplevel;
+
+kStatus rmodAdd(kdsModule *mod)
+{
+  rmod_object *obj;
+  enter(DBKDS,"rmod::add");
+#ifdef __PARANOIA__
+  skiplevel=-1;
+  anykey();
+#endif
+  obj=kalloc(KMEM_KDS,sizeof(rmod_object));
+  *obj=(rmod_object){mod:mod};
+  mod->refcount=0;
+  mod->depends=NULL;
+  sign("using new obj@%x for %s",obj,mod->name);
+  anykey();
+  if (!allMods) fatal("allMods tree undefined");
+  if (obj) {
+    if (avlAdd(allMods,obj,NULL)) return intleave(SUCCESS);
+    kfree(obj);
+  }
+  return intleave(FAIL);
+}
+
+#undef KOLIST_ITEM_TYPE
+#define KOLIST_ITEM_TYPE kdsModule*
+
+kStatus rmodDel(kdsModule *mod)
+{
+  rmod_object *obj;
+  enter(DBKDS,"rmod::del");
+#ifdef __PARANOIA__
+  skiplevel=-1;
+  anykey();
+#endif
+  sign("removing module %x(%s) from the tree\n",mod,mod->name);
+  obj=avlDel(allMods,&mod);
+  if (obj) {
+    koList *m;
+    sign("received handler@%x",obj);
+    anykey();
+    kfree(obj);
+    sign("decreasing refcount for dependencies:");
+    anykey();
+    for (m=mod->depends;m;m=lCdr(m)) {
+      sign("[%s]",lCar(m));
+      lCar(m)->refcount--;
+    }
+    sign("done.\n dropping list...");
+    lDiscard(mod->depends);
+    return intleave(SUCCESS);
+  }
+  return intleave(FAIL);
+}
+
+
+
+//! looks in the allMod tree to find out which module has declared sym
+/*! That exporter module will have his refcount increased and the
+ *  requester module will include the exporter in its dependencies list.
+ */
+kStatus rmodFindOwner(void *sym, kdsModule *requester)
+{
+  kdsModule lookfor={
+    base:sym,
+    size:0,
+  };
+  kdsModule *key=&lookfor;
+  rmod_object *obj;
+  if (!allMods) fatal("allMods tree undefined");
+  obj=(rmod_object*) avlFind(allMods,&key);
+  enter(DBKDS|DBSTORE,"rmod::findOwner");
+  if (obj) {
+    kdsModule *exporter=obj->mod;
+    koList *kl;
+
+    sign("looking for %s in %s dependencies",exporter->name,requester->name);
+    for(kl=requester->depends;kl;kl=lCdr(kl)) {
+      if (lCar(kl) == exporter) return intleave(SUCCESS);
+      sign(".");
+    }
+    sign("not found.\n adding new dependency");
+    requester->depends=lCons(exporter,requester->depends);
+    exporter->refcount++;
+    return intleave(SUCCESS);
+  } else errsign(KERR_UNKNOWN,"symbol in unknonw region");
+}
+
+#undef KOLIST_ITEM_TYPE
+
+kStatus rmodInit()
+{
+  allMods=avlCtor(sizeof(rmod_object),
+		  sizeof(kdsModule*),
+		  rmodCompare);
+  return allMods;
+}
+#endif
 #undef __PARANOIA__

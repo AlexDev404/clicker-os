@@ -1,6 +1,7 @@
 //#define __NO_DEBUG__
 
 #include <sys/global.h>
+#include <einstein.h>
 #include <sys/interrpt.h>
 #include <sys/error.h>
 #include <sys/io.h>
@@ -15,6 +16,7 @@ extern int pgNbFaults;
 int highFaults;
 int totalFaults;
 int faulttime;
+
 static int _handler(int no, void *data)
 {
 #ifdef __FAST_CLOCK__
@@ -41,6 +43,10 @@ static int _handler(int no, void *data)
   }
 
   pgNbFaults=0;
+#ifdef __PARANOIA__
+  /** flash the upper-left corner of the screen */
+  (*(char*)a2l((char*)0xB8001))++;
+#endif
 }
 /**** modinit_h ****/
 kStatus clockInit()

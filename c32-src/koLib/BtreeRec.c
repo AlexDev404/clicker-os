@@ -16,26 +16,76 @@
  ****************************************************************/
 
 
-static void recCopy(setBtNode *snode, int spos, setBtNode *dnode, int dpos, 
+static void recCopy(setBtNode *snode, int spos, setBtNode *dnode, int dpos,
 		    setBtInfos *nfo, int n);
 static void recWrt(setBtNode *node, setBtInfos *nfo, int pos,
 		   void *src, byte flag);
-static kStatus recFind(setBtNode *node, setBtInfos *nfo, void *key, 
+static kStatus recFind(setBtNode *node, setBtInfos *nfo, void *key,
 		       int *pos, int l);
 static kStatus recIns(setBtNode *node, setBtInfos *nfo, int n, int pos);
 static int recDel(setBtNode *node, setBtInfos *nfo, int n, int pos);
 
+#ifdef __PARANOIA__
+extern int skiplevel;
+void kdsShow(void*);
+
+//---------------------------------------------------------------
+//! compares all the records and check they're growing
+//---------------------------------------------------------------
+void recCheck(setBtNode *node, setBtInfos *nfo, char* why)
+{
+   int i=0;
+   int res;
+
+
+   for (i=node->sib[0]?0:1;i<node->items-1;i++) {
+     if ((res=nfo->cmp(node->data+i*nfo->size,node->data+(i+1)*nfo->size))>=0) {
+	enter(DBSUB|DBSTORE,"btreerec::check");
+
+	log(KLOG_ERROR,0,"assertion %s failed on node %x[%i] = %i",why,node,i,res);
+	sign("node[%i,%i]",node->flags, node->items,
+		nfo->size*node->items, node->data);
+	logBackTrace(NULL);
+	skiplevel=-1;
+	anykey();
+	btShow(NULL,kdsShow);
+	fatal(why);
+     }
+   }
+   if (node->items<2 && node->items>1) {
+     if ((res=nfo->cmp(node->data,node->data))) {
+	enter(DBSUB|DBSTORE,"btreerec::check");
+
+	log(KLOG_ERROR,0,"assertion %s failed on node %x[%i] = %i",why,node,i,res);
+	sign("node[%i,%i][%ac]",node->flags, node->items,
+		nfo->size*node->items, node->data);
+	logBackTrace(NULL);
+	logBackTrace(NULL);
+	skiplevel=-1;
+	anykey();
+//	fatal(why);
+	leave();
+
+     }
+   }
+}
+
+#endif
 
 //---------------------------------------------------------------
 //! moves n records from src.poes to dst.pos
 //---------------------------------------------------------------
 static __inline__
-void recMove(setBtNode *src,int spos, setBtNode *dst, int dpos, 
+void recMove(setBtNode *src,int spos, setBtNode *dst, int dpos,
 	     setBtInfos *nfo, int n)
 {
   recIns(dst,nfo,n,dpos);
   recCopy(src,spos,dst,dpos,nfo,n);
   recDel(src,nfo,n,spos);
+#ifdef __PARANOIA__
+  recCheck(src,nfo,"recmove(src)");
+  recCheck(dst,nfo,"recmove(dst)");
+#endif
 }
 
 
@@ -61,7 +111,12 @@ void recCopy(setBtNode *snode, int spos, setBtNode *dnode, int dpos,
 	   n);
   }
 #endif
-}  
+#ifdef __PARANOIA__
+  recCheck(snode,nfo,"reccopy(src)");
+  recCheck(dnode,nfo,"reccopy(dst)");
+#endif
+
+}
 
 //------------------------------------------------------------------
 //! write a record at position POS
@@ -78,6 +133,10 @@ void recWrt(setBtNode *node, setBtInfos *nfo, int pos, void *src, byte flag)
     *d=flag;
   }
 #endif
+#ifdef __PARANOIA__
+  sign("written: %x[%i]<-%x(%ac)\n",node,pos,src,nfo->size,src);
+#endif
+
 }
     
 
@@ -97,9 +156,13 @@ kStatus recFind(setBtNode *node, setBtInfos *nfo, void *key, int *pos, int l)
 
   enter(DBSTORE|DBMISC,"btree::recFind");
 
-  sign("searching in node %x-",node);
+  sign("searching in node %x(#%i)-",node,node->items);
+#ifdef __REAL_PARANOIA__
+  recCheck(node,nfo,"recfind");
+#endif
   while(low<high) {
     mid=low+(high-low)/2;
+    sign("[%i-<%i>-%i]",low,mid,high);
     res=nfo->cmp(node->data+mid*nfo->size,key);
     if (res==0) {
       sign("-found\n");
@@ -113,14 +176,13 @@ kStatus recFind(setBtNode *node, setBtInfos *nfo, void *key, int *pos, int l)
   }
   sign("search ended @ %i",low);
   *pos=low;
-  //  anykey();
   return intleave((res)?FAIL:SUCCESS);
 }
 
 //-----------------------------------------------------------------
 //! reserve N slots in the block
-/*! If there are N free slots in the _node_, this function will 
- *  move the busy slots from _pos_ by _n_ 
+/*! If there are N free slots in the _node_, this function will
+ *  move the busy slots from _pos_ by _n_
  *  We don't use memcpy because of overlaps
  *///--------------------------------------------------------------
 kStatus recIns(setBtNode *node, setBtInfos *nfo, int n, int pos)
@@ -138,6 +200,10 @@ kStatus recIns(setBtNode *node, setBtInfos *nfo, int n, int pos)
     memcpy(dst,src, nfo->size);
     dst-=nfo->size; src-=nfo->size;
   }
+#ifdef __PARANOIA__
+	/* wiping freed space */
+  memset(node->data+pos*nfo->size,0x5a,n*nfo->size);
+#endif
 #ifdef __USE_FLAGS__
   if (node->flags & BT_HASFLAGS) {
     char *s=node->data+(nfo->max * nfo->size)+pos;
@@ -177,5 +243,8 @@ int recDel(setBtNode *node, setBtInfos *nfo, int n, int pos)
   }
 #endif
   node->items-=n;
+#ifdef __PARANOIA__
+  recCheck(node,nfo,"recDel");
+#endif
   return node->items;
 }
