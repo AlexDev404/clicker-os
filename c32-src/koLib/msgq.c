@@ -23,7 +23,8 @@ group("koLib.share")
 group("kQueue")
 
 export("CTOR")
-kQueue* kmsgNew(int places)
+     //! creates a new message queue with a given amount of slots.
+kQueue* kmsgNew(int places, void *xbase, int xsize)
 {
   kQueue *me=new();
   enter(DBSYNC,"kQueue::kQueue");
@@ -32,6 +33,10 @@ kQueue* kmsgNew(int places)
     me->readnext=0;
     me->writenext=0;
     me->places=places;
+#ifdef __QUEUE_EXTENSION__
+    me->xbase=xbase;
+    me->xsize=xsize;
+#endif
     me->mode=KMSG_LOCKWRITER;
   } else {
     if (me) {
@@ -57,8 +62,12 @@ void kmsgKill(kQueue *q)
 }
 
 export("get")
-//! extract a message out of a queue.
-void kmsgGet(kQueue *q,struct kMsg *target)
+     //! extract a message out of a queue.
+     /*! the first available message of q is copied into target and 
+      *  its slot is freed in q. If no message is available, then 
+      *  the thread will sleep until a message arrives.
+      */
+void kmsgGet(kQueue *q,struct kMsg *target, void *xitem)
 {
   enter(DBSYNC,"kQueue::get");
   sign("waiting a message");
@@ -66,6 +75,8 @@ void kmsgGet(kQueue *q,struct kMsg *target)
   kSysLock(&(q->lock));
   sign("now reading message %i\n",q->readnext);
   *target=q->dat[q->readnext];
+  if (xitem && q->xbase && q->xsize) 
+    memcpy(xitem,q->xbase+q->readnext*q->xsize,q->xsize);
   q->readnext=(q->readnext+1)%q->places;
   kSysUnlock(&(q->lock));
   sign("one place left in message queue\n");
@@ -74,7 +85,12 @@ void kmsgGet(kQueue *q,struct kMsg *target)
 }
 
 export("put")
-void kmsgPut(kQueue *q,struct kMsg *message)
+     //! writes a message to a queue. 
+     /*! The message content is copied into the queue. If no place
+      *  is left, then we just wait for some place to be freed.
+      *  optionnally, a queue extension can receive xitem at xbase[q]
+      */
+void kmsgPut(kQueue *q,struct kMsg *message, void *xitem)
 {
   enter(DBSYNC,"kQueue::put");
   sign("waiting an empty slot");
@@ -91,12 +107,18 @@ void kmsgPut(kQueue *q,struct kMsg *message)
   kSysLock(&(q->lock));
   sign("now writing message %i\n",q->writenext);
   q->dat[q->writenext]=*message;
+#ifdef __QUEUE_EXTENSION__
+  if (xitem && q->xbase && q->xsize)
+    memcpy(q->xbase+q->writenext*q->xsize,xitem,q->xsize);
+#endif
   q->writenext=(q->writenext+1)%q->places;
+
   kSysUnlock(&(q->lock));
   sign("one message dropped in queue\n");
   ksemSignal(q->msg);
   leave();
 }
+
 
 end
 end
