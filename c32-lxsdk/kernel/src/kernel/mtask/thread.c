@@ -46,7 +46,7 @@
 #define DBTSS DBPROC
 
 int setWordCompare(void* key1, void* key2);
-kStatus threadKill(threadID_t id);
+
 
 //! default stack size for the different priviledge levels.
 int defStackSize[]={8192,16384,65536,65536};
@@ -569,7 +569,7 @@ void threadUnshield()
   if (me->shield==0) {
    if (me->stat & KT_KILLING) {
       sign("no more shield, stat=%2x: self-kill",me->stat);
-      threadKill(0);
+      threadKill(0,HYDE_NOWAIT);
    }
   }
 }
@@ -586,7 +586,7 @@ export("kill")
       *  the process' thread set to retrieve the kThread from tssid (so if
       *  we're in the bad process, we just won't find the thread :)
       *///--------------------------------------------------------------------
-kStatus threadKill(threadID_t id)
+kStatus threadKill(threadID_t id,hydeContext *hc)
 {
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
@@ -639,7 +639,7 @@ kStatus threadKill(threadID_t id)
       anykey();
       if (th->stat&KT_TSSOWNER) {
 	int tss=th->TSS_ID;
-	if (procRemoveThread(proc,th->id,0)) {
+	if (procRemoveThread(proc,th->id,0,hc)) {
 	  sign("freeing gdt entry %x\n",tss);
 	  anykey();
 	  segFree(0,tss);
@@ -660,7 +660,7 @@ kStatus threadKill(threadID_t id)
       } else {
 	kUseTrashTask();
       }
-      if (procRemoveThread(proc,th->id,1)) {
+      if (procRemoveThread(proc,th->id,1,hc)) {
 
       }
       threadSuspend();
@@ -678,6 +678,9 @@ export("terminate")
 void threadTerminate(kThread *me)
 {
   enter(DBTSS,"thread::~thread");
+  if (me->sg->dsp_buffer) kfree(me->sg->dsp_buffer);
+  if (me->sg->userSegments) kfree(me->sg->userSegments);
+
   sign("killing stacks\n");
   _freeStack((stkObject*)me->ustack);
   _freeStack((stkObject*)me->sstack);

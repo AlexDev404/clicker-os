@@ -219,7 +219,7 @@ kThread *threadCreate(kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
 void threadShield();
 void threadUnshield();
-kStatus threadKill(threadID_t id);
+kStatus threadKill(threadID_t id,hydeContext *hc);
 #endif
 #endif
 enum scheduler_methods{

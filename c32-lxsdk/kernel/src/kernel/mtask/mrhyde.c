@@ -28,6 +28,12 @@ kdsNamer *mrHydeJobs;
 
 hydeJob* mrHydeDynamicRegistered[HYDE_MAXDYNJOBS];
 
+//! semaphore for accessing hyde_internal_notifier :)
+kSemaphore *hyde_internal_lock;
+//! hyde's internal semaphore for notification of HYDE_SYNC jobs
+kSemaphore *hyde_internal_notifier;
+
+
 symbols group("ksyms")
      export("hydeRegisterJob")
 int hydeRegisterJob(char *name,hydeJob *job)
@@ -57,35 +63,44 @@ export("hydePostJob")
       *  Notification semaphores are allocated on demand (i.e. by the first
       *  time the thread calls a job and asks for a notification.
       */
-void hydePostJob(int code, void* d0, void* d1, void* d2)
+void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext *hc)
 {
   struct kMsg m={code,{d0,d1,d2}};
-  sysGlocals *sg=getSysGlocals();
-  int notify=bitGet(sg->pending_ops_mask,code&HYDE_MESSAGE);
-  kSemaphore *notifier=NULL;
-  if (notify) {
+
+  enter(DBSYNC,"hyde::postJob");
+  switch((unsigned)hc) {
+  case (unsigned)HYDE_NOWAIT:
+    kmsgPut(mrHydeJobList,&m,NULL);
+    break;
+  case (unsigned)HYDE_SYNC:
+    log(KLOG_DEBUG,0,"thread %x calls hyde in experimental SYNC mode",getSysGlocals()->thread);
+    ksemWait(hyde_internal_lock);
     m.code|=HYDE_SIGNALWHENDONE;
-    notifier = sg->pending_ops;
-    if (!notifier) { 
-      notifier=ksemNew(0);
-      sg->pending_ops=notifier;
-      sg->pending_ops_count++;
-    }
+    kmsgPut(mrHydeJobList,&m,hyde_internal_notifier);
+    ksemWait(hyde_internal_notifier);
+    log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
+    ksemSignal(hyde_internal_lock);
+    log(KLOG_DEBUG,0,"thread %x release SYNC access to hyde",getSysGlocals()->thread);
+    break;
+  default:
+    m.code|=HYDE_SIGNALWHENDONE;
+    hc->pending_ops++;
+    kmsgPut(mrHydeJobList,&m,hc->notifier);
   }
-  kmsgPut(mrHydeJobList,&m,notifier);
+  leave();
+  return;
 }
 
 export("hydeWaitJobs")
      //! wait for asynchronous jobs to complete.
-void hydeWaitJobs()
+void hydeWaitJobs(hydeContext *hc)
 {
-  sysGlocals *sg=getSysGlocals();
   enter(DBSYNC,"mrhyde::waitJobs");
-  while(sg->pending_ops_count) {
+  while(hc->pending_ops) {
     log(KLOG_DEBUG,0,"%i pending operations on %x...",
-	sg->pending_ops_count, sg->pending_ops);
-    ksemWait(sg->pending_ops);
-    sg->pending_ops_count--;
+	hc->pending_ops, hc->notifier);
+    ksemWait(hc->notifier);
+    hc->pending_ops--;
   } 
   leave();
 }
@@ -202,6 +217,7 @@ kSemaphore* notifiers[16];
 /**** modinit_h ****/
 kStatus hydeInit()
 {
+  kStatus ok=FAIL;
   stkInit stakInit={size:8192,minsize:2,0x10,0,
 		    dpl:0,flags:STAK_MICROKERNEL};
   moClass *sysStak=moFindClass("systack");
@@ -210,6 +226,12 @@ kStatus hydeInit()
 
   enter(DBINIT,"process::init");
   sign("joblist for Mr Hyde :");
+
+  hyde_internal_lock=ksemNew(1);
+  hyde_internal_notifier=ksemNew(0);
+
+  if (!hyde_internal_lock || !hyde_internal_notifier) 
+    errsign(0,"cannot create internal sems");
   
   mrHydeJobList=kmsgNew(16,notifiers,sizeof(kSemaphore*));
   sign("got %x\n",mrHydeJobList);
@@ -224,11 +246,12 @@ kStatus hydeInit()
       threadActivate(manager);
     }
     log(KLOG_LOG,0,"Mr Hyde task is %4x",manager->TSS_ID);
+    ok=SUCCESS;
   }
-  kdsRegister(NULL,"system.mrhyde.queue",KDS_ATOMIC|KDSA_POINTER,
-	      (kdsValue){ptr:mrHydeJobList});
+  ok=ok && kdsRegister(NULL,"system.mrhyde.queue",KDS_ATOMIC|KDSA_POINTER,
+		       (kdsValue){ptr:mrHydeJobList});
   
-  return intleave(SUCCESS);
+  return intleave(ok);
 }
 
 

@@ -25,7 +25,7 @@ typedef enum kProcFlags {
   KPROC_USER,     //!< ordinary user process
   KPROC_BUGGY,    //!< specially supervised process
   KPROC_LEVEL=3,
-  KPROC_DONTKEEPZOMBIES=4, //!< un thread tu,Ai(B est imm,Ai(Bdiatement d,Ai(Btruit.
+  KPROC_DONTKEEPZOMBIES=4, //!< killed thread is immediately destroyed.
 } kProcFlags;
 
 //! process state
@@ -132,11 +132,28 @@ enum hydeManagerMessages{
 
 #define HYDE_EXTRA(x) (x<<16)
 
+#define HYDE_SYNC NULL
+#define HYDE_NOWAIT ((void*) 0xffffffff)
+
+typedef struct hydeContext {
+  kSemaphore *notifier;
+  int pending_ops;
+} hydeContext;
+
+static inline struct hydeContext hydeContextInit(void) { 
+  return (struct hydeContext) {notifier:ksemNew(0), pending_ops:0};
+}
+static inline void hydeContextRelease(struct hydeContext *hc)
+{
+  if (hc && hc->notifier) ksemKill(hc->notifier);
+  hc->notifier=NULL;
+}
+
 typedef kStatus (hydeJob)(struct kMsg *job);
 
 int hydeRegisterJob(char *name,hydeJob *job);
-void hydePostJob(int code, void* d0, void* d1, void* d2);
-void hydeWaitJobs();
+void hydePostJob(int code, void* d0, void* d1, void* d2, hydeContext* hc);
+void hydeWaitJobs(hydeContext *hc);
 void hydeUnregisterJob(char *name);
 
 

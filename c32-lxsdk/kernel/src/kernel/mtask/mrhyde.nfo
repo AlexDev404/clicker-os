@@ -116,15 +116,15 @@
 	#
 	# Having it for the 'mask' is bothersome. I would prefer something
 	# like
-	# [code]hydePostJob(code,options, HYDE_NOWAIT);[/code]
+	#   hydePostJob(code,options, HYDE_NOWAIT);
 	# for pure asynchronous calls, 
-	# [code]hydePostJob(code, options, HYDE_SYNC);[/code]
+	#   hydePostJob(code, options, HYDE_SYNC);
 	# for pure synchronous calls (or 0 as HYDE_SYNC), and
-	# [code]
+	# 
 	#   hydeContext hc=hydeContextInit();
 	#   for (i=0;i<n;i++) hydePostJob(code, options[i], &hc);
 	#   hydeWaitJobs(hc);
-	# [/code]
+	# 
 	# to wait for a collection of jobs to be done.
 
 

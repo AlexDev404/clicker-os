@@ -12,7 +12,7 @@ struct userResolver {
   dword USSoffset;// resolved offset against USS segment
 };
 
-#ifndef __NO_PENDING_OPS_CONTROL__
+#ifdef __PENDING_OPS_CONTROL__
 #include <koLib/bitfield.h>
 #endif
 
@@ -21,22 +21,22 @@ struct userResolver {
  *  \see ../cake/threads.html cake about threads.
  */
 typedef struct sysGlocals {
-  struct kThread *thread;       //!< thread-structure pointer.
-  struct kDispatcher *dispatch; //!< current thread dispatcher.
-  struct pgSpace *space;        //!< related address space.
-  char *dsp_buffer;             //!< kprint buffer.
+  struct kThread *thread;       //!< thread-structure pointer. [norelease]
+  struct kDispatcher *dispatch; //!< current thread dispatcher.[norelease]
+  struct pgSpace *space;        //!< related address space.    [norelease]
+  char *dsp_buffer;             //!< kprint buffer.      [threadTerminate]
   int dsp_ptr;                  //!< offset in kprint buffer
   int _DbTop;
-  struct userResolver *userSegments; //!< a cache for selector->offset.
-  struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer.
-#ifndef __NO_PENDING_OPS_CONTROL__
+  struct userResolver *userSegments; //!< a cache for selector->offset. [threadTerminate]
+  struct kStringBuffer *kdsToString; //!< kds "toString()" string buffer. [norelease]
+#ifdef __PENDING_OPS_CONTROL__
   //! a semaphore to be signalled when a pending async kernel operation is done
   struct kSemaphore *pending_ops; 
   int pending_ops_count;
   //! and now the mask that tells which operations should be signalled.
   dword pending_ops_mask[bitarray(256,1)];
 #endif
-  struct glocalEvents *events;
+  struct glocalEvents *events; //!< [threadTerminate]
 } sysGlocals;
 
 

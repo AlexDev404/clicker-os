@@ -26,7 +26,7 @@ void user_callback(dword* new_esp0_var, dword eip, dword cs, dword eflags,
 kStatus procCheckGroup(kPid pid, kPid group) ;
 
 void procNewThread(kProcess *proc,struct kThread *thread);
-kStatus procRemoveThread(kProcess *proc, word tss, byte self);
+kStatus procRemoveThread(kProcess *proc, word tss, byte self, hydeContext *hc);
 struct kThread *procFindThread(kProcess *proc, word tss);
 
 

@@ -284,7 +284,7 @@ kStatus init()
   log(KLOG_ERROR,0,"Unable to initialize Module Manager: %s",
       failmessages[level]);
   if (messages) kmsgKill(messages);
-  if (backEnd) threadKill(backEnd->id);
+  if (backEnd) threadKill(backEnd->id,HYDE_SYNC);
   return intleave(FAIL);
 }
 
@@ -294,10 +294,10 @@ kStatus reset()
   if (namestank) kfree(namestank);
   if (filenames) kfree(filenames);
   if (modnames) kfree(modnames);
-  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id);
+  if (backEnd && getSysGlocals()->thread!=backEnd) threadKill(backEnd->id,HYDE_SYNC);
   if (pannel) nfoUnregister("module Manager",pannel);
   log(KLOG_LOG,0,"module manager successfully removed\n");
-  if (getSysGlocals()->thread==backEnd) threadKill(0);
+  if (getSysGlocals()->thread==backEnd) threadKill(0,HYDE_NOWAIT);
   return SUCCESS;
 }
 

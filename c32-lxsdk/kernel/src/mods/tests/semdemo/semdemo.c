@@ -153,8 +153,8 @@ kStatus init()
  fail:
   log(KLOG_ERROR,0,"Cannot initialise semaphore demo module.\n "
       "Releasing resources (threads %x & %x, semaphore %x)",t1,t2,sem);
-  if (t1) threadKill(t1->id);
-  if (t2) threadKill(t2->id);
+  if (t1) threadKill(t1->id,HYDE_SYNC);
+  if (t2) threadKill(t2->id,HYDE_SYNC);
   if (sem) ksemKill(sem);
   return intleave(FAIL);
   
@@ -164,19 +164,15 @@ kStatus reset()
 {
   enter(DBINIT,"semdemo::~semdemo");
   log(KLOG_LOG,0,"stopping demonstration");
-  bitSet(getSysGlocals()->pending_ops_mask,PROC_KILLTHREAD,1);
   sign("killing threads %i & %i",t1->id,t2->id);
   anykey();
-  if (!threadKill(t1->id) ||
-      !threadKill(t2->id))
-    log(KLOG_WARNING,0,"error occured while releasing resources!");
+  if (!threadKill(t1->id,HYDE_SYNC) ||
+      !threadKill(t2->id,HYDE_SYNC))
+    errlog(KLOG_WARNING,0,"error occured while releasing resources!");
   //! make sure the kills have been handled completely ...
   log(KLOG_DEBUG,0,"Waiting for termination to be handled completely");
-  sign("waiting for kill completion...\n");
-  procWaitJobs();
   anykey();
   sign("all done.\n");
-  bitSet(getSysGlocals()->pending_ops_mask,PROC_KILLTHREAD,0);
   anykey();
   sign("releasing semaphore");
 //  ksemKill(sem);

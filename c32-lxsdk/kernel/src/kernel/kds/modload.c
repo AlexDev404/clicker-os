@@ -214,7 +214,7 @@ kStatus modUnlink(kdsModule *mod)
     kThread* t;
     t=(kThread*)lCar(item);
     sign("t@%x ",t);
-    threadKill(t->id);
+    threadKill(t->id,HYDE_SYNC);
   }
   lDiscard(mod->threads);
   for (item=mod->queues;item;item=lCdr(item)) {
@@ -430,7 +430,7 @@ kStatus modAsyncServer(kdsModule *mod, kdefServer *srv)
     return intleave(SUCCESS);
   } else {
     sign("failed!\n");
-    if (thread) threadKill(thread->id);
+    if (thread) threadKill(thread->id,HYDE_SYNC);
     if (queue) kmsgKill(queue);
     return intleave(FAIL);
   }
