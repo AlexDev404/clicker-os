@@ -49,8 +49,10 @@ $(exports): exports.c
 	@ echo "compiling kds-exports ..."
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
+#generates name translations.
+#usage : mkapi.pl <module name> <output file> {<input files>}
 head/api/kernel.sym: exports.c
-	@ perl $(toolpath)/misc/mkapi.pl kernel $< >$@
+	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
 
 exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."
