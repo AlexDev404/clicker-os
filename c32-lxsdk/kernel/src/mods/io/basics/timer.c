@@ -21,5 +21,5 @@ ioResource PIT={
 
 kStatus init()
 {
-  return kdsRegister(NULL,"system.io.ports.PIT",KOBJ(&PIT));
+  return kdsRegister(NULL,"system.io.port.PIT",KOBJ(&PIT));
 }
