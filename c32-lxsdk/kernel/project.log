@@ -2259,3 +2259,10 @@ lunch	That was a real wonderful week end with my faery ... but now i'm
 	to lookup the PG areas while the tree isn't there yet ...
 
 	okayy. I was simply using "scr3" instead of "wcr3" macro :-P
+
+28.04.04
+zzZzZZ	Woo... almost 1am ... i guess it'll be hard to wake up tomorrow !
+zZzZZz	I've almost fixed the PPO thing and the address space cloning is
+ZzZZzz	on a good way .. kds://local now should use PPO objects to locate
+zZZzzZ	things, though it's still generating faults ... need to investigate
+ZZzzZz	this tomorrow ... (err. i mean today... it's tomorrow already :)
