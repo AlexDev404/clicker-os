@@ -20,8 +20,6 @@
 
 using "dev.input":pointing as in;
 
-
-
 #define PRESSED 0x1
 #define MOVING  0x2
 
@@ -39,6 +37,9 @@ using "dev.input":pointing as in;
 #define SELFTEST_PASS       0xAA
 #define SET_DEFAULTSETTINGS 0xF6
 #define SET_SAMPLERATE      0xF3
+#define SET_SCALLING_1_1    0xE6
+#define SET_SCALLING_2_1    0xE7
+#define SET_RESOLUTION      0xE8
 #define GET_STATUS          0xE9
 #define ACKNOWLEDGE         0xFA
 
@@ -54,19 +55,25 @@ typedef union ps2mousePacket{
        unsigned yOverflow:1;
        byte xMovement ;
        byte yMovement ;
+       byte zMovement ; /* only when wheel activated */
     }data;
-    byte raw[3] ;
+    byte raw[4] ;
 }ps2mousePacket ;
 
 typedef struct ps2mouseDevice{
    ioDriver head;
    ioDeviceNfo *dev;
+   unsigned id ;
    unsigned lft:1;
    unsigned rht:1;
    unsigned mid:1;
-   ps2mousePacket packet ;
-   byte bytes ;
-   kport_id port ;
+   unsigned rate ;
+   unsigned resolution;
+   unsigned scalling;
+   unsigned hasWheel:1;
+   ps2mousePacket packet;
+   byte bytes;
+   kport_id port;
 }ps2mouseDevice ;
 
 ioPolicyInfo *policy_ptr;
@@ -81,24 +88,6 @@ kdsImplement *server_ptr;
 kdsService *inpService;
 
 irqHandler mouseHandler={pname:"Mouse"};
-
-server "dev.input" {
-  implements pointing {
-    method listen(ps2mouseDevice *dev, message m){
-      enter(DBIO,"ps2mouse::listen");
-      dev->port = m->port;
-      return intleave(KDSE_OK);
-    }
-  } 
-  on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
-    enter(DBIO,"ps2mouse::wakeup");
-    policy_ptr=pol;
-    server_ptr=imp;
-    sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
-    anykey();
-    leave();
-  }
-}
 
 void mouse_wait(byte a_type)
 {
@@ -128,6 +117,113 @@ byte mouse_read()
 {
   mouse_wait(0);
   return inb(0x60) ;
+}
+
+server "dev.input" {
+  implements pointing {
+    method listen(ps2mouseDevice *dev, message m){
+      enter(DBIO,"ps2mouse::listen");
+      dev->port = m->port;
+      return intleave(KDSE_OK);
+    }
+    method setSampleRate(ps2mouseDevice *dev, message m){
+      byte ack ;
+      enter(DBIO,"ps2mouse::setSampleRate") ;
+      log(KLOG_DEBUG,0,"Sending mouse set sample rate command") ;
+      mouse_write(SET_SAMPLERATE) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge set sample rate command") ;
+        return intleave(FAIL) ;
+      }
+      log(KLOG_DEBUG,0,"Sending mouse sample rate value %i",m->value) ;
+      mouse_write(m->value) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge sample rate %d",m->value) ;
+        return intleave(FAIL) ;
+      }
+      dev->rate = m->value ;
+      return intleave(KDSE_OK) ;
+    }
+    method setResolution(ps2mouseDevice *dev, message m){
+      byte ack ;
+      enter(DBIO,"ps2mouse::setResolution") ;
+      log(KLOG_DEBUG,0,"Sending mouse set resolution command") ;
+      mouse_write(SET_RESOLUTION) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge set resolution command") ;
+        return intleave(FAIL) ;
+      }
+      log(KLOG_DEBUG,0,"Sending mouse resolution value %i",m->value) ;
+      mouse_write(m->value) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge resolution %d",m->value) ;
+        return intleave(FAIL) ;
+      }
+      dev->resolution = m->value ;
+      return intleave(KDSE_OK) ;
+    }
+    method setScalling(ps2mouseDevice *dev, message m){
+      byte ack ;
+      unsigned mode ;
+      enter(DBIO,"ps2mouse::setScalling") ;
+      log(KLOG_DEBUG,0,"Sending mouse set scalling command") ;
+      /* (1 = 1:1, 2 = 2:1) anything else defaults to 1:1 */
+      mode=((m->value==1)||(m->value=2))?m->value:1 ;
+      mouse_write(mode==1?SET_SCALLING_1_1:SET_SCALLING_2_1) ;
+      ack = mouse_read() ;
+      if(ack != ACKNOWLEDGE){
+        /* resend, flag error, etc */
+        log(KLOG_DEBUG,0,"Mouse did not acknowledge set scalling command") ;
+        return intleave(FAIL) ;
+      }
+      dev->scalling = mode ;
+      return intleave(KDSE_OK) ;
+    }
+    method enableWheel(ps2mouseDevice *dev, message m){
+      enter(DBIO,"ps2mouse::enableWheel") ;
+      return intleave(FAIL) ;
+    }
+  }
+  on wakeup(kdsImplement *imp, ioPolicyInfo *pol){
+    enter(DBIO,"ps2mouse::wakeup");
+    policy_ptr=pol;
+    server_ptr=imp;
+    sign("policy_ptr %x server_ptr %x\n", &pol, &imp) ;
+    anykey();
+    leave();
+  }
+}
+
+kStatus mouse_reset(ps2mouseDevice* dev)
+{
+  byte result ;
+
+  log(KLOG_DEBUG,0,"Sending mouse reset command") ;
+  mouse_write(RESET) ;
+  result = mouse_read() ;
+  if(result != ACKNOWLEDGE) // Acknowledge
+  {
+    log(KLOG_DEBUG,0,"Mouse did not acknowledge reset command") ;
+    return FAIL ;
+  }
+  result = mouse_read() ;
+  if(result != SELFTEST_PASS) //self-test passed
+  {
+    log(KLOG_DEBUG,0,"Mouse did not pass self-test") ;
+    return FAIL ;
+  }
+  result = mouse_read() ; //mouse ID
+  log(KLOG_DEBUG,0,"Mouse sent ID %2x",result) ;
+  dev->id = result;
+  return SUCCESS ;
 }
 
 kStatus mouse_enable()
@@ -176,7 +272,7 @@ int _mouseHandler(int no, void *data)
   d->packet.raw[d->bytes++] = inb(0x60);
   /* first byte should have bit 3 sticky. If not, we're out of synch */
   if (!d->packet.data.reserved && d->bytes==1) d->bytes=0;
-  if(d->bytes>=3){
+  if(d->bytes>=3 /*+ d->hasWheel*/){
     d->bytes=0;
 
     if (d->lft != d->packet.data.lft){
@@ -225,11 +321,9 @@ kStatus attachDevice(ioDeviceNfo *dev)
   sign("adding instance for inp#%i",d->head.id);
   // anykey();
   kSysLock(&interrupts);
-
+  mouse_reset(&d) ;
   mouse_enable();
-
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)d,IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
-
   kSysUnlock(&interrupts);
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
   kprintc(&(banners[1]),"%C.:has mouse:.",CON_GOTO(42,0),d->port);
