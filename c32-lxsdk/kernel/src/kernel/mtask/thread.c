@@ -758,6 +758,7 @@ kStatus killThreadJob(struct kMsg *job) {
   if (spc!=pgCurrSpace()) pgSwitchSpace(spc);
   log(KLOG_LOG,0,"terminating thread %4x:%4x",thr->pid,thr->TSS_ID);
   threadTerminate(thr);
+  return FAIL; // will *never* return ;)
 }
 
 //---------------------------------------------------------------------

@@ -1,11 +1,13 @@
-/********************************************************
- ** Implementing glocal tracking array for X86.        **
- **----------------------------------------------------**
- ** We expect the %gs segment to point at the kTracker **
- ** structure.                                         **
- **----------------------------------------------------**
- ** Initial release: pype@24.08.04                     **
- *******************************************************/
+/**********************************************************
+ ** Implementing glocal tracking array for X86.          **
+ **------------------------------------------------------**
+ ** We expect the %gs segment to point at the kTracker   **
+ ** structure. The __kr_ready() macro allows us to check **
+ ** if this is the case, assuming that interrupt calls   **
+ ** have cleared any userworld-defined GS value ...      **
+ **------------------------------------------------------**
+ ** Initial release: pype@24.08.04                       **
+ *********************************************************/
 
 #ifndef __X86_TRACKING_H
 #define __X86_TRACKING_H
@@ -26,6 +28,18 @@ static inline void __kr_set_point(kRecovery* kr)
 {
   asm volatile  ("movl %0,%%gs:%1"::
 		"r"(kr),"m"(((kTracker*)0)->recovery));
+}
+
+static inline kStatus __kr_ready(void)
+{
+  kStatus ok;
+  asm volatile("mov %%gs,%0":"=g"(ok));
+  return ok;
+}
+
+static inline void __kr_load_segment(word segment)
+{
+  asm volatile("mov %0,%%gs"::"g"(segment));
 }
 
 
@@ -74,5 +88,11 @@ static inline void* __kr_get_stack(void)
    asm  ("mov %%ebp,%0":"=g"(ebp));
    return (void*) ebp;
 }
+
+struct kTrackerInternals {
+  unsigned size;
+  word segment;
+  kTracker _;
+};
 
 #endif

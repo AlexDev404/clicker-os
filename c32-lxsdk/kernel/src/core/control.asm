@@ -138,7 +138,7 @@ processIrq:
         push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx,0                ; by default, %GS has no value.
 	mov ds,cx
         mov es,cx
 	mov gs,bx
@@ -160,7 +160,7 @@ processIrqa0:
 	push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx,0                ; %GS has no default value
 	mov ds,cx
 	mov es,cx
 	mov gs,bx
@@ -186,7 +186,7 @@ processException:
 .kernlevel:
 	mpush ss,gs,fs,ds,es
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx,0
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
@@ -216,7 +216,7 @@ processException:
 
 	mpush gs,fs,ds,es
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx,0
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
@@ -238,7 +238,7 @@ processException:
 	mpush dword[ebp+erVmShot._ds],dword[ebp+erVmShot._es]
 
 	mov ax,S_dataos
-	mov bx,S_zeroos
+	mov bx,0
 	mov ds,ax
 	mov gs,bx
 	mov es,ax
@@ -263,7 +263,7 @@ _processSyscall:
 	push es
 	push gs
 	mov cx,S_dataos		; set segment
-	mov bx,S_zeroos
+	mov bx,0
 	mov ds,cx
 	mov es,cx
 	mov gs,bx

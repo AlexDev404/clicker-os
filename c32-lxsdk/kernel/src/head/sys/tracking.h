@@ -10,12 +10,7 @@
 #ifndef __TRACKING_H
 #define __TRACKING_H
 
-//! structure of the thread "lastchance" function.
-/*! the resumer is a function that is invoqued by a killer thread to remove
- *  the killed thread from some wait item properly. It allows clean destruction
- *  of a thread even if it's in a KT_SLEEP state.
- */
-typedef kStatus (kResumeFct)(void*,struct kThread*);
+typedef kStatus (kResumeFct)(void* item);
 
 //! take the recovery point (see kRecovery)
 /*! the cancel function will have the same argument convention as the
@@ -34,6 +29,8 @@ typedef struct kRecovery {
   struct kRecovery *prev;
   unsigned firstres;
   void* stackbase;
+  char *pname;
+  int dblevel;
   kCancelFct *cancel;
 } kRecovery;
 
@@ -50,6 +47,7 @@ typedef struct kTracker {
   kResumer res[0];
 } kTracker;
 
+void krLazyInit(struct sysGlocals* sg);
 
 #ifdef __IA32__
 #include <x86/tracking.h>
@@ -61,12 +59,14 @@ typedef struct kTracker {
 //! declares kr as the new recovery point, using cancel.
 /*! the recovery point is chained and values filled appropriately
  */
-static inline void krSetup(kRecovery* kr, kCancelFct *cancel)
+static inline void krSetup(kRecovery* kr, kCancelFct *cancel, char* pname)
 {
+  if (!__kr_ready()) krLazyInit(NULL);
   kr->prev =     __kr_get_point();
   kr->firstres=  __kr_get_index();
   kr->stackbase= __kr_get_stack();
   kr->cancel=    cancel;
+  kr->pname =    pname;
   __kr_set_point(kr);
 }
 

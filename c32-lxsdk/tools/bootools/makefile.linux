@@ -1,4 +1,6 @@
 # -*- makefile -*-
+# We have a small tool (exe2boot) that reads MZ exe files (SOS),
+# perform relocation
 include $(CLICKER)/tools/config.$(OSTYPE)
 BLOCKSIZE=512
 tools = pad exe2boot pad2 config
@@ -69,11 +71,11 @@ bootsect.bin: bootsect.asm defs.ash toload.ash util.asm
 
 toload.ash: $(sos) exe2boot
 	@echo "generating $(sos) localisation infos"
-	exe2boot $(sos) >toload.ash
+	./exe2boot $(sos) >toload.ash
 
 sos.bin: $(sos)
 	@echo "generating $(sos) localisation infos"
-	exe2boot $(sos) >toload.ash
+	./exe2boot $(sos) >toload.ash
 
 config: cfgmaker.c
 	@echo "making tool $<"

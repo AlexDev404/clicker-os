@@ -11,12 +11,6 @@
 
 #include <api/kernel.api>
 
-
-/*#define avlAdd setAvlClass.add
-  #define avlFind setAvlClass.find
-*/
-
-
 #include <sys/global.h>
 
 #define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
@@ -30,7 +24,6 @@
 #include <sys/kds.h>
 #include <sys/thread.h>
 #include <file/program.h>
-//#include <einstein.h>
 #include <mem/prog.h>
 #include <mem/stack.h>
 #include <x86/descrtbl.h>
@@ -51,11 +44,6 @@ extern moClass progCoreClass;
 
 #define usrCheck(x,s) (x>=0 && x<s)
 
-/*symbols
-  import("koLib.cellProvider")
-  struct cmControl *kolistCellProvider=NULL;
-  end
-*/
 #include "helpers.c"
 
 /*! \addtogroup moduser
@@ -72,6 +60,11 @@ struct kProcessClass userProgramClass = {
 
 symbols group("system.templates.thread")
      export("program")
+
+     //! creates a thread for user-level.
+     /*! this is the offered template for user-level programs and
+      *  will usually be called through progDoThread.
+      */
 kThread* _userlevelThreadCtor(void (*entry)()) {
   kProcess *pnfo=getSysGlocals()->thread->pnfo;
 
@@ -98,6 +91,7 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   if (!(stackClass=moFindClass(STK_MAGIC)))
 	errlog(KLOG_SEVERE,KERR_NOENT,"STAK class not found !");
   sign("%x\n",stackClass);
+
   sign("creating a new STAK object...");
   if (!(params.stack=stackClass->create(stackClass,&sp)))
 	errlog(KLOG_ERROR,0,"Cannot create a STAK object");
@@ -115,6 +109,16 @@ end
 
 #undef __FAIL_LEAVE(x)  //#
 #define __FAIL_LEAVE(x) xleave(kThread*,x) //#
+//! handles a prog_entry_head in the initialization table
+/*! this function  will load the thread template's name from the file img,
+ *  locate the template in KDS and then use it to build the thread.
+ *
+ *  Any access control (avoiding to build certain type of thread at 
+ *  some programs) should occur here.
+ *
+ *  Note that the 'PROG' entry must have been found before this can be called
+ *  so that a process class exists.
+ */
 kThread* //#!type
 progDoThread(sfsFileImage *img, prog_header *hdr,
 	     struct prog_entry_thread *_e,int prog)
@@ -126,7 +130,8 @@ progDoThread(sfsFileImage *img, prog_header *hdr,
 
   enter(DBPROC|DBFILE|DBSUB,"prog::thread");
 
-  if (!prog) errlog(KLOG_ERROR,KERR_FORMAT,"prog-binterpreter: thread before prog");
+  if (!prog) 
+    errlog(KLOG_ERROR,KERR_FORMAT,"prog-binterpreter: thread before prog");
 
   _read(_e->template_name,nl,name,"thread template name");
   name[_e->namelen]=0;
@@ -139,6 +144,8 @@ progDoThread(sfsFileImage *img, prog_header *hdr,
 }
 
 
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 //--------------------------------------------------------------------
 //! process the memory object creation entries.
 /*! This function retrieve the requested memory class, loads the
@@ -156,8 +163,6 @@ progDoThread(sfsFileImage *img, prog_header *hdr,
  *         set to -1, which enforces 'target' skip. As a side effect,
  *         none of the entries before 'prog' will get a resource slot.
  *///------------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 moObject* //#!type
 progDoMemobj(sfsFileImage * img,prog_header *hdr,
 	     struct prog_entry_memobj *_e,int limit,char *name)
@@ -213,12 +218,13 @@ progDoMemobj(sfsFileImage * img,prog_header *hdr,
 //-----------------------------------------------------------
 //! handle special initialisation for program memory objects.
 /*! Especially, process infos structure is updated.
+ *  a kernel resource is created and its slot in KRES segment
+ *  is returned.
  *///--------------------------------------------------------
 int progDoProg(progObject *mo, kProcess *pnfo,int* limit)
 {
   kResource res;
   int progRes;
-  //  progController *pc=(progController*)(mo->controller);
 
   enter(DBFILE|DBPROC|DBSUB,"prog::process-init");
   if (*limit != -1)

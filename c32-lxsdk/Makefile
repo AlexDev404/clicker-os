@@ -12,6 +12,8 @@ _tools:
 	@ echo "re-building tools"
 	@ $(MAKE) -C tools all
 _kernel:
+	@ echo "compiler $CC (gcc 2.95.3 expected)"
+	@ $(CC) -v
 	@ echo "re-building kernel & modules"
 	@ $(MAKE) -C kernel all
 

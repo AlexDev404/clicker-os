@@ -176,7 +176,7 @@ kStatus krtUnregister(kRefTable *me,unsigned *addr)
       krtRealloc(me,me->free);
     }    
   }
-  leave();
+  return intleave(SUCCESS);
 }
 
 end // group kRefTable
