@@ -259,9 +259,9 @@ static void _map(moImportObject *import, pgEntry *remote,
   pgListDrop(lst);
 }
 
-
+group "ksyms.kds" {
 //! undo a mapping.
-void release(moImportObject *import, void* mapping, int nbpages)
+void public kimportRelease(moImportObject *import, void* mapping, int nbpages)
 {
   mmAddr_t frames[nbpages];
   vaddr_t from=l2a(mapping), to=l2a(mapping)+nbpages*PG_SIZE;
@@ -277,3 +277,18 @@ void release(moImportObject *import, void* mapping, int nbpages)
   }
 }
 
+//! do a mapping.
+void* public kimportMap(moImportObject *import, mmAddr_t remote, 
+		       unsigned from, mmPages_t nbpages) 
+{
+  pgEntry *remote_mapped=pgcacheMap(import->cache,remote);
+  unsigned zone=_findmatch(import, remote_mapped, nbpages, from);
+  
+  if (zone==-1) {
+    zone=pgGetZone(import->table, nbpages);
+    if (zone==-1) return NULL;
+    _map(import, remote_mapped, nbpages, from, zone);
+  }
+  
+  return a2l(import->base+PG_SIZE*zone);
+}
