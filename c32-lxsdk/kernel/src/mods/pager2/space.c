@@ -575,10 +575,10 @@ kStatus spaceInit()
   ok=procRegisterJob("newProcess",newProcessJob);
   ok=ok && procRegisterJob("killProcess",killProcessJob);
 
-  sign("creating a new AVL tree for address spaces (avlCtor=%x)...\n",
-	avlCtor);
+  sign("creating a new AVL tree for address spaces (avlNew=%x)...\n",
+	avlNew);
   if (ok) {
-    addressSpaces=avlCtor(sizeof(pgSpace),sizeof(dword),setIntCompare);
+    addressSpaces=avlNew(sizeof(pgSpace),sizeof(dword),setIntCompare);
     if (addressSpaces) avlAdd(addressSpaces,pgCurrSpace(),NULL);
   }
   sign("all done\n");

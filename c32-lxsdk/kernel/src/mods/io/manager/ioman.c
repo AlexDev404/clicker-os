@@ -84,7 +84,7 @@ dword ioLookup(kdsRecognizer* oracle, kdsObject obj,
   switch(*path) {
   case '*':
     sign("building field enumerator");
-    v=(dword) acCtor((res->clss<IO_DMACHANNEL)?mio_fields:irqdma_fields);
+    v=(dword) acNew((res->clss<IO_DMACHANNEL)?mio_fields:irqdma_fields);
     tp=KDS_ATOMIC|KDSA_POINTER;
     break;
   case 'I':
@@ -207,7 +207,7 @@ kStatus init()
     }
     
     for (i=IO_INVALID+1; i<IO_MAXCLASSES; i++) {
-      if (!(check[i]=avlCtor(sizeof(struct ioHolder),sizeof(ioResource*),
+      if (!(check[i]=avlNew(sizeof(struct ioHolder),sizeof(ioResource*),
 			     ioCompare)))
 	errlog(KLOG_LOG,0,"cannot create resources checker for system.io");
     }
@@ -229,7 +229,7 @@ kStatus reset()
   int i;
 
   for (i=IO_INVALID+1; i<IO_MAXCLASSES; i++) {
-    avlDtor(check[i]);
+    avlKill(check[i]);
   }
   
   for (i=0; classes[i]; i++) {

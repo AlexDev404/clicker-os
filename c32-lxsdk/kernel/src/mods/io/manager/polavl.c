@@ -120,7 +120,7 @@ newPolInfo()
       implst:NULL,
       lock: ksemNew(1),
    };
-   pol->tree=avlCtor(sizeof(struct ioPolicyEntry),sizeof(ioDevID),setIntCompare);
+   pol->tree=avlNew(sizeof(struct ioPolicyEntry),sizeof(ioDevID),setIntCompare);
    cache_flush(pol);
 
    if (!pol->tree) {

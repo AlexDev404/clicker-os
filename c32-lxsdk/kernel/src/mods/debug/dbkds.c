@@ -154,7 +154,7 @@ void dbknRefreshAll()
       sign(".");
     }
     sign("releasing cursor\n");
-    c->_class->dtor(c);
+    c->_class->kill(c);
     }
   }
   sign("done\n");

@@ -29,7 +29,7 @@
 
 typedef void (postjobType)(int,void*,void*,void*);
 
-#define avlCtor setAvlClass.ctor
+#define avlNew setAvlClass.new
 #define avlMap setAvlClass.map
 
 
@@ -169,7 +169,7 @@ kProcess *procCreate(struct pgSpace *space, char *name,kProcFlags flgs)
   }
 
   sign("creating threads tree");
-  newProc->threads=avlCtor(sizeof(kThread),sizeof(word),setWordCompare);
+  newProc->threads=avlNew(sizeof(kThread),sizeof(word),setWordCompare);
   memcpy(newProc->progname,name,namelen>16?16:namelen);
 
   sign("storing PID");

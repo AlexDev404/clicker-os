@@ -60,7 +60,8 @@ group("koLib.set.array")
 /*! in order to make the destruction easier, the item and setcursor_object
  *  structures are merged in a single kalloc() call.
  */
-setcursor_object *acCtor(char **array) {
+setcursor_object *acNew(char **array) 
+{
   setcursor_object *obj=kalloc(KMEM_KERNEL,sizeof(setcursor_object)
 			       +sizeof(struct item));
   struct item *it=(struct item*)(obj+1);

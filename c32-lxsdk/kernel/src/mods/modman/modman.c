@@ -227,7 +227,7 @@ modmanRefreshList()
 	sign(".");
 	}
     sign("releasing cursor\n");
-    c->_class->dtor(c);
+    c->_class->kill(c);
     nbInstalledMods=i;
     if (modSelected>=nbInstalledMods) modSelected=nbInstalledMods-1;
     leave();
