@@ -14,18 +14,21 @@
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
  *************************************************************/
-#define __MODULE__
+//#define __MODULE__
+#include <api/kernel.api>
+#include <api/process.api>
 #include <sys/global.h>
 #include <koLib/share.h>
 #include <sys/thread.h>
 #include <sys/resource.h>
-#include <sys/display.h>
-#include <sys/showinfo.h>
+//#include <sys/display.h>
+//#include <sys/showinfo.h>
+#include <api/shower.h>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <mem/paging.h>
-#include <mem/pager2.h>
+//#include <mem/pager2.h>
 #include <api/process.h>
 #include <koLib/setavl.h>
 #include <slang.h>
@@ -48,6 +51,8 @@ kdsService *tester;
 int viewed;
 int lastViewable;
 struct pidmsg showed[20];
+
+#ifdef __MULTIPLE_ADDRESS_SPACE
 
 #define pgMapPtrs(x,y) (void*)pgMap(x,y)
 
@@ -83,12 +88,20 @@ fail:
   if (directory) pgUnmap(1,(dword)directory);
   return xleave(void*,page+(linear%PG_SIZE));
 }
-
+#define xUnmap(x) pgUnmap(1,(dword)x)
+#else
+void *xMapPage(pgSpace *space,dword linear)
+{
+  return (void*) linear;
+}
+#define xUnmap(x)
+#define spaceSearch(pdbr) (pgCurrSpace()->pdbr_copy==(pdbr))?pgCurrSpace():NULL
+#endif
 
 kStatus init()
 {
   enter(DBINIT,"process Shower::init");
-  _init();
+  //  _init();
   if (!(pannel=nfoRegister("process",procmanDisplay)))
     return intleave(FAIL);
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
@@ -205,7 +218,7 @@ char threadStatus[]={
 
 
 
-displayThreadsPannel(console *con)
+void displayThreadsPannel(console *con)
 {
   kProcess *proc=showed[viewed].proc;
   kThread *athread=NULL;
@@ -231,7 +244,7 @@ displayThreadsPannel(console *con)
 		mapping=1;
 	} else thrds=proc->threads;
 
-	lister=avlMap(thrds);
+	lister=(avlcursor_object*)avlMap(thrds);
 
 	for (athread=(kThread*)lister->_class->move(lister,SET_SEEKBOF),max=0;
 	     athread && max<10;
@@ -245,12 +258,12 @@ displayThreadsPannel(console *con)
 		(athread->stat&KT_KILLING)?'k':'-'
 	     );
 	}
-	if (mapping) pgUnmap(1,(dword)thrds);
+	if (mapping) xUnmap(thrds);
   }
   leave();
 }
 
-displayResourcesPannel(console *con)
+kStatus displayResourcesPannel(console *con)
 {
   kresSegment *res=NULL;
   int mapping=0;
@@ -294,12 +307,12 @@ displayResourcesPannel(console *con)
        }
      }
 
-     if (mapping) pgUnmap(1,(dword)res);
+     if (mapping) xUnmap(res);
   }
-  leave();
+  return intleave(SUCCESS);
 }
 
-displaySpacePannel(console *con)
+void displaySpacePannel(console *con)
 {
   pgSpace *spc,*ref=showed[viewed].proc->space;
 
@@ -349,7 +362,7 @@ method("refresh") _refresh(void *s,console *con){
   default:
   }
   }
-
+  return KDSE_OK;
 }
 end
 end
@@ -408,7 +421,7 @@ void procmanDisplay(console *con)
 {
    enter(DBNFO,"procman::display");
    kprintc(con,"%C",CON_CLEAR);
-   printbox(con,0,2,80,21,*pBigBox);
+   printbox(con,0,2,80,21,bigBox);
 
    sendRefresh(con);
    printvline(con,40,2,20,209,207,179);
@@ -426,6 +439,10 @@ void procmanDisplay(console *con)
    leave();
 
 }
+
+client("sys.showinfo","basic") nfoClient;
+client("display","box") boxClient;
+client("sys.process","pidTable") pidClient;
 
 service("showers","default")
 interface("process",{"refresh"});
