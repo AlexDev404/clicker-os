@@ -66,5 +66,7 @@ dword kdsHash(char *name);
 struct kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
 				  struct kdsBinding *tgt);
 char *_nextToken(char *c);
+
+extern kdsRecognizer kModRecognizer;
 #endif
 

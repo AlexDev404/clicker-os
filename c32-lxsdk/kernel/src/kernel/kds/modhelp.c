@@ -12,8 +12,12 @@
  **  pype - 07.05.04 - allow automagic linking to objects.
  *****************************************************************************/
 @plugin "list.pl"
+
+#include <sys/global.h>
+#include <sys/kds.h>
 #include <koLib/strbuff.h>
 #include <sys/kvars.h>
+#include <sys/modules.h>
 #include "noexport.h"
 //#define __PARANOIA__
 
@@ -33,16 +37,15 @@
  *///--------------------------------------------------------------------------
 kStatus modExportOneSymbol(kdefSyms *def)
 {
-  //  char *interned;
+  kdsValue v={ptr:def->value};
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("registering ...");
   anykey();
-  if(!kdsRegister(modNamers[0],def->name,kdsExportType(def->type),
-		  (kdsValue){ptr:def->value})) {
+  if(!kdsRegister(modNamers[0],def->name,kdsExportType(def->type),v)) {
     sign("discarding ...");
     anykey();
-
+    
     kdsLookup(modNamers[0],def->name,&type);
     if (type!=KDS_INVALID)
       log(KLOG_WARNING,KERR_SYMDUP,"symbol %s already registered\n",def->name);
@@ -67,11 +70,11 @@ kStatus modRemoveOneSymbol(kdefSyms *def,kdsModule *referrer)
   byte type;
   enter(DBINIT|DBKDS|DBSUB,"mod::removeOneSymbol");
   
-  ptr=kdsLookup(car modNamers),def->name,&type).ptr;
+  ptr=kdsLookup(modNamers[0],def->name,&type).ptr;
   if (type==(KDS_ATOMIC|KDSA_POINTER) && ptr>=referrer->base &&
       ptr<referrer->base+referrer->size) {
     sign("symbol is about to be unregistered");
-    return intleave(kdsUnregister(lCar(modNamers),def->name));
+    return intleave(kdsUnregister(modNamers[0],def->name));
   }
   return intleave(SUCCESS); // << we weren't supposed to removed it :)
 }
@@ -84,12 +87,12 @@ kStatus modCreateGroup(kdefSyms *def)
 
   enter(DBKDS|DBINIT|DBSUB,"mod::createGroup");
   sign("checking existence ...\n");
-  n=kdsLookup(lCar(modNamers),def->name,&type).set;
+  n=kdsLookup(modNamers[0],def->name,&type).set;
   sign("type=%i",type);
   switch (type&KDS_TYPEMASK) {
   case  KDS_INVALID:
     sign("creating...\n");
-    if(!(n=(kdsNamer*)kdsRegister(lCar(modNamers),
+    if(!(n=(kdsNamer*)kdsRegister(modNamers[0],
 				  /** register handles internment
 				   *  c=kdsIntern(lCar(modNamers)->dom,def->name),
 				   */
@@ -109,7 +112,7 @@ kStatus modCreateGroup(kdefSyms *def)
    /*
     * for identifications purpose, we push a 'nil' before the object namer
     */
-   kdsNamer* newNamer=(kdsNamer*)kdsWrapObject(lCar(modNamers),n);
+   kdsNamer* newNamer=(kdsNamer*)kdsWrapObject(modNamers[0],n);
    modNamers=lCons(newNamer,lCons((void*)-1,modNamers));
    return intleave(newNamer!=NULL);
    break;
@@ -127,7 +130,7 @@ kStatus modImportOneSymbol(kdsModule *mod,kdefSyms *def)
 
   enter(DBKDS|DBINIT|DBSUB,"mod::importOne");
 
-  v=kdsLookup(lCar(modNamers),def->name,&type);
+  v=kdsLookup(modNamers[0],def->name,&type);
   if (type==(KDS_ATOMIC|KDSA_POINTER))
      rmodFindOwner(v.ptr,mod);
 
@@ -165,7 +168,7 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
   } xr;
 
   enter(DBKDS|DBINIT|DBSUB,"mod::auto-importOne");
-  v=kdsLookup(lCar(modNamers),def->name,&type);
+  v=kdsLookup(modNamers[0],def->name,&type);
   if (type==KDS_INVALID||type==KDS_SET) {
     errlog(KLOG_ERROR,KERR_SYMMISS,
 	   "missing/bad-typed mandatory symbol '%s'",def->name);
@@ -237,12 +240,15 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 
       break;
     case KDSX_ENDGROUP: {
-      kdsNamer *previous=lCar(modNamers);
+      kdsNamer *previous=modNamers[0];
       sign("end of group\n");
       if (!(modNamers=lCdr(modNamers)))
 	log(KLOG_ERROR,KERR_MODSTRUCT,"unbalanced group lines");
       anykey();
-      if (lCar(modNamers)==(void*)-1) {
+      // @list -- todo ...
+      // need to change the regexp so that only ']' is picked up but other tokens
+      // are still left @_@
+      if (modNamers[0]==(void*)-1) {
 	sign("wrapper destruction");
 	kdsNamerKill(previous);
 	if (!(modNamers=lCdr(modNamers)))
@@ -475,9 +481,6 @@ kStatus rmodAdd(kdsModule *mod)
   return intleave(FAIL);
 }
 
-#undef KOLIST_ITEM_TYPE
-#define KOLIST_ITEM_TYPE kdsModule*
-
 kStatus rmodDel(kdsModule *mod)
 {
   rmod_object *obj;
@@ -485,15 +488,15 @@ kStatus rmodDel(kdsModule *mod)
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
   obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {
-    koList *m;
+    @list(kdsModule*) m;
     sign("received handler@%x",obj);
     anykey();
     kfree(obj);
     sign("decreasing refcount for dependencies:");
     anykey();
     for (m=mod->depends;m;m=lCdr(m)) {
-      sign("[%s]",lCar(m));
-      lCar(m)->refcount--;
+      sign("[%s]",m[0]);
+      (car m)->refcount--;
     }
     sign("done.\n dropping list...");
     lDiscard(mod->depends);
@@ -521,11 +524,11 @@ kStatus rmodFindOwner(void *sym, kdsModule *requester)
   enter(DBKDS|DBSTORE,"rmod::findOwner");
   if (obj) {
     kdsModule *exporter=obj->mod;
-    koList *kl;
+    @list(kdsModule *) kl;
 
     sign("looking for %s in %s dependencies",exporter->name,requester->name);
     for(kl=requester->depends;kl;kl=lCdr(kl)) {
-      if (lCar(kl) == exporter) return intleave(SUCCESS);
+      if (kl[0] == exporter) return intleave(SUCCESS);
       sign(".");
     }
     sign("not found.\n adding new dependency");
@@ -534,8 +537,6 @@ kStatus rmodFindOwner(void *sym, kdsModule *requester)
     return intleave(SUCCESS);
   } else errsign(KERR_UNKNOWN,"symbol in unknonw region");
 }
-
-#undef KOLIST_ITEM_TYPE
 
 kStatus rmodInit()
 {

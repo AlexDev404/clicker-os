@@ -15,6 +15,7 @@
 #    receive successive values.
 
 use Tokens::Filter;
+use Tokens::Context;
 
 $ENV{C32QUIET} or print STDERR "[list.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
@@ -66,8 +67,8 @@ sub list_declaration_hook
     my ($mode, $tagname)=@_;
     my $code=new Tokens::Filter((@_)[2,3]);
 
-    print STDERR $code->show;
-    print STDERR "rewriting $tagname in $mode context ...\n";
+    $QUIET or print STDERR $code->show;
+    $QUIET or print STDERR "rewriting $tagname in $mode context ...\n";
 
     if ($code->match (0,qw(THIS LIST WORD))) {
 	my $type=$code->content(1);
@@ -91,23 +92,23 @@ sub list_declaration_hook
 	die "invalid construct list($type) $name->{type}";
     }
 
-    print STDERR "done: ". $code->show ."\n";
+    $QUIET or print STDERR "done: ". $code->show ."\n";
     return 1;
 }
 
 # this function gets called when a list pointer is seen somewhere.
 sub list_use_hook
 {
-    print STDERR "processing [ @_ ]\n";
+  $QUIET or print STDERR "processing [ @_ ]\n";
 
     my ($mode, $tagname)=@_;
     my $code=new Tokens::Filter((@_)[2,3]);
 
-    print STDERR "rewriting list($tagname) in $mode context ...\n";
-    print STDERR $code->show."\n";
-    if ($code->match(0,qw(THIS OPER:[ NUMB OPER:]))) {
+    $QUIET or print STDERR "rewriting list($tagname) in $mode context ...\n";
+    $QUIET or print STDERR $code->show."\n";
+    if ($code->match(0,qw(THIS OPER:[ NUMB OPER::](.*)))) {
       my $num=$code->content(2);
-      $code->content(0,"lxCar($tagname,","lCdr("x$num,$code->toString,
+      $code->content(0,"lxCar($tagname,","lCdr("x$num,$code->toString.
 		     ")"x($num+1));
     } elsif ($code->match(1,qw(WORD:cdr THIS))) {
 	$code->content(0,"lCdr(",$code->toString.")");
@@ -115,7 +116,7 @@ sub list_use_hook
 	$code->content(0,"lxCar($tagname,",$code->toString.")");
     }
 
-    print STDERR "done: ".$code->show;
-
+    $QUIET or print STDERR "done: ".$code->show;
+    return 1;
 }
 

@@ -42,7 +42,7 @@ KoLibObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 
 KdsObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
-	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o)
+	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o bin/modhelp.o)
 
 TaskObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/thread.o bin/dispatch.o bin/defsched.o bin/process.o\

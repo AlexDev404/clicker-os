@@ -39,6 +39,7 @@ client "sys.files":map as sfs;
 #include <sys/sos.h>
 #include <sys/modules.h>
 #include <sys/kdsobj.h>
+#include <koLib/strbuff.h>
 #include <sys/tracking.h>
 #include "kds/noexport.h"
 
@@ -139,9 +140,6 @@ kStatus modCreateDefaultSets()
   anykey();
   return intleave(SUCCESS);
 }
-
-#include "kds/modhelp.c"
-
 
 
 //-------------------------------------------------------------------
