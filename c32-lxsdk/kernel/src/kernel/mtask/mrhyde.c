@@ -114,7 +114,7 @@ kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2
     break;
   case (unsigned)HYDE_SYNC: {
     kThread *th=getSysGlocals()->thread;
-    kport_id port=kpDefault();
+    kPort port=kpDefault();
     struct _Msg reply;
 
     log(KLOG_DEBUG,0,"thread %x calls hyde: SYNC@%i", th->TSS_ID,port);
@@ -182,7 +182,7 @@ void mrHyde()
 {
   int code;
   struct kMsg job;
-  kport_id notify;
+  kPort notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
     kStatus ok=FAIL;
@@ -261,7 +261,7 @@ kStatus hydeInit()
     errsign(0,"cannot create internal sems");
   */
 
-  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kport_id));
+  mrHydeJobList=kmsgNew(16,notifiers,sizeof(kPort));
   sign("got %x\n",mrHydeJobList);
 
   sign("stack for Mr Hyde...");

@@ -94,7 +94,7 @@ struct _Msg {
   unsigned data[3];
 };
 
-typedef unsigned kport_id;
+typedef unsigned kPort;
 //! a process identifier
 /*! This can actually identify either a single process or a group of
  *  processes according to the value of KPID_MODEMASK.

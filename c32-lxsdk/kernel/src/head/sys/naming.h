@@ -149,26 +149,6 @@ typedef unsigned kdsSerial;
 #define kdsGetGlobalType(pnamer) ((pnamer->flags & 0x70)>>4)
 
 
-//! rules for a namespace domain.
-typedef struct kdsDomain {
-  char *name; //!< a symbolic name for identification purposes.
-  struct kProcess *owner; //!< the process that contains the domain.
-  /*!< owner is NULL for domains located in microkernel area.
-   */
-  unsigned xchg; //!< the port.
-  
-  struct kdsNamer* root; //!< the root namer for this domain.
-  vset_class *vset; //!< the preference for storage classes
-  vset_class *reverse; //!< the preference for reverse index 
-  
-  int (*sizeup)(int); //!< the size-increaser to be given to VSETs.
-  void* (*alloc)(int size); //!< memory allocation function (for namers, etc.)
-  kStatus (*free)(void*); //!< memory free function (for namers, etc.)
-
-  struct kdsNamer *interner; //!< place where strings are interned.
-} kdsDomain;
-
-
 //! structure of the bindings-registerer (the Namer)
 typedef struct kdsNamer {
   char *name; //!< identifier of this namer in 
@@ -228,10 +208,10 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type);
 char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
 kStatus kdsUnregister(kdsNamer *n, char *path);
-kdsNamer* kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize);
-char *kdsIntern(kdsDomain*, char *ext);
-char* kdsValidate(kdsDomain*, char *i);
-void kdsDiscard(kdsDomain*, char* i);
+kdsNamer* kdsNamerNew(struct kdsDomain* dom, kdsNamerFlags rights, int hintsize);
+char *kdsIntern(struct kdsDomain*, char *ext);
+char* kdsValidate(struct kdsDomain*, char *i);
+void kdsDiscard(struct kdsDomain*, char* i);
 #endif
 #endif
 

@@ -98,7 +98,7 @@ void free(timeRequest* rq)
  *  and inserts the request descriptor at its proper location in the 
  *  request list.
  */
-static timeID _setup(kport_id port, kProcess *proc, delay_t when, enum timeMode mode)
+static timeID _setup(kPort port, kProcess *proc, delay_t when, enum timeMode mode)
 {
   timeRequest* req, *prev, *ptr;
   enter(DBIO|DBSTORE,"timer::setup");
@@ -240,12 +240,12 @@ server "timing" {
       return _cancel(nul,m);
     }
     method setAfter(void *nul, message m) {
-      m->id=_setup((eId)m->notify,getSysGlocals()->thread->pnfo,
+      m->id=_setup(m->notify,getSysGlocals()->thread->pnfo,
 		   m->delay, TIME_NOTIFY);
       return KDSE_OK;
     }
     method setAt(void *nul, message m) {
-      m->id=_setup((eId)m->notify, getSysGlocals()->thread->pnfo,
+      m->id=_setup(m->notify, getSysGlocals()->thread->pnfo,
 		   m->when - *uptime, TIME_NOTIFY);
       return KDSE_OK;
     }

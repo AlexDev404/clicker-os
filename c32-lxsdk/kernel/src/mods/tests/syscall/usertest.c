@@ -33,7 +33,7 @@ typedef enum syscodes{
 extern char prog_end[] asm("_prog_end");
 extern char prog_data[] asm("_prog_data");
 
-kport_id parent_port;
+kPort parent_port;
 
 int fakeFail()
 {

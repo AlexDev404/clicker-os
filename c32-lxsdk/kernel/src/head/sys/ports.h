@@ -36,7 +36,7 @@ typedef enum kpState {
 
 
 //! a port. There's where kMsg have to go through.
-typedef struct kPort {
+typedef struct kpPort {
   kpState state;
   struct kThread *owner;   //!< each non-invalid port has an owner.
   kPid allowed;   //!< we may restrict which process is allowed to send
@@ -45,7 +45,7 @@ typedef struct kPort {
    *   asked so.
    */
   struct kHolder *pending;
-} kPort;
+} kpPort;
 
 
 //! the type of holder also tells what to do at msg. acknowledgement.
@@ -68,15 +68,15 @@ typedef struct kHolder {
     struct _Msg msg;
 } kHolder;
 
-kport_id kpCreate(enum kpState);
+kPort kpCreate(enum kpState);
 
-kStatus  kpRelease(kport_id);
-kport_id kpDefault(void);
-kStatus  kpSend   (kport_id, struct _Msg*);
-kStatus  kpSubmit (kport_id, struct _Msg*);
-kport_id kpReceive(kport_id, struct _Msg*);
-void     kpDiscardAll(kport_id);
-kport_id kpPrepare(kport_id kpid, kPid allowed);
+kStatus  kpRelease(kPort);
+kPort kpDefault(void);
+kStatus  kpSend   (kPort, struct _Msg*);
+kStatus  kpSubmit (kPort, struct _Msg*);
+kPort kpReceive(kPort, struct _Msg*);
+void     kpDiscardAll(kPort);
+kPort kpPrepare(kPort kpid, kPid allowed);
 
 #define kpSend0(kp, _code) if (1) { struct _Msg _m={code:_code}; kpSend(kp,&_m); }
 

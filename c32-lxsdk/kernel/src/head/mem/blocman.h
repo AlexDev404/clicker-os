@@ -26,11 +26,6 @@
 #include <mem/moclass.h>
 #include <sys/kalloc.h>
 
-//! identifier strings
-#ifdef __OBSOLETE__
-#define BLOC_MAGIC id('B','L','O','C')
-#define HOST_MAGIC id('H','O','S','T')
-#else
 //! used to tag allocated blocs.
 #define BLOC_MAGIC_TAG id('B','L','O','C')
 
@@ -39,7 +34,7 @@
 
 
 #define BLOC_MAGIC "BLOC"
-#endif
+
 
 typedef struct bmClass bmClass;
 typedef struct bmObject bmObject;

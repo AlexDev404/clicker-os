@@ -77,7 +77,7 @@ typedef struct ps2mouseDevice{
    unsigned hasWheel:1;
    ps2mousePacket packet;
    byte bytes;
-   kport_id port;
+   kPort port;
 }ps2mouseDevice ;
 
 ioPolicyInfo *policy_ptr;

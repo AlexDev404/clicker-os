@@ -75,10 +75,10 @@ bTree *lasttree=NULL;
  **   CONSTRUCTORS - DESCTRUCTORS                                        **
  **************************************************************************/
 
-void btNodeKill(setBtNode *node)
+void btNodeKill(setBtNode *node, setBtInfos *nfo)
 {
   enter(DBSTORE|DBMISC,"btree::~node");
-  kfree(node);
+  kDel(nfo->newnode,node);
   leave();
 }
 
@@ -96,7 +96,7 @@ setBtNode *btNodeNew(setNodeFlags f,setBtInfos *nfo)
   sz=sizeof(setBtNode)+nfo->max*nfo->size;
   if (f&BT_HASFLAGS) sz+=nfo->max;
   sign("allocating %x bytes for the node",sz);
-  if (nfo->newnode) me=(setBtNode*)nfo->newnode(sz);
+  if (nfo->newnode) me=kNew(nfo->newnode,sz);
   else me=(setBtNode*)kalloc(KMEM_USER,sz);
   sign("%b\n",me,"ok","fail");
 
@@ -213,7 +213,7 @@ void btKill(bTree *tree)
     sign("deleting level from %x");
     for(d=n; d; d=n){
       n=n->sib[1];
-      btNodeKill(d);
+      btNodeKill(d,(d->flags & BT_LEAF)?tree->leafnfo:tree->nodenfo);
     }
     sign("level up\n");
     n=prev;
@@ -742,7 +742,7 @@ kStatus btDel(bTree *tree, void *key)
     lmost->sib[1]=rmost->sib[1];
     if(rmost->sib[1]) rmost->sib[1]->sib[0]=lmost;
     sign("* killing block %x",rmost);
-    btNodeKill(rmost);
+    btNodeKill(rmost,(rmost->flags & BT_LEAF)?tree->leafnfo:tree->nodenfo);
     leave();
   }
 
@@ -759,7 +759,7 @@ kStatus btDel(bTree *tree, void *key)
       newroot->parent=NULL;
       sign("removing bloc %x",oldroot);
       tree->levels--;
-      btNodeKill(oldroot);
+      btNodeKill(oldroot,(oldroot->flags & BT_LEAF)?tree->leafnfo:tree->nodenfo);
       sign("done\n");
     }
     leave();

@@ -72,17 +72,6 @@ void* kinit_glocal_tag()
 extern char dsp_buffer[];
 int initLevel=0;
 
-static void paranoia_init_check() {
-  int size;
-  char shortname[]="12345678";
-  char dirname[]={'.',0,0,0,0,0,0,0,0};
-  sign("trying a dull map");
-  SOS_map(shortname,&size);
-  sign("trying a working map");
-  SOS_map(dirname,&size);
-  
-}
-
 //! Internal modules initialisation
 /*! Modules below stage 1 are processed in a special loop while we
  *  havent any display component yet.
@@ -127,7 +116,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC/*|DBKDS*/|DBALLOC|DBPAGING);
 
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;

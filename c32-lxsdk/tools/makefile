@@ -1,8 +1,8 @@
 all: 
 	@echo "tools.misc.*"
 	@ $(MAKE) -C misc all
-	@echo "tools.slang.*"
-	@ $(MAKE) -C slang all
+#	@echo "tools.slang.*"
+#	@ $(MAKE) -C slang all
 	@echo "tools.pmk"
 	@ $(MAKE) -C pmk all
 	@echo "tools.modmaker"

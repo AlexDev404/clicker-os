@@ -27,6 +27,7 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
+#include <sys/domains.h>
 #include "noexport.h"
 
 /**** modinit ****
@@ -73,7 +74,7 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
   target=kdsFindPath(kdsServices,path,&name,0);
   if (target) {
     sign("initializing\n");
-    me=target->dom->alloc(sizeof(kdsService));
+    me=kdsAlloc(target->dom,sizeof(kdsService));
     me->dom=target->dom;
     me->name=name;
     me->servers=NULL;
@@ -88,7 +89,7 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
       vsetUninit(&(me->interfaces));
     }
   } else sign("cannot find a target-namer\n");
-  if (target && me) target->dom->free(me);
+  if (target && me) kdsFree(target->dom,me);
   errlog (KLOG_ERROR,KDSE_NOPATH,"cannot find a target-namer for service %s\n",
 	  path);
 }
@@ -140,11 +141,9 @@ kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode)
       log(KLOG_WARNING,0,"unknown access mode :(\n");
     }
     sign("ok.\n");
-    leave();
-    return itf;
+    return xleave(kdsInterface *,itf);
   }
-  leave();
-  return NULL;
+  return xleave(kdsInterface*, NULL);
 }
 
 //------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 #ifndef __TIME_H
 #define __TIME_H
 
-#include <sys/events.h>
+#include <sys/ports.h>
 #include <sys/process.h>
 
 enum timeMode {
@@ -16,8 +16,8 @@ typedef struct timeRequest {
   delay_t deadline;
   enum timeMode mode;
   union {
-    kport_id port;
-    eId event;
+    kPort port;
+    //    eId event;
     byte* byte;
   } signal;
   kProcess* proc;

@@ -55,10 +55,10 @@ service dev.disk using device {
    */
   interface block {
     ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;  
-		 ioPagesList* target; dword offset; kport_id done) status; 
+		 ioPagesList* target; dword offset; kPort done;) status; 
     ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors; 
-		  ioPagesList* target; dword offset; kport_id done) status; 
-    ioError sync(ioDevID dev; kport_id done) status;
+		  ioPagesList* target; dword offset; kPort done;) status; 
+    ioError sync(ioDevID dev; kPort done;) status;
   }
 
   /**

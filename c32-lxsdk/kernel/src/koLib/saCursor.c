@@ -265,7 +265,8 @@ kStatus avlcPPoInit()
     kfree(cursorCellProvider);
     cursorCellProvider=ppo;
   }
-  leave();
+
+  return intleave(SUCCESS);
 }
 
 

@@ -43,27 +43,18 @@
 #include <sys/error.h>
 #include "noexport.h"
 
-//! provides cells allocation for interfaces
-cmObject *cProvider;
-
-//! allocates a "cell"
-#define new() (kdsInterface*)kalloc(KMEM_KDS,sizeof(kdsInterface))
-
-//! free a "cell"
-#define delete(x) kfree(x);
-
 int kdsNextSize(int currsize);
 int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
-void* _kds_alloc(int);
+
 
 setBtInfos kdsMethodsNodeNfo={
-  16,sizeof(kdsMethod),0,(set_compareFct*)kdsCompareKeys,_kds_alloc
+  16,sizeof(kdsMethod),0,(set_compareFct*)kdsCompareKeys,&kdsMain.pool
 };
 
 struct btXinit kdsMethodsBtInit={
 	&kdsMethodsNodeNfo,
 	&kdsMethodsNodeNfo,
-	_kds_alloc
+	_kds_alloc_tree,
 };
 
 vset_class kdsMethodsClass={
@@ -89,9 +80,9 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
   sign("checking base interface's readyness...\n");
   if (extends && extends->stat<KDS_IREADY) 
     return xleave(kdsInterface*,NULL);
-  sign("allocating...\n");
-  me=new();
-  sign("initializing...\n");
+  sign("allocating (using %x)...\n",kdsMain.pool.alloc);
+  me=kdsAlloc(&kdsMain,sizeof(kdsInterface));
+  sign("initializing %x ...\n",me);
   *me=(kdsInterface){
     stat:KDS_IEMPTY,
     nbmethods:extends?extends->nbmethods:0,
@@ -99,6 +90,7 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
     implist:NULL,
     pname: "unknown",
   };
+  sign("creating methods set\n");
   vsetInit(&(me->methods),kdsItfVsetClass,nbMethods,kdsNextSize,
 	   sizeof(kdsMethod),sizeof(kdsMethod),(set_compareFct*)kdsCompareKeys);
 
@@ -121,7 +113,7 @@ void kdsInterfaceDtor(kdsInterface *me)
   kAccessWrite(&(me->sharer));
   sign("releasing methods\n");
   vsetUninit(&(me->methods));
-  delete(me);
+  kdsFree(&kdsMain,me);
   leave();
 }
 

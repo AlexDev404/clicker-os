@@ -111,7 +111,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 {
   timeID notifier;
 
-  kport_id port=kpDefault();
+  kPort port=kpDefault();
   struct _Msg msg;
 
   ioAtaNoticeRequest *rq=kalloc(KMEM_KERNEL,sizeof(ioAtaNoticeRequest));

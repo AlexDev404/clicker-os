@@ -22,6 +22,8 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
+#include <sys/domains.h>
+#include <sys/display.h>
 
 /*******************************************************
  **  SERVEURS                                         **
@@ -46,7 +48,7 @@ kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from,
 {
   kdsServer* me;
   enter(DBKDS,"server::server");
-  me=dom->alloc(sizeof(kdsServer));
+  me=kdsAlloc(dom,sizeof(kdsServer));
   *me=(kdsServer){
     name:kdsValidate(dom,kdsIntern(dom,name)),
     from:from,
@@ -69,7 +71,7 @@ kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from,
  *///-----------------------------------------------------------------
 void kdsServerDtor(kdsDomain* dom, kdsServer *me) {
   enter(DBKDS,"server::~server");
-  dom->free(me);
+  kdsFree(dom,me);
   sign("deleted\n");
   leave();
 }
@@ -99,7 +101,7 @@ kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf,
 {
   kdsClient *me=NULL;
   enter(DBKDS,"client::client");
-  me=dom->alloc(sizeof(kdsClient));
+  me=kdsAlloc(dom,sizeof(kdsClient));
   if(me) *me=(kdsClient){
     preferences: NULL,
     stat:KDSC_BUILDING,
@@ -114,7 +116,7 @@ kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf,
 void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 {
   enter(DBKDS,"client::~client");
-  dom->free(me);
+  kdsFree(dom,me);
   leave();
 }
 
@@ -165,12 +167,7 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
       }
     } else {
       kprint("missing implementation of method %i(%s) on %s:%s",
-	   no, me->names[no], me->itf->svc->name, me->itf->pname);
-      /*      anykey();
-	      errlog(KLOG_SEVERE,KDSE_NOSERVER,
-	      "missing implementation of method %i(%s) on %s:%s",
-	      no, me->names[no], me->itf->svc->name, me->itf->pname);
-      */
+	     no, me->names[no], me->itf->svc->name, me->itf->pname);
       fatal("missing implementation");
     }
     break;
@@ -188,7 +185,7 @@ kdsError kdsLock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::lock");
   kAccessRead(&(me->itf->sharer));
-#ifndef __OLD_VERSION__
+
   if (me->stat!=KDSC_OK) {
     if (!kdsClientRefresh(me)) {
       kReleaseRead(&(me->itf->sharer));
@@ -196,8 +193,9 @@ kdsError kdsLock(kdsClient *me)
 	     "ERROR:cannot use the client %x anymore!\n",me);
     }
   }
-#endif
+
   leave();
+  return KDSE_OK;
 }
 
 //! unlocks the interface.

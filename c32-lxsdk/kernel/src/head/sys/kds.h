@@ -70,7 +70,7 @@ typedef enum kdsShare{
 //! informations representing an "object network"
 struct kdsService { 
   char *name;            //!< service name
-  kdsDomain *dom;        //!< the domain this service belongs to.
+  struct kdsDomain *dom;        //!< the domain this service belongs to.
   vset_object interfaces;//!< interfaces for this service
   koList *servers;       //!< list of registered servers
   kdsPolicy *policy;     //!< messages management policy
@@ -309,23 +309,23 @@ void          kdsRegisterClient(kdsImplement *me, kdsClient *client);
 void          kdsUnregisterClient(kdsClient *me);
 
 // "class kds::client" methods
-kdsClient* kdsClientCtor(kdsDomain*,kdsInterface *itf, char *names[], 
+kdsClient* kdsClientCtor(struct kdsDomain*,kdsInterface *itf, char *names[], 
 			 kdsProcPtr *ptr[]);
-void       kdsClientDtor(kdsDomain*,kdsClient *me);
+void       kdsClientDtor(struct kdsDomain*,kdsClient *me);
 kdsError   kdsInvoque   (kdsClient *me, int no, void *m);
 kStatus kdsClientRefresh(kdsClient *me);
 kdsError   kdsLock      (kdsClient *me);
 void       kdsUnlock    (kdsClient *me);
 
 // "class kds::server" methods
-kdsServer* kdsServerCtor(kdsDomain*,char *name, kdsModule *from, 
+kdsServer* kdsServerCtor(struct kdsDomain*,char *name, kdsModule *from, 
 #ifndef __KDS_SERVER_INSTANCE__
 			 void *sdata,
 #endif
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);
-void       kdsServerDtor(kdsDomain*,kdsServer *me);
+void       kdsServerDtor(struct kdsDomain*,kdsServer *me);
 void   kdsServerProvides(kdsServer* svr, kdsImplement *imp);
 
 // "class kds::service" methods

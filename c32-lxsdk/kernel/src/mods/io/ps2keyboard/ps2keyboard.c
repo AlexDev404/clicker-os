@@ -24,7 +24,7 @@ using "dev.input":typing as in;
 typedef struct ps2keyboardDevice{
    ioDriver head;
    ioDeviceNfo *dev;
-   kport_id port ;
+   kPort port ;
 }ps2keyboardDevice;
 
 ioPolicyInfo *policy_ptr;

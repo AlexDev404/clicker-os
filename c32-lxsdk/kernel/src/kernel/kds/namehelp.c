@@ -21,6 +21,7 @@
 #define __KDS_DEFAULT_BTREE__
 
 #include <koLib/strbuff.h>
+#include <koLib/mempool.h>
 
 /***********************************************************************
  ** Generic functions to manipulate kdsBindings ...                   **
@@ -103,11 +104,37 @@ int kdsNextSize(int currsize)
 #ifdef __KDS_DEFAULT_BTREE__
 #include <koLib/setBtree.h>
 
-void* _kds_alloc(int size)
+void* _kds_alloc(kdsDomain *d, unsigned size)
 {
-   enter(DBMEM|DBKDS,"kds::alloc");
-   return xleave(void*,kalloc(KMEM_KDS,size));
+  enter(DBMEM|DBKDS,"kds::alloc");
+  return xleave(void*,kalloc(KMEM_KDS,size));
 }
+
+void* _kds_alloc_tree(unsigned size)
+{
+  return kalloc(KMEM_KDS,size);
+}
+
+void _kds_free(kdsDomain *d, void *ptr) 
+{
+  kfree(ptr);
+}
+
+
+kdsDomain kdsMain = {
+  name:"kds://",
+  root: NULL,
+  vset: NULL,
+  reverse: NULL,
+  sizeup: kdsNextSize,
+  pool: (kPool) {
+    alloc: (kPoolAllocFct*)_kds_alloc,
+    free:  (kPoolFreeFct*)_kds_free,
+    heap: NULL,
+  },
+  interner: NULL,
+};  
+
 
 /*! Definition of btrees structure:
  * tells the size of keys, the function to compare them and provide
@@ -119,7 +146,7 @@ setBtInfos kdsDefaultNodeNfo={
   size:sizeof(kdsKey)+sizeof(void*),
   keypos:0,
   cmp:(set_compareFct*)kdsCompareKeys,
-  newnode:_kds_alloc,
+  newnode:&kdsMain.pool,
   minkey:&kdsMinkey,
 };
 setBtInfos kdsDefaultLeafNfo={
@@ -127,7 +154,7 @@ setBtInfos kdsDefaultLeafNfo={
   size:sizeof(kdsBinding),
   keypos:0,
   cmp:(set_compareFct*)kdsCompareKeys,
-  newnode:_kds_alloc,
+  newnode:&kdsMain.pool,
   minkey:&kdsMinkey,
 };
 
@@ -135,7 +162,7 @@ setBtInfos kdsDefaultLeafNfo={
 struct btXinit kdsBtInit={
 	&kdsDefaultNodeNfo,
 	&kdsDefaultLeafNfo,
-	_kds_alloc
+	_kds_alloc_tree,
 };
 
 vset_class _kdsDefaultClass={
@@ -150,17 +177,17 @@ vset_class _kdsDefaultClass={
  */
 
 setBtInfos kdsReverseNodeNfo={
-  16,sizeof(dword)+sizeof(void*),0,(set_compareFct*)kdsCompareValues,_kds_alloc
+  16,sizeof(dword)+sizeof(void*),0,(set_compareFct*)kdsCompareValues,&kdsMain.pool
 };
 setBtInfos kdsReverseLeafNfo={
-  8,sizeof(kdsReverseBinding),0,(set_compareFct*)kdsCompareValues,_kds_alloc
+  8,sizeof(kdsReverseBinding),0,(set_compareFct*)kdsCompareValues,&kdsMain.pool
 };
 
 //! initialisation parameters for sets.
 struct btXinit kdsBtRevInit={
 	&kdsReverseNodeNfo,
 	&kdsReverseLeafNfo,
-	_kds_alloc
+	_kds_alloc_tree,
 };
 
 vset_class _kdsReverseClass={
@@ -171,16 +198,6 @@ vset_class _kdsReverseClass={
 
 #endif
 
-kdsDomain kdsMain = {
-  name:"kds://",
-  root: NULL,
-  vset: NULL,
-  reverse: NULL,
-  sizeup: kdsNextSize,
-  alloc: _kds_alloc,
-  free: kfree,
-  interner: NULL,
-};  
   
 
 

@@ -119,7 +119,7 @@ server "showers" {
 
     method net(void*srv, void*m) {
       arpPacket req ;
-      kport_id port=kpDefault();
+      kPort port=kpDefault();
       struct net_getStationAddr_msg smsg={} ;
       struct net_transmit_msg tmsg={} ;
       byte* addr ;
@@ -171,7 +171,7 @@ server "showers" {
      */
     method timeout(void*s ,console* con) {
 
-      kport_id port=kpDefault();
+      kPort port=kpDefault();
       struct _Msg msg;
 
       seterrno(0);
@@ -189,7 +189,7 @@ server "showers" {
      *  through the same port and waiting them all.
      */
     method timeburst(void*srv,console* con) {
-      kport_id port=kpCreate(KPORT_BUSY);
+      kPort port=kpCreate(KPORT_BUSY);
       struct _Msg msg;
       int i;
       
@@ -223,7 +223,7 @@ server "showers" {
       static char *names[]={
 	"ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
       };
-      kport_id port=kpDefault();
+      kPort port=kpDefault();
       enter(DBIO,"read disks MBR");
       
       if (!(pl=ioBufferLock(sector, 512*4))) return intleave(FAIL);

@@ -158,7 +158,7 @@ enum hydeManagerMessages{
  *  transaction is done or not ...
  */
 typedef struct hydeContext {
-  kport_id notifier;
+  kPort notifier;
   int pending_ops;
 } hydeContext;
 

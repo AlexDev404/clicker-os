@@ -19,6 +19,7 @@
 #include <koLib/strbuff.h>
 #include <sys/kvars.h>
 #include <sys/modules.h>
+#include <sys/domains.h>
 #include "noexport.h"
 //#define __PARANOIA__
 
@@ -325,12 +326,14 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
     sign("building up %s:\n",*iname);
     anykey();
     for(mname=iname+2,j=0;*mname;mname++) j++;
-    
-    sign("looking up for interface %s (for extension)...\n",*(iname+1));
-    up=*(iname+1)?kdsGetInterface(svc,*(iname+1),KDSS_NONE):NULL;
-    sign("checking %x...\n",up);
-    if (*(iname+1) && !up) 
-      errsign(KERR_MODBASEITF,"cannot find %s\n",*(iname+1));
+
+    if (*(iname+1)) {
+      sign("looking up for interface %s (for extension)...\n",*(iname+1));
+      up=kdsGetInterface(svc,*(iname+1),KDSS_NONE);
+      sign("checking %x...\n",up);
+      if (!up) 
+	errsign(KERR_MODBASEITF,"cannot find %s\n",*(iname+1));
+    } else up=NULL;
 
     if (!(itf=kdsInterfaceCtor(j,up)))
       errsign(KERR_MODUNKNOWN,"cannot create interface\n");

@@ -28,6 +28,7 @@
 #include <sys/error.h>
 #include <mem/blocman.h> // for bmHead and tags.
 #include <mem/ppos.h>
+#include <sys/domains.h>
 
 #include "noexport.h"
 
@@ -48,7 +49,7 @@ kdsNamer *kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
 
   enter(DBKDS,"namer::namer");
   sign("allocating a new namer\n");
-  me=dom->alloc(sizeof(kdsNamer));
+  me=kdsAlloc(dom,sizeof(kdsNamer));
   if (me) {
     sign("initializing private members\n");
     *me=(kdsNamer) {
@@ -83,7 +84,7 @@ void kdsNamerKill(kdsNamer *n)
   
   if (n->store) vsetKill(n->store);
   if (n->reverse) vsetKill(n->reverse);
-  n->dom->free(n);
+  kdsFree(n->dom,n);
 
   leave();
 }
@@ -499,6 +500,7 @@ static ppoRestoreFct _kreate;
 void *_klone(void *ref, struct ppoEntry *pe)
 {
   log(KLOG_DEBUG,0,"nothing to be done to backup kds://local");
+  return NULL;
 }
 
 void *_kreate(void *tmp, struct ppoEntry *pe)

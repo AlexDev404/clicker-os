@@ -38,6 +38,7 @@ client "sys.files":map as sfs;
 #include <version.h>
 #include <sys/sos.h>
 #include <sys/modules.h>
+#include <sys/domains.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
 #include <sys/tracking.h>

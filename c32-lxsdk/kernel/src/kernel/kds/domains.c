@@ -9,6 +9,7 @@
 #include <sys/thread.h>
 #include <sys/kalloc.h>
 #include <sys/ports.h>
+#include <sys/domains.h>
 
 enum domain_protocol {
   REMOTE_LOOKUP, // ask for the execution of a 'lookup' command
@@ -38,7 +39,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, char *path, byte *type)
   {
     struct _Msg query={
       code: REMOTE_LOOKUP,
-      data: {kpath},
+      data: {(unsigned)kpath},
     }, reply;
 
     kpSwap(to->xchg,&query, NIL_KPORT, &reply);
@@ -62,3 +63,58 @@ kdsValue kdsRemoteLookup(kdsDomain *to, char *path, byte *type)
   if (kpath!=path) kfree(kpath);
 }
 
+void kdsDomainThread(kdsDomain *dom)
+{
+  struct _Msg query,reply;
+  kPort replyto;
+
+  while(1) {
+    replyto=kpReceive(dom->xchg,&query);
+    enter(DBKDS,"domain::running");
+    switch(query.code & 0xfff) {
+    case REMOTE_LOOKUP: {
+      byte type;
+      kdsValue v=kdsLookup(dom->root,(char*)query.data[0],&type);
+      reply.code=(type==KDS_INVALID)?REMOTE_NO_VALUE:
+	((type&KDS_ATOMIC)?REMOTE_ATOMIC_VALUE:REMOTE_FLAT_VALUE);
+      reply.data[0]=type;
+      reply.data[1]=v.i;
+      kpSend(replyto,&reply);
+      break;
+    }
+    default:
+      log(KLOG_DEBUG,0,"domain %s ignoring unknow query %x from %i",
+	  dom->name, query.code, replyto);
+      break;
+    }
+    leave();
+  }
+  
+}
+
+
+kdsDomain* buildDomain(char *pname, enum kdsDomainPreferences pflags, kdsDomain* pdata)
+{
+  kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
+  enter(DBKDS,"domain::domain");
+  if (!me) errsign(KERR_NOMEM,"cannot create new domain");
+  
+  me->name=kdsIntern(&kdsMain,pname);
+  me->owner=(pflags&KDOMAIN_SETOWNER)?pdata->owner:getSysGlocals()->thread->pnfo;
+  me->xchg=kpCreate(KPORT_BUSY);
+  if (pflags&KDOMAIN_SETSTORAGE) {
+    me->vset=pdata->vset;
+    me->reverse=pdata->reverse;
+    me->sizeup=pdata->sizeup;
+  } else {
+    me->vset=kdsMain.vset;
+    me->reverse=kdsMain.reverse;
+    me->sizeup=kdsMain.sizeup;
+  }
+
+  if (pflags&KDOMAIN_SETALLOC) {
+    me->pool=pdata->pool;
+  } else {
+    me->pool=kdsMain.pool;
+  }
+}

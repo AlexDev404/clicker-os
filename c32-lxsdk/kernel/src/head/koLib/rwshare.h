@@ -4,6 +4,7 @@
 #ifndef __MODULE__
 #ifndef __KERNEL_API
 void rwsInit(struct rwStatus *rws);
+void rwsCtor(struct rwStatus *rws);
 #endif
 #endif
 typedef struct rwStatus kRWshare;

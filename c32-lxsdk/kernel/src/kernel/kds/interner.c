@@ -9,7 +9,8 @@
 //#define __NO_DEBUG__
 #include <sys/global.h>
 #include <sys/kds.h>
-
+#include <sys/domains.h>
+#include "noexport.h"
 
 //--------------------------------------------------------------------
 //! intialises interner again
@@ -30,7 +31,7 @@ void kdsFlushInterner(kdsDomain* dom) {
   else {
     sign("flushing...");
     kdsNamerKill(dom->interner);
-    if (dom->interner=(kdsNamer*)kdsNamerNew(dom,0,0))
+    if ((dom->interner=(kdsNamer*)kdsNamerNew(dom,0,0)))
       fatal("cannot flush interner");
     sign("done\n");
   }
@@ -53,7 +54,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   enter(DBKDS,"Intern::Intern");
   anykey();
   sign("first looking up for %s...",str);
-  if (target=kdsLookup(dom->interner,str,NULL).str) {
+  if ((target=kdsLookup(dom->interner,str,NULL).str)) {
     sign("already present at %x\n",target);
     return xleave(char*,target);
   }
@@ -61,7 +62,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   sign("new\n");
   len=strlen(str);
 
-  if(target=dom->alloc(len+1)) {
+  if((target=kdsAlloc(dom,len+1))) {
     memcpy(target,str,len);
     target[len]=0;
     sign("got location %x\n",target);
@@ -100,7 +101,7 @@ void kdsDiscard(kdsDomain* dom,char *i)
   if (kdsLookup(dom->interner,i,NULL).ptr) {
     sign("old symbol discard aborted\n");
   } else {
-    dom->free(i);
+    kdsFree(dom,i);
   }
   leave();
 }

@@ -61,14 +61,14 @@ static void _releaseHolder(kHolder* it) {
  **-------------------------------------------------------**
  ** we could be using a Cellman aswell ..                 **
  **********************************************************/
-kPort *kpPorts;
-kport_id free;
+kpPort *kpPorts;
+kPort free;
 
 group "ksyms.events" {
 
-  kport_id public kpCreate(enum kpState st) 
+  kPort public kpCreate(enum kpState st) 
     {
-      kport_id id;
+      kPort id;
       kSysLock(&kpMutex);
   
       id=free;
@@ -77,7 +77,7 @@ group "ksyms.events" {
       kSysUnlock(&kpMutex);
 
       if (id!=NIL_KPORT) {
-	kpPorts[id]=(struct kPort) {
+	kpPorts[id]=(struct kpPort) {
 	  state: st,
 	  owner: getSysGlocals()->thread,
 	};
@@ -85,7 +85,7 @@ group "ksyms.events" {
       return id;
     }
 
-  kStatus public kpRelease(kport_id id) 
+  kStatus public kpRelease(kPort id) 
     {
       if (kpPorts[id].owner!=getSysGlocals()->thread)
 	return FAIL; // NOT OWNER
@@ -98,7 +98,7 @@ group "ksyms.events" {
       return SUCCESS;
     }
 
-  kStatus public kpCheck(kport_id id) {
+  kStatus public kpCheck(kPort id) {
     return (kpPorts[id].state!=KPORT_INVALID &&
 	    (!kpPorts[id].allowed || 
 	     procCheckGroup(getSysGlocals()->thread->pid,kpPorts[id].allowed))
@@ -112,10 +112,10 @@ group "ksyms.events" {
 /**** modinit_h ****/
 kStatus initPorts() 
 {
-  kport_id id;
+  kPort id;
 
   enter(DBEVENT,"kp::init");
-  kpPorts=kalloc(KMEM_KERNEL,sizeof(kPort)*MAX_KPORTS);
+  kpPorts=kalloc(KMEM_KERNEL,sizeof(kpPort)*MAX_KPORTS);
   kpHolders=kalloc(KMEM_KERNEL,sizeof(kHolder)*MAX_KHOLDERS);
   
   sign("ports and holders tables allocated\n");
@@ -124,7 +124,7 @@ kStatus initPorts()
     return FAIL;
  
   for(id=0;id<MAX_KPORTS;id++)
-    kpPorts[id]=(kPort){
+    kpPorts[id]=(kpPort){
       state: KPORT_INVALID, 
       owner:NULL, 
       allowed:id+1,
@@ -152,7 +152,7 @@ kStatus initPorts()
  ************************************************************/
 
 // the message is written to the receiver's box.
-static kStatus _direct_deposit(kPort *kp, struct _Msg *msg) 
+static kStatus _direct_deposit(kpPort *kp, struct _Msg *msg) 
 {
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
@@ -161,7 +161,7 @@ static kStatus _direct_deposit(kPort *kp, struct _Msg *msg)
 }
 
 // the message is left in the emitter's mbox and then the emitter is suspended
-static kStatus _sender_deposit(kPort *kp, struct _Msg *msg)
+static kStatus _sender_deposit(kpPort *kp, struct _Msg *msg)
 {
   kThread *th=getSysGlocals()->thread;
   th->mbox=(kHolder) {
@@ -178,7 +178,7 @@ static kStatus _sender_deposit(kPort *kp, struct _Msg *msg)
 }
 
 // the message is stored in a temp holding place.
-static kStatus _temp_deposit(kPort* kp, struct _Msg *msg)
+static kStatus _temp_deposit(kpPort* kp, struct _Msg *msg)
 {
   kHolder *hdr=_allocateHolder();
   sign("temp holder %x allocated",hdr);
@@ -195,10 +195,10 @@ group "ksyms.events" {
   /*! caller need to make sure that it is allowed to send the message
    *  through the port.
    */
-  kStatus public kpSend(kport_id kpid, struct _Msg *msg)
+  kStatus public kpSend(kPort kpid, struct _Msg *msg)
     {
       kStatus ok=FAIL;
-      kPort* kp=kpPorts+kpid;
+      kpPort* kp=kpPorts+kpid;
       enter(DBEVENT,"kp::send");
 
       kSysLock(&kpMutex);
@@ -242,10 +242,10 @@ group "ksyms.events" {
   //! submit an event message to a port
   /*! this also may fail, if state is invalid, etc.
    */
-  kStatus public kpSubmit(kport_id kpid, struct _Msg *msg)
+  kStatus public kpSubmit(kPort kpid, struct _Msg *msg)
     {
       kStatus ok=FAIL;
-      kPort* kp=kpPorts+kpid;
+      kpPort* kp=kpPorts+kpid;
 
       kSysLock(&kpMutex);
       switch(kp->state) {
@@ -275,8 +275,8 @@ group "ksyms.events" {
   //! submit an event message to a port and wait for a reply.
   /*! this also may fail, if state is invalid, etc.
    */
-  kport_id public kpSwap(kport_id sendto, struct _Msg *query,
-			kport_id recvfrom, struct _Msg *reply)
+  kPort public kpSwap(kPort sendto, struct _Msg *query,
+			kPort recvfrom, struct _Msg *reply)
     {
       if (recvfrom==NIL_KPORT) recvfrom=kpDefault();
       getSysGlocals()->thread->mbox.type=KHOLDER_PLEASEREPLY;
@@ -289,10 +289,10 @@ group "ksyms.events" {
 
   // get a single message from a single port.
   // we do not care about group-listen in this case.
-  kport_id public kpReceive(kport_id kpid, struct _Msg *msg)
+  kPort public kpReceive(kPort kpid, struct _Msg *msg)
     {
-      kPort* kp=kpPorts+kpid;
-      kport_id replyto=NIL_KPORT;
+      kpPort* kp=kpPorts+kpid;
+      kPort replyto=NIL_KPORT;
 
       enter(DBEVENT,"kp::receive");
       kSysLock(&kpMutex);
@@ -338,10 +338,10 @@ group "ksyms.events" {
    *  by changing the holder's status from "SELFOWNED"
    *  or "PLEASEREPLY" to "MESSAGEDROPPED"
    */
-  void public kpDiscardAll(kport_id kpid)
+  void public kpDiscardAll(kPort kpid)
     {
       kHolder *h;
-      kPort* kp=kpPorts+kpid;
+      kpPort* kp=kpPorts+kpid;
 
       kSysLock(&kpMutex);
       kp->state=KPORT_INACTIVE;
@@ -363,7 +363,7 @@ group "ksyms.events" {
     }
 
   //! makes sure the default port is allocated in the thread structure.
-  kport_id public kpDefault(void)
+  kPort public kpDefault(void)
     {
       kThread *th=getSysGlocals()->thread;
       if (th->replyPort!=NIL_KPORT)
@@ -374,7 +374,7 @@ group "ksyms.events" {
     }
   
   //! when this call is completed we can give the port id to some other process
-  kport_id public kpPrepare(kport_id kpid, kPid allowed)
+  kPort public kpPrepare(kPort kpid, kPid allowed)
     {
       if (kpPorts[kpid].owner == getSysGlocals()->thread) {
 	enter(DBEVENT,"kp::prepare");

@@ -10,6 +10,8 @@
 #define __SETS_H
 #define __COMPARE_H
 
+#include <koLib/mempool.h>
+
 //! compare function for items in a kolib::set.
 /*! this function will return 0 if *key1 and *key2 are identical,
  *  any negative value means *key1<*key2 and any positive value

@@ -15,6 +15,8 @@
 #include <koLib/avlnode.h>
 #include <sys/process.h>
 
+#error "this code is using deprectated EVENTS kpi. please update to <sys/ports.h>"
+
 //! describe events priority
 /*! events from a given priority class will only be handled when
  *  no more events from another class are available.
