@@ -10,10 +10,10 @@ all: $(tools) $(kernel-image) $(disk-image) disk.bin
 tools: $(tools)
 
 kernel.kof: $(kernel-image)
-	copy $(kernel-image)
+	copy $(CLICKER)\kernel\kernel.kof
 	
 ramdisk.sfs: $(disk-image)
-	copy $(disk-image)
+	copy $(CLICKER)\kernel\ramdisk.sfs
 
 $(sos):
 	@echo get fsos.exe with make floppy

@@ -1,8 +1,9 @@
 /************************************************************************
  ** the ModMaker                                                       **
  **--------------------------------------------------------------------**
- ** Produces a Clicker module out of a "special" DjGpp  file       **
+ ** Produces a Clicker module out of a "special" DjGpp  file           **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
+ ** Last Debug : pype - 27.04.03 - using "rb" for reading  KEXTs       **
  ***********************************************************************/
 
 #include "global.h"
@@ -62,14 +63,20 @@ void mod_check(summary *info)
   }
   for (i=0;i<App.xheaders_cnt;i++) {
     FILE* f;
-    if (f=fopen(App.xheaders[i].file,"r")) {
+    if (f=fopen(App.xheaders[i].file,"rb")) {
       int size;
       fseek(f,0,SEEK_END);
       size=(int)ftell(f);
       App.xheaders[i].size=size;
       App.xheaders_size+=8+size;
+      sign("successfully identified %s (%i bytes) as data file for KEXT %i\n",
+      	   App.xheaders[i].file,App.xheaders[i].size, i);
       fclose(f);
-    } else App.xheaders[i].size=-1; // mark as a bad kext.
+    } else {
+    	sign("bad KEXT %i (%s)\n",i,App.xheaders[i].file);
+    	App.xheaders[i].size=-1; // mark as a bad kext.
+    }
+    anykey();
   }
   sign("detected %i bytes in %i extra headers",App.xheaders_size,App.xheaders_cnt);
   leave();
@@ -121,10 +128,16 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
     if (kext.size==0) fprintf(stderr,"WARNING: extension %s has null size\n",
 			      App.xheaders[i].tag);
     // there is no point opening the file if the extension's size is 0.
+    sign("writing KEXT#%i (%s, %i bytes)\n",
+    	i, App.xheaders[i].file, App.xheaders[i].size);
     if (kext.size!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && kext.size!=0) {
       char data[kext.size];
-      FILE* source=fopen(App.xheaders[i].file,"r");
-      if (!source || fread(data,1,kext.size,source)!=kext.size) readError();
+      int rbytes;
+      FILE* source=fopen(App.xheaders[i].file,"rb");
+      if (!source || (rbytes=fread(data,1,kext.size,source))!=kext.size) {
+      	sign("only %i bytes can be read!\n",rbytes);
+        readError();    	
+} 
       if (fwrite(data,1,kext.size,f)!=kext.size) writeError();
       fclose(source);
     }

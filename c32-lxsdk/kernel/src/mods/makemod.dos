@@ -18,7 +18,8 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
 rulebody=$(moddir)/rule.mak
 bin=.
 
-.first: all
+_first: all
+	@echo $(module)
 
 $(targetdir)/$(module).drv: $(module).mo $(modmaker)
 	@ echo 'converting with $(modmaker)'
