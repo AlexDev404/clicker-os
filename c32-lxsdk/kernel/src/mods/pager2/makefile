@@ -1,6 +1,7 @@
 include ../../makefile.$(OSTYPE)
 # remember not to use ../process.c because its interfaces are defined here :)
-modsources=pager2.c pgclustr.c pfviewer.c pgcount.c space.c
+modsources=pager2.c pfviewer.c pgcount.c space.c
+# pgclustr.c
 module=pager2
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)

@@ -21,7 +21,6 @@ typedef struct koList{
 #ifndef __EXPORTS_C
 extern struct cmObject *kolistCellProvider;
 
-
 //! add an item at the head of a list and returns the new list
 static __inline__
 koList *lCons(void *item, koList* l)

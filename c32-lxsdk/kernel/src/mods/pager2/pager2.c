@@ -15,12 +15,14 @@
 //#define __NO_DEBUG__
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/paging.h>
+//#include <api/paging.h>
+#include <api/kpaging.api>
 
-#include <mem/memobj.h>
+//#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <sys/interrpt.h>
 #include <mem/cellman.h>
-
+#include <sys/display.h>
 #include <mem/pager2.h>
 
 #include <mem/ppos.h>
@@ -42,7 +44,7 @@
  *
  *  \see _cellProviderClone
  */
-struct cmControl *kolistCellProvider=NULL;
+struct cmObject *kolistCellProvider=NULL;
 
 //symbols
 /*group("services-var.sys.paging")
@@ -60,14 +62,14 @@ cmInit kolistCmInit={
   16,
 };
 
-
-kStatus pgClusterRegion(pgCluster* me,dword base, dword size);
-pgCluster *pgClusterNew(moClass *class);
-void pgClusterKill(pgCluster *me);
-dword pgClusterGet(pgCluster *c,int size);
-void pgClusterFree(pgCluster *c, dword base, int size);
-kStatus pgClusterSetMode(pgCluster *cl, int mode);
-
+/*
+  kStatus pgClusterRegion(pgCluster* me,dword base, dword size);
+  pgCluster *pgClusterNew(moClass *class);
+  void pgClusterKill(pgCluster *me);
+  dword pgClusterGet(pgCluster *c,int size);
+  void pgClusterFree(pgCluster *c, dword base, int size);
+  kStatus pgClusterSetMode(pgCluster *cl, int mode);
+*/
 typedef kStatus (pporeg_fct)(struct ppoEntry *);
 typedef void* (ppoalloc_fct)(int);
 typedef moClass* (mocln_fct)(moClass*);
@@ -92,7 +94,7 @@ void _cellProviderClone(struct ppoEntry *pe)
 
   enter(DBMEM|DBMISC,"pager2::cellProviderClone");
   sign("allocating private memory...");
-  x=ppoAlloc(sizeof(cmControl));
+  x=ppoAlloc(sizeof(cmObject));
   sign("got %x\n",x);
   if (x!=pe->reference)
     log(KLOG_SEVERE,0,"Cannot recover correct address for cell provider\n"
@@ -103,13 +105,13 @@ void _cellProviderClone(struct ppoEntry *pe)
     cellMan=moCloneClassDescriptor(localCellClass);
     sign("%x\n",cellMan);
     sign("creating a new cell controler\n");
-    it=localCellClass->new(cellMan,&kolistCmInit);
+    it=localCellClass->create(cellMan,&kolistCmInit);
     if (it) {
       sign("copy controller to PPO memory...");
-      memcpy(x,it->controller,sizeof(cmControl));
+      memcpy(x,it,sizeof(cmObject));
       sign("adjusting pointers...");
-      kfree(it->controller);
-      it->controller=x;
+      kfree(it);
+      //      it->controller=x;
       sign("done\n");
     }
   }
@@ -132,12 +134,12 @@ kStatus init()
   level=0;
   //  _init();
   level++;
-  localCellClass=moFindClass(((kid32){name:"CELL"}).id);
-  if(localCellClass && (it=localCellClass->new(localCellClass,&kolistCmInit))){
+  localCellClass=moFindClass(CELL_MAGIC);
+  if(localCellClass && 
+     (it=localCellClass->create(localCellClass,&kolistCmInit))){
     sign("okay, got the memory object...\n");
-    kolistCellProvider=(cmControl*)it->controller;
-    log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider,
-	kolistCellProvider->new);
+    kolistCellProvider=(cmObject*)it;
+    log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider);
   } else return intleave(FAIL);
   level++;
   kprint("initialising page frame viewer...");
@@ -157,18 +159,18 @@ kStatus init()
   kprint("ok\nallocating PPO memory for cells list...");
   anykey();
   {
-    struct ppoEntry p={reference:NULL,temp:NULL,size:sizeof(cmControl),
+    struct ppoEntry p={reference:NULL,temp:NULL,size:sizeof(cmObject),
 		clone:_cellProviderClone};
     void *killme=kolistCellProvider;
     if (!(ok=ppoRegister(&p))) goto out;
     level++;
     sign("copying controller (%x -> %x , #%i)...",
-	  kolistCellProvider,p.reference,sizeof(cmControl));
-    memcpy(p.reference,kolistCellProvider,sizeof(cmControl));
+	  kolistCellProvider,p.reference,sizeof(cmObject));
+    memcpy(p.reference,kolistCellProvider,sizeof(cmObject));
     anykey();
     sign("adjusting pointers...\n");
     kolistCellProvider=p.reference;
-    ((cmControl*)(p.reference))->mo->controller=p.reference;
+    //    ((cmObject*)(p.reference))->mo->controller=p.reference;
     kfree(killme);
 
   }
@@ -181,50 +183,52 @@ kStatus init()
   if (!ok) log(KLOG_ERROR,0,"pager2 init failed at internal level %i",level);
   return intleave(ok);
 }
-
-server("pager II","sys.paging")
-implements("cluster")
-method("new") _pgClusterNew(void *s,register struct pgCNMsg *m)
-{
+/*
+  server("pager II","sys.paging")
+  implements("cluster")
+  method("new") _pgClusterNew(void *s,register struct pgCNMsg *m)
+  {
   m->cluster=pgClusterNew(m->_class);
   return KDSE_OK;
-}
-
-method("kill") _pgClusterKill(void *s,register struct pgCNMsg *m)
-{
+  }
+  
+  method("kill") _pgClusterKill(void *s,register struct pgCNMsg *m)
+  {
   pgClusterKill(m->cluster);
   return KDSE_OK;
-
-}
-
-method("get") _pgClusterGet(void *s,register struct pgCGMsg *m)
-{
+  
+  }
+  
+  method("get") _pgClusterGet(void *s,register struct pgCGMsg *m)
+  {
   m->base=pgClusterGet(m->cluster,m->size);
   return KDSE_OK;
-
-}
-
-method("free") _pgClusterFree(void *s,register struct pgCGMsg *m)
-{
+  
+  }
+  
+  method("free") _pgClusterFree(void *s,register struct pgCGMsg *m)
+  {
   pgClusterFree(m->cluster,m->base,m->size);
   return KDSE_OK;
-}
-
-method("region") _pgClusterRegion(void *s,register struct pgCGMsg *m)
-{
+  }
+  
+  method("region") _pgClusterRegion(void *s,register struct pgCGMsg *m)
+  {
   if (pgClusterRegion(m->cluster,m->base,m->size))
   return KDSE_OK;
   else return KERR_PARAM;
-}
-
-method("setmode") _pgClusterSetMode(void *s,register struct pgCGMsg *m)
-{
+  }
+  
+  method("setmode") _pgClusterSetMode(void *s,register struct pgCGMsg *m)
+  {
   if (pgClusterSetMode(m->cluster,m->size))
   return KDSE_OK;
   else return KERR_PARAM;
-}
+  }
+  
+  end // implements cluster
+*/
 
-end // implements cluster
 implements("frameViewer")
      method("map") pfvMap(void *,register struct pgFVMsg*);
      method("unmap") pfvUnmap(void *,register struct pgFVMsg*);
@@ -242,7 +246,7 @@ client("sys.paging","table") pgTableClient;
 client("sys.paging","zone") pgZoneClient;
 
 service("sys.paging","default")
-     interface("cluster",{"new","kill","get","free","region","setmode"});
+     //    interface("cluster",{"new","kill","get","free","region","setmode"});
      interface("frameViewer",{"map","unmap"});
      interface("spaces",{"new","kill","search"});
 end

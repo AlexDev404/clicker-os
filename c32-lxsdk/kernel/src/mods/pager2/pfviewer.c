@@ -13,12 +13,12 @@
 #define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/paging.h>
+//#include <api/paging.h>
 
 #include <mem/pager2.h>
 
 
-pgTable FrameViewer;
+//pgTable FrameViewer;
 enum mappingMode {MAP_ONE,MAP_GROUP,MAP_LIST};
 
 kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)

@@ -25,7 +25,7 @@
 #define __PAGER2__
 #include <api/kernel.api>
 #include <sys/global.h>
-#include <api/paging.h>
+//#include <api/paging.h>
 
 #include <sys/sos.h>
 #include <sys/process.h>
