@@ -20,6 +20,7 @@
  ** Pype - 23.12.01 - The crash task's stack is now in microkernel    **
  ** pype - 29.09.02 - The deletion was removing GTD entry #thread_id  **
  ** pype - 02.02.04 - procRemoveThread() invoked even when not OWNER  **
+ ** pype - 25.03.05 - improving resistance of CrashTask               **
  ***********************************************************************/
 @plugin "client.pl","symbols.pl"
 #include <sys/global.h>
@@ -576,6 +577,113 @@ void export("unshield") threadUnshield()
 }
 
 
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
+
+static kStatus _kill_other(kThread *th, hydeContext *hc)
+{
+  kProcess *proc=getSysGlocals()->thread->pnfo;
+
+  enter(DBTSS|DBSUB,"thread::killother");
+  sign("current = %x\n",getSysGlocals()->thread->id);
+  sign("killing remote thread %x @ %x (stat=%2x) shield=%2x\n",
+       th->id,th,th->stat,th->shield);
+  anykey();
+  
+  if (th->shield) {
+    /** 'shielded' thread cannot be killed at the moment. we tag them 'killing'
+     *   and expect self-destruction as soon as their shield level will reach 0
+     */
+    threadSetFlag(th,KT_KILLING);
+    log(KLOG_DEBUG,0,"deferred kill.(stat=%2x)",th->stat);
+    return intleave(SUCCESS);
+  } 
+
+
+  sign("suspending remote thread...\n");
+  switch (th->stat & KT_STATEMASK) {
+  case KT_URGENT:
+  case KT_RUNNING:
+    /** thread that are currently running cannot be killed safely either.
+     *   we just tag them aswell.
+     */
+    log(KLOG_DEBUG,0,"cannot interrupt running task %4x (stat=%2x), deferring\n",th->id,th->stat);
+    threadSetFlag(th,KT_KILLING);
+    anykey();
+    return intleave(SUCCESS);
+  case KT_READY:
+    /** the thread is just scheduled, but not running. We suspend it and then
+     *  we'll kill it ;)
+     */
+    threadSuspendAny(th);
+    anykey();
+    break;
+  case KT_SLEEP:
+    /** the thread is asleep on some synchronization object. the 'resume' function
+     *   is invoked (so that synchronizer object state is updated) and then we'll kill
+     */
+    sign("killing suspended task: waitItem=%x resume=%x next=%x prev=%x",
+	th->waitItem,th->resume,th->next,th->prev);
+    if (th->waitItem) th->resume(th->waitItem,th);
+    else {
+      log(KLOG_DEBUG,0,"didn't work. Deferring kill.\n");
+      threadSetFlag(th,KT_KILLING);
+      return intleave(SUCCESS);
+    }
+    break;
+  default: log(KLOG_DEBUG,0,"dunno what to do (state=%2x)\n",th->stat);
+    break;
+  }
+  sign("ready to remove the thread %4x...\n",th->id);
+  anykey();
+  
+  if (th->stat&KT_TSSOWNER) {
+    int tss=th->TSS_ID;
+    if (procRemoveThread(proc,th->id,0,hc)) {
+      sign("freeing gdt entry %x\n",tss);
+      anykey();
+      segFree(0,tss);
+      sign("done.\n");
+    } else return intleave(FAIL);
+  } else {
+    sign("not owner : TSS will remain.\n");
+    if (!procRemoveThread(proc,th->id,0,hc)) return intleave(FAIL);
+  }
+  return intleave(SUCCESS);
+}
+
+
+
+
+static kStatus _kill_self(kThread *th, hydeContext *hc)
+{
+  kProcess *proc=getSysGlocals()->thread->pnfo;
+
+  enter(DBTSS|DBSUB,"thread::killself");
+
+  if (th->shield) {
+    threadSetFlag(th,KT_KILLING);
+    sign("deferred kill.(stat=%2x)",th->stat);
+    return intleave(SUCCESS);
+  } else {
+    sign("task %x : self-killing", th->id);
+    anykey();
+    kSysLock(&trashLock);
+    if (!(th->stat & KT_TSSOWNER)) {
+      ((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;
+    } else {
+      kUseTrashTask();
+    }
+    if (procRemoveThread(proc,th->id,1,hc)) {
+      
+    }
+    threadSuspend();
+    kSysUnlock(&trashLock);
+  }
+  return intleave(SUCCESS);
+}
+
+
 
      //-----------------------------------------------------------------------
      //! Deletes the thread.
@@ -589,89 +697,17 @@ void export("unshield") threadUnshield()
       *///--------------------------------------------------------------------
 kStatus export("kill") threadKill(threadID_t id,hydeContext *hc)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
-  kThread *th;
   kProcess *proc=getSysGlocals()->thread->pnfo;
 
   enter(DBTSS,"thread::kill");
-  if (!id) th=getSysGlocals()->thread;
+  if (!id) return intleave(_kill_self(getSysGlocals()->thread,hc));
   else {
-    if (!(th=procFindThread(proc,id)))
+    kThread* th=procFindThread(proc,id);
+    if (!(th))
       errlog(KLOG_SEVERE,KERR_NOENT,"Cannot find out thread %4x",id);
+    else return intleave(_kill_other(th,hc));
   }
 
-  if (id) {
-    sign("current = %x\n",getSysGlocals()->thread->id);
-    sign("killing remote thread %x @ %x (stat=%2x) shield=%2x\n",
-	id,th,th->stat,th->shield);
-    anykey();
-
-    if (th->shield) {
-      threadSetFlag(th,KT_KILLING);
-      sign("deferred kill.(stat=%2x)",th->stat);
-      return intleave(SUCCESS);
-    } else {
-      sign("suspending remote thread...\n");
-      switch (th->stat & KT_STATEMASK) {
-      case KT_RUNNING:
-	sign("cannot interrupt running task,deferring\n");
-	threadSetFlag(th,KT_KILLING);
-	anykey();
-	break;
-      case KT_READY:
-	threadSuspendAny(th);
-	anykey();
-	break;
-      case KT_SLEEP:
-	sign("killing suspended task: waitItem=%x resume=%x next=%x prev=%x",
-		th->waitItem,th->resume,th->next,th->prev);
-	if (th->waitItem) th->resume(th->waitItem,th);
-	else {
-	 sign("didn't work. Deferring kill.\n");
-	 threadSetFlag(th,KT_KILLING);
-	 return intleave(SUCCESS);
-	}
-	break;
-      default: sign("dunno what to do\n");
-	break;
-      }
-      sign("ready to remove the thread ...\n");
-      anykey();
-      if (th->stat&KT_TSSOWNER) {
-	int tss=th->TSS_ID;
-	if (procRemoveThread(proc,th->id,0,hc)) {
-	  sign("freeing gdt entry %x\n",tss);
-	  anykey();
-	  segFree(0,tss);
-	  sign("done.\n");
-	} else return intleave(FAIL);
-      } else {
-	sign("not owner : TSS will remain.\n");
-	if (!procRemoveThread(proc,th->id,0,hc)) return intleave(FAIL);
-      }
-    }
-  } else {
-    if (th->shield) {
-      threadSetFlag(th,KT_KILLING);
-      sign("deferred kill.(stat=%2x)",th->stat);
-      return intleave(SUCCESS);
-    } else {
-      sign("task %x : self-killing", th->id);
-      anykey();
-      kSysLock(&trashLock);
-      if (!(th->stat & KT_TSSOWNER)) {
-	((ia32_descriptor*)_segGet(th->TSS_ID,0))->any.type=IATYPE_TSS;
-      } else {
-	kUseTrashTask();
-      }
-      if (procRemoveThread(proc,th->id,1,hc)) {
-
-      }
-      threadSuspend();
-      kSysUnlock(&trashLock);
-    }
-  }
   return intleave(SUCCESS);
 }
 
@@ -689,10 +725,6 @@ void export("terminate") threadTerminate(kThread *me)
   sign("killing stacks\n");
   _freeStack((stkObject*)me->ustack);
   _freeStack((stkObject*)me->sstack);
-#ifdef __USING_EVENTS__
-  sign("deleting pending & incoming events");
-  eDiscardAll(me);
-#endif
   // THIS SHOULD ONLY BE DONE IF THREAD OWNS THE TSS
   if (me->TSS_ID && (me->stat & KT_TSSOWNER)) {
     sign("killing selector %x\n",me->TSS_ID);
@@ -708,6 +740,7 @@ void export("terminate") threadTerminate(kThread *me)
 }
 
 #include <sys/sos.h>
+#include <sys/sched.h>
 static void _crashTask()
 {
   ia32Tss *crashed;
@@ -724,11 +757,17 @@ static void _crashTask()
 		 "stack limit = %x",
 	crashed->cs.raw,crashed->eip,crashed->ss.raw,crashed->regs.esp,
 	segGetSize(crashed->ss.raw));
-  logBackTrace(crashed->regs.ebp);
+  //  logBackTrace(crashed->regs.ebp);
   //  SOS_crash();
+  kprint("faulty TSS: ");
   for (i=0;i<26;i++) 
     kprint("[%i] %x",i,dump[i]);
   
+
+  /* warning: we need a way to prevent switching to occur again! */
+  sysDispatcher.queue=NULL;
+  sysDispatcher.quantum=-1;
+
   asm("sti");
   while(1) {
     asm("hlt");

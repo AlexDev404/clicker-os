@@ -137,16 +137,6 @@ server "sys.scheduler" {
 	it->TSS_ID=it->pnfo->cpuState[sysDispatcher.cpuId].sel;
 	it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
       }
-#ifdef __USING_EVENTS__      
-      if (it->e_prev) {
-	log(KLOG_DEBUG,0,"%4x.%4x has already scheduled events.",
-	    it->pnfo->pid,it->id);
-	goto fail;
-      }
-      
-      it->e_next=NULL;
-      it->stat=(it->stat&(~KT_EVENTMASK))|KT_PENDINGEVENT;
-#endif
 
       if (sysDispatcher.urg) {
 	kThread *tail=sysDispatcher.urg->prev;
@@ -201,11 +191,29 @@ server "sys.scheduler" {
 	      t,t->next,t->prev,sysDispatcher.queue);
 	  _dumpQueue(&sysDispatcher);
 #endif
+	  /** a ready thread can be
+	   *   - at the end of a queue (t->next == NULL), in which case one
+	   *     of dispatch.queue->prev or dispatch.urg->prev is pointing 
+	   *     towards it.
+	   *   - at the start of the queue (t->prev->next!=t) in which case
+	   *     either dispatch.queue or dispatch.urg points towards it
+	   *   - in the middle of some queue in which case only prev and 
+	   *     next threads points towards it.
+	   */
 	  if (t->prev->next==t) t->prev->next=t->next;
 	  if (t->next) t->next->prev=t->prev;
-	  else sysDispatcher.queue->prev=t->prev;
+	  else {
+	    /** these commands have no effect if the thread is
+	     *  'alone' in the queue.
+	     */
+	    if (sysDispatcher.queue->prev==t)
+	      sysDispatcher.queue->prev=t->prev;
+	    else sysDispatcher.urg->prev=t->prev;
+	  }
 	  if (sysDispatcher.queue==t)
 	    sysDispatcher.queue=t->next;
+	  if (sysDispatcher.urg==t)
+	    sysDispatcher.urg=t->next;
 #ifdef __PARANOIA__
 	  _dumpQueue(&sysDispatcher);
 #endif

@@ -233,27 +233,32 @@ group "ksyms.thread" {
    */
   void public dispatchEmergencies(kDispatcher *me)
   {
+    kThread *old=me->curr;
     enter(DBDISPATCH,"dispatch::urgent");
-    me->old=me->curr;
-    me->old->quantum=me->quantum;
+
+    old->quantum=me->quantum;
     if (checkEmergencies(me)) {
-      me->old->quantum--;
+      old->quantum--;
       dumpDispatcher();
       sign("detected emergency %4x.%4x out of dispatch clock",
 	   me->curr->pnfo->pid, me->curr->id);
       me->curr->dispatch=me;
 
-      if (me->old!=me->curr) {
-	/** push the current thread at the start of the queue. */
-	if (me->old->quantum>0) {
-	  me->old->quantum=me->old->quantum-me->sched->quantum;
-	  me->old->next=me->queue;
-	  me->old->prev=me->queue?me->queue->prev:me->old;
-	  if (me->queue) me->queue->prev=me->old;
-	  me->queue=me->old;
-	} else me->sched->pushBack(me->old);
+      if (old!=me->curr) {
+	/** push the current thread at the start of the queue. 
+	 *  we need to make sure the time quantum is still decremented
+	 *  and that the thread doesn't remain in 'running' state ;)
+	 */
+	if (old->quantum>0) {
+	  old->quantum=old->quantum-me->sched->quantum;
+	  old->next=me->queue;
+	  old->prev=me->queue?me->queue->prev:old;
+	  old->stat=(old->stat&~KT_STATEMASK)|KT_READY;
+	  if (me->queue) me->queue->prev=old;
+	  me->queue=old;
+	} else me->sched->pushBack(old);
 	if (me->quantum<0) me->quantum=1;
-	do_switch(me,me->old,me->curr);
+	do_switch(me,old,me->curr);
       }
     }
     leave();

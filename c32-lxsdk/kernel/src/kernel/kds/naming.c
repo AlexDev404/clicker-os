@@ -134,6 +134,10 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
       p=b.value.set;
       if (user && (p->flags & KDS_ACCESSMASK)<KDS_USRREAD)
 	errsign(KDSE_ACCESS,"user access denied");
+      // stop scanning if a domain boundary is encountered.
+      if (!kdsCheckDomain(p)) break;
+
+
     } else if (b.key.kdsFlags == KDS_OBJECT) {
       break;
     } else errsign(KDSE_NOENT,"bad type %x",b.key.kdsFlags);
@@ -193,11 +197,7 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
     return intleave(SUCCESS);
   }
 
-  sign("interning key '%s'\n",key);
-  anykey();
   key=kdsIntern(target->dom,key);
-  sign("interned as '%s'\n",key);
-  anykey();
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:
     kdsDiscard(target->dom,key);
