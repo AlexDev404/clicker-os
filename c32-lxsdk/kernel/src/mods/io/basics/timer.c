@@ -87,6 +87,7 @@ static timeID _setup(eId id, kPid pid, delay_t when)
     mode: TIME_ONE_SHOT,
     event: id,
     id: uid++,
+    pid:pid,
   };
   
   sign("looking for the target place:\n"); 
