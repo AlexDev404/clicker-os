@@ -8,6 +8,7 @@
  **       size "cells" of memory.                                 **
  **---------------------------------------------------------------**
  ** Initial release: Pype - 13.10.00                              **
+ ** Last Change: Pype - 10.05.04 - dropping obsolete code         **
  *******************************************************************/
 #ifndef __CELLMAN_H
 #define __CELLMAN_H
@@ -27,11 +28,8 @@ typedef struct cmObject cmObject;
 //==================================================================
 // OBJET-MEMOIRE
 //==================================================================
-#ifdef __OBSOLETE__
-#define CELL_MAGIC id('C','E','L','L')
-#else
 #define CELL_MAGIC "cell"
-#endif
+
 //----------------------------------------------------------------
 //! Initialisation parameters for a 'CELL' object
 /*! The bloc management policy is defined through 'get' and 'give'
@@ -61,13 +59,6 @@ typedef struct cmClass {
   avlTree reusable;
 } cmClass;  
 
-#ifdef __OBSOLETE__
-//! this is the structure hold by class->vtable for CELL class.
-typedef struct cmVtable {
-  struct cmControl* (*reuse)(moClass *clss, int);
-  avlTree reusable;
-} cmVtable;
-#endif
 
 typedef struct cmReference {
   avlNode header;
@@ -94,7 +85,7 @@ struct cmBlocPolicy {
 };
 
 
-//! NEW
+//! a single cell provider...
 struct cmObject {
   struct cmClass *_class;
   struct cmBlocPolicy bloc; //!< block management policy
@@ -116,28 +107,8 @@ cmObject *cmReuse(cmClass *cl, int size);
 #endif
 
 
-#ifdef __OBSOLETE__
-//! structure of a memory object 'CELL' controler
-/*! Allocating and freeing cells will require the right controller.
- *  If you try to free a cell with the bad controller (not the one
- *  that allocated it), then the cell will be dropped.
- */
-struct cmControl {
-  moObject *mo;      //!< related memory object 
-  void* (*new)(cmControl *me); //!< allocate a new cell
-  void (*free)(cmControl *me,void*); //!< release a cell
-  struct cmBlocPolicy bloc; //!< block management policy
-
-  int cellsize;      //!< cell size
-  kmemProp prop;     //!< required memory property of blocks
-  kRefTable auth;    //!< block authentifier
-  int threshold;     //!< non-sorting threshold
-
-};
-#endif
-
 //======================================================================
-// STRUCTURES INTERNES
+// INTERNAL STRUCTURES
 //======================================================================
 //! header for a free cell
 /*! note that an used cell has no header. So we have 0% overhead.

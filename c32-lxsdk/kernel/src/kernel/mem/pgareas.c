@@ -14,12 +14,9 @@
  ** Initial Release : Pype 03.09.03                                 **
  *********************************************************************/
 
-// -- todo : add KDS linkages.
+
 
 #define __KERNEL_PG_AREAS_C
-/*#define __PARANOIA__
-  #define __MORE_PARANOIA__*/
-//#define __MEMOBJ_H
 #include <sys/global.h>
 #include <koLib/setavl.h>
 #include <koLib/share.h>

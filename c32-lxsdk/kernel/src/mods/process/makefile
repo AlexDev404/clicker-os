@@ -9,7 +9,7 @@ moddir=..
 
 modname=C32-process
 modtarget=0x200000
-modtype=kernal --x-auto
+modtype=kernal --x-auto --x-mihdr MDEP pager2
 
 #moddebug=-dblevel 15
 #slang-extra=-dblevel 0

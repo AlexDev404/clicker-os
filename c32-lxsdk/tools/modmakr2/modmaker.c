@@ -63,20 +63,26 @@ void mod_check(summary *info)
   }
   for (i=0;i<App.xheaders_cnt;i++) {
     FILE* f;
-    if (f=fopen(App.xheaders[i].file,"rb")) {
-      int size;
-      fseek(f,0,SEEK_END);
-      size=(int)ftell(f);
+    if (App.xheaders[i].mandatory&2) {
+      int size=strlen(App.xheaders[i].file)+1;
       App.xheaders[i].size=size;
       App.xheaders_size+=8+size;
-      sign("successfully identified %s (%i bytes) as data file for KEXT %i\n",
-      	   App.xheaders[i].file,App.xheaders[i].size, i);
-      fclose(f);
     } else {
+      if (f=fopen(App.xheaders[i].file,"rb")) {
+	int size;
+	fseek(f,0,SEEK_END);
+	size=(int)ftell(f);
+	App.xheaders[i].size=size;
+	App.xheaders_size+=8+size;
+	sign("successfully identified %s (%i bytes) as data file for KEXT %i\n",
+	     App.xheaders[i].file,App.xheaders[i].size, i);
+	fclose(f);
+      } else {
     	sign("bad KEXT %i (%s)\n",i,App.xheaders[i].file);
     	App.xheaders[i].size=-1; // mark as a bad kext.
+      }
+      anykey();
     }
-    anykey();
   }
   sign("detected %i bytes in %i extra headers",App.xheaders_size,App.xheaders_cnt);
   leave();
@@ -125,7 +131,7 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
     int ksize=App.xheaders[i].size;
 
     memcpy(&(kext.magic),App.xheaders[i].tag,4);
-    kext.size=ksize|(App.xheaders[i].mandatory?KMOD_MANDATORY_EXTENSION:0);
+    kext.size=ksize|(App.xheaders[i].mandatory&1?KMOD_MANDATORY_EXTENSION:0);
     if (ksize==0) fprintf(stderr,"WARNING: extension %s has null size\n",
 			      App.xheaders[i].tag);
     // there is no point opening the file if the extension's size is 0.
@@ -134,13 +140,18 @@ void mod_writeheaders(FILE *f,summary *info,modType type)
     if (ksize!=-1 && fwrite(&kext,sizeof(kext),1,f)==1 && ksize!=0) {
       char data[ksize];
       int rbytes;
-      FILE* source=fopen(App.xheaders[i].file,"rb");
-      if (!source || (rbytes=fread(data,1,ksize,source))!=ksize) {
-      	sign("only %i bytes can be read!\n",rbytes);
-        readError();    	
-} 
-      if (fwrite(data,1,ksize,f)!=ksize) writeError();
-      fclose(source);
+
+      if (!(App.xheaders[i].mandatory&2)) {
+	FILE* source=fopen(App.xheaders[i].file,"rb");
+	if (!source || (rbytes=fread(data,1,ksize,source))!=ksize) {
+	  sign("only %i bytes can be read!\n",rbytes);
+	  readError();    	
+	} 
+	if (fwrite(data,1,ksize,f)!=ksize) writeError();
+	fclose(source);
+      } else {
+	if (fwrite(App.xheaders[i].file,1,ksize,f)!=ksize) writeError();
+      }
     }
   }
   leave();

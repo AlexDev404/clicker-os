@@ -9,11 +9,11 @@
  ** Last Debug  : pype -- 1.7.3 : nullpointer in a sign.     **
  **************************************************************/
 
-//#define __NO_DEBUG__
 #include <sys/global.h>
 #include <mem/cellman.h>
 #include <koLib/setavl.h>
 #include <koLib/cursor.h>
+#include <mem/ppos.h>
 #include <sys/error.h>
 #include "noexport.h"
 
@@ -224,6 +224,51 @@ kStatus avlcInit()
   return (int)cursorCellProvider;
 }
 
+
+void* avlcppoClone(void *ref, struct ppoEntry *pe)
+{
+  return NULL;
+}
+
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(void*,x) //#
+void* //#!type
+avlcppoRestore(void *tmp, struct ppoEntry *pe)
+{
+  moObject *mo;
+  cmInit init={KMEM_USER,KMEM_USER,sizeof(avlCursor),4096,
+	       4,NULL,NULL,NULL};
+  enter(DBSTORE,"avlc::ppo(restore)");
+  mo=cmCoreClass._.create(&(cmCoreClass._),&init);
+  if (!mo) errlog(KLOG_SEVERE,0,"cannot create a map provider for AVLs");
+  memcpy(pe->reference,mo,sizeof(cmObject));
+  kfree(mo);
+  return xleave(void*,pe->reference);
+}
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
+/**** modinit_h ****/
+kStatus avlcPPoInit()
+{
+  cmObject *ppo=NULL;
+  struct ppoEntry pe = {
+    PPO_AUTOALLOC(sizeof(cmObject)),
+    PPO_SERIALIZE(avlcppoClone,avlcppoRestore),
+  };
+  enter(DBINIT,"avlCursor::ppoInit");
+  
+  if (ppoRegister(&pe)) {
+    ppo=pe.reference;
+    *ppo=*cursorCellProvider;
+    kfree(cursorCellProvider);
+    cursorCellProvider=ppo;
+  }
+  leave();
+}
+
+
 #ifdef __TEST_COMPONENTS__
 int intCompare(void *k1, void* k2)
 {
@@ -329,4 +374,5 @@ kStatus avlcTest()
 
 /**** modinit ****
       {"avlCursor",INIT_STAGE2|INIT_MISC,avlcInit,avlcTest},
+      {"avlCursor (ppo)",INIT_STAGE3|INIT_USES+2,avlcPPoInit,},
 *****************/
