@@ -45,6 +45,7 @@ typedef enum kdsAtomsTags {
   KDSA_POINTER=0,           //!< pointer to unknown-structured
   KDSA_INT=1,               //!< integer (32 bits)
   KDSA_ALPHA=2,             //!< pointer to a characters string
+  KDSA_RAW=3,               //!< pointer to a raw datastructure
 } kdsAtomsTags;
 
 //! possible types for a value in KDS.

@@ -1,14 +1,18 @@
 include ../makefile.$(OSTYPE)
 IDLfiles=$(wildcard *.idl)
-APIfiles=$(subst .idl,.api,$(patsubst %,$(srcpath)/src/head/api/%,$(IDLfiles)))
+APIfiles=$(patsubst %.idl,../head/api/%.api,$(IDLfiles))
 
 all: api
 
 api: $(APIfiles)
 	@echo ".api generated for $(APIfiles)"
 
-$(srcpath)/src/head/api/%.api: %.idl $(toolpath)/misc/tidy.pl
+../head/api/%.api: %.idl $(toolpath)/misc/tidy.pl
 	@ perl $(toolpath)/misc/tidy.pl $@ $< 
+
+debug:
+	@echo "IDL files are $(IDLfiles)"
+	@echo "API files are $(APIfiles)"
 
 clean:
 	$(cleanbackup)
