@@ -28,14 +28,14 @@
 
 
 //#define __MODULE__
-#define __USE_PAGER2__
-#define __USE_PROCMAN__
+//#define __USE_PAGER2__
+//#define __USE_PROCMAN__
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <api/shower.h>
 #include <sys/display.h>
 #include <mem/paging.h>
-#include <einstein.h>
+//#include <einstein.h>
 #include <slang.h>
 
 
@@ -149,7 +149,7 @@ void show_page(console *con,char k);
 void show_two_pages(console *con,char k);
 
 
-dbpgDetails(console *con,pgEntry *e)
+void dbpgDetails(console *con,pgEntry *e)
 {
   int i;
 
@@ -228,8 +228,8 @@ void dbpgShowTable(console *con,pgEntry *mapped, int selected)
 
 void map_draw(console *con)
 {
-  char *classname;
-  moClass *class;
+  //  char *classname;
+  //  moClass *class;
   enter(DBMISC|DBNFO,"paging_draw");
   /**/
   pdbr_copy=space->pdbr_copy;
@@ -322,11 +322,11 @@ declare_rmi_console_and_char(show_two_pages);
 
 void table_draw(console *con)
 {
-  moClass *class;
+  //  moClass *class;
   pgEntry map=space->directory[pde_selected];
   kprintc(con,"%C%x",CON_GOTO(67,4),pde_selected);
   if (pgIsPresent(map)) {
-  dbpgShowTable(con,(pgEntry*)a2l((void*)(0xFF800000+(pde_selected<<12))),
+  dbpgShowTable(con,(pgEntry*)a2l((0xFF800000+(pde_selected<<12))),
 		pte_selected);
   nfoSetAction(sc(ENTER),__show_page);
   nfoSetAction(sc(END),__show_two_pages);
@@ -397,12 +397,12 @@ dword page_displayed;
 void display_content(console *con, int start, int x)
 {
   struct dspArea hex_view={
-	data:a2l((void*)start),
+	data:a2l(start),
 	DA_BYTE,x:x,y:4,nbrows:16,nbcols:8,
 	datasize:1,colpad:1,color:LGREY
   };
   struct dspArea ascii_view={
-	data:a2l((void*)start),
+	data:a2l(start),
 	DA_ASCII,x:x+24,y:4,nbrows:16,nbcols:8,
 	datasize:1,colpad:0,color:LGREY
   };
@@ -454,7 +454,7 @@ void show_page(console *con,char k)
   pgEntry *this_page;
   enter(DBPAGING|DBNFO,"show_page");
   page_start=(pde_selected<<22)+(pte_selected<<12);
-  this_page=(pgEntry*)a2l((void*)(0xFF800000+(page_start>>12)*4));
+  this_page=(pgEntry*)a2l((0xFF800000+(page_start>>12)*4));
   sign("this_page entry @%x",this_page);
   sign("=%x",*this_page);
   if (pgIsPresent(*this_page)) {
@@ -475,7 +475,7 @@ void show_two_pages(console *con,char k)
   pgEntry *this_page;
   enter(DBPAGING|DBNFO,"show_page");
   second_page_start=(pde_selected<<22)+(pte_selected<<12);
-  this_page=(pgEntry*)a2l((void*)(0xFF800000+(second_page_start>>12)*4));
+  this_page=(pgEntry*)a2l(0xFF800000+(second_page_start>>12)*4);
   sign("this_page entry @%x",this_page);
   sign("=%x",*this_page);
   if (pgIsPresent(*this_page)) {
@@ -536,11 +536,12 @@ kStatus remoteCallJob(struct kMsg *job)
   function(con,stored_key);
   leave();
 #endif
+  return SUCCESS;
 }
 
-dbpgInit()
+kStatus dbpgInit()
 {
-  int i;
+  //  int i;
   enter(DBMISC,"dbpaging::init");
   anykey();
   kprint("Debug Paging Panel Initialized\n");
