@@ -26,7 +26,6 @@ char* TokenName[]={
 	,"xport"
 	,"import"
 	,"objxport"
-	,"symbol-bloc"
 	,"c-star"
 	,"c-id"
 	,"c-preprocess"

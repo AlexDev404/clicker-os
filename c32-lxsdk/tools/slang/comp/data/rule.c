@@ -43,7 +43,7 @@ struct rule RulesTab[]={
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_IMPORT,},SemRout_symbols_bloc_3}		 // rule 39
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_SYMBOLS_BLOC,GC_IMPORT,},SemRout_symbols_bloc_4}		 // rule 40
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_OBJXPORT,},SemRout_symbols_bloc_7}		 // rule 41
-	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_SYMBOL_BLOC,GC_OBJXPORT,},SemRout_symbols_bloc_8}		 // rule 42
+	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_SYMBOLS_BLOC,GC_OBJXPORT,},SemRout_symbols_bloc_8}		 // rule 42
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_C_STAR,},SemRout_c_ids_1}		 // rule 43
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_C_IDS,GC_C_STAR,},SemRout_c_ids_2}		 // rule 44
 	,{{GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GC_VOID,GS_STAR,GC_C_STAR,},SemRout_c_star_2}		 // rule 45
@@ -103,7 +103,6 @@ struct rule RulesTab[]={
 	37,		 // class xport
 	39,		 // class import
 	41,		 // class objxport
-	43,		 // class symbol-bloc
 	43,		 // class c-star
 	46,		 // class c-id
 	47,		 // class c-preprocess

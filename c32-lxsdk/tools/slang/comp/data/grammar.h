@@ -25,7 +25,6 @@ GC_VOID=0	// symbolic void class
 ,GC_XPORT
 ,GC_IMPORT
 ,GC_OBJXPORT
-,GC_SYMBOL_BLOC
 ,GC_C_STAR
 ,GC_C_ID
 ,GC_C_PREPROCESS
@@ -69,7 +68,7 @@ GC_VOID=0	// symbolic void class
 
 extern unsigned int litteralHint[];
 extern unsigned int nameHint[];
-#define NBCLASS 28
+#define NBCLASS 27
 #define NBSYMBOL 36
 #define NBTOKENS NBSYMBOL + NBCLASS
 #define ISCLASS(x) (x>0 && x<NBCLASS)

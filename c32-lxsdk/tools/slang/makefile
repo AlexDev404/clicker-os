@@ -9,6 +9,8 @@ CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 # making the whole project
 all:
 	@ echo 'Building compiler ...'
+	@ $(MAKE) -C tools all
+	@ $(MAKE) -C tools data
 	@ $(MAKE) -C comp all
 	@ $(MAKE) -C comp test
 
@@ -49,6 +51,9 @@ clean:
 	@ $(MAKE) -C comp clean
 	@ -$(CLEANUP) $(NOERROR)
 	@ -$(RM) slang$(EXE_SUFFIX) $(NOERROR)
+
+cleaner: clean
+	@ $(MAKE) -C tools clean
 
 tarball:
 	@ echo 'Making archive ...'
