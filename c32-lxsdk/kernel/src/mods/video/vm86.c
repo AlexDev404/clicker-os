@@ -278,7 +278,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     backward = kCurrentTask();
     ll_context_load(X_VM86_TSS);
     
-    message("I am back...\n");
+    sign("I am back...\n");
     asm volatile("nop":::"%eax","%ecx","%edx","%ebx","%esi","%edi");
     sign("TSS CS=%4x IP=%x\n", vm86_TSS.t.cs, vm86_TSS.t.eip);
     { char *xp = (char *)(vm86_iretAddress + 0xe);
@@ -482,8 +482,8 @@ kStatus init()
       byte rsv_mask, rsv_position;
       byte directcolor_attributes;
       
-      VBE_FAR(physbase);
-      VBE_FAR(reserved1);
+      dword physbase;
+      dword reserved1;
       short reserved2;
       
     };
@@ -498,13 +498,24 @@ kStatus init()
     message("querying info for mode 115\n");
     vm86_callBIOS(0x10,&in, &out, &segs);
     message("VBEmodeInfo returned %4x\n"
-	    "  %ix%i, %ibpp with %c%c%c%c\n",
+	    "  %ix%i, %ibpp with %c%c%c%c\n"
+	    "  lfb @ %x",
 	    out.x.ax,vmi->Xres,vmi->Yres, vmi->bpp,
 	    vmi->attributes&1?'h':'-', // hardware support
 	    vmi->attributes&4?'t':'-', // tty support
 	    vmi->attributes&16?'g':'-',// graphic mode
-	    vmi->attributes&32?'l':'-' // linear framebuffer
+	    vmi->attributes&32?'l':'-',// linear framebuffer
+	    vmi->physbase
+	    
 	    );
+
+    if (out.x.ax == 0x004f) {
+      in.x.ax=0x4f02;
+      in.x.bx=0x4115;
+      vm86_callBIOS(0x10,&in,&out,NULL);
+    } else {
+      message("LFB 800x600 24bpp unsupported. sorry");
+    }
   }
     
 
