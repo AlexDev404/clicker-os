@@ -1,4 +1,9 @@
 
+typedef struct kdsModLoadMsg {
+  char name[0];
+} kdsModLoadMsg;
+
+
 typedef struct SFSdirentry {
   int _class;
   char name[8];

@@ -41,10 +41,47 @@ typedef struct eQueue {
 } eQueue;
 
 
+
+typedef enum eType {
+  EVT_DROP=0, //!< if that event is received, it will just be dropped
+  EVT_KERNEL, //!< the event will be processed by a callback kernel function
+  EVT_OWNSTACK, //!< the event is delivered on a specific stack
+  EVT_USERSTACK, //!< steals some place on the default user stack
+  EVT_CHECKFLAG=8, //!< test the value of *flag before calling ...
+} eType
+
+
+typedef void (eFunction)(eId id, dword d1, dword d2);
+
+typedef struct eHandler {
+  eType type; //!< how should the event be processed ?
+    
+  eFunction* code; //!< the code to be called for the handler
+  
+  dword spointer; //!< if needed, the starting stack pointer
+  word stackSeg;  //!< if needed too, the stack to be used.
+  word codeSeg;   //!< if needed, the code selector ...
+  
+  byte *flag;
+
+} eHandler;
+
+
+
 //! enqueue a message to a queue.
 /*! special care should be taken for the return value if reliable 
  *  delivery is wished. Among others, a thread wakeup should be 
  *  enforced if the function returns E_EVT_EMERGENCY and a retry
  *  should be performed in case E_EVT_DROPPED.
  */
-kError eEnqueue(eQueue *q, eMsg *m)
+kError eEnqueue(eQueue *q, eMsg *m);
+
+
+
+//! check for a emergency message and store it into target
+/*! if there is no ememrgency message, the target is left 
+ *  unmodified and the call returns "FAIL".
+ */
+kStatus eEmergency(eQueue *q, eMsg *target)
+
+

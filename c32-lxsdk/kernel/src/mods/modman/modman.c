@@ -13,15 +13,16 @@
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
  *************************************************************/
-#define __MODULE__
+//#define __MODULE__
 #include <sys/global.h>
+#include <api/kernel.api>
 #include <koLib/share.h>
 #include <sys/thread.h>
 #include <sys/display.h>
 #include <sys/showinfo.h>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-#include <usemod.h>
+//#include <usemod.h>
 #include <api/sfs.h>
 #include <slang.h>
 #include "modman.h"
@@ -353,7 +354,7 @@ void modmanDisplay(console* con)
 
   enter(DBNFO,"modman::display");
   PannelConsole=con;
-  printbox(con,0,2,80,22,*pBigBox);
+  printbox(con,0,2,80,22,&bigBox);
   printhline(con,0,21,80,199,182,196);
   printvline(con,40,2,19,209,193,179);
   kprintc(con,"%C Available %C Installed ",CON_GOTO(3,2),CON_GOTO(43,2));

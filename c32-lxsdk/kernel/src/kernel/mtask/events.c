@@ -22,6 +22,23 @@
 #define newRequest() (eRequest*)kalloc(KMEM_KERNEL,sizeof(eRequest))
 #define freeRequest(x) kfree(x)
 
+
+/*********************************************************************
+ ** Add code for events management:
+ ** - eSetup(handler, eid_range, requested priority, kernel/user mode.
+ ** - eCancel(eid) : removes the handler for the given id.
+
+ ** xxx there should be possible to restore the old handler (kernel)
+ *********************************************************************/
+
+
+
+
+
+
+
+
+
 //--------------------------------------------------------------------
 //! Positionne une définition d'évènement dans la liste "pending"
 /*! La liste des évènements en attente est ordonnée en fonction de la 
@@ -51,28 +68,31 @@ void _event_append(eDefinition *def, kThread *th)
   leave();
 }
 
+
 //-------------------------------------------------------------------------
-//! Déclenche un évènement.
-/*! On dispose de deux types d'évènements: les évènements de type "kernel"
- * (qui sont traités immédiatement comme des Callback) et les évènements
- * "user" (qui seront traités dès que l'on aura rendu la main au programme)
- * La fonction retourne "FAIL" dès qu'elle a trouvé un évènement-utilisateur.
+//! Dispatch an event.
+/*! We have basically 2 types of events : kernel-type (the event handler is
+ * called directly at microkernel level) and user-level events.         
+ * user-level events are processed as soon as the kernels returns to user
+ * mode. If a user-level event is found, the function returns with 'FAIL' (?)
  *///----------------------------------------------------------------------
 kStatus eProcess(kThread *th, ePending *event)
 {
   if (event->def->flags & EF_KERNEL) {
     eFunction* fct=(eFunction*)event->def->handler.off;
     int id=event->def->id;
+
     enter(DBPROC|DBEVENT,"event::process(K)");
     th->stat=(th->stat&~KT_EVENTMASK)|KT_PROCESSINGEVENT;
     th->e_pending=event->next;
     freePending(event);
     sign("calling back %x for event %x", fct, id);
     fct(id);
+
     return intleave(SUCCESS);
   } else {
     enter(DBPROC|DBEVENT,"event::process(U)");
-
+    
     return intleave(FAIL);
   }
 }

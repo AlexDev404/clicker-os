@@ -1,6 +1,8 @@
 #
 # don't forget to set CLICKER = current directory
 
+
+
 all: _tools _kernel _infos
 	@ echo "all done :)"
 
@@ -16,3 +18,7 @@ _kernel:
 clean: _infos_clean
 	@ $(MAKE) -C tools clean
 	@ $(MAKE) -C kernel clean
+
+menu:
+	@ echo "refreshing menus"
+	@ cd kernel/src ; ls -lX | mmaker $(CLICKER)/kernel "src" --recursive

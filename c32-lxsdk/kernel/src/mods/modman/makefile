@@ -8,7 +8,7 @@ moddir=..
 
 modname=ModuleManager
 modtarget=0x200000
-modtype=kernal
+modtype=kernal --x-auto
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
