@@ -9,7 +9,7 @@ typedef struct ioDriver {
 } ioDriver;
 
 typedef struct ioMessage {
-   ioDevID id;
+  ioDevID id;
 } ioMessage;
 
 #define DBIOSTORE DBIO

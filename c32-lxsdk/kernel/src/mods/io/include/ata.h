@@ -305,5 +305,15 @@ typedef struct ataDevice {
   kdsClient *queue;
 } ataDevice;
 
+union ataAddr {
+  ioDiskBlock lba;
+  struct {
+    unsigned sector:8;
+    unsigned cyl_lo:8;
+    unsigned cyl_hi:8;
+    unsigned ldh:8;
+  } chs;
+};
+
 
 #endif

@@ -139,8 +139,44 @@ kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from)
   ioBufferUnmap(io,buf, SECTOR_SIZE);
   return intleave(SUCCESS);
 }
+/*! performs operations required to send 'cmd' to the controller.
+ *  also sets up address registers according to addr.
+ */
+export("setup")
+     kStatus ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
+		      byte count)
+{
+  enter(DBIO,"ataCtrl::setup");
+  
+  if (ctrl->needReset) ataReset(ctrl);
+  
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
+					      "controller not ready");
+  
+  sign("sending head, drive & lba bit");
+  outb(addr.chs.ldh,ctrl->base+REG_LDH);
+  
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
+					      "drive not ready");
+  if (count) {
+    kSysLock(&ctrl->lock);
+    outb(CTL_EIGHTHEADS,  ctrl->base+REG_CTL); // ??
+    outb(0,               ctrl->base + REG_PRECOMP);
+    outb(count,           ctrl->base + REG_COUNT);
+    outb(addr.chs.sector, ctrl->base + REG_SECTOR);
+    outb(addr.chs.cyl_lo, ctrl->base + REG_CYL_LO);
+    outb(addr.chs.cyl_hi, ctrl->base + REG_CYL_HI);
+    
+    sign("sending command byte");
+    
+    outb(cmd,             ctrl->base + REG_COMMAND);
+    kSysUnlock(&ctrl->lock);
+  } else {
+    outb(cmd,             ctrl->base + REG_COMMAND);
+  }
+  return intleave(SUCCESS);
 
-
+}
 
 export("reset")
 //! send a "reset" command to the controller.

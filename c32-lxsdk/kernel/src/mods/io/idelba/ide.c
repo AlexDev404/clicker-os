@@ -49,10 +49,6 @@ ioDiskProcessIrqFct _handleRead;
  *     for the given m.dev identifier.
  *  \param m.id : the first logical block to be transferred.
  *  \param m.sectors : the amount of blocks to be transferred.
- *     if m.sectors is larger than the maximal amount of sectors that the
- *     drive can exchange at once, we just split the request among several
- *     smal requests.
- *
  *  \param m.target : a buffer (page list) where to write to.
  *     if none is provided, we assume that "offset" is an absolute address
  *     at which data should be written and we build a page list.
@@ -90,36 +86,31 @@ int doRead(ataDevice *dev, register struct io_read_msg *m)
   sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
        m->dev,m->id,m->id+m->sectors, m->target);
 
-  for (count=m->sectors; count>0; count -= rq->count) {
-    if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
-
-    sign("pages list@%x. initializing request@%x\n",m->target,rq);
-    *rq=(ioAtaDataRequest) {
-      header: {
-	block:m->id,
-	requestor: getSysGlocals()->thread,
-	issue: _issueRead,
-	handle: _handleRead,
-      },
-      pages: m->target,
-      offset: m->offset,
-      count: MIN(count,dev->geo->max_sectors),
-      dev:dev,
-      completed: (count<dev->geo->max_sectors)?m->done:EID_NOEVENT,
-      failed: m->done,
-    };
+  if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
+  sign("pages list@%x. initializing request@%x\n",m->target,rq);
+  *rq=(ioAtaDataRequest) {
+    header: {
+      block:m->id,
+      requestor: getSysGlocals()->thread,
+      issue: _issueRead,
+      handle: _handleRead,
+    },
+    pages: m->target,
+    offset: m->offset,
+    count: m->sectors,
+    dev:dev,
+    completed: m->done,
+    failed: m->done,
+  };
   
-    sign("preparing queuer request\n");
-    mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
-    sign("submitting request to %x\n",dev->queue);
-
-    
-
+  sign("preparing queuer request\n");
+  mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
+  sign("submitting request to %x\n",dev->queue);
   m->status=geterrno();
   return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
 
  fail:
-  log(KLOG_ERROR,0,"cannot issue read request");
+  log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
   if (rq) kfree(rq);
   m->status=geterrno();
   return intleave(KDSE_OK);
@@ -209,15 +200,7 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   ioAtaDataRequest *request=(ioAtaDataRequest*)r;
   ataDevice *device=request->dev;
 
-  union {
-    ioDiskBlock lba;
-    struct {
-      unsigned sector:8;
-      unsigned cyl_lo:8;
-      unsigned cyl_hi:8;
-      unsigned ldh:8;
-    } chs;
-  } addr;
+  union ataAddr addr;
 
   enter(DBIO,"idelba(kdrv)::issueRead");
 
@@ -227,31 +210,9 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   
   sign("sending SCCH=%ac\n",4,&addr);
   
-  if (ctrl->needReset) ataReset(ctrl);
-
-  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
-					      "controller not ready");
-
-  sign("sending head, drive & lba bit");
-  outb(addr.chs.ldh,ctrl->base+REG_LDH);
-
-  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
-					      "drive not ready");
-
-  kSysLock(&ctrl->lock);
-  outb(CTL_EIGHTHEADS,  ctrl->base+REG_CTL); // ??
-  outb(0,               ctrl->base + REG_PRECOMP);
-  outb(request->count,  ctrl->base + REG_COUNT);
-  outb(addr.chs.sector, ctrl->base + REG_SECTOR);
-  outb(addr.chs.cyl_lo, ctrl->base + REG_CYL_LO);
-  outb(addr.chs.cyl_hi, ctrl->base + REG_CYL_HI);
-
-  sign("sending read command");
-  anykey();
-  outb(CMD_READ,        ctrl->base + REG_COMMAND);
-
+  if (!ataSetup(ctrl, addr, CMD_READ, request->count)) errsign("setup failed");
+  
   log(KLOG_LOG, 0, "issued read command to %s",ctrl->pname);
-  kSysUnlock(&ctrl->lock);
 
   return intleave(SUCCESS);
 
@@ -270,11 +231,105 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
 /*! Check the status of the controller and read the data if everything is 
  *  fine. send either completed or failed event accordingly.
  *
+ */
+diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
+{
+  ioAtaController *ctrl=c;
+  ioAtaDataRequest *rq=(ioAtaDataRequest*)r;
+  
+  enter(DBIO,"IDE::handle_read");
+  if (stat&STATUS_ERR) {
+
+    log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
+	rq->count);
+    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
+	  rq->header.block);
+    return intleave(IO_DISK_ERROR);
+
+  } else {
+
+    ataDoRead(ctrl,rq->pages,rq->offset);
+    rq->offset+=SECTOR_SIZE;
+    rq->header.block++;
+
+    if(--rq->count) return intleave(IO_DISK_CONTINUE);
+
+    log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
+    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
+	  rq->header.block);
+    return intleave(IO_DISK_DONE);
+  }
+}
+
+
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+
+//! callback function for starting a write request.
+/*! this function will be called by the controller when it is ready
+ *  to issue this request, or by the queue scheduler if the controller
+ *  was idle and this request was atop of the list.
+ *
+ *  \exception
+ *     KERR_HARDWARE if the controller cannot be programmed. In this 
+ *     case, the 'failed' event for the request is sent to the requestor
+ *     thread.
+ *
+ *  \param c: the controller structure. we assume it is an ioAtaController.
+ *  \param r: the request structure. we assume it is an ioAtaDataRequest.
+ */
+kStatus _issueWrite(void *c, struct ioDiskRequest* r)
+{
+  ioAtaController *ctrl=c;
+  ioAtaDataRequest *request=(ioAtaDataRequest*)r;
+  ataDevice *device=request->dev;
+  byte err;
+
+  union ataAddr addr;
+
+  enter(DBIO,"idelba(kdrv)::issueWrite");
+
+  addr.lba=request->header.block;
+  addr.chs.ldh&=0x0f;
+  addr.chs.ldh|=device->nfo->ldhDefault;
+  
+  sign("sending SCCH=%ac\n",4,&addr);
+  
+  if (!ataSetup(ctrl, addr, CMD_WRITE, request->count)) errsign("setup failed");
+  
+  if (!ataWaitFor(ctrl, STATUS_BSY, 0)) 
+    errlog(KLOG_ERROR,KERR_HARDWARE,"[%s]: not ready for writing",ctrl->pname);
+  
+  if ((err=inb(ctrl->base+REG_STATUS)) & STATUS_ERR)
+    errlog(KLOG_ERROR,KERR_HARDWARE,"[%s]: drive error %x",ctrl->pname,err);
+  
+  ataDoWrite(ctrl, request->pages, request->offset);
+
+  log(KLOG_LOG, 0, "issued write command to %s",ctrl->pname);
+	   
+  return intleave(SUCCESS);
+
+ fail:
+  ctrl->needReset++;
+  eSend(request->header.requestor->pnfo, 
+	request->failed, ctrl->status+request->count*256, request->header.block);
+  return SUCCESS;
+}
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
+
+
+#ifndef __ATA_READ_ONLY__
+//! completes a write request.
+/*! Check the status of the controller and read the data if everything is 
+ *  fine. send either completed or failed event accordingly.
+ *
  *  \todo 
  *    in case of a multi-sector request, we should not emit the event 
  *    before we read all the sectors.
  */
-diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
+diskHandleStatus _handleWrite(void* c, ioDiskRequest *r, byte stat)
 {
   ioAtaController *ctrl=c;
   ioAtaDataRequest *rq=(ioAtaDataRequest*)r;
