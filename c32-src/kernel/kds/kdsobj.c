@@ -120,5 +120,111 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
     return xleave(kdsStdRecognizer*,me);
   else return xleave(kdsStdRecognizer*, NULL);
 }
+
+void kdsOWunimplemented()
+{
+  log(KLOG_WARNING,0,"call to unimplemented feature of kdsObjectWrapper");
+}
+
+struct kdsObjectWrapper {
+  kdsNamer *holder;
+  kdsRecognizer *oracle;
+  kdsObject object;
+};
+
+struct setcursor_object* kdsOWmap(struct kdsObjectWrapper* ow)
+{
+  enter(DBKDS|DBSTORE,"kdsObjectWrapper::map");
+  sign("creating a cursor");
+  return xleave(struct setcursor_object*,
+		ow->oracle->lookup(ow->oracle,ow->object,"*",NULL));
+}
+
+
+kStatus kdsOWfind(struct kdsObjectWrapper* ow,
+		kdsKey* key, kdsBinding *target)
+{
+  byte type;
+  dword val;
+  enter(DBKDS|DBSTORE,"kdsObjectWrapper::find");
+
+  sign("looking up in (%s@%x) for %s...\n",
+       ow->oracle->_class, ow->object, key->full);
+  anykey();
+  val=ow->oracle->lookup(ow->oracle,ow->object,key->full,&type);
+  sign("returned %x (type %i)\n",val, type);
+  if (type && target) {
+    sign("filling result into target\n");
+    *target=(kdsBinding){
+      key:(kdsKey){
+	kdsFlags:type,
+	hostFlags:0,
+	hash:0,
+	full:key->full,
+      },
+      value:(kdsValue){
+	i:val,
+      },
+    };
+    return intleave(SUCCESS);
+  } return intleave(FAIL);
+}
+
+kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
+  enter(DBKDS|DBSTORE,"kdsObjectWrapper::~kdsObjectWrapper");
+
+  if (ow) kfree(ow);
+  return intleave(SUCCESS);
+
+}
+
+xset_class xsetKdsObjectWrapperClass = {
+  flag:SET_COPY,
+  ctor: kdsOWunimplemented,
+  dtor: kdsOWdtor,
+  add: kdsOWunimplemented,
+  del: kdsOWunimplemented,
+  find: (xset_findMethod*) kdsOWfind,
+  map:  (xset_mapMethod*) kdsOWmap,
+  xctor: kdsOWunimplemented,
+  update:  kdsOWunimplemented,
+};
+
+
+kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj)
+{
+  kdsNamer *me=NULL;
+  vset_object *myvstore=NULL;
+  struct kdsObjectWrapper *wrapper=NULL;
+
+  enter(DBKDS,"namer::namer(object)");
+  sign("allocating a new namer\n");
+  me=(kdsNamer*)kalloc(KMEM_KDS,sizeof(kdsNamer));
+  myvstore=(vset_object*)kalloc(KMEM_USER,sizeof(vset_object));
+  wrapper=(struct kdsObjectWrapper*)
+	kalloc(KMEM_USER,sizeof(struct kdsObjectWrapper));
+  if (me && myvstore && wrapper) {
+    sign("creating namer @%x\n",me);
+    *me=(kdsNamer){
+      store:myvstore,
+    };
+    *(me->store)=(vset_object){
+      set:(xset_object*)wrapper,
+      active:&xsetKdsObjectWrapperClass,
+    };
+    sign("creating wrapper @%x\n",wrapper);
+    wrapper->holder=holder;
+    wrapper->oracle=holder->oracle;
+    wrapper->object=obj;
+    sign("returning namer\n");
+    return xleave(kdsNamer *,me);
+  }
+  if (me) kfree(me);
+  if (myvstore) kfree(myvstore);
+  if (wrapper) kfree (wrapper);
+
+}
+
+
 #undef __FAIL_LEAVE
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

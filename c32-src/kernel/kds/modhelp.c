@@ -118,12 +118,21 @@ kStatus modCreateGroup(kdefSyms *def)
     }
     kdsValidate(c);
     type=KDS_SET;
-  }
+    /* continues as a KDS_SET */
  case  KDS_SET:
    sign("pushing namer %x",n);
    modNamers=lCons(n,modNamers);
    return intleave(SUCCESS);
- case KDS_OBJECT:
+ case KDS_OBJECT: {
+   /*
+    * for identifications purpose, we push a 'nil' before the object namer
+    */
+   kdsNamer* newNamer=kdsWrapObject(lCar(modNamers),n);
+   modNamers=lCons(newNamer,lCons((void*)-1,modNamers));
+   return intleave(newNamer!=NULL);
+//   fatal("unsupported access to objects in modload");
+   break;
+ }
  default:
    log(KLOG_ERROR,KERR_SYMREG,"%s is not a group!",def->name);
    return intleave(FAIL);
@@ -233,7 +242,8 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       anykey();
 
       break;
-    case KDSX_ENDGROUP:
+    case KDSX_ENDGROUP: {
+      kdsNamer *previous=lCar(modNamers);
       sign("end of group\n");
       if (!(modNamers=lCdr(modNamers)))
 	log(KLOG_ERROR,KERR_MODSTRUCT,"unbalanced group lines");
@@ -241,7 +251,15 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       kprint(")");
 #endif
       anykey();
+      if (lCar(modNamers)==(void*)-1) {
+	sign("wrapper destruction");
+	kdsNamerDtor(previous);
+	if (!(modNamers=lCdr(modNamers)))
+	  log(KLOG_SEVERE,KERR_MODSTRUCT,
+		"unbalanced group lines after wrapper deletion");
+      }
       break;
+      }
     case KDSX_IMPORT:
       sign("imported symbol");
       modImportOneSymbol(def);

@@ -469,8 +469,7 @@ void fatal(char *cause)
     else location=NOTRACE;
     SOS_show(1);
     kprintc(&debugCon,"\nFatal Error in %s : %s\n",
-	    cause,
-	    location);
+	    location,cause);
 
   }
   {

@@ -250,11 +250,10 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
 
 
   if (serializer->reverse) {
-    kdsReverseBinding rb={val.i,key,{set:target}};
+    kdsReverseBinding rb={v,key,{set:target}};
     if  (f==(KDS_SERIAL_REQUEST|KDS_OBJECT)) {
 	rb.holder.raw|=KDS_OBJECT;
     }
-    DbMsk|=DBSTORE;
     sign("new serial made, insert reverse-index entry in %x\n",
 	 serializer->reverse);
     if (vsetAdd(serializer->reverse,&rb)) return intleave(v);

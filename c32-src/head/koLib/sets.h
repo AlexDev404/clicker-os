@@ -23,7 +23,8 @@ typedef enum setFlags{
   SET_CALLER_ALLOC=8,   //!< the caller of ADD provides the node.
   SET_BACKWARD=16,      //!< you can use SET_SEEKEOF and SET_SEEKPREV
   SET_HASFLAGS=32,      //!< ability to store flags about each record.
-  SET_XCTOR=64
+  SET_XCTOR=64,
+  SET_READONLY=128,     //!< map & find are the only methods implemented.
 } setFlags;
 
 typedef union setKey{
