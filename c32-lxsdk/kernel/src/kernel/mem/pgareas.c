@@ -238,11 +238,13 @@ pgAreaInfo* pgaLookup(pgAreaSet* set, vaddr_t at)
   enter(DBPAGING,"pga::lookup");
 
   if (!set) set=pgCurrSpace()->areas;
-  ksemWait(set->lock);
-  sign("operating on set %x",set);
-  area=(pgAreaInfo*)avlFind(set->byAddr,&key);
-  ksemSignal(set->lock);
-  sign("search for %x returned %x",at,area);
+  if (set) {
+    sign("operating on set %x",set);
+    ksemWait(set->lock);
+    area=(pgAreaInfo*)avlFind(set->byAddr,&key);
+    ksemSignal(set->lock);
+    sign("search for %x returned %x",at,area);
+  } else sign("empty set");
   if (!area) area=&null_area;
   sign("returning [%x..%x] owned by %s@%x",area->ad.k.base,area->ad.k.limit,
        area->owner->_class->pname,area->owner);

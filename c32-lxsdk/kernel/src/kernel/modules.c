@@ -112,10 +112,13 @@ kdsNamer *kdsModules=NULL;
 //! Builds the base KDS naming tree
 /*! This tree is mainly defined by the content of the toAdd[] array
  *///-----------------------------------------------------------------
+/**** modinit_h ****/
 void modCreateDefaultSets()
 {
   int i;
   enter(DBKDS|DBINIT,"mod::createDefaults");
+  kdsFlushInterner(&kdsMain);
+
   for (i=0;*(toAdd[i].name);i++) {
     char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
     sign("registering %s -",s);
@@ -307,11 +310,11 @@ kStatus modInit()
   if ( (moduleSemaphore=ksemNew(1)) )
     sign("%x",moduleSemaphore);
   else return intleave(FAIL);
-
-  kdsFlushInterner(&kdsMain);
-  modCreateDefaultSets();
-
-  sign("looking up sysstem.modules.*:");
+  /*
+    kdsFlushInterner(&kdsMain);
+    modCreateDefaultSets();
+  */
+  sign("looking up system.modules.*:");
   if (!(kdsModules=kdsLookup(NULL,"system.modules",NULL).set)) 
     return intleave(FAIL);
   sign("kdsModules @ %x, under domain %s\n",kdsModules, kdsModules->dom->name);
@@ -357,6 +360,8 @@ kStatus modInit()
 
   sign("adding system KEXT handlers");
   if (ok) ok&=modInitKexts();
+
+  log(KLOG_DEBUG,0,"internal KDS system ready");
 
   return intleave(ok);
 }
@@ -580,6 +585,7 @@ kStatus modRemove(char *modname)
 #include "tests/modules.c"
 
 /**** modinit ****
+	{"clicker KDS framework",INIT_STAGE3|INIT_MEM,modCreateDefaultSets},
 	{"kernel internal modules",INIT_STAGE3|INIT_MISC,modInit,modTest},
 	{"external modules",INIT_STAGE3|INIT_MODS,modLoadAll},
         {"multitasking modules",INIT_STAGE5|INIT_MODS,modLoadMore},

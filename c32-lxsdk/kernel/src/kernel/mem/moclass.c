@@ -30,9 +30,15 @@ kdsNamer *moSysLocalClasses=NULL;
  *  but this should rather be done at "process init", shouldn't it.
  */
 
+/**** modinit ****
+	{"kernel internal modules",INIT_STAGE3|INIT_USES,moInit},
+******************/
+
+
 /**** modinit_h ****/
 kStatus moInit()
 {
+  moSystemClasses=kdsLookup(NULL,"system.moclass",NULL).set;
   return SUCCESS;
 }
 
@@ -107,6 +113,9 @@ kStatus moRegisterClass(moClass *me)
   ok=kdsRegister(where,
 		 kdsIntern(where->dom,me->pname),
 		 KOBJ(me));
+
+  log(KLOG_DEBUG,0,"registered %s.%s: %x",where->name,me->pname,ok);
+  
   return ok;
 }
 
@@ -123,13 +132,18 @@ kStatus moSend(moObject *obj, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
+  enter(DBMEM,"mo::send");
   for (clss=obj->_class; clss ;clss=clss->super) {
+    sign("%s@%x: ",clss->pname,clss);
     if (clss->implements[type].max==-1 ||
 	(code < clss->implements[type].max && 
-	 bitGet(clss->implements[type].bits, type)))
+	 bitGet(clss->implements[type].bits, type))) {
       ok=clss->handler(clss, obj, msg);
+      sign(ok?"ok\n":"fail\n");
+      break;
+    } else sign("delegates\n");
   }
-  return ok;
+  return intleave(ok);
 }
 
 export("ClassSend")
@@ -145,13 +159,18 @@ kStatus moClassSend(moClass *cls, moMessage msg)
   int type=MOMSG_TYPE_I(msg)-1;
   int code=MOMSG_CODE(msg);
   kStatus ok=FAIL;
+ enter(DBMEM,"moclass::send");
   for (clss=cls; clss ;clss=clss->super) {
+    sign("%s@%x: ",clss->pname,clss);
     if (clss->implements[type].max==-1 ||
 	(code < clss->implements[type].max && 
-	 bitGet(clss->implements[type].bits, type)))
+	 bitGet(clss->implements[type].bits, type))) {
       ok=clss->handler(clss, NULL, msg);
+      sign(ok?"ok\n":"fail\n");
+      break;
+    } else sign("delegates\n");
   }
-  return ok;
+  return intleave(ok);
 }
 
 export("CloneClass")
@@ -176,11 +195,12 @@ moClass* //#!type
     errlog(KLOG_ERROR,KERR_PARAM,"invalid request to clone %s: bad mode %i",
 	   mc->pname,mc->mode);
 
-  sign("cloning memory class descriptor %s@%x",mc->pname,mc);
+  sign("cloning memory class descriptor %s@%x.\n",mc->pname,mc);
   if (new_mc=(moClass*)kalloc(KMEM_USER,mc->size)) {
     *new_mc=*mc;
     new_mc->mode=(mc->mode==MOCLASS_KREFERENCE)?MOCLASS_KCLONED:MOCLASS_ECLONED;
-    sign("sending the CLONE command to %s@%x",new_mc->pname,mc);
+    sign("sending the CLONE command to %s@%x.\n",new_mc->pname,
+	 new_mc);
     if (moClassSend(new_mc,MOCMD(CLONE,mc))) {
       sign("okay. registering the clone");
       moRegisterClass(new_mc);
@@ -210,8 +230,14 @@ moClass *moFindClass(char *name)
   sign("looking for local.moclass.%s ... ",name);
   it=kdsLookup(kdsLookup(NULL,"local.moclass",NULL).set,name,NULL).ptr;
   sign("%x\n",it);
-  if (!it) it=kdsLookup(kdsLookup(NULL,"exec.moclass",NULL).set,name,NULL).ptr;
-  if (!it) it=kdsLookup(moSystemClasses,name,NULL).ptr;
+  if (!it) {
+    it=kdsLookup(kdsLookup(NULL,"exec.moclass",NULL).set,name,NULL).ptr;
+    sign("exec.moclass.%s... %x\n",name,it);
+  }
+  if (!it) {
+    it=kdsLookup(moSystemClasses,name,NULL).ptr;
+    sign("system.moclass.%s... %x\n",name,it);
+  }
 
   if (!it) errsign(KERR_NOENT,"no class found for %s",name);
   

@@ -57,6 +57,11 @@ cmClass cmCoreClass={
     handler:(moHandler*)cmHandler,
     create:(moCreate*)cmCreate,
     destroy:(moDestroy*)cmDestroy,
+    implements: {
+      {/*receives all commands*/NULL,-1},
+      {/*ignores all queries*/},
+      {/*ignores all errors*/},
+    }
   },
   reusable:(avlTree)
   setEmptySet(&setAvlClass,sizeof(cmReference),sizeof(dword),setIntCompare),
@@ -495,7 +500,7 @@ kStatus cmHandler(cmClass *class,cmObject *it,moMessage msg)
 
   case MOMSG_COMMAND:
     switch(MOMSG_CODE(msg)) {
-    case MOCMD_IMPORT:
+    case MOCMD_CLONE:
       /** when the class is imported in a new environment, we just drop
        *  its vtable, which will 'reset' class-wide variables.
        */
