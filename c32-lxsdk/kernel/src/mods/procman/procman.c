@@ -273,6 +273,8 @@ void displayThreadsPannel(console *con)
 		  (athread->stat&KT_PROCESSINGEVENT)?'E':
 		  ((athread->stat&KT_PENDINGEVENT)?'e':'-'
 		   ),
+#else
+		  '-',
 #endif
 		  (athread->stat&KT_KILLING)?'k':'-'
 		  );
@@ -290,8 +292,6 @@ void displayThreadsPannel(console *con)
 
 kStatus displayResourcesPannel(console *con)
 {
-  //  kresSegment *res=NULL;
-  //  int mapping=0;
   int i;
 
   enter(DBNFO|DBPROC,"procpannel::resources");
