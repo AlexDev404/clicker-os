@@ -84,14 +84,17 @@ typedef enum kPid{
  *  structure, especially when the additionnal informations is box-dependent
  */
 struct kProcess {
+  /** General fields, identification, etc. **/
+
   kPid pid;                  //!< process identifier
   char progname[16];        //!< the program that started that process.
   kMutex lock;              //!< exclusive access to the process structure.
   kProcFlags flags;         //!< privilege level, etc.
   kProcState stat;          //!< the process status.
   struct pgSpace *space;    //!< address space descriptor for this process
-  word defData,defCode;     //!< default code & data segments
-  word ldt;                 //!< selector for related local descriptor table
+  struct kProcess *parent;       //!< the parent process which started it
+
+  /** thread-related fields **/
 
   word tid_counter;         //!< serial number generator for threads.
   struct arch_CpuState* cpuState; //!< cpu states array.
@@ -99,18 +102,23 @@ struct kProcess {
    *  one TSS for each CPUxProcess. How such TSS are allocated is left to
    *  process implementation.
    */
-
   int nbthreads;            //!< how much threads in this process?
-
   struct avl_object *threads; //!< threads set of this process
   /*!< WARNING, even if the threads objects are lying in the microkernel
    *   area, the tree itself is allocated in KMEM_USER memory !
    */
-  struct kProcess *parent;       //!< the parent process which started it
-  struct kresSegment *resources; //!< the resources segment.
   struct kThread *zombies;       //!< list of "defunc" threads.
+
+
+  struct kresSegment *resources; //!< the resources segment.
   struct moObject *userSpace;    //!< the 'memory pool' for user-level.
   struct eProcVars *events;     //!< known events, allocator, etc.
+
+  /** probably should be part of a 'process personnality' struct **/
+
+  word defData,defCode;     //!< default code & data segments
+  word ldt;                 //!< selector for related local descriptor table
+
   procKillLastChanceFct *lastchance;
 };
 

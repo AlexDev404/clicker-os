@@ -70,6 +70,9 @@ typedef union kid32 {
 #define kidStrToId(str) ((kid32){name:str}).id
 
 
+#define offsetof(type,field) ((unsigned)(&(((type*)0)->field)))
+
+
 //! IA_32 specific far pointers. 
 typedef struct farptr {
   dword off;

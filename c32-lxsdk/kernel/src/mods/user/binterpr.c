@@ -25,6 +25,7 @@
 #include <api/process.api>
 #include <api/kpaging.api>
 #include <glocals.h>
+#include <sys/tracking.h>
 #include <sys/resource.h>
 #include <sys/kds.h>
 #include <sys/thread.h>
@@ -184,7 +185,7 @@ progDoMemobj(sfsFileImage * img,prog_header *hdr,
   
   sign("creating new instance...");
   anykey();
-  obj=cls->create(cls,params);
+  obj=kr(cls->create(cls,params),cls->destroy);
   sign("returned %s@%x\n",obj?obj->_class->pname:"<null>",obj);
   anykey();
   if (params) kfree(params);
@@ -257,6 +258,14 @@ kStatus progDoLoad(sfsFileImage *img, struct prog_entry_load *_e,
   return intleave(FAIL);
 }
 
+kdsError progBuildCancel(void *s,sfsFileImage *img)
+{
+  log(KLOG_ERROR,0,"program build cancelled\n");
+  return errno;
+}
+
+
+
 server("prog","sys.binterpreter")
      implements("program")
      //! Checks the file represented by "img" is a 'PROG' file
@@ -288,7 +297,9 @@ method("init") progBuild(void *s,sfsFileImage *img)
   int progRes=-1;
   koList *threads=NULL;
   kProcess* pnfo=getSysGlocals()->thread->pnfo;
+  kRecovery rp;
 
+  krSetup(&rp,(kCancelFct*)progBuildCancel);
   enter(DBFILE|DBPROC,"services.system.binterpreter(prog).program:init");
 
   sign("defining process class\n");
@@ -367,7 +378,7 @@ method("init") progBuild(void *s,sfsFileImage *img)
 #undef KOLIST_ITEM_TYPE
 
   pnfo->stat=KPROC_RUNNING;
-
+  krCommit();
 
   return intleave(KDSE_OK);
 }

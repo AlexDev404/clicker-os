@@ -31,6 +31,8 @@ exports.o: exports.c
 
 %.e:%.c
 	@ $(cc) -E $< -I ../../head/ >$@ -I../../core/head/
+%.s:%.c
+	@ $(cc) -S $< -I ../../head/ >$@ -I../../core/head/
 
 exports.s: exports.c
 	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../head/ -D__MODULE__
