@@ -60,9 +60,21 @@ sfs_analyse(sfsHeader *h)
 }
 
 kds_name(char *target, kdefSyms *symbol) {
-  sign("symbol name @ %x",symbol->name);
-  fseek(App.inFile,symbol->name+mod.body,SEEK_SET);
+  long addr=(long)symbol->value;
+  struct kmodXReloc r;
+  sign("symbol name @ %x, reloc list starts at %x\n",
+       symbol->name, symbol->value);
+  fseek(App.inFile,(long)symbol->name+mod.body,SEEK_SET);
   fread(target,1,256,App.inFile);
+  printf("%s ",target);
+  if (addr) printf(":");
+  while (addr) {
+    fseek(App.inFile,addr+mod.body,SEEK_SET);
+    fread(&r,sizeof(r),1,App.inFile);
+    if (r.offset==-2048) printf(">%x ",addr);
+    else printf("@%x (+%i) ",addr,r.offset);
+    addr=r.next;
+  }
 }
 
 
@@ -87,7 +99,7 @@ kds_analyse() {
 
   if (kmd.autosyms) {
     static char name[256];
-    long p=(long)mod.body+((void*)kmd.autosyms)-mod.target;
+    long p=(long)(mod.body+((void*)kmd.autosyms)-mod.target);
     kdefSyms s={type:KDSX_IMPORT};
     
     printf("symbols (from file offset %x):\n",p);
@@ -99,8 +111,9 @@ kds_analyse() {
       anykey();
       switch(s.type&KDSX_COMMANDMASK) {
       case KDSX_GROUP:
+	printf(   "%s+-- |/_/ ",tree);
 	kds_name(name,&s);
-	printf(   "%s+-- |/_/ %s\n",tree,name);
+	printf("\n");
 	strcpy(tptr,"|    ");
 	tptr+=5;
 	break;
@@ -111,8 +124,9 @@ kds_analyse() {
 	*tptr=0;
 	break;
       case KDSX_SYMPORT:
+	printf(   "%s+-- %c",tree,types[kdsExportType(s.type)],name);
 	kds_name(name,&s);
-	printf(   "%s+-- %c%s\n",tree,types[kdsExportType(s.type)],name);
+	printf("\n");
 	break;
       case KDSX_END:
 	if (tptr-tree!=0) error("pending open groups");
