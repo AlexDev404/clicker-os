@@ -33,13 +33,16 @@ my %options=
    "indent" => "   ",
   );
 
+# keeps track of what plugins are loaded.
+my %plugins=();
+
 my %opt_handlers=
   ( "plug" => sub {
       my @plugins = split /,/,shift;
       foreach (@plugins) {
 	-x $_ and do {
 	  do $_ or die "### plugin $_ cannot be found";
-	  %plugins{$_}='loaded';
+	  $plugins{$_}='(args)';
 	};
       }
     },
@@ -227,6 +230,7 @@ sub get_input {
       -r "$ENV{CMPLUGINS}/$_" or die "### no such plugin $_";
       $QUIET or print STDERR "[processing plugin $_: ";
       do "$ENV{CMPLUGINS}/$_" or die "### plugin $_ cannot be applied ($!, $@)";
+      $plugins{$_}=$context->{name};
       $QUIET or print STDERR "ok]\n";
     }
     $ln=&get_input();

@@ -32,7 +32,7 @@ $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 my $ctx=new Tokens::Context("LIST");
 
 $ctx->sethook(\&list_declaration_hook,'@list');
-#$ctx->sethook(\&list_foreach_hook,'foreach');
+$ctx->sethook(\&foreach_block_hook,'foreach');
 
 push @{$context->{init}},"#include <koLib/list.h>\n";
 
@@ -42,14 +42,30 @@ true;
 sub foreach_block_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
-  my ($varname,$vartype,$list)=();
+  my ($varname,$list)=();
+  my @varinfo;
   $mode eq 'BLOCK' or die "cannot use 'foreach' in $mode mode";
 
-  if ($code->match(0,qw(THIS WORD LIST))) {
+  if ($code->match(0,qw(THIS FUNC LIST))) {
     $varname=$code->content(1);
-    $listname=$code->lcontent(2);
-    $vartype=@{&main::lookup_hooks($varname)}[0];
+    $listname=$code->content(2);
+    @varinfo=@{&main::lookup_hooks($listname)};
+    $#varinfo>2 && $varinfo[2]=~/foreach/ or 
+      die "cannot apply 'foreach' on variable $listname (@varinfo):".$code->show;
+#    $code->content(0,'','','');
+  } else {
+    die "invalid use of 'foreach': ".$code->show;
   }
+
+  # @varinfo = (0:<basetype>, <hook>, <capabilities>,
+  #              3:<iterator type>, 4:<iterating loop>, 5:<iterator access>)
+
+  push @{$context->{init}},("$varname $vartype;",
+			    "$varinfo[3] __interator;",
+			    "$varinfo[4] {",
+			    "$varname = $varinfo[5]");
+  push @{$context->{fini}},"}";
+  $context->{name}="/* foreach */";
 }
 
 
@@ -66,14 +82,29 @@ sub list_declaration_hook
 
     if ($code->match (0,qw(THIS LIST WORD))) {
 	my $type=$code->content(1);
-	$context->{hooks}->{$code->content(2)}=[$type, \&list_use_hook];
+	$context->{hooks}->{$code->content(2)}=
+	  [ $type, \&list_use_hook,
+	    'foreach',
+	    'koList*',
+	    "for (__iterator=$code->content(1); __iterator; ".
+	    "     __iterator=lCdr(__iterator))",
+	    "lxCar($type,__iterator)"
+	  ];
 
 	$code->content(0,'koList *');
 	$code->content(1,'');
 	
 	if ($mode eq 'INSTR') {	
 	    while($code->scan(qw(LSEP:, WORD))) {
-		$context->{hooks}->{$code->content(1)}=[$type, \&list_use_hook];
+		$context->{hooks}->{$code->content(1)}=
+		  [ $type, \&list_use_hook,
+		    'foreach',
+		    'koList*',
+		    "for (__iterator=$code->content(1); __iterator; ".
+		    "     __iterator=lCdr(__iterator))",
+		    "lxCar($type,__iterator)"
+		  ];
+		print STDERR "declaring ".$code->content(1). " as a list of $type\n";
 		$code->content(1,"* ".$code->content(1));
 	    }
 	}

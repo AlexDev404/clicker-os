@@ -42,7 +42,7 @@ kStatus modExportOneSymbol(kdefSyms *def)
   enter(DBINIT|DBKDS|DBSUB,"mod::exportOneSymbol");
   sign("registering ...");
   anykey();
-  if(!kdsRegister(modNamers[0],def->name,kdsExportType(def->type),v)) {
+  if(!kdsRegister(modNamers[0],def->name, kdsExportType(def->type),v)) {
     sign("discarding ...");
     anykey();
     
@@ -488,15 +488,17 @@ kStatus rmodDel(kdsModule *mod)
   sign("removing module %x(%s) from the tree\n",mod,mod->name);
   obj=(rmod_object*)avlDel(allMods,&mod);
   if (obj) {
-    @list(kdsModule*) m;
+    @list(kdsModule*) ml=mod->depends;
     sign("received handler@%x",obj);
     anykey();
     kfree(obj);
     sign("decreasing refcount for dependencies:");
     anykey();
-    for (m=mod->depends;m;m=lCdr(m)) {
-      sign("[%s]",m[0]);
-      (car m)->refcount--;
+    for (;ml;ml=lCdr(ml)) {
+      kdsModule *m=ml[0];
+      //    foreach m (ml) {
+      sign("[%s]",m);
+      m->refcount--;
     }
     sign("done.\n dropping list...");
     lDiscard(mod->depends);
