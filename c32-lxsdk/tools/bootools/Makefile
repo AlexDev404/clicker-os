@@ -6,12 +6,14 @@ kernel-image=$(CLICKER)/kernel/kernel.kof
 disk-image=$(CLICKER)/kernel/ramdisk.sfs
 all: $(tools) $(kernel-image) $(disk-image) disk.bin
 
+tools: $(tools)
+
 kernel.kof: $(kernel-image)
-	rm kernel.kof
+	-rm kernel.kof
 	ln -s $(CLICKER)/kernel/kernel.kof kernel.kof
 
 ramdisk.sfs: $(disk-image)
-	rm ramdisk.sfs
+	-rm ramdisk.sfs
 	ln -s $(CLICKER)/kernel/ramdisk.sfs ramdisk.sfs
 
 
@@ -19,7 +21,7 @@ $(sos):
 	@echo get fsos.exe with make floppy
 	@echo or download it at http://prdownloads.sourceforge.net/clicker/fsos.exe?download
 
-disk.bin: bootsect.bin sos.bin $(kernel-image) $(disk-image) $(tools)
+disk.bin: bootsect.bin sos.bin kernel.kof ramdisk.sfs $(tools)
 	@echo "making disk.bin"
 	cp bootsect.bin disk.bin
 	./config $(cfg)| ./pad2 $(BLOCKSIZE) >>disk.bin
