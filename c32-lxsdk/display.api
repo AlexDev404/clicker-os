@@ -34,9 +34,9 @@ service sys.showinfo {
    *  (trhough setAction) to specific actions.
    */
   interface basic {
-    status register(char *name, showinfo_print print):nb;
-    void setAction(char key, showinfo_action action);
-    void unregister(char *name, int nb);
-    status test(int nb);
+    status register(char* name; showinfo_print print;):nb;
+    void setAction(char key; showinfo_action action;);
+    void unregister(char* name; int nb;);
+    status test(int nb;);
   }
 }

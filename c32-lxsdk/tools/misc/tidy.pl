@@ -11,6 +11,9 @@ $reKdsName="[a-z][a-zA-Z\.\-]*";
 $reInterface="[a-zA-Z\-]+";
 $reType="[a-zA-Z\_]+[\*]*";
 $reId="[a-zA-Z]+";
+
+print "#include <sys/kds.h>";
+
 while (<>) {
   chop;
   #  print STDERR "$mode: [$_]\n";
@@ -149,8 +152,7 @@ sub output_method_message {
 sub output_method_call {
   my $i;
   print "// stub for $service.$interface:$method\n";
-  
-  print "static __inline__ $mettype __\U$svc\E_$ITF\_PREFIX(_$method)(";
+  print "static __inline__ ".(($mettype eq 'status')?'kStatus':$mettype)." __\U$svc\E_$ITF\_PREFIX(_$method)(";
   for ($i=0; $i<= $#argType; $i++) {
     print "$argType[$i] $argName[$i]";
     ($i!=$#argType) && print ", ";
