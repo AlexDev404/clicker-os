@@ -20,6 +20,7 @@ cat=cat
 slang=$(toolpath)/slang/slang
 #bin/slang
 slangfilter=$(toolpath)/misc/slangflt
+modmaker=$(toolpath)/modmakr2/modmaker
 slangflags=
 modmaker=$(toolpath)/modmakr2/modmaker
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done

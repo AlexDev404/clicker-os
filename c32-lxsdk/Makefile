@@ -1,8 +1,11 @@
 #
 # don't forget to set CLICKER = current directory
 
-all: _tools _kernel
+all: _tools _kernel _infos
 	@ echo "all done :)"
+
+include infos.$(OSTYPE)
+
 _tools:
 	@ echo "re-building tools"
 	@ $(MAKE) -C tools all
@@ -10,6 +13,6 @@ _kernel:
 	@ echo "re-building kernel & modules"
 	@ $(MAKE) -C kernel all
 
-clean: 
+clean: _infos_clean
 	@ $(MAKE) -C tools clean
 	@ $(MAKE) -C kernel clean

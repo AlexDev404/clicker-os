@@ -1,0 +1,12 @@
+
+ Start  Stop   Length Name               Class
+
+ 00000H 00000H 00000H text               
+ 00000H 00127H 00128H SOSDATA            data
+ 00130H 00722H 005F3H code_16            code
+ 00730H 00B7BH 0044CH SOS32              code
+ 00B80H 00D47H 001C8H SOSBSS             bss
+ 00D50H 05D4FH 05000H CODEEND            stack
+
+Program entry point at 0013:0483
+
