@@ -91,14 +91,17 @@ extern bmObject *esysHeap;
 symbols
 export("system.moclass.BLOC")
 //! Memory class descriptor
-/*! \ingroup einstein */
+/*! \ingroup einstein 
+ *  as the class is a 'helper' and will not register objects into
+ *  pgArea system, it does not need any "super" or "handler" thingy.
+ */
 bmClass bmCoreClass={
   _:{
     pname:BLOC_MAGIC,
     size:sizeof(bmClass),
     mode:MOCLASS_SINGLETON,
-    super:&moRootClass,
-    handler:bmMan,
+    super:NULL,
+    handler:NULL,
     create:(moCreate*)bmCreate,
     destroy:(moDestroy*)bmDestroy,
   },

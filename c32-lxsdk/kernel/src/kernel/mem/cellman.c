@@ -36,14 +36,39 @@ int pushback=0;
 
 //! memory objects class for "cells manager"
 /*! \ingroup einstein */
+#ifdef __OBSOLETE__
 moClass cmClass=moClassDescr("CELL",mkVersion(0,1),
 			     MO_HOSTED,
 			     (moNew*)cellManNew,(moKill*)cellManKill,
 			     cellManFind,cellManHnd,sizeof(cmInit),NULL);
+#else
+symbols
+export("system.moclass.cell")
+     //! the 'reference' cell class.
+     /*! sane components should not use the core class. Instead,
+      *  they should call moFindClass(CELL_MAGIC) and they'll
+      *  receive the kds://local.moclass.cell (if this local
+      *  class descriptor doesn't exists, it will be cloned
+      *  from the core class)
+      *  The 'core' class has a handler for the sake of cloning only :)
+      */
+cmClass cmCoreClass={
+  _:{
+    pname:CELL_MAGIC,
+    size:sizeof(cmCoreClass),
+    mode:MOCLASS_KREFERENCE,
+    super:NULL,
+    handler:cmHandler,
+    create:(moCreate*)cmCreate,
+    destroy:(moDestroy*)cmDestroy,
+  },
+};
 
-static void* _new(cmControl *me);
-static void _free(cmControl *me,void *ptr);
-
+group("ksyms.mo.cell")
+export("new") void* _new(cmControl *me);
+export("free") void _free(cmControl *me,void *ptr);
+end
+end
 
 //==================================================================
 // DEFAULT BLOCK POLICY
@@ -190,12 +215,15 @@ static cmBlocHead *_getBloc(cmControl *me)
 // METHODS FOR MEMORY CLASS
 //==================================================================
 
+symbols
+group("ksyms.mo.cell")
 /*! \addtogroup einstein
  * @{
  */
 
+export("Create")
 //! builds a new cell manager
-moObject *cellManNew(moClass *class,cmInit *p)
+cmObject *cmCreate(cmClass *class,cmInit *p)
 {
   int bs,cs;
   cmControl *ctrl=NULL;
@@ -269,12 +297,15 @@ moObject *cellManNew(moClass *class,cmInit *p)
   leave();
   return mo;
 }
+
+
+export("Destroy")
 //------------------------------------------------------------------
 //! destroys a cells manager.
 /*! We call to the imported method "KILL" to free definitively all
  *  blocks, including those laying in the "pool"
  *///---------------------------------------------------------------
-kStatus cellManKill(moClass *class,moObject *mo)
+kStatus cmDestroy(cmClass *class,cmObject *mo)
 {
   cmControl *me=(cmControl*)mo->controller;
   cmBlocHead *a,*b;
@@ -302,7 +333,52 @@ kStatus cellManKill(moClass *class,moObject *mo)
   leave();
 }
 
+export("reuse")
+//! find an object that will provide the "right" size
+/*! look up the objects tree of the class to locate a provider that will
+ *  have the correct cell size. If none exist, well, ... create it ;)
+ *
+ *  You're strongly suggested to find the moClass from the space tree first ;)
+ *  Note: only managers that have been build with the 'reuse' function will
+ *  be allowed to be reused ;)
+ */
+cmControl *cmReuse(moClass *clss, int size)
+{
+  cmControl *ctrl=NULL;
+  moObject *mo=NULL;
+  enter(DBMEM,"cellman::reuse(by size)");
+  sign("looking up the reusable repository for size %i",size);
+  ctrl=avlFind(&((cmVtable*)clss->vtable)->reusable,&size);
+  if (!ctrl) {
+    cmInit init={
+      ctrlp: KMEM_USER,
+      blocp: KMEM_USER,
+      cellsize: size,
+      blocsize: 4096,
+      threshold: 8,
+    };
+    cmReference *ref=NULL;
+    sign("no controller so far. Creating one ...");
+    anykey();
+    if ((mo=cellManNew(clss,&init)) &&
+	(ref=kalloc(KMEM_USER,sizeof(cmReference)))) {
+      *ref=(cmReference){size:size, control:mo->controller};
+      sign("creation successful, inserting in 'reusable' tree\n");
+      avlAdd(&((cmVtable*)clss->vtable)->reusable,ref,NULL);
+      ctrl=mo->controller;
+    } else {
+      sign("creation failed. rolling back\n");
+      if (ref) kfree(ref);
+      if (mo) cellManKill(clss,mo);
+      ctrl=NULL;
+    }
+  }
+  return xleave(cmControl*, ctrl);
+}
+
+
 /*! @} */
+end
 
 //==================================================================
 // UTILITY METHODS
@@ -424,6 +500,8 @@ static void _free(cmControl *me,void *ptr)
   }
   leave();
 }
+
+#ifdef __OBSOLETE__
 //----------------------------------------------------------
 //! look for a CELL object from an address.
 /*! note: the MO_HOSTED doesn't manage a precise area and
@@ -435,55 +513,15 @@ kStatus cellManFind(moClass *class,void *addr, moObject **res)
   sign(KERROR "attempt to use a non-implemented function");
   return intleave(FAIL);
 }
+#endif
 
-//! find an object that will provide the "right" size
-/*! look up the objects tree of the class to locate a provider that will
- *  have the correct cell size. If none exist, well, ... create it ;)
- *
- *  You're strongly suggested to find the moClass from the space tree first ;)
- *  Note: only managers that have been build with the 'reuse' function will
- *  be allowed to be reused ;)
- */
-cmControl *_reuseBySize(moClass *clss, int size)
-{
-  cmControl *ctrl=NULL;
-  moObject *mo=NULL;
-  enter(DBMEM,"cellman::reuse(by size)");
-  sign("looking up the reusable repository for size %i",size);
-  ctrl=avlFind(&((cmVtable*)clss->vtable)->reusable,&size);
-  if (!ctrl) {
-    cmInit init={
-      ctrlp: KMEM_USER,
-      blocp: KMEM_USER,
-      cellsize: size,
-      blocsize: 4096,
-      threshold: 8,
-    };
-    cmReference *ref=NULL;
-    sign("no controller so far. Creating one ...");
-    anykey();
-    if ((mo=cellManNew(clss,&init)) &&
-	(ref=kalloc(KMEM_USER,sizeof(cmReference)))) {
-      *ref=(cmReference){size:size, control:mo->controller};
-      sign("creation successful, inserting in 'reusable' tree\n");
-      avlAdd(&((cmVtable*)clss->vtable)->reusable,ref,NULL);
-      ctrl=mo->controller;
-    } else {
-      sign("creation failed. rolling back\n");
-      if (ref) kfree(ref);
-      if (mo) cellManKill(clss,mo);
-      ctrl=NULL;
-    }
-  }
-  return xleave(cmControl*, ctrl);
-}
 
 
 //-------------------------------------------------------------------
 //! messages handler.
 /*! For now, the manager is only able to count aliases.
  *///----------------------------------------------------------------
-kStatus cellManHnd(moClass *class,moObject *it,moMessage msg)
+kStatus cmHandler(moClass *class,moObject *it,moMessage msg)
 {
   enter (DBMEM|DBMISC,"cellman::handler");
   switch(MOMSG_TYPE(msg)) {
