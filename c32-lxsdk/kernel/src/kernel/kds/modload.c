@@ -276,7 +276,7 @@ kStatus modKextMdep(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
     else errlog(KLOG_ERROR,KERR_MODLOOPDEPENDS,"MDEP kext: looping dependencies on %s",name);
   } else {
     sign("not installed");
-    if (!modLoad(name,&installed)||!installed)
+    if ((!modLoad(name,&installed) && errno!=KERR_MODREG))
       errlog(KLOG_ERROR,0,"MDEP kext: failed loading of %s",name);
   }
   return intleave(SUCCESS);

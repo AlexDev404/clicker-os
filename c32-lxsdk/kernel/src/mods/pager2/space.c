@@ -17,6 +17,8 @@
  ** Initial release : pype - 12.07.01                             **
  ** Last debug :                                                  **
  **   pype - 1.4.2 - inserting use of memory classes IDs for clone**
+ **   pype - 19.8.3- using KDS2 require changing types of pgGetFrm**
+ **     and pgRlsFrm() from function pointers to pure functions   **
  *******************************************************************/
 
 #define __PAGER2__
@@ -35,8 +37,8 @@
 #include <koLib/setavl.h>
 #include <slang.h>
 
-extern pgGetFrameType* pgGetFrame;
-extern pgReleaseFrameType* pgReleaseFrame;
+pgGetFrameType pgGetFrame;
+pgReleaseFrameType pgReleaseFrame;
 typedef void (postjobType)(int,void*,void*,void*);
 typedef int (regjobType)(char*,pmJob*);
 
@@ -148,9 +150,10 @@ kError spaceCtor(void* s, register struct pgSNMsg* m)
   anykey();
   mapping.pages.first=pgGetFrame();
   if (!mapping.pages.first) goto fail;
+  sign(" received frame %x",mapping.pages.first);
   pfvMap(NULL,&mapping);
   if (!(newtbl=(pgEntry*)mapping.logical)) goto fail;
-  sign("%x\n",newtbl);
+  sign(" mapped@%x\n",newtbl);
 
   sign("copying existing directory...");
   memcpy(newtbl,pgCurrSpace()->directory,PG_SIZE);

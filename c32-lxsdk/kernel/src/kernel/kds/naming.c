@@ -112,7 +112,7 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
   kdsNamer *p;
   kdsBinding b;
   char *nextpath;
-  enter(DBKDS/*|DBSTORE*/,"namer::path");
+  enter(DBKDS|DBSTORE,"namer::path");
 
   sign("checking path %s",path);
   for (p=from;*(nextpath=_nextToken(path))=='.'; path=nextpath+1) {
