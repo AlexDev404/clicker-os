@@ -155,8 +155,8 @@ kError pfvTest(void*s, void*m)
 }
 
 struct moClass fakeMoClass={
-  id:{name:"COW!"},
-  flags:MO_KERNEL|MO_DELEGATEZERO|MO_DELEGATECOPY|MO_CLONE_NEVER
+  id:{name:"COW-"},
+  flags:MO_KERNEL|MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_NEVER
 };
 
 

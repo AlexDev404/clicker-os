@@ -94,6 +94,16 @@ group("ksyms")
      end
 end
 
+
+symbols
+group("system.policy")
+     export("default") extern kdsPolicy defaultPolicy;
+     export("update") extern kdsPolicy updatePolicy;
+end
+end
+
+
+
 //==================================================================
 // Methods for default memmap service.
 //==================================================================

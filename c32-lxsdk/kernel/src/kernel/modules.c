@@ -417,7 +417,7 @@ kStatus modLoad(char *name, kdsModule **target)
 	errsign(KERR_MODREG,"already registered module exists");
       }
     }
-    if (!(placed=modPlace(mapped))) fail("cannot place\n");
+    if (!(placed=modPlace(mapped,modtype))) fail("cannot place\n");
 
     sign("placed @ %x\n",placed);
     sign("sfs header @ %x -- mod header @ %x\n",sfs,head);

@@ -17,6 +17,7 @@
 
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
+#include <file/kmod.h>
 
 
 kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj);
@@ -46,7 +47,7 @@ kStatus rmodDel(kdsModule *mod);
 kStatus rmodFindOwner(void *sym, kdsModule *requester);
 
 kStatus modCheck(void *file);
-void *modPlace(void *file);
+void *modPlace(void *file, modType type);
 kStatus modUnload(kdsModule *mod);
 kStatus modUnlink(kdsModule *mod);
 kStatus modLink(kdefModule *def, kdsModule *mod);

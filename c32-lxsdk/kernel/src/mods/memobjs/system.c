@@ -78,14 +78,14 @@ kStatus directoryHandler(moClass *class,moObject *it, moMessage msg)
 //! parameters for microkernel area (0..4MB)
 moClass systemClass=(moClass){
   id:{name:"SYS-"}, ver:mkVersion(0,1),
-  flags: MO_NORMAL|MO_KERNEL|MO_HANDLECOPY|MO_CLONE_SHARE|MO_HANDLETERMINATE,
+  flags: MO_NORMAL|MO_KERNEL|MO_HANDLE_COPY|MO_CLONE_SHARE|MO_HANDLE_TERMINATE,
   new:NULL,kill:NULL,find:NULL,handler:systemHandler,
 };
 
 //! parameters for page tables mapping (4G-8M .. 4G-4M)
 moClass directoryClass=(moClass){
   id:{name:"DIR-"}, ver:mkVersion(0,1),
-  flags: MO_NORMAL|MO_KERNEL|MO_HANDLEZERO|MO_CLONE_CUSTOM|MO_HANDLETERMINATE,
+  flags: MO_NORMAL|MO_KERNEL|MO_HANDLE_ZERO|MO_CLONE_CUSTOM|MO_HANDLE_TERMINATE,
   new:NULL,kill:NULL,find:NULL,handler:directoryHandler,
 };
 

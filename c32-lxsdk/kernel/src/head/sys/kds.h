@@ -159,6 +159,19 @@ struct kdsMethod {
   char *name;           //!< complete name
 };
 
+//! wakeup prototype for the "update" policy.
+/*! if no provider was present before the current one, old is NULL.
+ *  if the server needs a method from the previous implementation
+ *  that is not present in the provided "old" implementation, then
+ *  it will have report this through the init() function of the module
+ *  or through the "open()" method for the server.
+ *
+ *  it will also have to notify the policy by returning FAIL, so that
+ *  the current 'top policy' isn't changed.
+ */
+typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
+
+
 
 //! interface implementation
 struct kdsImplement {

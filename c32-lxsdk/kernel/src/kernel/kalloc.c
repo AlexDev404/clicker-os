@@ -201,9 +201,6 @@ kStatus kmRegister(char *name, kmemProp p,
   for (i=0; i<KMEM_NBALLOC && t%2; i++,t=t>>1)    
     sign(".");
 
-
-  /*  if (i==KMEM_NBALLOC) 
-      return intleave(FAIL);*/
   if (i<KMEM_NBALLOC) {
     sign("found empty slot %i\n",i);
     for (j=0,t=1;j<KMEM_NBPROPS;j++,t=t<<1)

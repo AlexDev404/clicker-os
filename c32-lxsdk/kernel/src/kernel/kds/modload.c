@@ -3,6 +3,7 @@
  ** this holds functions that performs interpretation of KMOD format.
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
+ ** Last Change : pype - 1.8.3 : memory used for modPlace now depends on modType
  *****************************************************************************/
 
 #include <sys/thread.h>
@@ -30,7 +31,11 @@ kStatus modCheck(void *file)
   else if (head->vermin != KMOD_VERSION2_MINOR) goto failed;
 
   sign("ok\n type ...");
-  if (head->type > MOD_SYSTEM || head->type==MOD_INVALID) goto failed;
+  if (head->type == MOD_INTERMEDIATE) {
+    log(KLOG_WARNING,0,"experimental feature: MOD_INTERMEDIATE");
+  } else {
+    if (head->type > MOD_SYSTEM || head->type==MOD_INVALID) goto failed;
+  }
   sign("ok\n");
   return intleave(head->type);
  failed:
@@ -44,17 +49,27 @@ kStatus modCheck(void *file)
  *  is copied in this newly allocated region.
  *  If allocated address is different from module target, the module get
  *  relocated to the effective address.
+ *  \param type: module type, will define the kind of memory used for mapping.
+ *     as a special case, we use MOD_INVALID when unloading the module.
  *///-------------------------------------------------------------------------
-void *modPlace(void *file)
+void *modPlace(void *file, modType type)
 {
+  static kmemProp memprop[]={
+    [MOD_INVALID] = KMEM_USER,  // use USER memory when unloading (should be more of it)
+    [MOD_KERNAL] = KMEM_KERNEL,
+    [MOD_SYSTEM] = KMEM_KERNEL,
+    [MOD_INTERMEDIATE] = KMEM_ENV,
+    [MOD_ENDLEVEL] = KMEM_USER,
+  };
+
   sfsHeader *sfs=(sfsHeader*)file;
   modHeader *head=(modHeader*)(file+sizeof(sfsHeader));
   void *target=NULL;
 
   enter(DBFILE,"mod::place");
   sign("allocating memory\n");
-  if (!(target=kealloc(KMEM_KERNEL|KMEM_PINNED,sfs->alloc,head->target)))
-    if (!(target=kalloc(KMEM_KERNEL,sfs->alloc)))
+  if (!(target=kealloc(memprop[type]|KMEM_PINNED,sfs->alloc,head->target)))
+    if (!(target=kalloc(memprop[type],sfs->alloc)))
       { seterrno(KERR_NOMEM); return xleave(void*,NULL);}
 
   sign("copying %x -> %x ...",file+head->body,target);
@@ -153,7 +168,7 @@ kStatus modUnload(kdsModule *mod)
   } else {
     //    modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
     kdefModule *link=NULL;
-    void *placed=modPlace(mapped);
+    void *placed=modPlace(mapped,MOD_INVALID);
 
     if (!placed) fail("cannot place for unload");
     link=(kdefModule*)(placed+((sfsHeader*)mapped)->entry);

@@ -533,10 +533,83 @@ static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
 }
 
 
-symbols
-group("system.policy")
-     export("default") kdsPolicy defaultPolicy={
-       _defSendMsg,_defInsert,_defRemove,_defSelect
-     };
-end
-end
+/*-------------------------------------------------------------------
+  service management: "system.policy.update"
+  the 'update' policy always uses the last registered server and
+  supports no server-private data.
+  However, it gives the current implementation table to the new
+  server, so that it can update its missing methods.
+  -------------------------------------------------------------------*/
+
+static koList* _updInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"UpdatePolicy::insert");
+  anykey();
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    if (!((kdsUpdateWakeup*)(item->server->wakeup))(item,imp)) 
+      return xleave(koList*, ilist);
+
+    imp->server->sleep(imp);
+
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  } else {
+    if (!((kdsUpdateWakeup*)item->server->wakeup)(item,NULL))
+      return xleave(koList*, ilist);
+  }
+  return xleave(koList*,lCons(item,ilist));
+}
+
+static koList* _updRemove(koList *ilist, kdsImplement *item)
+{
+  koList *p, *q;
+  enter(DBKDS|DBMISC,"UpdatePolicy::remove");
+  sign("searching");
+  for (p=ilist,q=NULL;p && p->data!=item;q=p,p=p->next)
+    sign(".");
+  sign("done\n");
+  anykey();
+
+  if (p) {
+    kdsImplement *i=(kdsImplement*)p->data;
+    kdsClient *x;
+    sign("making server \"%s\"asleep\n",i->server->name);
+    anykey();
+    i->server->sleep(i);
+    sign("sending update message to clients");
+    for (x=i->clients; x; x=x->next) {
+      x->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    if (q) q->next=p->next;
+    else {
+      ilist=p->next;
+      if (p->next) {
+	i=(kdsImplement*) p->next->data;
+	i->server->wakeup(i,(p->next->next)?p->next->next->data:NULL);
+      }
+    }
+  }
+  anykey();
+  return xleave(koList*,ilist);
+}
+
+
+
+kdsPolicy defaultPolicy={
+  _defSendMsg,_defInsert,_defRemove,_defSelect
+};
+
+kdsPolicy updatePolicy={
+  _defSendMsg,_updInsert,_updRemove,_defSelect
+};

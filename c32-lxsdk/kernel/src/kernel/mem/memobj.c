@@ -125,7 +125,7 @@ moClass* moCloneClassDescriptor(moClass *mc)
 {
   moClass *new_mc;
   enter(DBMEM|DBMISC,"moclass::clone");
-  if (mc->flags&MO_HANDLE_CLASSIMPORT) {
+  if (mc->flags&MO_HANDLE_CLASS_IMPORT) {
     new_mc=mc;
   } else {
     sign("cloning memory class descriptor %x",mc);

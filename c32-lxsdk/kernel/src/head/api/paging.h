@@ -1,6 +1,6 @@
 #ifndef __API_PAGING_H
 #define __API_PAGING_H
-
+#include <sys/kds.h>
 #include <mem/paging.h>
 #include <mem/memmap.h>
 

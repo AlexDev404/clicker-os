@@ -30,36 +30,36 @@ typedef enum moClassFlags{
   MO_KERNEL=2,   //!< object belonging to the system
   MO_TYPEMASK=3,
 
-  MO_DELEGATEZERO=0, //!< zero pages handling delegated to PAGER
-  MO_HANDLEZERO=4,   //!< has its own zero page handler
+  MO_DELEGATE_ZERO=0, //!< zero pages handling delegated to PAGER
+  MO_HANDLE_ZERO=4,   //!< has its own zero page handler
 
-  MO_DELEGATECOPY=0, //!< delegates "copy on write" to pager (default).
-  MO_HANDLECOPY=8,   //!< implements its own COPY ON WRITE handler
+  MO_DELEGATE_COPY=0, //!< delegates "copy on write" to pager (default).
+  MO_HANDLE_COPY=8,   //!< implements its own COPY ON WRITE handler
   MO_CLONE_MASK=48,  //!< bits defining address space cloning reaction:
   MO_CLONE_CUSTOM=0, //!< uses memory class handler for cloning (default)
   MO_CLONE_SHARE=16, //!< share pages if cloning
   MO_CLONE_COPY=32,  //!< use "copy on write" if cloning
   MO_CLONE_NEVER=48,  //!< do not reuse the pages in clone address space
 
-  MO_HANDLETERMINATE=64,  //!< we handle (or discard) terminate messages
+  MO_HANDLE_TERMINATE=64,  //!< we handle (or discard) terminate messages
   /*!< all memory classes that map the same physical pages among many
    *   address spaces *MUST* handle TERMINATE methods or some process might
    *   see their page disappear without known reasons ...
    */
-  MO_DELEGATETERMINATE=0, //!< we let the kernel perform class termination
+  MO_DELEGATE_TERMINATE=0, //!< we let the kernel perform class termination
   /*!< the default processing is to destroy the objects tree (if any),
    * killing every object, then releasing every page frames used by this
    * class and finally killing the class descriptor
    */
 
-  MO_HANDLE_CLASSIMPORT=128, //!< hook class import procedure.
+  MO_HANDLE_CLASS_IMPORT=128, //!< hook class import procedure.
   /*!< used by moClasses that doesn't support
    * to have a 'regular' class import (for instance, those that control
    * KMEM_USER providing ...). When this is set, moCloneClassDescriptor()
    * just returns the root class and expects the MOCMD_CLONE to perform
    * both descriptor and page table cloning.
    */
-  MO_DELEGATE_CLASSCLONING=0,
+  MO_DELEGATE_CLASS_CLONING=0,
 } moClassFlags;
 
 //! Describes references to a Memory Object

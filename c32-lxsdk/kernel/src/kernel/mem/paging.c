@@ -13,7 +13,7 @@
  ** Initial release : pype - about 05.03.01                   **
  ** Last Change : pype - 26.3.1 : pfault handler supports ZERO**
  **      pype - 04.04.01 : bigZone function added             **
- **      pype - 27.04.01 : MO_HANDLEZERO support              **
+ **      pype - 27.04.01 : MO_HANDLE_ZERO support              **
  **  pype - 24.2.2 : new MEMMAP support                       **
  ***************************************************************/
 
@@ -86,7 +86,7 @@ int irqPageHandler (int no, void *data)
 
   if (pgIsZero(*pte)) {
     sign("auto-zero page detected...\n");
-    if (mc && (mc->flags&MO_HANDLEZERO)) {
+    if (mc && (mc->flags&MO_HANDLE_ZERO)) {
       moObject *mo;
       if (!mc->find || !mc->find(mc,(void*)addr,&mo)) mo=NULL;
       return intleave(mc->handler(mc,mo,MOCMD(ZEROPAGE,addr)));

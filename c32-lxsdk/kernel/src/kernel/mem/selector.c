@@ -118,7 +118,7 @@ kStatus descrTblInit()
     gdt[2].seg.limit_hi=0;
     
     asm volatile("mov %ds, %ax; mov %ax, %ds");
-    asm volatile("movw %0, %%ss"::"g"(i*8));
+    asm volatile("mov %0, %%ss"::"g"(i*8));
     anykey();
   }
 #endif

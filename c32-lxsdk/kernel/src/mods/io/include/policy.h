@@ -74,10 +74,10 @@ typedef struct ioPolicyInfo {
 } ioPolicyInfo;
 
 
-kdspSendMsg _devSendMsg;
-kdspInsert _devInsert;
-kdspRemove _devRemove;
-kdspSelect _devSelect;
+kdspSendMsgFct _devSendMsg;
+kdspInsertFct _devInsert;
+kdspRemoveFct _devRemove;
+kdspSelectFct _devSelect;
 
 //! interface that 'wakeup' and 'sleep' should implement.
 /*! for drivers services, the 'wakeup' method *must* be implemented, because

@@ -66,9 +66,10 @@ static inline void *a2l(void *p)
 #ifndef __DONT_USE_ADDRESS_SPACES__
 
 enum pgSpaceCopyMode {
-  PG_CLEANSPACE,
-  PG_CLONESPACE,
-  PG_SERVERSPACE,
+  PG_CLEANSPACE, //!< create a whole new space, nothing left but microkernel
+  PG_CLONESPACE, //!< create a duplicata of the current space
+  PG_CLONEENVSPACE, //!< create a clone of the current environment
+  /*!< the process-specific area will be cleaned. */
 };
 
 typedef kStatus (processInitType)(struct kMsg*);

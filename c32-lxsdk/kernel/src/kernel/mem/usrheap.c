@@ -230,8 +230,8 @@ kStatus phpFlush(moClass *class,struct moCloneMessage *cmsg)
 //! defines the memory class "PRIVATE HEAP"
 moClass phpClass=(moClass){
   id:{name:"PHP-"}, ver:mkVersion(0,1),
-  flags:MO_NORMAL|MO_KERNEL|MO_HANDLE_CLASSIMPORT|
-	MO_DELEGATEZERO|MO_DELEGATECOPY|MO_CLONE_CUSTOM,
+  flags:MO_NORMAL|MO_KERNEL|MO_HANDLE_CLASS_IMPORT|
+	MO_DELEGATE_ZERO|MO_DELEGATE_COPY|MO_CLONE_CUSTOM,
   new:NULL,kill:NULL,find:phpFind,handler:phpHandler,
 };
 
