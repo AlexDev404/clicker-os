@@ -11,12 +11,13 @@
 
 #include <mem/paging.h>
 #include <mem/memmap.h>
+#include <x86/descrtbl.h>
 
 ia32_descriptor *_segGet(word sel, word ldt);
 
-static inline pgEntry *pgMapEntry(register void* apos)
+static inline pgEntry *pgMapEntry(register vaddr_t apos)
 {
-  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
+  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(apos>>12));
 }
 
 static inline pgEntry *pgMapEntryNo(register mmAddr_t pos)

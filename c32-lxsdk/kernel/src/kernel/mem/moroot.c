@@ -17,6 +17,7 @@
 #include <mem/moclass.h>
 #include <mem/paging.h>
 #include <mem/momsg.h>
+#include <slang.h>
 
 static moObject *_rootCreate(moClass* clss, void *params)
 {

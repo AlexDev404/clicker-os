@@ -24,6 +24,7 @@
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <mem/pglist.h>
+#include "noexport.h"
 
 // virtual address arguments for address mapper services
 struct pgVarg {
@@ -128,7 +129,7 @@ dword _clearFlags[PGMAP_ATTRIBUTES_COUNTER]={
   0,
   PG_WRITABLE,
   PG_PRESENT,
-  PG_WRITABLE,
+  //  PG_WRITABLE,
 };
 
 // defines which architecture bits should be set to implement attribute mode [i].
@@ -139,7 +140,7 @@ dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
   PG_PRESENT|PG_USER|PG_WRITABLE,
   PG_PRESENT|PG_USER,
   PG_ZERO,
-  PG_PRESENT|PG_USER|PG_MIRROR,
+  //  PG_PRESENT|PG_USER|PG_MIRROR,
 };
 
 
@@ -171,7 +172,7 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
   if (_setFlags[attr]&PG_PRESENT) {
     int covered=(vaddr.to-vaddr.from)/PG_SIZE;
     pgEntry *check=pte;
-    mmAddr_ts *provided=frames;
+    pgfList *provided=frames;
     sign("checking for page frames argument availability");
     
     for (provided=frames;provided;provided=provided->next) {
@@ -182,7 +183,7 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
 
     sign("%i pages will not have frames\n",covered);
     for(;covered;covered--,check++) {
-      if (!pgIsPresent(check)) {
+      if (!pgIsPresent(*check)) {
 	errlog(KLOG_ERROR,KERR_PARAM,"pgmap: cannot set mode %i on %x..%x: missing %i frames",
 	       attr,vaddr.from,vaddr.to,covered);
       }
@@ -190,10 +191,10 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
   }
   
   sign("applying changes for [%x..%x]...\n",vaddr.from,vaddr.to);
-  for (va=vaddr->from;va<vaddr->to;va+=PG_SIZE,pe++) {
+  for (va=vaddr.from;va<vaddr.to;va+=PG_SIZE,pte++) {
     pgEntry we=*pte;
     if (frames) {
-      we.frame=pgfaNext(frm);
+      pgFrameNo(we)=pgfaNext(frm);
       if (!pgafCount(frm)) {
 	if (frames->next) {
 	  sign("switching to the next frames range...");
@@ -217,9 +218,12 @@ kStatus pgSetMap(struct pgVarg vaddr, struct pgfList *frames, pgAttributes attr)
  *  for caller-provided tables, the caller is responsible for giving at least enough
  *  memory for all the pages defined by vaddr.
  */
-mmAddr_t* pgGetMap(struct pgVaddr vaddr, mmAddr_t *frames)
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(mmAddr_t*,x) //#
+mmAddr_t* //#!type
+pgGetMap(struct pgVarg vaddr, mmAddr_t *frames)
 {
-  pgEntry *pte=pgMapEntry(vaddr->from);
+  pgEntry *pte=pgMapEntry(vaddr.from);
   int i;
   enter(DBPAGING,"pgmap::get");
 
@@ -227,26 +231,28 @@ mmAddr_t* pgGetMap(struct pgVaddr vaddr, mmAddr_t *frames)
   if (!frames) errsign(KERR_NOMEM,"cannot auto-allocate frames table");
 
   for (i=0;i<(vaddr.to-vaddr.from)/PG_SIZE;i++) {
-    if (pgIsPresent(pte)) frames[i]=pte->frame;
+    if (pgIsPresent(*pte)) frames[i]=pgFrameNo(*pte);
     else frames[i]=-1;
     pte++;
   }
 
   return xleave(mmAddr_t*,frames);
 }
-
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
 
 //! scans a virtual area for pages having a given property.
-/*! we're looking for max pages having the attributes 'attr'. We will be returning
- *  the first block of contiguous pages that match attr and adjust vaddr.from to be
- *  the virtual address of the first mismatching page).
+/*! we're looking for max pages having the attributes 'attr'. We will be 
+ *  returning the first block of contiguous pages that match attr and adjust 
+ *  vaddr.from to be the virtual address of the first mismatching page).
  *
- *  The caller can decide to request more blocks by calling pgFilter again, using the
- *  modified vaddr structure.
+ *  The caller can decide to request more blocks by calling pgFilter again, 
+ *  using the modified vaddr structure.
  */
-vaddr_t pgFilter(struct pgVaddr *vaddr,pgAttributes attr, unsigned max)
+vaddr_t pgFilter(struct pgVarg *vaddr,pgAttributes attr, unsigned max)
 {
   vaddr_t start,limit;
   pgEntry *pe=pgMapEntry(vaddr->from);
@@ -261,7 +267,7 @@ vaddr_t pgFilter(struct pgVaddr *vaddr,pgAttributes attr, unsigned max)
     pe++; start+=PG_SIZE;
   }
   
-  sign("first matching page found at %x",first);
+  sign("first matching page found at %x",start);
   vaddr->from=start;
   while (vaddr->from < limit && max && 
 	 pe->raw&_setFlags[attr] && (~pe->raw)&_clearFlags[attr]) {

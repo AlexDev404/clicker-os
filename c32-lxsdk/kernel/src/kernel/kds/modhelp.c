@@ -92,7 +92,7 @@ kStatus modCreateGroup(kdefSyms *def)
 				  c=kdsIntern(lCar(modNamers)->dom,def->name),
 				  KDS_SET,(kdsValue){i:0}))) {
       kdsDiscard(lCar(modNamers)->dom,c);
-      fail("cannot create group\n");
+      fail("cannot create group [%s]\n",def->name);
     }
     kdsValidate(lCar(modNamers)->dom,c);
     type=KDS_SET;

@@ -5,6 +5,8 @@
  ********************************************************/
 #ifndef __MOCLASS_H
 #define __MOCLASS_H
+// for fooling exports.h
+#define __MOROOT_H
 #include <sys/global.h>
 #include <mem/momsg.h>
 #include <koLib/bitfield.h>

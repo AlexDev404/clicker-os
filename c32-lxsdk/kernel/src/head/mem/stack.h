@@ -6,7 +6,12 @@
 
 //#include <mem/memobj.h>
 #include <mem/moclass.h>
+#include <mem/pgareas.h>
 #include <sys/kalloc.h>
+
+typedef struct stkClass {
+  moClass _;
+} stkClass;
 
 
 //! structure of parameters for building new stacks
@@ -32,9 +37,6 @@ typedef struct stkObject {
   dword size;
 } stkObject;
 
-typedef struct stkClass {
-  moClass _;
-};
 
 
 //! Initialisation structure for a system-stack.

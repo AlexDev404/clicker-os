@@ -80,9 +80,11 @@ _entry toAdd[]={
   {"system.modules",SET},
   {"system.uptime",PTR(uptime)},
   {"system.templates",SET},
+  {"system.moclass",SET},
   {"koLib",KMKSET(KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS,0)},
   {"koLib.misc",SET},
   {"ksyms",SET},
+  {"ksyms.mo",SET},
   {"services-var",SET},
   {"services-var.sys",SET},
   {"services-var.sys.kds",SET},
@@ -246,9 +248,11 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       if (!modRegisterOneClient(clnt)) {
 	koList *w;
 	sign("failed! removing existing clients");
-	log(KLOG_ERROR,0,"Failed to register client \"%s:%s\" for module %s%s",
+	log(KLOG_ERROR,0,"Failed to register client \"%s:%s\" \nfor module %s%s (reason: %i)",
 	    clnt->service, clnt->interface, mod->name, 
-	    locals?"(self)":"(extern)");
+	    locals?"(self)":"(extern)",
+	    errno
+	    );
 	
 	anykey();
 	for (w=registered;w;w=lCdr(w)) {

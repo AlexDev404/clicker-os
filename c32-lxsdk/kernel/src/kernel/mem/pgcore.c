@@ -18,6 +18,7 @@
 #include <sys/sos.h>      // for the "paging" flag
 #include <mem/momsg.h>
 #include <slang.h>
+#include "noexport.h"
 
 //! the system address space descriptor.
 pgSpace sysSpace;
@@ -39,15 +40,6 @@ moMessageCode pgerrors[]={
   MOMSG_VOID,                  /* P=1, U=1, W=1 : error shouldn't occur */
 };
 
-pgEntry *pgMapEntry(register void* apos)
-{
-  return (pgEntry*)a2l(((pgEntry*)0xff800000)+(((dword)apos)>>12));
-}
-
-pgEntry *pgMapEntryNo(register mmAddr_t pos)
-{
-  return (pgEntry*)a2l((((pgEntry*)0xff800000)+pos));
-}
 
 
 #ifdef PG_HAS_EXCEPTION
@@ -89,7 +81,7 @@ int irqPageHandler (int no, void *data)
   sign("cr3 = %x - cr2 = %x\n",
 	pgGetDirectoryAddress(),pgGetPageFaultAddress());
 
-  fault.pte=_mapEntry((void*)fault.addr);
+  fault.pte=pgMapEntry(fault.addr);
 
   sign("locating object responsible for %x in %x:",fault.addr,sp->areas);
   owner=pgaLookup(sp->areas,fault.addr)->owner;
@@ -135,6 +127,7 @@ end
  *    have been called first).
  *  - we need the mapper and the area aswell. 
  */
+
 /**** modinit_h ****/
 kStatus pgCoreInit()
 {
@@ -164,7 +157,13 @@ kStatus pgCoreInit()
   sign("preparing table\n");
   
   sysSpace.areas=pgAreaSetCreate(&sysSpace);
+  sign("created area controller @%x",sysSpace.areas);
   pgaSetup(sysSpace.areas,0,PG_SIZE*PG_TBL_ENTRIES,NULL);
+  sign("attached 0..%x to NULL object",PG_SIZE*PG_TBL_ENTRIES);
 
+  return intleave(SUCCESS);
 }
   
+/**** modinit ****
+      {"Paging Core",INIT_STAGE2|INIT_MISC,pgCoreInit},
+******************/
