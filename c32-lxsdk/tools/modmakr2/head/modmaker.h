@@ -65,7 +65,6 @@ typedef struct summary {
 
 
 
-//extern const char *sys_errlist[];
 extern int errno;
 
 

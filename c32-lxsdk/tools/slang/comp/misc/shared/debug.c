@@ -30,7 +30,6 @@
 
 #ifndef __dj_include_errno_h_
 extern int errno;
-extern const char *const sys_errlist[];
 #endif
 //====== VARIABLES ===========================================================
 int DbStk[DEBUGMAXDEPTH];    /* pile pour conserver les masques de debug */
@@ -387,7 +386,7 @@ void fatal(char *cause)
 	    errno,
 	    cause,
 	    location,
-	    sys_errlist[errno]);
+	    strerror(errno));
   }
 
   fprintf(stderr,"\a\nBackTrace:");

@@ -35,12 +35,6 @@ struct sfsheader {
   ulong entry;           // logical entry-point
 };
 
-
-/*
-extern const char *sys_errlist[];
-extern int errno;
-*/
-
 typedef struct coffsection{
   struct external_scnhdr header;
   struct coffsection *next;

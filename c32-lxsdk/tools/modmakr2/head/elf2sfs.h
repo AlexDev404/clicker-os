@@ -26,13 +26,7 @@ struct sfsheader {
   ulong entry;           // logical entry-point
 };
 
-/* -- belongs to <file/sfs.h> --
-  #define SFS_KERNEL_MAGIC 0x6e72654b        // "Kern" entry = _start()
-  #define SFS_MODULE_MAGIC 0x646f6d4b        // "Kmod" entry = _init()
-  #define SFS_DSKIMG_MAGIC 0x6b736944        // "Disk" entry = ROOT:/
-*/
 #ifndef _STDIO_H
-extern const char *sys_errlist[];
 extern int errno;
 #endif
 

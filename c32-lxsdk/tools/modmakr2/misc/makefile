@@ -1,3 +1,4 @@
+include $(CLICKER)/tools/config.$(OSTYPE)
 # make file for miscellaneous shared files.
 CFLAGS= -I ../head/ -Ig:/djgpp/include/
 DEBUG=-g
