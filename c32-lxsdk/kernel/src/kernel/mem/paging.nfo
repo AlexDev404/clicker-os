@@ -140,3 +140,24 @@ Exceptions management
 	- the virtual faulty address
 	- the corresponding entries up to the 'leaf' table
 
+-----------------------
+Service initialisation.
+-----------------------
+
+	We could leave the memory classes SYStem, DIRectory and Page Frame
+	Viewer initialize their own sub-space. However, this means that we
+	will have to move those objects into the microkernel (rather than
+	keeping them in a module as it was until 0.8.0 ...
+
+	-> pgCore Init : create the address space object and give it a 
+		pgAreaSet, a semaphore, etc.
+		(INIT_STAGE2|INIT_CORE)
+	-> moInit : memory classes setup (INIT_STAGE2|INIT_USES)
+	-> moSysInit, moDirInit, etc.
+	-> pgInit: finally enable the paging system.
+		(INIT_STAGE2|INIT_MISC)
+
+	sysheap extension : STAGE2|MEM
+		(?) looks like it does not need paging (?)
+
+	
