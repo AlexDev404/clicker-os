@@ -2285,7 +2285,7 @@ HEhe	Faery coming back yet tomorrow ... quickly committing before i
 04.05.04
 Pfew.	Moved the 'sys.scheduler' to IDL was not piece of cake ...
 
-04.06.04
+06.05.04
 Woow	Trying to make the new processes *really* work ... something
 	*really* needs to be done to release/clone page tables while
 	the new space is created.
@@ -2295,3 +2295,10 @@ Woow	Trying to make the new processes *really* work ... something
 	a 'clone' of the table if this is not the case. 
 	All the tables that haven't been refreshed when the objects have
 	all been restored will simply be discarded.
+
+09.05.04
+Hmmmm	Address space re-creation is making good progresses, but there
+	are still a few things that requires adjustments. procman, among
+	other things, as well as /cursors/ and other cellMan-bound stuff
+	(i think cellMan instance will become PPO object asap and every-
+	thing will be better ;)

@@ -68,8 +68,6 @@ dword  pde_selected;
 dword  pte_selected;
 
 
-
-
 client("sys.paging","frameViewer") pfvClient=KDS_DEFER_LINK;
 
 #define __USE_XMAPPING__

@@ -32,6 +32,7 @@
 #define __DISPLAY_BOX_PREFIX(x) print##x
 #include <api/display.api>
 
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
 #include <api/kpaging.api>
 #include <sys/kds.h>
 #include <koLib/cursor.h>
@@ -55,6 +56,9 @@ int viewed;
 int lastViewable;
 struct pidnfo showed[20];
 
+#define __MULTIPLE_ADDRESS_SPACE
+
+
 #ifdef __MULTIPLE_ADDRESS_SPACE
 
 #define pgMapPtrs(x,y) (void*)pgMap(x,y)
@@ -66,34 +70,62 @@ struct pidnfo showed[20];
  *  crosses a page boundary, ... well ...  you have to process it
  *  yourself. Here, we just get ONE page ...
  */
+/*void *xMapPage(pgSpace *space, dword linear)
+  {
+  pgEntry *directory=NULL;
+  pgEntry *pagetable=NULL;
+  void *page=NULL;
+  
+  enter(DBPAGING,"procman::xmap");
+  
+  sign("mapping directory %x...\n",space->pdbr_copy);
+  directory=a2l(pfvMap(space->pdbr_copy/PG_SIZE));
+  if (!directory) goto fail;
+  
+  sign("mapping table %i...\n",linear/(PG_SIZE*PG_TBL_ENTRIES));
+  pagetable=pgMapPtrs(1,
+  directory[linear/(PG_SIZE*PG_TBL_ENTRIES)].ia.frame_addr);
+  if (!pagetable) goto fail;
+  
+  sign("mapping page %i...\n",(linear/PG_SIZE)%PG_TBL_ENTRIES);
+  page=pgMapPtrs(1,pagetable[(linear/PG_SIZE)%PG_TBL_ENTRIES].ia.frame_addr);
+  
+  fail:
+  if (pagetable) pgUnmap(1,(dword)pagetable);
+  if (directory) pgUnmap(1,(dword)directory);
+  return xleave(void*,page+(linear%PG_SIZE));
+  }
+*/
+
 void *xMapPage(pgSpace *space, dword linear)
 {
   pgEntry *directory=NULL;
   pgEntry *pagetable=NULL;
+  mmAddr_t tf=MM_NOTFOUND;
   void *page=NULL;
 
-  enter(DBPAGING,"procman::xmap");
+  enter(DBPAGING,"dbpager::xmap");
 
   sign("mapping directory %x...\n",space->pdbr_copy);
-  directory=pgMapPtrs(1,space->pdbr_copy/PG_SIZE);
+  directory=a2l(pfvMap(space->pdbr_copy/PG_SIZE));
   if (!directory) goto fail;
 
-  sign("mapping table %i...\n",linear/(PG_SIZE*PG_TBL_ENTRIES));
-  pagetable=pgMapPtrs(1,
-	    directory[linear/(PG_SIZE*PG_TBL_ENTRIES)].ia.frame_addr);
+  sign("mapping table %i...\n",PG_DIRIDX(linear));
+  tf=directory[PG_DIRIDX(linear)].ia.frame_addr;
+  pagetable=a2l(pfvMap(tf));
   if (!pagetable) goto fail;
 
-  sign("mapping page %i...\n",(linear/PG_SIZE)%PG_TBL_ENTRIES);
-  page=pgMapPtrs(1,pagetable[(linear/PG_SIZE)%PG_TBL_ENTRIES].ia.frame_addr);
+  sign("mapping page %i...\n",PG_TBLIDX(linear));
+  page=pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
 
 fail:
-  if (pagetable) pgUnmap(1,(dword)pagetable);
-  if (directory) pgUnmap(1,(dword)directory);
+  if (pagetable) pfvUnmap(l2a(pagetable), tf);
+  if (directory) pfvUnmap(l2a(directory), space->pdbr_copy/PG_SIZE);
   return xleave(void*,page+(linear%PG_SIZE));
 }
 
 
-#define xUnmap(x) pgUnmap(1,(dword)x)
+#define xUnmap(x) pfvUnmap(1,(dword)x)
 #else
 void *xMapPage(pgSpace *space,dword linear)
 {
@@ -330,17 +362,18 @@ kStatus displayResourcesPannel(console *con)
 
 void displaySpacePannel(console *con)
 {
-  pgSpace *spc,*ref=showed[viewed].proc->space;
+  pgSpace /**spc,*/*ref=showed[viewed].proc->space;
 
   kprintc(con,"%C Addresses ",CON_GOTO(50,12));
-  spc=spaceSearch(ref->pdbr_copy);
+  /*  spc=spaceSearch(ref->pdbr_copy);
   if (spc!=ref)
     kprintc(con,"%C mismatch %x!=%x",CON_GOTO(42,14),ref,spc);
   else {
+  */
     kprintc(con,"%C left=%x - right=%x",CON_GOTO(42,14),
 	ref->pointers.son[0],ref->pointers.son[1]);
     kprintc(con,"%C up=%x",CON_GOTO(42,15),ref->pointers.up);
-  }
+    //  }
 }
 
 
@@ -463,10 +496,12 @@ void procmanDisplay(console *con)
 client("sys.showinfo","basic") nfoClient;
 client("display","box") printClient;
 client("sys.process","pidTable") pidClient;
+client("sys.paging","frameViewer") pfvClient;
 
 service("showers","default")
 interface("process",{"refresh"});
 end
 
-
-
+service("sys.paging","default")
+     interface("frameViewer",{"map","unmap","replace"});
+end
