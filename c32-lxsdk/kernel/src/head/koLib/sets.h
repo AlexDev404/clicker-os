@@ -22,7 +22,8 @@ typedef struct set_object set_object;
 #include <sys/mutex.h>
 #endif
 
-
+/*! declare set properties.
+ */
 typedef enum setFlags{
   SET_REFS=0,           //!< the set stores REFERENCES to objects
   SET_COPY=1,           //!< the set stores COPIES of objects
@@ -31,10 +32,11 @@ typedef enum setFlags{
   SET_CALLER_ALLOC=8,   //!< the caller of ADD provides the node.
   SET_BACKWARD=16,      //!< you can use SET_SEEKEOF and SET_SEEKPREV
   SET_HASFLAGS=32,      //!< ability to store flags about each record.
-  SET_XCTOR=64,
+  SET_XCTOR=64,         //!< support extended constructor function.
   SET_READONLY=128,     //!< map & find are the only methods implemented.
 } setFlags;
 
+#ifdef __OBSOLETE__
 typedef union setKey{
   char *huge;
   char tiny[4];
@@ -45,14 +47,25 @@ typedef struct setBinding{
   setKey keys;
   void *item;
 } setBinding;
+#endif
 
 //======================================================================
 // "SET" class definition
 //======================================================================
 
+
 typedef struct set_object* (set_constructor)(set_object *, int , set_compareFct*);
 typedef void (set_destructor)(set_object*);
+
+//! adds an item to a set.
+/*! will return a SUCCESS if the object has been inserted in the set or
+ *  FAIL if an object with the same key was already present. In some 
+ *  subclasses, the key may be provided within the item, in which case,
+ *  a NULL key is expected.
+ */
 typedef kStatus (set_addMethod)(set_object *me,void *item,void *key);
+
+//! removes the item with a given key from the set.
 typedef kStatus (set_delMethod)(set_object *me,void *key);
 typedef void* (set_findMethod)(set_object *me,void *key);
 typedef struct setcursor_object* (set_mapMethod)(set_object *me);

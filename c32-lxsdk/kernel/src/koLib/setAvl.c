@@ -28,7 +28,7 @@
  * node itself when calling ADD.
  *
  * Usually, nodes will be structures which first field is an AVL node...
- * l'appelant m,Ai(Bnage l'espace n,Ai(Bcessaire ,A`(B la structure avlNode.
+ * The caller will provide required space for the AVL node structure
  *
  * We assume the comparison function will always use the first data byte 
  * address as a key pointer.

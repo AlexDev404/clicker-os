@@ -33,10 +33,16 @@ static inline dword pgakSize(pgAreaKey *key) {return key->k[0];}
 static inline dword pgakBest(pgAreaKey *key) {return key->k[1];}
 #define PGAK_FIND_BY_ID -1
 
-static inline dword pgaBase(pgAreaInfo *nfo) {return nfo->ad.k[0];}
-static inline dword pgaLimit(pgAreaInfo *nfo) {return nfo->ad.k[1];}
-static inline dword pgaSize(pgAreaInfo *nfo) {return nfo->sz.k[0];}
-static inline dword pgaBest(pgAreaInfo *nfo) {return nfo->sz.k[1];}
+#define __field(name, access) \
+static inline dword pga##name(pgAreaInfo *nfo) {return nfo->access;}\
+static inline void pgaSet##name(pgaAreaInfo *nfo, dword v) {nfo->access=v;}
+
+__field(Base,ad.k[0])
+     __field(Limit,ad.k[1])
+     __field(Size,sz.k[0])
+     __field(Best,sz.k[1])
+
+#undef __field
 
 
 typedef struct pgAreaKey {
@@ -44,7 +50,13 @@ typedef struct pgAreaKey {
   pgAreaInfo *uid;
 } pgAreaKey;
 
-
+/*! each area info is stored in 2 trees (one that sort areas by size
+ *  and the other that sorts them by address range), for the purpose
+ *  of efficient allocation/delocation algorithms. 
+ *  Free regions should have a NULL obj field, and used regions should
+ *  have a zero size, so that they're ignored by the search-for-free-area
+ *  function.
+ */
 struct pgAreaInfo {
   struct {
     avlNode head;
@@ -60,9 +72,10 @@ struct pgAreaInfo {
 set_compareFct pgaCompareBySize;
 set_compareFct pgaCompareByAddr;
 
-
+//! search function for 'bysize' tree.
 /*! - if key1.best == FIND_BY_ID, locate the zone that has key1.size and key1.id
  *  - otherwise, locate the best zone and store its identifier in 'k1.uid'.
+ *
  *  WARNING: this comparer modifies KEY1 and should be used with care.
  *    however, only the "best" field will be altered (which should make no
  *    problems with stored keys.)
@@ -98,7 +111,10 @@ int pgaCompareByAddr(void *key1, void *key2)
   }
 }
 
-//! given a page Area controller and an Area Info, insert the are info.
+//! given a page Area controller and an Area Info, insert the area info.
+/*! this call will be used to declare available regions.
+ *  checks are performed to make sure the area info fits within the covered area.
+ */
 kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
 {
   kStatus ok=FAIL;
@@ -110,14 +126,25 @@ kStatus _pgaInsert(pgArea* pga, pgAreaInfo *nfo)
   if (pgaBase(nfo)>pga->limit || pgaLimit(nfo)<pga->base)
     errlog(KLOG_ERROR,KERR_PARAMS,"attempt to insert invalid [%x..%x] in area %s [%x..%x]",
 	   pgaBase(nfo), pgaLimi(nfo), pga->pname, pga->base, pga->limit);
+  
+  if (nfo->ad.k.uid!=nfo || nfo->sz.k.uid!=nfo) 
+    errlog(KLOG_ERROR,KERR_PARAMS,"malformed area links (nfo@%x, ad->%x, sz->%x)",
+	   nfo,nfo->ad.k.uid,nfo->sz.k.uid);
 
   sign("inserting [%x..%x] into %s [%x..%x]\n",
        pgaBase(nfo), pgaLimi(nfo), pga->pname, pga->base, pga->limit);
   
   ksemWait(pga->lock);
-  /** -->HERE<-- ***/
-  if (avlAdd(pga->byAddr,nfo,NULL)) {
 
+  if (avlAdd(pga->byAddr,&(nfo->ad),NULL)) {
+    pgaSetBest(nfo,PGAK_FIND_BY_ID);
+    if (avlAdd(pga->bySize,&(nfo->sz),NULL)) {
+      sign("both insertion succeeded.\n");
+    } else {
+      sign("bySize insertion failed. Removing byAddr\n");
+      if (!avlDel(pga->byAddr,&(nfo->sz))) 
+	errlog(KLOG_PANIC,0,"cannot remove badly inserted area %x",nfo);
+    }
   }
 
   ksemSignal(pga->lock);
