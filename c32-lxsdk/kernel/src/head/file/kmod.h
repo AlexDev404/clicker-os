@@ -51,6 +51,7 @@ typedef struct modHeader {
 #define KMOD_RELOC_ENDOFLIST 0 
 #define KMOD_RELOC_RELATIVE 0x800
 #define PACKED __attribute__((packed))
+
 //! an relocation entry for automatic importation
 /*! watch out! this relocation information is *at the target address* and
  *  the offset is sharing a dword with the 'next' pointer.
@@ -60,8 +61,10 @@ struct kmodXReloc {
   int offset: OFFSET_BITSIZE PACKED; 
   int next: 32 - OFFSET_BITSIZE PACKED;
 } PACKED;
+
 #define MOD_INIT_OFFSET 20
 #define MOD_RESET_OFFSET 24
+
 /* -- the magic names depend on the ABI of the target system and 
  *    are no part of the system itself !
  

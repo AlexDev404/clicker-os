@@ -33,7 +33,7 @@ MemObjs=bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
 
 KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
 	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
-	  bin/rwshare.o bin/compare.o bin/bitfield.o
+	  bin/rwshare.o bin/compare.o bin/bitfield.o bin/arrays.o
 
 KdsObjs=bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
 	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o

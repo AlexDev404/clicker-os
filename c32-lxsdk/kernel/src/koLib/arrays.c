@@ -13,14 +13,11 @@
  ** Initial release : pype@30.03.03                       **
  ***********************************************************/
 
-#include <api/kernel.api>
 #include <sys/global.h>
-#include <koLib/sets.h>
-#include <koLib/cursor.h>
 #include <sys/kalloc.h>
 #include <sys/naming.h>
 
-#include "arrays.h"
+#include <koLib/arrays.h>
 
 #include <slang.h>
 
