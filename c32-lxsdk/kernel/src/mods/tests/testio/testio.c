@@ -99,16 +99,24 @@ char *testsInfos[]={
 ** these are all the "true" tests.
 *************/
 
-kSemaphore *s;
+extern int DbMsk;
+
+kSemaphore *s=NULL;
 
 void timeUnlock(eId id, dword d1, dword d2)
 {
+  enter(DBINIT,"time::unlock");
   log(KLOG_LOG,0,"timing test event %x received.",id);
+  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s->count,s->waiters);
+  DbMsk|=DBSYNC;
   ksemSignal(s);
+  DbMsk&=~DBSYNC;
+  log(KLOG_LOG,0,"sem@%x: count=%i, waiter=%x",s,s->count,s->waiters);
+  leave();
 }
 
 
-kError timeTest(void*s, void*m)
+kError timeTest(void*x, void*m)
 {
   /* we can safely declare the handler locally: it will be 
    * copied to the definition during eRegister
@@ -120,23 +128,26 @@ kError timeTest(void*s, void*m)
 
   eId id=eCUSTOM(getSysGlocals()->thread->id,
 		 ++getSysGlocals()->thread->events.UID);
-  s=ksemNew(0);
+  if (!(s=ksemNew(0))) errlog(KLOG_ERROR,0,"cannot create semaphore!");
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)
       && ti_setAfter(100,id)) {
-    log(KLOG_LOG,0,"timing test event %x sent",id);
+    log(KLOG_LOG,0,"timing test event %x sent, waiting on %x",id,s);
     ksemWait(s);
+    log(KLOG_LOG,0,"timing test completed. return to the test loop.");
     ksemKill(s);
+    s=NULL;
     return KERR_OK;
   }
   
   return errno?errno:KERR_UNKNOWN;
 }
 
+kSemaphore *s2=NULL;
 
 void timeBurstUnlock(eId id, dword d1, dword d2)
 {
   log(KLOG_LOG,0,"timing burst test event %x(%i,%i) received.",id,d1,d2);
-  ksemSignal(s);
+  ksemSignal(s2);
 }
 
 kError timeBurstTest(void *s, void *m)
@@ -149,7 +160,7 @@ kError timeBurstTest(void *s, void *m)
 
   eId id=eCUSTOM(getSysGlocals()->thread->id,
 		 ++getSysGlocals()->thread->events.UID);
-  s=ksemNew(0);
+  s2=ksemNew(0);
 
   if (eRegister(id,id,EPRIO_NORMAL,&handler,NULL)) {
     int i;
@@ -157,12 +168,14 @@ kError timeBurstTest(void *s, void *m)
       if (!ti_setAfter(100,id)) break;
     log(KLOG_LOG,0,"%i-burst timing test event %x sent",i,id);
     while (i) {
-      ksemWait(s);
-      i--;
       log(KLOG_LOG,0,"still waiting for %i events",i);
+      ksemWait(s2);
+      i--;
     }
+    log(KLOG_LOG,0,"burst test completed successfully");
   }
-  ksemKill(s);
+  ksemKill(s2);
+  s2=NULL;
 }
 
 /*********************

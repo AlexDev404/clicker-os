@@ -38,6 +38,12 @@ void _defaultPushBack(kThread *it)
     it->ptrTss=it->pnfo->cpuState[sysDispatcher.cpuId].ptr;
   }
 
+  if ((it->stat&~KT_TSSOWNER)!=KT_SLEEP && 
+      (it->stat&~KT_TSSOWNER)!=KT_RUNNING)
+    log(KLOG_LOG,0,"pushback: target thread has unusual state\n"
+	" --> %4x.%4x - state=%x",it->pnfo->pid,it->id,it->stat);
+  
+
   it->next=NULL;
   it->stat=(it->stat&~KT_STATEMASK)|KT_READY;
   if (sysDispatcher.queue) {
@@ -74,7 +80,7 @@ server("default-scheduler","sys.scheduler")
 _activate(void *sdata, void *thread)
 {
   kThread *it=thread;
-  if ((it->stat&~KT_STATEMASK)==KT_READY)
+  if ((it->stat&KT_STATEMASK)==KT_READY)
      log(KLOG_WARNING,0,"ignoring attempt to activate a READY thread %4x.%4x",
 	 it->pnfo->pid,it->id);
   else _defaultPushBack((kThread*) thread);

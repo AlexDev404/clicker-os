@@ -169,7 +169,25 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
       }
       switching--;
   }
-  eDoEventsProcessing();
+}
+
+//! Executes the task in the "emergency" list of the dispatcher.
+/*! 
+ */
+kStatus dispatchEmergencies(kDispatcher *me)
+{
+  enter(DBDISPATCH,"dispatch::emergency");
+
+  if (me->urg) {
+    sign("found urgent tasks. playing with lists.\n");
+    me->curr=me->urg;
+    log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
+	me->curr->pnfo->pid,me->curr->id);
+    if ((me->urg=me->curr->e_next)) me->urg->e_prev=me->curr->e_prev;
+    me->quantum=me->sched->urg_quantum;
+    return intleave(SUCCESS);
+  } else sign("no urgent task detected.\n"); 
+  return intleave(FAIL);
 }
 
 
@@ -188,26 +206,41 @@ symbols group("ksyms.thread")
       *///----------------------------------------------------------------
 void dispatchNext(kDispatcher *me, int backme)
 {
-  kThread *old;
+  kThread *old=me->curr;
   enter(DBDISPATCH,"dispatch::next");
+  /** step 1 : pick the current thread and re-schedule it if needed.
+   * A re-schedule is usually needed only when the thread is preempted
+   * by the clock handler.
+   */
 
-  do {
-    old=me->curr;
+  if (old && old!=haltTask && backme) {
+    sign("pushing back thread %x ",old->TSS_ID);
+    me->curr->quantum=me->quantum;
+    me->sched->pushBack(old);
+  }
+
+  /** looping!
+   * Yes, it may seem awkward, but we actually need it, because in some
+   * cases, threads receive events and must process them, but cannot return
+   * to the normal operations because the main thread is still waiting for
+   * some condition to occur -- this should avoid the need for "EINTR"
+   * condition in semaphore waiting, etc.
+   */
+  for(me->loop=0;;me->loop++) {
+    
     me->old=old;
+  
+    if (me->loop>1) 
+      log(KLOG_LOG,0,"Warning: dispatcher looping (%i times)\n"
+	  " --> %4x.%4x - state=%x",me->loop,old->pnfo->pid,old->id,old->stat
+	  );
 
-    if (old && old!=haltTask && backme) {
-      sign("pushing back thread %x ",old->TSS_ID);
-      me->curr->quantum=me->quantum;
-      me->sched->pushBack(old);
-    }
-    if (me->urg) {
-      me->curr=me->urg;
-      log(KLOG_DEBUG,0,"urgent thread %4x.%4x selected\n",
-	  me->curr->pnfo->pid,me->curr->id);
-      if ((me->urg=me->curr->e_next))
-	me->urg->e_prev=me->curr->e_prev;
-      me->quantum=me->sched->urg_quantum;
-    } else {
+    /** step 2 : select which is the next thread to be executed. It can
+     * be either a thread from the "emergency" list (me->urg), a regular
+     * thread (from me->queue) or the halt thread for this dispatcher.
+     * At the end of this step, me->curr and me->quantum are updated.
+     */
+    if (!dispatchEmergencies(me)) {
       if (me->queue) {
 	me->curr=me->queue;
 	sign("normal thread %x selected\n",me->curr->TSS_ID);
@@ -215,30 +248,35 @@ void dispatchNext(kDispatcher *me, int backme)
 	  me->queue->prev=me->curr->prev;
 	sign("quantum : %x + %x = %x",me->sched->quantum,me->curr->quantum,
 	     me->sched->quantum+me->curr->quantum);
-	me->quantum=me->sched->quantum;
+	me->quantum=me->sched->quantum+me->curr->quantum;
       } else {
 	me->quantum=1;
 	me->curr=haltTask;
 	sign("oops. no successor !?\n");
-//	DbPid=8;
-	if (old!=haltTask) {
-	  log(KLOG_DEBUG,0,"entering idle state");
-	  do_switch(me,old,haltTask);
-	}
-	leave();
-	return;
+	if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state");
       }
-      me->quantum+=me->curr->quantum;
-      
-      if ((me->curr->stat&KT_STATEMASK)==KT_READY)
-	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
-      me->curr->dispatch=me;
+      me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
     }
-     
-    do_switch(me,old,me->curr);
-    backme=0; // we shouldn't push back an event-carrying thread.
-  } while((me->curr->stat&KT_STATEMASK)!=KT_RUNNING);
-  leave();
+    
+    /** step 3 : performs the actual switching.
+     *  Note that we will only do the switch if the previous and next
+     *  threads happen to be different from each others.
+     */
+    me->curr->dispatch=me;
+    
+    if (old!=me->curr) {
+      do_switch(me,old,me->curr);
+    }
+    eDoEventsProcessing();
+    /** if the thread's state is "running", then the thread is "resumable"
+     * and we can simply exit the dispatcher. Otherwise, we need to dispatch
+     * another thread.
+     */
+    if ((me->curr->stat&KT_STATEMASK)==KT_RUNNING) break;
+    
+    old=me->curr;
+  }
+    leave();
 }
 end
 end

@@ -1792,3 +1792,25 @@ br0|<3n	the event must be processed by its thread, it is resolved as 'wrong
 	wasn't correct. i should remeber that x&y==z is not (x&y)==z but
 	rather x&(y==z) ... weird enough, but that's the way it appears 
 	to be.
+
+10.03.03
+uh?	The first received event makes the system stop !? it seems that 
+	there is something wrong with the dispatcher...
+
+gee!	i can't beleive it.. i've been debugging this stuff for about 3 hours
+	My semaphore didn't wake up the thread anymore ... 
+
+	i just mixed variable names :
+
+	Semaphore *s=NULL;
+
+	f1( ) { signal(s);
+
+	f2(void *s, void *m) {
+	  s=new Semaphore(0);
+	  wait(s);
+  	}
+
+	so i didn't update the Semaphore s, but rather void* s...
+
+	**BANG**

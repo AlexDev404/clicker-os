@@ -22,6 +22,7 @@ typedef struct kDispatcher {
   kThread *queue;   //!< the regular queue
   kDispatchParams *sched; //!< some dispatching parameters (from scheduler).
   kThread *old; //!< the last thread we executed.
+  int loop; //!< used to count internal loops when some thread cannot resume.
 } kDispatcher;
 
 void procSwitch(kDispatcher *d);

@@ -138,6 +138,7 @@ void ksemSignal(kSemaphore *s)
     sign("%4x activated!",waked->TSS_ID);
   } else {
     s->count++;
+    sign("count is now %i",s->count);
   }
  
   kSysUnlock(&(s->lock));
