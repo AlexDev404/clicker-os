@@ -2324,3 +2324,11 @@ Weird.	I fixed something at procman (mapping the tree in the inspector's
 	it looks like some log(KLOG_ERROR) tries to display 
 	(char*) 0xd15ca12d in the process ... though i dunno where it
 	happens so far :(
+
+18.05.04
+Fi><	that was just a lil' mistake in pgSpace code ... i also added a
+	'paranoia' check in errlog which now has the 'format' string of
+	the latest non-exception entry shown in the banner console ...
+	
+	this is 0.8.14 ;)
+	

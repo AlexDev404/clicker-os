@@ -3,7 +3,7 @@
 include ../../makefile.$(OSTYPE)
 
 aflags=-fcoff -i ../../head/
-cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g $(C32TARGET)
+cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
 rulebody=../rule.mak
 
 objects=$(bin)/naming.o $(bin)/interfce.o $(bin)/service.o $(bin)/objects.o\

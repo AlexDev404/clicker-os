@@ -2,7 +2,7 @@
 # make all internal kernel Objects 
 include ../makefile.$(OSTYPE)
 aflags=-fcoff -i ../head/
-cflags=-I ../head/ -fno-builtin -O4 -g -Wall
+cflags=$(extracflags) -I ../head/ -fno-builtin -O4 -g -Wall
 rulebody=rule.mak
 
 objects=$(bin)/setAvl.o $(bin)/saCursor.o $(bin)/setBtree.o \
