@@ -96,9 +96,6 @@ _spaceCtor(void* s, register struct pgSpace_create_msg* m)
   *me=(pgSpace) { //*pgCurrSpace();
     pdbr_copy:dirframe<<12,
     directory:a2l(((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-2)<<12)),
-  //  me->FirstTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22));
-  //  me->LastTable=a2l((void*)((PG_TBL_ENTRIES-2)<<22)+((PG_TBL_ENTRIES-1)<<12));
-    //  me->nextFree=0;
     areas:NULL,
     lock:lock,
     owner:NULL,
@@ -157,6 +154,70 @@ kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
 }
 
 
+#undef __FAIL_RETURN
+#define __FAIL_RETURN(x) {x; goto fail;}
+
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) xleave(moSerialized *,x) //#
+moSerialized * //#!type
+_prepareAddressSpace(pgSpace *from, int copymode)
+{
+  moSerialized *mos=NULL;
+  struct pga_internal_ad *area=NULL;
+
+  int nbareas;
+
+  /** we assume we already kOwn 'from' **/
+
+  enter(DBPAGING,"space::prepare");
+
+  if ((nbareas=from->areas->nbitems)) {
+    avlCursor *cur=NULL;
+    setcursor_move *move=NULL;
+    int i;
+
+    sign("%i areas needs to be serialized", nbareas);
+    if (!(mos=kalloc(KMEM_KERNEL,sizeof(moSerialized)*nbareas))) 
+      errsign(0,"failed to create room for serialized moObjects");
+    
+    if (!(cur=avlMap(from->areas)))
+      errsign(0,"failed to create a cursor on pgAreas");
+    move=cur->move;
+
+    sign("sending 'prepare' messages ...\n");
+    for (i=0, area=move(cur,SET_SEEKBOF);area;
+	 area=move(cur,SET_SEEKNEXT)) {
+      moObject *owner=area->k.uid->owner;
+      
+      if (!owner) continue;
+
+      mos[i]=(moSerialized){
+	owner->_class->pname,area->k.base,area->k.limit,
+	(void*)copymode,
+      }
+
+      sign("%s@%x[%x .. %x]",owner->_class->pname,owner,
+	   area->k.base,area->k.limit);
+      anykey();
+      if (moSend(area->k.uid->owner,MOCMD(PREPARESPACE,&(mos[i])))) {
+	sign("@%x\n",mos[i].args);
+	i++;
+      } else sign("discarded\n");
+      
+    }
+    cur->kill(cur);
+
+  }    
+  return xleave(moSerialized*,mos);    
+
+ fail:
+  if (mos) kfree(mos);
+  return NULL;
+}
+//#!!
+#undef __FAIL_LEAVE(x)  //#
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
@@ -165,9 +226,6 @@ kdsError spaceDtor(void *s, struct pgSpace_destroy_msg *m)
  */
 kStatus newProcessJob(struct kMsg *job)
 {
-#ifdef __OBSOLETE__
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) {x; goto fail;}
   pgTableNfo* temp=NULL,*old_infos;
   int *moClasses=NULL;
   int *moFlags=NULL;
@@ -180,37 +238,12 @@ kStatus newProcessJob(struct kMsg *job)
 
   enter(DBPAGING,"pager2::newprocess(job)");
 
-  /**
-   * Okay . first of all, let's recover all the informations we might
-   * want from the old address space:
-   * temp[i] : a copy of the table informations.
-   * moClasses[i] : 32bits identifier of all the memory classes
-   * moFlags[i] : flags of each mo class.
-   * extracting moFlags is not required, but it will help avoiding
-   * useless memory class importation.
-   */
-  {
-    int i;
-    moClasses=(int*)kalloc(KMEM_KERNEL,sizeof(int)*PG_TBL_ENTRIES);
-    moFlags=(int*)kalloc(KMEM_KERNEL,sizeof(int)*PG_TBL_ENTRIES);
 
-    sign("creating a temporary info table...\n");
-    anykey();
-    if (!(temp=(pgTableNfo*)kalloc(KMEM_KERNEL, sizeof(pgTableNfo)*PG_TBL_ENTRIES)))
-      errlog(KLOG_SEVERE,KERR_NOMEM,"newProcess: not enough kernel memory for info table");
-    memcpy(temp,newSpace->infos,sizeof(pgTableNfo)*PG_TBL_ENTRIES);
 
-    sign("extracting moClass identifiers from pgTblNfo[]");
-    for (i=0;i<PG_TBL_ENTRIES;i++)
-      if (temp[i].moClass) {
-	moClasses[i]=temp[i].moClass->id.id;
-	sign("(%i:%x)",i,moClasses[i]);
-	moFlags[i]=temp[i].moClass->flags;
-      } else moClasses[i]=moFlags[i]=0;
-      sign("done\n");
-  }
+
   anykey();
 
+#ifdef __PORTED__
 
   /**
    * now, let's switch to our new address space

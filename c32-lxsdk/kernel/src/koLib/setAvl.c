@@ -84,6 +84,7 @@ avlTree * avlNew(int rln,int kln,int (*cmp)(void *,void *))
     newTree->root=NULL;
     newTree->cursors=NULL;
     newTree->compare=cmp;
+    newTree->nbitems=0;
   }
   leave();
   return newTree;
@@ -189,6 +190,7 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
     tree->root->up=NULL;
   }
   else tree->root=pn;
+  tree->nbitems++;
   sign("ok.\n");
   return intleave(SUCCESS);
 }
@@ -284,6 +286,7 @@ avlNode* avlDel(avlTree *tree,void *rec)
     log(KLOG_PANIC,0,"[AVL]: tree became empty but ghost still has datas@%x!",
 	ghostNode.son[1]);
 #endif
+  tree->nbitems--;
   return xleave(avlNode*,pn);
 }
 

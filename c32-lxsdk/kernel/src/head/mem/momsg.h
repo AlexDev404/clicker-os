@@ -72,6 +72,28 @@ enum moMessageQuery {
 #define MOCMD(code,io) (moMessage){MOMSG_COMMAND|MOCMD_##code,(void*)io}
 #define MOQRY(code,io) (moMessage){MOMSG_QUERY|MOQRY_##code,(void*)io}
 
+//!< capture of the address space state before the fork occurs.
+/*!< this is the argument passed to MOCMD_PREPARESPACE, with
+ *   'args' carrying informations like the copy mode on the 'call'
+ *   side.
+ *   Once the fork occured, passing the structure back in a 
+ *   MOCMD_WELCOMESPACE message should be enough to revive the
+ *   memory object.
+ *   The 'args' pointer will be set to a KMEM_KERNEL allocated
+ *   structure of the 'right size' by the moclass which stores
+ *   every object-specific state that should be preserved across
+ *   the clone process.
+ *   It behave much like an 'init' structure passed to create the
+ *   object (except that here the object needs to match some 
+ *   vaddr constraints too :)
+ */
+typedef struct moSerialized {
+  char *classname;
+  vaddr_t base;
+  dword size;
+  void *args;
+} moSerialized;
+
 //!< arguments passed to a MOCMD_IMPORT message.
 struct moImportMessage {
   union pgEntry *direntry; //!< the page directory entry to be updated

@@ -43,6 +43,7 @@ struct avl_object {
   set_inherit(avl);
   avlNode *root;     //!< root node of the tree
   avlNode *lastSeek; //!< last node accessed by a "find" op.
+  int nbitems;
 };
 
 //! status of the node

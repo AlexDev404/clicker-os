@@ -134,16 +134,17 @@ kStatus init()
   level=0;
   //  _init();
   level++;
-#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
-  localCellClass=moFindClass(CELL_MAGIC);
-  if(localCellClass && 
-     (it=localCellClass->create(localCellClass,&kolistCmInit))){
+  /*#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
+    localCellClass=moFindClass(CELL_MAGIC);
+    if(localCellClass && 
+    (it=localCellClass->create(localCellClass,&kolistCmInit))){
     sign("okay, got the memory object...\n");
     kolistCellProvider=(cmObject*)it;
     log(KLOG_LOG,0,"kolist provider @ %x, new=%x",kolistCellProvider);
-  } else return intleave(FAIL);
-  level++;
-#endif
+    } else return intleave(FAIL);
+    level++;
+    #endif
+  */
   kprint("initialising page frame viewer...");
   anykey();
 
@@ -160,27 +161,29 @@ kStatus init()
   kprint("ok\ninitialising address spaces support...");
   if (!(ok=spaceInit())) goto out;
   level++;
-#ifdef __PAGER2_REQUIRES_LOCAL_CELL__
-  kprint("ok\nallocating PPO memory for cells list...");
-  anykey();
-  {
+  /*
+    #ifdef __PAGER2_REQUIRES_LOCAL_CELL__
+    kprint("ok\nallocating PPO memory for cells list...");
+    anykey();
+    {
     struct ppoEntry p={reference:NULL,temp:NULL,size:sizeof(cmObject),
-		clone:_cellProviderClone};
+    clone:_cellProviderClone};
     void *killme=kolistCellProvider;
     if (!(ok=ppoRegister(&p))) goto out;
     level++;
     sign("copying controller (%x -> %x , #%i)...",
-	  kolistCellProvider,p.reference,sizeof(cmObject));
+    kolistCellProvider,p.reference,sizeof(cmObject));
     memcpy(p.reference,kolistCellProvider,sizeof(cmObject));
     anykey();
     sign("adjusting pointers...\n");
     kolistCellProvider=p.reference;
     //    ((cmObject*)(p.reference))->mo->controller=p.reference;
     kfree(killme);
-
-  }
-  kdsRegister(NULL,"koLib.cellProvider",KPTR(kolistCellProvider));
-#endif
+    
+    }
+    kdsRegister(NULL,"koLib.cellProvider",KPTR(kolistCellProvider));
+    #endif
+  */
   kprint("ok\n");
   anykey();
 
