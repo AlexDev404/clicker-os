@@ -211,12 +211,14 @@ kStatus st3init(struct kMsg *m)
   log(KLOG_LOG,0,"O_O new address space ready. building process.");
   proc=procCreate(pgCurrSpace(),"testp2:procCreate",
 		  KPROC_KERNAL|KPROC_DONTKEEPZOMBIES);
-  pgaSetup(NULL,0x01000000,0xFEFFFFFF,NULL);
+
   if (!proc) errlog(KLOG_LOG,0,">_< process creation failed.");
   procSetClass(proc,&testProgramClass);
+
   thr=threadCreate(proc, st3thread,KT_NONE,NULL);
   if (!thr) errlog(KLOG_LOG,0,">_< demonstration thread failed.");
   sign("activating thread ...");
+
   if (threadActivate(thr)!=KDSE_OK)
      log(KLOG_LOG,0,"^_^ demonstration thread started.");
   else errlog(KLOG_LOG,0,"/_\\ cannot start created thread (%i).",errno);

@@ -37,9 +37,9 @@
 #include <sys/global.h>
 #include <api/display.api>
 
-#include <mem/paging.h>
+#define __SYS__PAGING_FRAMEVIEWER_PREFIX(x) pfv##x
+#include <api/kpaging.api>
 #include <mem/pgareas.h>
-//#include <einstein.h>
 #include <slang.h>
 
 
@@ -55,13 +55,12 @@ symbols group("ksyms")
      void dbPagingSetSpace(pgSpace *s) {
        space = s;
      }
-//     import("procPostJob") postjobType *procPostJob;
-//     import("procRegisterJob") regjobType* procRegisterJob;
 
 end
 end
 
 char stored_key;
+#undef __USE_PROCMAN__
 #include "rmihelp.h"
 
 dword pdbr_copy;
@@ -71,17 +70,11 @@ dword  pte_selected;
 
 
 
-#ifdef __USE_PAGER2__
-/* so far, SLANG don't recognize #ifdef commands, so please comment
- * this command out if you plan to use DEBUG module before PAGER2
- * is loaded .
- */
-//client("sys.paging","frameViewer") frameViewerClient;
-#endif
+client("sys.paging","frameViewer") pfvClient=KDS_DEFER_LINK;
 
+#define __USE_XMAPPING__
 
-
-#define pgMapPtrs(x,y) (void*)pgMap(x,y)
+//#define pgMapPtrs(x,y) (void*)pgMap(x,y)
 #ifdef __USE_XMAPPING__
 //! get an alias on a page that covers linear address in space.
 /*! we simulate the paging process in software by the mean of
@@ -94,25 +87,26 @@ void *xMapPage(pgSpace *space, dword linear)
 {
   pgEntry *directory=NULL;
   pgEntry *pagetable=NULL;
+  mmAddr_t tf=MM_NOTFOUND;
   void *page=NULL;
 
   enter(DBPAGING,"dbpager::xmap");
 
   sign("mapping directory %x...\n",space->pdbr_copy);
-  directory=pgMapPtrs(1,space->pdbr_copy/PG_SIZE);
+  directory=a2l(pfvMap(space->pdbr_copy/PG_SIZE));
   if (!directory) goto fail;
 
-  sign("mapping table %i...\n",linear/(PG_SIZE*PG_TBL_ENTRIES));
-  pagetable=pgMapPtrs(1,
-	    directory[linear/(PG_SIZE*PG_TBL_ENTRIES)].ia.frame_addr);
+  sign("mapping table %i...\n",PG_DIRIDX(linear));
+  tf=directory[PG_DIRIDX(linear)].ia.frame_addr;
+  pagetable=a2l(pfvMap(tf));
   if (!pagetable) goto fail;
 
-  sign("mapping page %i...\n",(linear/PG_SIZE)%PG_TBL_ENTRIES);
-  page=pgMapPtrs(1,pagetable[(linear/PG_SIZE)%PG_TBL_ENTRIES].ia.frame_addr);
+  sign("mapping page %i...\n",PG_TBLIDX(linear));
+  page=pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
 
 fail:
-  if (pagetable) pgUnmap(1,(dword)pagetable);
-  if (directory) pgUnmap(1,(dword)directory);
+  if (pagetable) pfvUnmap(l2a(pagetable), tf);
+  if (directory) pfvUnmap(l2a(directory), space->pdbr_copy/PG_SIZE);
   return xleave(void*,page+(linear%PG_SIZE));
 }
 
@@ -327,7 +321,6 @@ declare_rmi_console_and_char(show_two_pages);
 
 void table_draw(console *con)
 {
-  //  moClass *class;
   pgEntry map=space->directory[pde_selected];
   kprintc(con,"%C%x",CON_GOTO(67,4),pde_selected);
   if (pgIsPresent(map)) {
@@ -360,27 +353,6 @@ void table_draw(console *con)
 	    CON_GOTO(67,16),(owner->_class)?owner->_class->pname:"unknown",
 	    CON_GOTO(67,17),owner);
   }
-
-  /*  kprintc(con,"%Cmo= %x%Cfr= %x%Csg= %x",
-      CON_GOTO(67,16),space->infos[pde_selected].moClass,
-      CON_GOTO(67,17),space->infos[pde_selected].free,
-      CON_GOTO(67,18),space->infos[pde_selected].single);
-  */
-  /*  if (class=space->infos[pde_selected].moClass)
-      {
-      int fl=class->flags;
-      
-      kprintc(con,"%C%c%c%c%c: %c%c%c%c",
-      CON_GOTO(67,19),class->id.name[0],class->id.name[1],
-      class->id.name[2],class->id.name[3],
-      (fl&MO_HOSTED)?'h':'-',
-      (fl&MO_KERNEL)?'k':'-',
-      (fl&MO_HANDLE_ZERO)?'0':'-',
-      (fl&MO_HANDLE_COPY)?'C':'-');
-      kprintc(con,"%Cmode=%s",CON_GOTO(67,20),
-      clone_mode[(fl&MO_CLONE_MASK)>>4]);
-      }
-  */
 }
 
 void table_refresh(console *con, char k)
@@ -566,11 +538,8 @@ kStatus dbpgInit()
   kprint("Map-viewer bound to pannel %i",pgPannel1);
   sign("registering paging-viewTable\n");
   anykey();
-/*  pgPannel2=nfoRegister("paging-viewTable",__dbPaging_table);
-  kprint("Table-viewer bound to pannel %i",pgPannel2);*/
   space=pgCurrSpace();
   anykey();
-  //  if (!procRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL procRegisterJob!");
 #ifdef __USE_PROCMAN__
   rmijob=procRegisterJob("remoteCall",remoteCallJob);
   return intleave(rmijob!=0);
@@ -580,3 +549,7 @@ kStatus dbpgInit()
 }
 
 
+
+service("sys.paging","default")
+     interface("frameViewer",{"map","unmap","replace"});
+end
