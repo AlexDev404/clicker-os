@@ -9,20 +9,26 @@
 #include <sys/global.h>
 #include <api/kernel.api>
 #include <sys/kds.h>
-#include <sys/driver.h>
-#include <koLib/setAvl.h>
+#include <sys/drivers.h>
+#include <koLib/setavl.h>
+#include <slang.h>
 
 #define POLICY_CACHE_SIZE 4
+#define DBIOSTORE DBIO
 
 typedef unsigned ioDevID;
+
+typedef struct ioDriver {
+  ioDevID id;
+} ioDriver;
 
 typedef struct ioMessage {
    ioDevID id;
 } ioMessage;
 
 struct ioPolicyEntry {
-   avlpointers *ptr;
-   ioDevId id;
+   avlNode *pointers;
+   ioDevID id;
    kdsImplement *imp;
    ioDriver *drv;
 };
@@ -46,7 +52,7 @@ typedef struct ioPolicyInfo {
 #endif
    //! a tree helping to find the active server for a given device
    avlTree *tree;
-   ioPolicyEntry *cache[POLICY_CACHE_SIZE];
+   struct ioPolicyEntry *cache[POLICY_CACHE_SIZE];
    koList *implements;
    kSemaphore *lock;
 } ioPolicyInfo;
@@ -70,7 +76,7 @@ export("addInstance")
 kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
 {
    kStatus ok=SUCCESS;
-   ioPolicyEntry *p=kalloc(KMEM_KERNEL,sizeof(ioPolicyEntry));
+   struct ioPolicyEntry *p=kalloc(KMEM_KERNEL,sizeof(struct ioPolicyEntry));
    enter(DBIOSTORE,"policy.device::addInstance"); 
    if (p) { 
       p->id=instance->id;
@@ -89,17 +95,17 @@ kStatus ioAddInstance(ioPolicyInfo *pol, ioDriver *instance, kdsImplement *srv)
 export("delInstance")
 static kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance)
 {
-   ioPolicyEntry *p=NULL;
+   struct ioPolicyEntry *p=NULL;
    kStatus ok=SUCCESS;
    
    enter(DBIOSTORE,"policy.device::delInstance");
    sign("[LOCK]");
    ksemWait(pol->lock);
    sign("looking for (%i-> %x, *), ",instance->id, instance);
-   p=avlFind(pol->tree,instance->id);
+   p=avlFind(pol->tree,&(instance->id));
    sign("found entry (%i -> %x, %x)", p->id, p->drv, p->imp);
    if (p && p->drv == instance
-       && avlDel(pol->tree, instance->id)) {
+       && avlDel(pol->tree, &(instance->id))) {
       p->imp->methods[0]++;
       kfree(p);
    } else ok=FAIL;
@@ -117,18 +123,19 @@ static void cache_flush(ioPolicyInfo *pol)
    for (i=0;i<POLICY_CACHE_SIZE;i++) pol->cache[i]=NULL;
 }
 
-static void cache_update(ioPolicyEntry *cache[], ioPolicyEntry *nw, int from)
+static void cache_update(struct ioPolicyEntry *cache[], 
+			 struct ioPolicyEntry *nw, int from)
 {
    if (from) {
       int j;
-      for (j=from-1;j>0;j--) pol->cache[j+1]=pol->cache[j];
-      pol->cache[0]=nw;
+      for (j=from-1;j>0;j--) cache[j+1]=cache[j];
+      cache[0]=nw;
    }
 }
 
-static ioPolicyEntry* cache_lookup(ioPolicyInfo *pol, ioDevID id)
+static struct ioPolicyEntry* cache_lookup(ioPolicyInfo *pol, ioDevID id)
 {
-   ioPolicyEntry *p;
+   struct ioPolicyEntry *p;
    int i;
    sign("looking up the cache for device #%i...\n",id);
    for (i=0;i<POLICY_CACHE_SIZE && pol->cache[i];i++) {
@@ -139,7 +146,7 @@ static ioPolicyEntry* cache_lookup(ioPolicyInfo *pol, ioDevID id)
       }
    }
    sign("looking up the tree %x",pol->tree);
-   if (p=avlFind(pol->tree,id)) {
+   if (p=avlFind(pol->tree,&(id))) {
       cache_update(pol->cache,p,POLICY_CACHE_SIZE-1);
       return p;
    }
@@ -160,7 +167,7 @@ static ioPolicyInfo* newPolInfo()
       tree:avlCtor(sizeof(struct ioPolicyEntry),sizeof(ioDevID), setIntCompare),
       cache:{},
       implements:NULL,
-      lock: ksemNew(1);
+      lock: ksemNew(1),
    };
    cache_flush(pol);
    if (!pol->tree) {
@@ -170,9 +177,9 @@ static ioPolicyInfo* newPolInfo()
    }
    return xleave(ioPolicyInfo*,pol);
 }
+
 #undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
-      
+#define __FAIL_LEAVE(x) xleave(kdsImplement*,x)
     
 /**
  * select an implementation in the ilist to send message msg.
@@ -185,15 +192,16 @@ static ioPolicyInfo* newPolInfo()
 static kdsImplement* _devSendMsg(koList *ilist, void *msg, int no, void** tgt)
 {
    ioPolicyInfo *pol=(ioPolicyInfo*)ilist;  
+   struct ioPolicyEntry *p;
    ioMessage *m=msg;
    enter(DBIOSTORE,"policy.device::send");
 
    if (pol) {
-      struct ioPolicyEntry* p	
-      p=cache_lookup(pol,m->id);
-      sign("selected implementation %x",p->imp);
-      if (tgt) *tgt=p->drv;
-      return xleave(kdsImplement*, p->imp);
+     struct ioPolicyEntry* p;
+     p=cache_lookup(pol,m->id);
+     sign("selected implementation %x",p->imp);
+     if (tgt) *tgt=p->drv;
+     return xleave(kdsImplement*, p->imp);
    }
    errlog(KLOG_WARNING,KDSE_NOSERVER,
 	  "no driver to handle request to device %i",m->id);
@@ -203,18 +211,21 @@ static kdsImplement* _devSelect(koList* ilist, kdsClient *clnt)
 {
    ioPolicyInfo *pol=(ioPolicyInfo*)ilist;  
    enter(DBIOSTORE,"policy.device::select");
-
+   
    if (pol) {
-      struct ioPolicyEntry* p	
-      p=cache_lookup(pol,clnt->preferences);
-      sign("selected implementation %x",p->imp);
-      if (tgt) *tgt=p->drv;
-      return xleave(kdsImplement*, p->imp);
+     struct ioPolicyEntry* p;
+     p=cache_lookup(pol,(ioDevID)clnt->preferences);
+     sign("selected implementation %x",p->imp);
+     if (tgt) *tgt=p->drv;
+     return xleave(kdsImplement*, p->imp);
    }
-
+   
    errlog(KLOG_WARNING,KDSE_NOSERVER,
 	  "no driver to handle request to device %i",m->id);
 }
+
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) xleave(koList*,x)
 
 /*!
  * in the case of device policy, we don't want to add the implementation
@@ -258,6 +269,8 @@ static koList * _devRemove(koList *ilist, kdsImplement *imp)
    return xleave(koList*, pol);
 }
 
+#undef __FAIL_LEAVE
+#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 
 symbols

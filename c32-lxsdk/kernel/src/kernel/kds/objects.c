@@ -182,11 +182,14 @@ void kdsUnlock(kdsClient *me)
 
 
 //-------------------------------------------------------------------------
-//! rafraîchissement des routines utilisées par le client.
-/*! On suppose que l'appelant a obtenu un accès à l'interface (en lecture).
- *  Cette fonction recherche une implémentation pour le client puis
- *  construit la table des méthodes locale.
- *  Le client est également enregistré auprès de sa nouvelle interface.
+//! Refreshes the function pointers that the client uses
+/*! Assumes that the caller got a read-access to the interface.
+ *  This function looks for an implementation that will meet the client's
+ *  needs (using policy::select()) and builds the local method table for it
+ *  the client also get registered at the new implementation.
+ * --- NOTE
+ *  it is unclear of where the server's instance (a.k.a. method[0]) will
+ *  be stored, especially in the case of a client ordered function table!
  *///----------------------------------------------------------------------
 kStatus kdsClientRefresh(kdsClient *me)
 {

@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./ioman.c ./arrays.c ./broker.c
+modsources=./ioman.c ./arrays.c ./broker.c ./policy.c
 module=ioman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
