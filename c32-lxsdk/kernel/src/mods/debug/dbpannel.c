@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** Displays a Info Shower control pannel for DEbug System             **
  **                                                                    **
@@ -14,16 +13,16 @@
  ** Last Debug      : pype - 5.3.1 - stack highlight corrected         **
  ** Last Change     : pype -16.4.1 - Became a module                   **
  ************************************************************************/
-#include <api/kernel.api>
-#include <sys/global.h>
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
+@plugin "client.pl"
+
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.error":logcontrol as log;
+
 #include <sys/kvars.h>
-#include <sys/svcstruc.h>
 
-#include <slang.h>
+
 #include "noexport.h"
 
 int logLevel;
@@ -162,12 +161,15 @@ static void _levelDn(console *con, char k)
 //! [<-] less loggin
 static void _lesslog(console *con,char k)
 {
-  logLogMsg m;
+  //  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::lesslog");
 
   if (logLevel>0) logLevel--;
-  m.lvl=logLevel;
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  //  m.lvl=logLevel;
+  //  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  
+  logSetLevel(logLevel);
+
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -176,12 +178,16 @@ static void _lesslog(console *con,char k)
 //! [->] more loggin
 static void _morelog(console *con,char k)
 {
-  logLogMsg m;
+  //  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::morelog");
 
   if (logLevel<KLOG_DEBUG) logLevel++;
-  m.lvl=logLevel;
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  /*  m.lvl=logLevel;
+      kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  */
+
+  logSetLevel(logLevel);
+
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -192,7 +198,7 @@ static void _morelog(console *con,char k)
 //========================================================
 void dbDebug(console *con)
 {
-  logLogMsg m;
+  //  logLogMsg m;
 
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
@@ -200,8 +206,12 @@ void dbDebug(console *con)
   printHline(con,0,20,80,199,182,196);
   printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
-  logLevel=m.lvl;
+  /*
+    kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
+    logLevel=m.lvl;
+  */
+
+  logLevel=logGetLevel();
 
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl,

@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -9,14 +8,10 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
+@plugin "client.pl"
 
-#include <api/kernel.api>
-
-#include <sys/global.h>
-#include <api/process.api>
-#define __SYS__PAGING_SPACE_PREFIX(x) space##x
-#include <api/kpaging.api>
-
+client "sys.paging":space as space;
+client "sys.binterpreter":program as program;
 
 #include <sys/kvars.h>
 #include <file/program.h>
@@ -26,8 +21,6 @@
 
 #include <sys/display.h>
 #include <sys/resource.h>
-
-#include <slang.h>
 
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -70,16 +63,13 @@ sfsFileImage fakeFile={
 };
 
 
-client("sys.binterpreter","program") programClient;
-client("sys.paging","space") spaceClient;
-
 /**
  * Function to be called when the new address space will be created
  * roughly, we create (the most auwful way you could imagine) a new
  * process structure and then we invoque the binterpreter on a
  * memory-mapped file.
  */
-void st1init(struct kMsg *m)
+kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
   skiplevel=-1;
@@ -106,12 +96,12 @@ void st1init(struct kMsg *m)
        programClient->imp->methods[2]);
   anykey();
     
-    kdsInvoque(programClient,2,&fakeFile);
+    programInit(&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }
 
-  leave();
+  return intleave(SUCCESS);
 }
 /*
 symbols
@@ -216,12 +206,4 @@ kStatus init()
   return intleave(SUCCESS);
 
 }
-
-
-
-
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
 

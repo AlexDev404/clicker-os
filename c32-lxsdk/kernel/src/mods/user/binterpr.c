@@ -8,6 +8,8 @@
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
 @plugin "client.pl"
+@plugin "symbols.pl"
+
 #include <api/kernel.api>
 
 #include <sys/global.h>
@@ -61,7 +63,10 @@ struct kProcessClass userProgramClass = {
      /*! this is the offered template for user-level programs and
       *  will usually be called through progDoThread.
       */
-kThread* _userlevelThreadCtor(void (*entry)()) {
+
+group "system.templates.thread" {
+
+kThread* export("program") _userlevelThreadCtor(void (*entry)()) {
   kProcess *pnfo=getSysGlocals()->thread->pnfo;
 
   stkInit sp={
@@ -102,6 +107,7 @@ kThread* _userlevelThreadCtor(void (*entry)()) {
   th=threadCreate(pnfo,entry,KT_LEVEL|KT_STACK,&params);
   sign(th?"%x\n":"<failed>",th->id);
   return xleave(kThread*, th);
+}
 }
 
 

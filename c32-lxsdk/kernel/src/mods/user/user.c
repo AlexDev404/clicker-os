@@ -9,7 +9,8 @@
  *****************************************************************/
 
 @plugin "client.pl"
-client "sys.binterpreter":program as prog;
+using "sys.binterpreter":program as prog;
+//client "sys.binterpreter":program as prog;
 
 #include <sys/interrpt.h>
 #include <sys/process.h>

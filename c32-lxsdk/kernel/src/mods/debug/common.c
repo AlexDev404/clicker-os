@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** Informations display module.                                       **
  **--------------------------------------------------------------------**
@@ -6,12 +5,9 @@
  ** without debug/kalloc functions in KDS system (due to some KDS bug),**
  ** we first check if all "imported" functions are okay ...            **
  ************************************************************************/
+@plugin "client.pl"
+client "sys.showinfo":basic as nfo;
 
-#include <api/kernel.api>
-#include <sys/global.h>
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#include <api/display.api>
-#include <slang.h>
 #include "noexport.h"
 
 kStatus init()
@@ -35,8 +31,3 @@ kStatus reset()
   log(KLOG_LOG,0,"all pannels unregistered");
   return intleave(SUCCESS);
 }
-
-
-client("display","box") printClient;
-client("sys.showinfo","basic") nfoClient;
-client("sys.error","log") logClient;

@@ -10,6 +10,7 @@ use strict;
 
 my $QUIET=! $ENV{PPP_VERBOSE};
 my $WAITK=$ENV{PPP_WAITKEY};
+my @lastlineno=();
 
 push @INC, "$ENV{CLICKER}/tools/misc";
 #print STDERR "path @INC";
@@ -33,7 +34,7 @@ my %opt_handlers=
       my @plugins = split /,/,shift;
       foreach (@plugins) {
 	-x $_ and do {
-	  do $_ or die "plugin $_ cannot be found";
+	  do $_ or die "### plugin $_ cannot be found";
 	};
       }
     },
@@ -58,7 +59,7 @@ while (@ARGV) {
   } elsif (-r $_) {
     push @input,$_;
   } else {
-    die "unrecognized option/invalid file $_";
+    die "### unrecognized option/invalid file $_";
   }
 }
 
@@ -89,7 +90,7 @@ my $indent="";
 # how many nested lists are there atm.
 my $lists_depth=0;
 
-die "no input files" if !@input;
+die "### no input files" if !@input;
 
 foreach my $in (@input) {
 
@@ -107,7 +108,7 @@ foreach my $in (@input) {
 	   };
 
   my $fhin=new IO::Handle;
-  open $fhin,"<$in" or die "cannot open input file $in\n";
+  open $fhin,"<$in" or die "### cannot open input file $in\n";
   @files=($fhin); @running=(); $indent=""; @tagged=();
 
   
@@ -122,7 +123,7 @@ foreach my $in (@input) {
   # this function also handles 
   while (defined $_) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
-    &process($prefix,"#line ".$fhin->input_line_number." \"$in\"\n");
+    &process($prefix,("#line ",$fhin->input_line_number,"\"$in\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {
       print STDERR "\nBODY> ". join("",@{$context->{body}}) ."\n";;
@@ -141,7 +142,7 @@ foreach my $in (@input) {
     &{$_->[1]}('TERMINATED');
   }
 
-  open OUT,">$options{out}" or die "cannot open output file";
+  open OUT,">$options{out}" or die "### cannot open output file";
   $"='';
   print OUT "/* -- initialisation -- */\n";
   &print_output('init');
@@ -158,10 +159,10 @@ sub print_output {
   my $key=shift;
   foreach (@{$context->{$key}}) {
     #the 'hash' rule is mandatory to keep things working with the preprocessor
-    s/^\s*#/\#/;
+    s/^\s*#/\#/g;
     # but those other rulez are just here for prettyness...
     s/\s*\(/(/g;
-    s/\s*,/,/g;
+#    s/\s*,/,/g;
     print OUT ;
   }
 }
@@ -202,12 +203,16 @@ sub parse_input {
       return ($prefix, "'$1'", $2);
     } elsif ($separator eq '"') {
       #string 
-      while (! ($suffix=~/(.*?[^\\]?)"(.*)/)) {
+      while (! ($suffix=~/^"/ || $suffix=~/(.*?[^\\])"(.*)/)) {
 	$suffix.=&get_input();
       }
 
-      $suffix=~/(.*?[^\\]?)"(.*)/;
-      return ($prefix, "\"$1\"", $2);
+      if ($suffix=~/^"(.*)/) {
+	return ($prefix,'""',$2);
+      } else {
+	$suffix=~/(.*?[^\\])"(.*)/;
+	return ($prefix, "\"$1\"", $2);
+      }
     } elsif ($separator eq '//') {
       #single-line comment
       return ($prefix, "", "");
@@ -239,16 +244,16 @@ sub get_input {
   chomp $ln if defined $ln;
 
   $ln =~ /^\@plugin[\s\t]+"(.*)"$/ and do {
-    -r "$ENV{CLICKER}/kernel/plugins/$1" or die "no such plugin $1";
+    -r "$ENV{CLICKER}/kernel/plugins/$1" or die "### no such plugin $1";
     $QUIET or print STDERR "[processing plugin $1: ";
-    do "$ENV{CLICKER}/kernel/plugins/$1" or die "plugin $1 cannot be found ($!, $@)";
+    do "$ENV{CLICKER}/kernel/plugins/$1" or die "### plugin $1 cannot be applied ($!, $@)";
     $QUIET or print STDERR "ok]\n";
     $ln=&get_input();
   };
 
   $ln =~ /^\@include "(.*)"$/ and -r $1 and do {
     $fh=new IO::Handle;
-    open($fh,"<$1") or die "cannot include file $1";
+    open($fh,"<$1") or die "### cannot include file $1";
     push @files,$fh;
     $QUIET or print STDERR "[including gile $1]\n";
     $ln=&get_input();
@@ -263,7 +268,7 @@ sub get_input {
 # to translate them into tokens, and eventually process those tokens.
 sub process {
   my $input=shift;
-  my $lineno=shift;
+  my @lineno=@_;
   my $l;
   while ($input) {
 
@@ -307,7 +312,7 @@ sub process {
     if ($input =~ /^\)/) {
       my $list_content=[];
       while (@running && $running[-1]->{type} ne 'SLST') {
-	die "missing start of list" if !@running;
+	die "### missing start of list" if !@running;
 	unshift @{$list_content}, pop @running;
       }
       pop @running;
@@ -357,7 +362,9 @@ sub process {
       #      $QUIET or print "@tagged";
       my $tokens=@tagged?(&process_tags('INSTR')):1;
       my $flat=&flatten(\@running);
-      push @{$context->{body}}, $lineno if $flat;
+      push @{$context->{body}}, "@lineno\n" 
+	if $flat && ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
+#      @lastlineno=$tokens?():@lineno;
       push @{$context->{body}}, $indent . $flat . ($tokens?";\n":"");
     }
 
@@ -370,7 +377,10 @@ sub process {
     # we create it, process any tag and use the remaining 
     # 'running' data as the block's name...
     if ($input=~s/^\{[\s\t]*//) {
-      push @{$context->{body}}, $lineno;
+      push @{$context->{body}}, "@lineno\n"
+	if ($lastlineno[2] ne $lineno[2] || $lastlineno[1]+1!=$lineno[1]);
+#      @lastlineno=@lineno;
+      
       &create_new_block();
       #      push @{$context->{body}}, "// entering BLOCK on $input\n";
       $context->{indent}=$indent;

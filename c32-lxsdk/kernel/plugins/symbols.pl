@@ -25,29 +25,34 @@ true;
 
 sub write_back_exports {
   dbmopen %exports, ".exports",0666;
-
+  
   print STDERR "writing exports for $context->{name}\n";
-
+  
   @building=();
   &write_exports_for(\%groups,"");
-    
+  
+  $exports{"symbols-$context->{name}"}=join ",\n  ",@building;
+  
   %groups=();
   %symbols=();
-    
-    close %exports;
+  
+  close %exports;
 }
 
 sub write_exports_for {
-    my $gp=shift;
-    my $name=shift;
-    
-    push @building, @{$symbols->{$name} if exists $symbols->{$name};
-	
-    foreach (keys %{$gp}) {
-	push @building,"{KDSX_GROUP,\"$_\",NULL}";
-	&write_exports_for($gp->{$_}, ($name?"$name.$_":$_));
-	push @building,"{KDSX_ENDGROUP,NULL,NULL}";
-    }
+  my $gp=shift;
+  my $name=shift;
+  
+  print STDERR "writing kds://$name using $gp\n";
+
+  push @building, @{$symbols->{$name}} if exists $symbols->{$name};
+  
+  print STDERR "processing ".(keys %{$gp})." sub sets of kds://$name\n";
+  foreach (keys %{$gp}) {
+    push @building,"{KDSX_GROUP,\"$_\",NULL}";
+    &write_exports_for($gp->{$_}, ($name?"$name.$_":$_));
+    push @building,"{KDSX_ENDGROUP,NULL,NULL}";
+  }
 }
 
 
@@ -74,11 +79,11 @@ sub group_block_hook {
        $where=$where->{$_};
     }
     
-    symbols{$group}=[] if !exists $symbols{$group};
+    $symbols{$group}=[] if !exists $symbols{$group};
     
     $context->{kdspath}=$path;
     $context->{naked}='yes';
-    $context->{hooks}->{export}=['SYMBOLS.EXPORT', \&group_export_hook];
+    $context->{hooks}->{export}=['SYMBOLS.EXPORT', \&symbols_export_hook];
 
       
     $context->{naked}='yes';
@@ -104,17 +109,18 @@ sub symbols_export_hook {
       
       push @decls, "extern void* $cname;";
       push @{$symbols{$context->{kdspath}}}, "{KDSX_SYMBOL, $name, &$cname}";
-      $content(0,'','');
+      $code->content(0,'','');
   } elsif ($mode eq 'INSTR' && $code->match(0,qw(THIS LIST FUNC))) {
       my $name=$code->content(1);
       my $cname=$code->content(2);
       
       push @decls, "void $cname(void);";
       push @{$symbols{$context->{kdspath}}}, "{KDSX_SYMBOL, $name, $cname}";
-      $context(0,'','');
+      $code->content(0,'','');
   } elsif ($mode eq 'BLOCK' && $code->match(0,qw(THIS LIST FUNC))) {
       my $name=$code->content(1);
       my $cname=$code->content(2);
+      $code->content(0,'','');
       
       push @decls,"void $cname(void);";
       push @{$symbols{$context->{kdspath}}}, "{KDSX_SYMBOL, $name, $cname}";

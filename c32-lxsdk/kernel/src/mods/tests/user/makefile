@@ -1,6 +1,8 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=./usertest.c #../../process.c ../../threads.c ../../memory.c
+HIDDEN=.
+
+modsources=./$(HIDDEN)usertest.c
 modothers=embed.o
 module=usertest
 modcflags = -O3 -fno-builtin $(C32TARGET)
@@ -20,6 +22,14 @@ PRGSIZE=256
 
 
 all: $(targetdir)/$(module).kmd
+
+$(HIDDEN)%.c: %.c $(CLICKER)/kernel/plugins/*.pl $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $<"
+	@ perl $(CLICKER)/tools/misc/cm.pl $< out $@
+
+exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
+
 
 dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis

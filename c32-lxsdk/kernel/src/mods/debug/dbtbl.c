@@ -1,5 +1,3 @@
-/* -- slang -- */
-
 /***************************************************************************
  ** DEscriptor table debugger pannel                                      **
  **-----------------------------------------------------------------------**
@@ -19,15 +17,13 @@
  ** pype@1.7.3 : replaced ASCII codes by \xA5 \xC1 \x1 :)                 **
  ** last debug : pype@1.7.3 : load GDT before using it :)                 **
  ***************************************************************************/
+@plugin "client.pl"
 
-#include <api/kernel.api>
-#include <sys/global.h>
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
 #include <x86/descrtbl.h>
-#include <slang.h>
+
 #include "noexport.h"
 
 ia32TblReg gdtr;

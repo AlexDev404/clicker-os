@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
 ** GOAL: allow browsing within KDS by the mean of an information pannel**
 **      It can display, within a given NAMER, up to 48 names and let   **
@@ -14,23 +13,18 @@
 ** Last Debug : -nope-						       **
 ** Last Change: -nope-						       **
 ************************************************************************/
-#include <api/kernel.api>
-#include <sys/global.h>
+@plugin "client.pl"
 
-#define __SYS__SHOWINFO_BASIC_PREFIX(x) nfo##x
-#define __DISPLAY_BOX_PREFIX(x) print##x
-#include <api/display.api>
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+
 #include <sys/kds.h>
 #include <koLib/cursor.h>
 #include <koLib/strbuff.h>
-#include <slang.h>
+
 #include "noexport.h"
 
-// Some external declarations needed  to manipulate structures
-symbols group("services-var")
-import("sys.kds.root") kdsNamer *_Main=NULL;
-end
-end
+kdsNamer *_Main=NULL;
 
 #define kdsMain _Main
 
@@ -413,6 +407,9 @@ void dbKdsNaming(console *con)
 kStatus dbknInit()
 {
   enter(DBSUB,"Debug KDS Naming::init");
+
+  _Main=kdsLookup(NULL,"services-var.sys.kds.root",NULL).set;
+
   sign("allocating memory...\n");
 #ifdef __KALLOC_BUFFERS__
   path=(char*)kalloc(KMEM_KDS,256);

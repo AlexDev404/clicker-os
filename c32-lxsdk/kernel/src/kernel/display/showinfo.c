@@ -147,7 +147,7 @@ void _printAvlKeys(struct nfoStatus *d)
 		 sc(PGUP),sc(PGDN),
 		 sc(ENTER),sc(PLUS),sc(MINUS)};
   char *pnames[]={
-    "INS","DEL","H0M","END","PGu","PGd","RET","KP+","KP-"
+    "INS","DEL","H0M","END","Pup","Pdn","RET","KP+","KP-"
   };
   int i=0, fk=0;
 
