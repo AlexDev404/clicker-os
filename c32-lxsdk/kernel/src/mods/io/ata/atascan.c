@@ -167,7 +167,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   
   kSysLock(&ctrl->lock);
   // XXX: a bit hackish because we know the service isn't running yet.
-  ctrl->request=(ioDiskRequest*)rq;
+  ctrl->pending.request=(ioDiskRequest*)rq;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
   log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
@@ -177,7 +177,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("waiting for event");
   e=eWait(TimeOut,CtrlComplete,NULL);
-  ctrl->request=NULL;
+  ctrl->pending.request=NULL;
   kSysUnlock(&ctrl->lock);
   ti_cancel(notifier);
 

@@ -236,13 +236,16 @@ kError diskReadMbr(void* s, void*m)
     kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
     /* XXX : replace this by a eBlock(EVT_CUSTOM) call
      */
-    kSysLock(interrupts);
+
+    eBlock(event,event);
+
     m.dev=dev[i];
     if ((err=kdsSend(hdd,"block:read",&m))==KDSE_OK) {
       err=m.status;
+      anykey();
       eWait(event,event,NULL);
     }
-    kSysUnlock(interrupts);
+    anykey();
 
     switch(err) {
     case KERR_IO_OK:

@@ -51,7 +51,7 @@ typedef struct ioPagesList {
  *  \param size: the amount of bytes to be locked. Note that we will protect
  *     full pages that cover the absolute..absolute+size-1 area.
  */
-struct ioPagesList * ioBufferLock(dword absolute, dword size);
+ioPagesList * ioBufferLock(dword absolute, dword size);
 kStatus ioBufferUnlock(struct ioPagesList*, dword logical, dword size);
 
 void* ioBufferMap(struct ioPagesList*, dword from, dword to);

@@ -17,6 +17,7 @@
 #include <api/ioman.sym>
 #include <api/atacore.sym>
 #include <sys/io.h>
+#include <sys/thread.h>
 #include <drivers.h>
 #include <buffer.h>
 #include <sys/naming.h>
@@ -110,6 +111,10 @@ group("system.device.disk")
 end
 end
 
+
+//! callback function for starting a read request.
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 kStatus _issueRead(void *c, struct ioDiskRequest* r)
 {
   ioAtaController *ctrl=c;
@@ -156,13 +161,37 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   anykey();
   outb(CMD_READ,        ctrl->base + REG_COMMAND);
 
+  log(KLOG_LOG, 0, "issued read command to %s",ctrl->pname);
 
   return intleave(SUCCESS);
+
+ fail:
+  eSend(request->header.requestor->pnfo, 
+	request->failed, ctrl->status+request->count*256, request->header.block);
+
 }
+//#!!
+#undef __FAIL_RETURN(x)  //#
+#define __FAIL_RETURN(x) return x  //#
 
 
 kStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 {
+  ioAtaController *ctrl=c;
+  ioAtaDataRequest *rq=(ioAtaDataRequest*)r;
+  
+
+  if (stat&STATUS_ERR) {
+    log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
+	rq->count);
+    eSend(rq->header.requestor->pnfo, rq->failed, stat+rq->count*256, 
+	  rq->header.block);
+  } else {
+    log(KLOG_DEBUG,0,"[IDE]: read completed %x, %x",rq->header.block, rq->count);
+    ataDoRead(ctrl,rq->pages,0);
+    eSend(rq->header.requestor->pnfo, rq->completed, stat+rq->count*256, 
+	  rq->header.block);
+  }
   return intleave(SUCCESS);
 }
 

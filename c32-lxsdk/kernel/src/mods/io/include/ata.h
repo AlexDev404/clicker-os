@@ -205,6 +205,7 @@ typedef struct ioAtaGeometry {
  *  to have a lock at this place.
  *///----------------------------------------------------------------------
 typedef struct ioAtaController {
+  ioDiskList pending; //!< the other requests.
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
   kMutex lock;  //!< ?? lock access to the whole controller, but why ??
@@ -220,10 +221,6 @@ typedef struct ioAtaController {
   struct kThread* requestor; //!< which thread has required the command ?
   enum eId event; //!< what event should be raised when command completes ?
   irqHandler *handler;
-  ioDiskRequest *request; //!< request being processed.
-
-  ioDiskList pending; //!< the other requests.
-
 } ioAtaController;
 
 

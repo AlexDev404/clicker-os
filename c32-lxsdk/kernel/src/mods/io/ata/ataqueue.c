@@ -35,6 +35,97 @@ extern kdsClient *ioClient;
 ioPolicyInfo *policy_ptr;
 kdsImplement *server_ptr;
 
+symbols
+group("ksyms.io")
+
+export("dqPut")
+
+//! add a request at the tail of the list
+/*! oh ... btw, this will not be possible as long as some other
+ *  queuer is writing to the list.
+ */
+void ioDiskListPut(ioDiskList *list, ioDiskRequest *item)
+{
+  enter(DBIO,"iodisklist::put");
+  item->next=NULL;  
+  sign("<write>");   ksemWait(list->write);
+  sign("<lock>");    kSysLock(&list->lock);
+  sign("<tail>"); { 
+
+    item->prev=list->tail;
+    item->next=NULL;
+    if (list->tail) list->tail->next=item;
+    list->tail=item;
+    if (!list->head) list->head=item;
+    
+  }; sign("</tail>");
+  kSysUnlock(&list->unlock);  sign("</lock>");
+
+  sign("ctrl running request@%x", list->request);
+  if (!list->request) {
+    while (ioDiskListGet(list)) {
+      sign("now issuing request with %x",list->request->issue);
+      if (list->request->issue && list->request->issue(list, list->request)) 
+	break;
+    }
+  }
+
+  ksemSignal(list->write);    sign("</write>");
+  leave();
+}
+
+
+export("dqSteal")
+//! "steal" the whole list so that we can reorder it.
+/*! warning: this function keeps a lock on list->reorder.
+ *  you'll have to call ioDiskListRestore so that further
+ *  operation still work.
+ */
+ioDiskRequest *ioDiskListSteal(ioDiskList *list, ioDiskRequest **tail)
+{
+  ioDiskRequest *res=NULL;
+  ksemWait(list->write);
+  kSysLock(&list->lock);
+  
+  res=list->head;
+  if (tail) *tail=list->tail;
+  list->head=NULL;
+  list->tail=NULL;
+
+  kSysUnlock(&list->lock);
+  return res;
+}
+  
+
+
+export("dqRestore")
+//! "restores" the whole list we stole earlier.
+ioDiskRequest *ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
+				 ioDiskRequest *tail)
+{
+  kSysLock(&list->lock);
+
+  list->head=head;
+  list->tail=tail;
+
+  if (!list->request) {
+    while (ioDiskListGet(list)) {
+      sign("now issuing request with %x",list->request->issue);
+      if (list->request->issue && list->request->issue(list, list->request)) 
+	break;
+    }
+  }
+
+
+  kSysUnlock(&list->lock);
+  ksemSignal(list->write);
+}
+end
+end
+
+
+
+
 
 /**
  * here comes a very basic queueing policy: FIFO order.
@@ -54,12 +145,16 @@ method("submit") _submit(void *instance, register struct q_submit_msg *m)
 	   m->dev, q->dev->ID);
   
   sign("adding the request to queue %x...",&q->ctl->pending);
+
   /** a good scheduler should check the block number isn't bad **/
   ioDiskListPut(&q->ctl->pending,m->rq);
+
   sign("done\n");
   m->status=KERR_IO_OK;
   return intleave(KDSE_OK);
 }
+
+
 method("cancel") _cancel(void* instance, register struct q_cancel_msg *m) 
 {
   ataFifoQueue *q=instance;
@@ -132,25 +227,28 @@ kStatus _controllerISR(int no, void *c)
 {
   ioAtaController *ctrl=c;
   kStatus next;
-  ioDiskRequest *rq;
+
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
   log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
-  if (ctrl->request && ctrl->request->handle) {
-    sign("deferring handle to %x",ctrl->request->handle);
-    next=ctrl->request->handle(ctrl, ctrl->request, ctrl->status);
-  }
-  if (next) {
-    sign("request completed: advance\n");
-    ctrl->request=NULL;
-  }
 
-  while (!ctrl->request && (rq=ioDiskListGet(&ctrl->pending))) {
-    sign("now issuing request with %x",rq->issue);
-    if (rq->issue && rq->issue(ctrl, rq)) ctrl->request=rq;
-  }
+  if (ctrl->pending.request && ctrl->pending.request->handle) {
+    sign("deferring handle to %x",ctrl->pending.request->handle);
 
-  return intleave(SUCCESS);
+    next=ctrl->pending.request->handle(ctrl,ctrl->pending.request,ctrl->status);
+
+    if (next) {
+      sign("request completed: advance\n");
+      while (ioDiskListGet(&ctrl->pending)) {
+	sign("now issuing request with %x",ctrl->pending.request->issue);
+	if (ctrl->pending.request->issue && 
+	    ctrl->pending.request->issue(ctrl, ctrl->pending.request)) break;
+      }
+    }
+    return intleave(SUCCESS);
+  } else 
+    /* there was no request issued. it must be someone else. */
+    return intleave(FAIL);
 }
 
 kStatus ataQueueSetup(ioAtaDeviceNfo *dev, ioAtaController *ctl) 

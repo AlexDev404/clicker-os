@@ -72,81 +72,29 @@ typedef struct ioDiskList {
   ioDiskRequest *tail;
   kMutex lock;
   kSemaphore *write;
+  ioDiskRequest *request; //!< request being processed.
 } ioDiskList;
 
 
 //! extracts the request at the head of the list
+/*! the extracted request is saved in the "request" field.
+ */
 static __inline__ ioDiskRequest *ioDiskListGet(ioDiskList *list)
 {
-  ioDiskRequest *res=NULL;
   kSysLock(&list->lock);
 
-  if (( res=list->head )) {
+  if (( list->request=list->head )) {
     if (list->head==list->tail) list->tail=NULL;
-    list->head=res->next;
+    list->head=list->head->next;
   }
   kSysUnlock(&list->lock);
-  return res;
+  return list->request;
 }
 
-//! add a request at the tail of the list
-/*! oh ... btw, this will not be possible as long as some other
- *  queuer is writing to the list.
- */
-static __inline__ ioDiskRequest *ioDiskListPut(ioDiskList *list, 
-					       ioDiskRequest *item)
-{
-  item->next=NULL;
-  sign("<write>");
-  ksemWait(list->write);
-  sign("<lock>");
-  kSysLock(&list->lock);
-  sign("<tail>");
-  item->prev=list->tail;
-  if (list->tail) list->tail->next=item;
-  list->tail=item;
-  sign("</tail>");
-  kSysUnlock(&list->unlock);
-  sign("</lock>");
-  ksemSignal(list->write);
-  sign("</write>");
-}
-
-//! "steal" the whole list so that we can reorder it.
-/*! warning: this function keeps a lock on list->reorder.
- *  you'll have to call ioDiskListRestore so that further
- *  operation still work.
- */
-static __inline__ ioDiskRequest *ioDiskListSteal(ioDiskList *list,
-						 ioDiskRequest **tail)
-{
-  ioDiskRequest *res=NULL;
-  ksemWait(list->write);
-  kSysLock(&list->lock);
-  
-  res=list->head;
-  if (tail) *tail=list->tail;
-  list->head=NULL;
-  list->tail=NULL;
-
-  kSysUnlock(&list->lock);
-  return res;
-}
-  
-
-//! "restores" the whole list we stole earlier.
-static __inline__ ioDiskRequest *ioDiskListRestore(ioDiskList *list,
-						   ioDiskRequest *head,
-						   ioDiskRequest *tail)
-{
-  kSysLock(&list->lock);
-  
-  list->head=head;
-  list->tail=tail;
-
-  kSysUnlock(&list->lock);
-  ksemSignal(list->write);
-}
+void ioDiskListPut(ioDiskList *list, ioDiskRequest *item);
+ioDiskRequest *ioDiskListSteal(ioDiskList *list, ioDiskRequest **tail);
+ioDiskRequest *ioDiskListRestore(ioDiskList *list, ioDiskRequest *head,
+				 ioDiskRequest *tail);
 
 
 #endif
