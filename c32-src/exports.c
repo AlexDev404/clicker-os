@@ -1,6 +1,7 @@
 #define __EXPORTS_C
 #include <sys/global.h>
 #include <sys/kds.h>
+/* this file is auto-generated - you shouldn't modify it */
 /* declarations */
 #ifndef __THREAD_H
 kdsProcPtr threadCreate;
