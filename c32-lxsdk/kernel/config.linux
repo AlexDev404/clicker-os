@@ -1,4 +1,7 @@
+# -*- makefile -*-
 # ---- Clicker 32 ----
+# kernel/
+#
 # This file determine most parameter for compiling Clicker on a given
 # machine. For more parameter or for simulation-compiling (i.e. under
 # linux, you may need to change src/makefile.xxx where xxx is the
@@ -25,7 +28,18 @@ zip=zip
 
 # main pathes:
 # where did you put the sources ??
-srcpath=$(CLICKER)/kernel
+srcpath=$(HOME)/C32
 
 # where did you put the tools (slang, modmaker ...)
-toolpath=$(CLICKER)/tools
+toolpath=$(HOME)/C32/othermisc
+
+objformat=elf
+objextension=elf
+
+
+main: all
+
+sos:
+	@echo "cannot build SOS.EXE from $(OSTYPE) platform."
+	@echo "please get a pre-compiled version of SOS in a binary release"
+	@echo "at sourceforge.net/projects/clicker/"

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "lex.h"
 #include "keyword.h" /* d‚finition des mots-cl‚s */
-#include "DFADta.h"  /* automate … ‚tats finis */
+#include "dfadta.h"  /* automate … ‚tats finis */
 
 ushort *DFAOffs;  /* debut de chaque etat ds table compressee */
 symnode *lexInfo;

@@ -1,10 +1,11 @@
+# kernel/src/
 cc=gcc
 ld=ld
 asm=nasm -d__NO_UNDERSCORE__
-filter=$(CLICKER)/kernel/misc/depfiltr
-filter2=$(CLICKER)/kernel/misc/dpfiltr2
-mkinit=$(CLICKER)/kernel/misc/mkinit
-verfltr=$(CLICKER)/kernel/misc/verfltr
+filter=$(CLICKER)/tools/misc/depfiltr
+filter2=$(CLICKER)/tools/misc/dpfiltr2
+mkinit=$(CLICKER)/tools/misc/mkinit
+verfltr=$(CLICKER)/tools/misc/verfltr
 rm=$(RM)
 clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
 objformat=elf
@@ -13,7 +14,8 @@ extracflags=#-DOBJECT_FORMAT_COFF
 cat=cat
 slang=$(CLICKER)/tools/slang/slang
 #bin/slang
-slangfilter=$(CLICKER)/kernel/misc/slangflt
+slangfilter=/home/pype/C32/bin/slangflt
 slangflags=
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
 cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
+versionId=$(CLICKER)/kernel/version.id

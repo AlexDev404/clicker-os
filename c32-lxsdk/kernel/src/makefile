@@ -44,7 +44,7 @@ $(exports): exports.c
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
 head/api/kernel.api: exports.c
-	@ perl ../misc/mkapi.pl kernel $< >$@
+	@ perl $(toolpath)/misc/mkapi.pl kernel $< >$@
 
 exports.c : $(slangsources) $(slang)
 	@ echo "rebuilding kds-exports ..."

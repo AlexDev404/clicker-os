@@ -41,25 +41,14 @@ void stkDump();
 void stkReduce(int n);
 stkElem *stkMakeElem(ushort token,tt_node *tree);
 // placer dans TO le pointeur vers le sous-arbre de STACK[idx]
-#define FROMSTACK(to,idx) \
-   to=stkRef(idx)->node;  \
-   sign("fetch result : %x",to); \
-   if (!to){ ttCREATE_STANDARD(stkRef(idx)->token,NULL,to); }
+#define FROMSTACK(to,idx) to=stkRef(idx)->node; sign("fetch result : %x",to); if (!to){ ttCREATE_STANDARD(stkRef(idx)->token,NULL,to); }
 
 // r‚cup‚rer la m‚moire occup‚e par un arbre: libŠre le iø elt. de pile.
-#define DISCARD(idx) \
-   if (stkRef(idx)->node) ttFreeNode(stkRef(idx)->node)
+#define DISCARD(idx) if (stkRef(idx)->node) ttFreeNode(stkRef(idx)->node)
 
 // retirer N positions du STACK, puis modifier l'‚l‚ment en tˆte 
 // de stack.
-#define REDUCE_STACK(n,t,nd) \
-{                  \
-   stkElem temp;   \
-   temp.token=t;   \
-   temp.node=nd; \
-   stkReduce(n+1); \
-   stkPush(&temp);}
+#define REDUCE_STACK(n,t,nd) { stkElem temp; temp.token=t; temp.node=nd; stkReduce(n+1); stkPush(&temp);}
 
 extern stkStack stack;
-#define CHECK_STACK(n,errmsg) \
-   if (stack.size>n) {compError(errmsg); error("Missing \"end\" suspected");}
+#define CHECK_STACK(n,errmsg) if (stack.size>n) {compError(errmsg); error("Missing \"end\" suspected");}

@@ -25,7 +25,7 @@ Linker script and memory map
 
 LOAD /usr/lib/crt1.o
 LOAD /usr/lib/crti.o
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
+LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
 LOAD ./bin/all.o
 LOAD ./bin/compiler.o
 LOAD ./bin/context.o
@@ -46,696 +46,727 @@ LOAD ./bin/shared/avl.o
 LOAD ./bin/shared/clp.o
 LOAD ./bin/shared/debug.o
 LOAD ./bin/shared/mem.o
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/libgcc.a
+LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.2/libgcc.a
 LOAD /usr/lib/libc.so
 START GROUP
 LOAD /lib/libc.so.6
 LOAD /usr/lib/libc_nonshared.a
 END GROUP
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/libgcc.a
-LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
+LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.2/libgcc.a
+LOAD /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
 LOAD /usr/lib/crtn.o
-                0x080480f4                . = (0x8048000 +  SIZEOF_HEADERS )
+                0x080480f4                .=(0x8048000+SIZEOF_HEADERS)
 
 .interp         0x080480f4       0x13
  *(.interp)
- .interp        0x080480f4       0x13 /usr/lib/crt1.o
+ .interp        0x080480f4       0x13 /usr/lib/crti.o
 
 .note.ABI-tag   0x08048108       0x20
  .note.ABI-tag  0x08048108       0x20 /usr/lib/crt1.o
 
-.hash           0x08048128      0x148
+.hash           0x08048128      0x14c
  *(.hash)
- .hash          0x08048128      0x148 /usr/lib/crt1.o
+ .hash          0x08048128      0x14c /usr/lib/crti.o
 
-.dynsym         0x08048270      0x2b0
+.dynsym         0x08048274      0x2c0
  *(.dynsym)
- .dynsym        0x08048270      0x2b0 /usr/lib/crt1.o
+ .dynsym        0x08048274      0x2c0 /usr/lib/crti.o
 
-.dynstr         0x08048520      0x199
+.dynstr         0x08048534      0x18b
  *(.dynstr)
- .dynstr        0x08048520      0x199 /usr/lib/crt1.o
+ .dynstr        0x08048534      0x18b /usr/lib/crti.o
 
-.gnu.version    0x080486ba       0x56
+.gnu.version    0x080486c0       0x58
  *(.gnu.version)
- .gnu.version   0x080486ba       0x56 /usr/lib/crt1.o
+ .gnu.version   0x080486c0       0x58 /usr/lib/crti.o
 
-.gnu.version_d  0x08048710        0x0
+.gnu.version_d  0x08048718        0x0
  *(.gnu.version_d)
 
-.gnu.version_r  0x08048710       0x40
+.gnu.version_r  0x08048718       0x30
  *(.gnu.version_r)
  .gnu.version_r
-                0x08048710       0x40 /usr/lib/crt1.o
+                0x08048718       0x30 /usr/lib/crti.o
 
-.rel.dyn        0x08048750       0x18
+.rel.init
  *(.rel.init)
+
+.rela.init
+ *(.rela.init)
+
+.rel.text
  *(.rel.text)
  *(.rel.text.*)
- *(.rel.gnu.linkonce.t.*)
- *(.rel.fini)
- *(.rel.rodata)
- *(.rel.rodata.*)
- *(.rel.gnu.linkonce.r.*)
- *(.rel.data)
- *(.rel.data.*)
- *(.rel.gnu.linkonce.d.*)
- *(.rel.ctors)
- *(.rel.dtors)
- *(.rel.got)
- .rel.got       0x08048750        0x8 /usr/lib/crt1.o
- *(.rel.sdata)
- *(.rel.sdata.*)
- *(.rel.gnu.linkonce.s.*)
- *(.rel.sbss)
- *(.rel.sbss.*)
- *(.rel.gnu.linkonce.sb.*)
- *(.rel.sdata2)
- *(.rel.sdata2.*)
- *(.rel.gnu.linkonce.s2.*)
- *(.rel.sbss2)
- *(.rel.sbss2.*)
- *(.rel.gnu.linkonce.sb2.*)
- *(.rel.bss)
- .rel.bss       0x08048758       0x10 /usr/lib/crt1.o
- *(.rel.bss.*)
- *(.rel.gnu.linkonce.b.*)
+ *(.rel.gnu.linkonce.t*)
 
-.rela.dyn
- *(.rela.init)
+.rela.text
  *(.rela.text)
  *(.rela.text.*)
- *(.rela.gnu.linkonce.t.*)
+ *(.rela.gnu.linkonce.t*)
+
+.rel.fini
+ *(.rel.fini)
+
+.rela.fini
  *(.rela.fini)
+
+.rel.rodata
+ *(.rel.rodata)
+ *(.rel.rodata.*)
+ *(.rel.gnu.linkonce.r*)
+
+.rela.rodata
  *(.rela.rodata)
  *(.rela.rodata.*)
- *(.rela.gnu.linkonce.r.*)
+ *(.rela.gnu.linkonce.r*)
+
+.rel.data
+ *(.rel.data)
+ *(.rel.data.*)
+ *(.rel.gnu.linkonce.d*)
+
+.rela.data
  *(.rela.data)
  *(.rela.data.*)
- *(.rela.gnu.linkonce.d.*)
+ *(.rela.gnu.linkonce.d*)
+
+.rel.ctors
+ *(.rel.ctors)
+
+.rela.ctors
  *(.rela.ctors)
+
+.rel.dtors
+ *(.rel.dtors)
+
+.rela.dtors
  *(.rela.dtors)
+
+.rel.got        0x08048748        0x8
+ *(.rel.got)
+ .rel.got       0x08048748        0x8 /usr/lib/crti.o
+
+.rela.got
  *(.rela.got)
+
+.rel.sdata
+ *(.rel.sdata)
+ *(.rel.sdata.*)
+ *(.rel.gnu.linkonce.s*)
+
+.rela.sdata
  *(.rela.sdata)
  *(.rela.sdata.*)
- *(.rela.gnu.linkonce.s.*)
- *(.rela.sbss)
- *(.rela.sbss.*)
- *(.rela.gnu.linkonce.sb.*)
- *(.rela.sdata2)
- *(.rela.sdata2.*)
- *(.rela.gnu.linkonce.s2.*)
- *(.rela.sbss2)
- *(.rela.sbss2.*)
- *(.rela.gnu.linkonce.sb2.*)
- *(.rela.bss)
- *(.rela.bss.*)
- *(.rela.gnu.linkonce.b.*)
+ *(.rela.gnu.linkonce.s*)
 
-.rel.plt        0x08048768      0x118
+.rel.sbss
+ *(.rel.sbss)
+
+.rela.sbss
+ *(.rela.sbss)
+
+.rel.bss        0x08048750       0x10
+ *(.rel.bss)
+ .rel.bss       0x08048750       0x10 /usr/lib/crti.o
+
+.rela.bss
+ *(.rela.bss)
+
+.rel.plt        0x08048760      0x118
  *(.rel.plt)
- .rel.plt       0x08048768      0x118 /usr/lib/crt1.o
+ .rel.plt       0x08048760      0x118 /usr/lib/crti.o
 
 .rela.plt
  *(.rela.plt)
 
-.init           0x08048880       0x25
+.init           0x08048878       0x31
  *(.init)
- .init          0x08048880       0x18 /usr/lib/crti.o
-                0x08048880                _init
- .init          0x08048898        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .init          0x0804889d        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .init          0x080488a2        0x3 /usr/lib/crtn.o
+ .init          0x08048878       0x24 /usr/lib/crti.o
+                0x08048878                _init
+ .init          0x0804889c        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ .init          0x080488a1        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
+ .init          0x080488a6        0x3 /usr/lib/crtn.o
 
-.plt            0x080488a8      0x240
+.plt            0x080488ac      0x240
  *(.plt)
- .plt           0x080488a8      0x240 /usr/lib/crt1.o
-                0x080488b8                getchar@@GLIBC_2.0
-                0x080488c8                __register_frame_info@@GLIBC_2.0
-                0x080488d8                strcmp@@GLIBC_2.0
-                0x080488e8                close@@GLIBC_2.0
-                0x080488f8                fprintf@@GLIBC_2.0
-                0x08048908                signal@@GLIBC_2.0
-                0x08048918                fflush@@GLIBC_2.0
-                0x08048928                cfree@@GLIBC_2.0
-                0x08048938                __errno_location@@GLIBC_2.0
-                0x08048948                ftell@@GLIBC_2.0
-                0x08048958                malloc@@GLIBC_2.0
-                0x08048968                __deregister_frame_info@@GLIBC_2.0
-                0x08048978                fseek@@GLIBC_2.0
-                0x08048988                fgets@@GLIBC_2.0
-                0x08048998                strlen@@GLIBC_2.0
-                0x080489a8                atof@@GLIBC_2.0
-                0x080489b8                strncmp@@GLIBC_2.0
-                0x080489c8                __libc_start_main@@GLIBC_2.0
-                0x080489d8                toupper@@GLIBC_2.0
-                0x080489e8                printf@@GLIBC_2.0
-                0x080489f8                memcpy@@GLIBC_2.0
-                0x08048a08                fclose@@GLIBC_2.1
-                0x08048a18                isdigit@@GLIBC_2.0
-                0x08048a28                open@@GLIBC_2.0
-                0x08048a38                exit@@GLIBC_2.0
-                0x08048a48                isalpha@@GLIBC_2.0
-                0x08048a58                atoi@@GLIBC_2.0
-                0x08048a68                calloc@@GLIBC_2.0
-                0x08048a78                free@@GLIBC_2.0
-                0x08048a88                memset@@GLIBC_2.0
-                0x08048a98                strncpy@@GLIBC_2.0
-                0x08048aa8                fopen@@GLIBC_2.1
-                0x08048ab8                sprintf@@GLIBC_2.0
-                0x08048ac8                read@@GLIBC_2.0
-                0x08048ad8                strcpy@@GLIBC_2.0
+ .plt           0x080488ac      0x240 /usr/lib/crti.o
+                0x080488bc                getchar@@GLIBC_2.0
+                0x080488cc                __register_frame_info@@GLIBC_2.0
+                0x080488dc                strcmp@@GLIBC_2.0
+                0x080488ec                close@@GLIBC_2.0
+                0x080488fc                fprintf@@GLIBC_2.0
+                0x0804890c                signal@@GLIBC_2.0
+                0x0804891c                fflush@@GLIBC_2.0
+                0x0804892c                cfree@@GLIBC_2.0
+                0x0804893c                __errno_location@@GLIBC_2.0
+                0x0804894c                ftell@@GLIBC_2.0
+                0x0804895c                malloc@@GLIBC_2.0
+                0x0804896c                __deregister_frame_info@@GLIBC_2.0
+                0x0804897c                fseek@@GLIBC_2.0
+                0x0804898c                fgets@@GLIBC_2.0
+                0x0804899c                strlen@@GLIBC_2.0
+                0x080489ac                atof@@GLIBC_2.0
+                0x080489bc                strncmp@@GLIBC_2.0
+                0x080489cc                __libc_start_main@@GLIBC_2.0
+                0x080489dc                toupper@@GLIBC_2.0
+                0x080489ec                printf@@GLIBC_2.0
+                0x080489fc                memcpy@@GLIBC_2.0
+                0x08048a0c                fclose@@GLIBC_2.1
+                0x08048a1c                isdigit@@GLIBC_2.0
+                0x08048a2c                open@@GLIBC_2.0
+                0x08048a3c                exit@@GLIBC_2.0
+                0x08048a4c                isalpha@@GLIBC_2.0
+                0x08048a5c                atoi@@GLIBC_2.0
+                0x08048a6c                calloc@@GLIBC_2.0
+                0x08048a7c                free@@GLIBC_2.0
+                0x08048a8c                memset@@GLIBC_2.0
+                0x08048a9c                strncpy@@GLIBC_2.0
+                0x08048aac                fopen@@GLIBC_2.1
+                0x08048abc                sprintf@@GLIBC_2.0
+                0x08048acc                read@@GLIBC_2.0
+                0x08048adc                strcpy@@GLIBC_2.0
 
-.text           0x08048af0     0xe440
+.text           0x08048af0     0xe42c
  *(.text)
  .text          0x08048af0       0x24 /usr/lib/crt1.o
                 0x08048af0                _start
- .text          0x08048b14       0x24 /usr/lib/crti.o
- *fill*         0x08048b38        0x8 2425393296
- .text          0x08048b40       0xa0 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .text          0x08048be0     0x6120 ./bin/all.o
-                0x0804ce80                SemRout_symbols_bloc_1
-                0x0804bc50                SemRout_method_1
-                0x0804e9a0                SemRout_client_definition_2
-                0x0804dd40                SemRout_c_ids_4
-                0x0804daa0                SemRout_c_ids_1
-                0x0804d800                SemRout_c_id_2
-                0x0804c130                SemRout_server_method_4
-                0x08049000                SemRout_services_3
-                0x0804e1a0                SemRout_c_preprocess_2
-                0x08049630                SemRout_interfaces_2
-                0x0804e2e0                SemRout_c_preprocess_4
-                0x0804b2a0                SemRout_server_command_3
-                0x0804d740                SemRout_c_id_1
-                0x0804a440                SemRout_text_7
-                0x080490f0                SemRout_services_4
-                0x080498b0                SemRout_interface_2
-                0x0804a860                SemRout_server_header_1
-                0x08049ac0                SemRout_interface_head_1
-                0x08048e20                SemRout_services_1
-                0x0804d150                SemRout_symbols_bloc_4
-                0x0804be60                SemRout_server_method_1
-                0x0804b950                SemRout_methods_1
-                0x0804c220                SemRout_server_method_5
-                0x0804ba10                SemRout_methods_2
-                0x0804a600                SemRout_text_9
-                0x0804b710                SemRout_server_command_5
-                0x08049790                SemRout_interface_1
-                0x0804cc40                SemRout_import_2
-                0x080491e0                SemRout_service_1
-                0x0804a0c0                SemRout_text_4
-                0x0804bf50                SemRout_server_method_2
-                0x0804e520                SemRout_c_function_1
-                0x0804aca0                SemRout_server_commands_list_1
-                0x08048ee0                SemRout_services_2
-                0x08049d20                SemRout_text_1
-                0x0804bb60                SemRout_methods_3
-                0x0804e240                SemRout_c_preprocess_3
-                0x0804e3e0                SemRout_c_expression_1
-                0x0804b120                SemRout_server_command_2
-                0x0804ae50                SemRout_server_commands_list_3
-                0x0804c7c0                SemRout_xport_3
-                0x0804a350                SemRout_text_6
-                0x0804c310                SemRout_xport_1
-                0x0804cf40                SemRout_symbols_bloc_2
-                0x0804dec0                SemRout_c_statement_1
-                0x08049f60                SemRout_text_3
-                0x0804e480                SemRout_c_expression_2
-                0x0804c040                SemRout_server_method_3
-                0x0804b4d0                SemRout_server_command_4
-                0x0804e620                SemRout_client_definition_1
-                0x0804e100                SemRout_c_preprocess_1
-                0x0804a700                SemRout_text_a
-                0x0804c9d0                SemRout_import_1
-                0x0804ad60                SemRout_server_commands_list_2
-                0x0804aab0                SemRout_server_bloc_1
-                0x0804a280                SemRout_text_5
-                0x0804afa0                SemRout_server_command_1
-                0x0804d9b0                SemRout_c_star_2
-                0x08049530                SemRout_interfaces_1
-                0x0804d2a0                SemRout_symbols_bloc_5
-                0x0804df60                SemRout_c_statement_2
-                0x08048cd0                SemRout_program_2
-                0x08048be0                SemRout_program_1
-                0x0804d090                SemRout_symbols_bloc_3
-                0x0804d4c0                SemRout_symbols_bloc_6
-                0x0804c580                SemRout_xport_2
-                0x0804dbc0                SemRout_c_ids_2
-                0x0804e030                SemRout_c_statement_3
-                0x0804d8f0                SemRout_c_star_1
-                0x0804a530                SemRout_text_8
-                0x08049e10                SemRout_text_2
- .text          0x0804ed00      0x9d0 ./bin/compiler.o
-                0x0804ee80                srTable
-                0x0804f300                finalPattern
-                0x0804f4d0                main
-                0x0804f1b0                doShift
-                0x0804ed00                match
-                0x0804f350                compile
-                0x0804f040                tryReduce
- .text          0x0804f6d0     0x11a0 ./bin/context.o
-                0x080507f0                ctxName
-                0x08050410                printSymbolInfo
-                0x08050170                ctxFind
-                0x080502d0                ctxInsert
-                0x0804fc40                ctxPushSpec
-                0x08050760                ctxGetMode
-                0x0804f7a0                ctxMakeSpec
-                0x0804ffd0                ctxSeekFrame
-                0x080506d0                ctxReadSpec
-                0x0804fee0                ctxPop
-                0x0804f9a0                ctxSpecified
-                0x0804fcb0                ctxPopSpec
-                0x0804f9e0                ctxSpec
-                0x0804fdc0                ctxNew
-                0x0804fad0                ctxExtendSpec
-                0x0804f6d0                ctxInit
-                0x08050730                ctxTop
-                0x08050500                makeSymbolInfo
-                0x0804fe20                ctxPush
-                0x0804fd50                ctxKillSpec
- .text          0x08050870      0x9b0 ./bin/externs.o
-                0x08051080                generateSubTrees
-                0x08050fd0                addClient
-                0x08050d00                flushImplements
-                0x08050d20                extractImplements
-                0x080508c0                declareFile
-                0x08050a50                generateDeclarations
-                0x08050870                declare
-                0x08050ba0                addImplement
- .text          0x08051220      0x6d0 ./bin/init.o
-                0x080517b0                IS_NAME
-                0x08051260                innerTest
-                0x08051460                setInput
-                0x08051320                setEcho
-                0x08051670                IS_LITTERAL
-                0x08051550                init
-                0x080513c0                setOutput
-                0x08051220                moduleMode
- .text          0x080518f0      0x530 ./bin/input.o
-                0x08051d00                lexUnTerm
-                0x08051c90                pushBack
-                0x08051d40                iEof
-                0x080519b0                iFlush
-                0x08051c20                moveStart
-                0x080518f0                iOpen
-                0x08051db0                nextFile
-                0x08051c60                moveEnd
-                0x08051b10                advance
-                0x08051cc0                lexTerm
- .text          0x08051e20      0xba0 ./bin/lex.o
-                0x08052920                eatup_line
-                0x08052970                eatup_instruction
-                0x08052640                function_starts
-                0x08052290                scan
-                0x08051ec0                getNext
-                0x08051e20                initLex
-                0x080526d0                eatup_parentheses
-                0x08052050                getLex
-                0x08052680                eatup_function
-                0x08052160                traiteIdent
-                0x08052000                lexDoubleNumber
-                0x08052270                lexGetInfo
-                0x08052760                eatup_function_body
-                0x08051fa0                lexNumber
-                0x08052890                eatup_comment
- .text          0x080529c0      0x4b0 ./bin/semtools.o
-                0x08052aa0                compWarning
-                0x08052cf0                declareSymbol
-                0x080529c0                compError
-                0x08052b60                compMoreError
-                0x08052cc0                mkSymListItem
- .text          0x08052e70      0x510 ./bin/stack.o
-                0x08053180                stkDump
-                0x08053350                stkMakeElem
-                0x08052f30                stkPop
-                0x08052fe0                stkRef
-                0x080530d0                stkReduce
-                0x08052e70                stkPush
- .text          0x08053380      0xcb0 ./bin/t2html.o
-                0x08053ea0                context2html
-                0x08053380                specs2html
-                0x08053cd0                env2html
-                0x08053c40                tank2html
-                0x08053ae0                tree2html
-                0x08053690                node2html
- .text          0x08054030      0x2a0 ./bin/tank.o
-                0x08054230                tnkRead
-                0x08054190                tnkPaste
-                0x08054070                tnkWhere
-                0x08054030                tnkInit
-                0x080540b0                tnkPasteChar
- .text          0x080542d0      0x9a0 ./bin/ttree.o
-                0x08054c30                ttGetLitteral
-                0x080545a0                ttHeirRef
-                0x080542d0                ttInit
-                0x08054340                ttMakeNode
-                0x08054660                ttNodeDump
-                0x08054530                ttFreeNode
-                0x08054890                ttWalkTree
- .text          0x08054c70      0xdf0 ./bin/shared/avl.o
-                0x080558c0                findRec
-                0x08055130                avlOp
-                0x08054fb0                avlSearch
-                0x08055860                addRecord
-                0x08055100                printTree
-                0x08055a00                findPrv
-                0x08054c70                newNode
-                0x08054f90                cmpUInt
-                0x08055090                printTreeRec
-                0x08055900                findBof
-                0x08055960                findEof
-                0x08054e10                cmpChar
-                0x08055740                seekNxtPrv
-                0x08054ee0                cmpStr
-                0x08054d10                newTree
-                0x080559c0                findNxt
-                0x08055a40                rRead
-                0x08054cc0                freeTree
-                0x08055890                delRecord
- .text          0x08055a60      0x620 ./bin/shared/clp.o
-                0x08055c40                clpRemove
-                0x08055b20                clpFind
-                0x08056050                clpHelp
-                0x08055f20                DebugSetFile
-                0x08055a60                clpProcess
-                0x08055d00                clpHint
-                0x08055dd0                DebugSetLevel
-                0x08055cb0                clpCheck
-                0x08055ff0                DebugNokey
-                0x08055e60                DebugSetMask
- .text          0x08056080      0xc20 ./bin/shared/debug.o
-                0x080565a0                sign
-                0x080561d0                leave
-                0x08056900                anykey
-                0x08056080                indent
-                0x08056410                dump_array
-                0x080560e0                unindent
-                0x08056b10                fatal
-                0x080562a0                intleave
-                0x08056380                dump_file
-                0x080569d0                error
-                0x08056130                enter
- .text          0x08056ca0      0x250 ./bin/shared/mem.o
-                0x08056ca0                newBox
-                0x08056e00                newMemObj
-                0x08056d80                mallB
-                0x08056dd0                freeB
-                0x08056e70                freeMemObj
- .text          0x08056ef0       0x40 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
+ *fill*         0x08048b14        0xc 37008
+ .text          0x08048b20       0xaa /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ *fill*         0x08048bca        0x6 37008
+ .text          0x08048bd0     0x611b ./bin/all.o
+                0x0804ce70                SemRout_symbols_bloc_1
+                0x0804bc40                SemRout_method_1
+                0x0804e990                SemRout_client_definition_2
+                0x0804dd30                SemRout_c_ids_4
+                0x0804da90                SemRout_c_ids_1
+                0x0804d7f0                SemRout_c_id_2
+                0x0804c120                SemRout_server_method_4
+                0x08048ff0                SemRout_services_3
+                0x0804e190                SemRout_c_preprocess_2
+                0x08049620                SemRout_interfaces_2
+                0x0804e2d0                SemRout_c_preprocess_4
+                0x0804b290                SemRout_server_command_3
+                0x0804d730                SemRout_c_id_1
+                0x0804a430                SemRout_text_7
+                0x080490e0                SemRout_services_4
+                0x080498a0                SemRout_interface_2
+                0x0804a850                SemRout_server_header_1
+                0x08049ab0                SemRout_interface_head_1
+                0x08048e10                SemRout_services_1
+                0x0804d140                SemRout_symbols_bloc_4
+                0x0804be50                SemRout_server_method_1
+                0x0804b940                SemRout_methods_1
+                0x0804c210                SemRout_server_method_5
+                0x0804ba00                SemRout_methods_2
+                0x0804a5f0                SemRout_text_9
+                0x0804b700                SemRout_server_command_5
+                0x08049780                SemRout_interface_1
+                0x0804cc30                SemRout_import_2
+                0x080491d0                SemRout_service_1
+                0x0804a0b0                SemRout_text_4
+                0x0804bf40                SemRout_server_method_2
+                0x0804e510                SemRout_c_function_1
+                0x0804ac90                SemRout_server_commands_list_1
+                0x08048ed0                SemRout_services_2
+                0x08049d10                SemRout_text_1
+                0x0804bb50                SemRout_methods_3
+                0x0804e230                SemRout_c_preprocess_3
+                0x0804e3d0                SemRout_c_expression_1
+                0x0804b110                SemRout_server_command_2
+                0x0804ae40                SemRout_server_commands_list_3
+                0x0804c7b0                SemRout_xport_3
+                0x0804a340                SemRout_text_6
+                0x0804c300                SemRout_xport_1
+                0x0804cf30                SemRout_symbols_bloc_2
+                0x0804deb0                SemRout_c_statement_1
+                0x08049f50                SemRout_text_3
+                0x0804e470                SemRout_c_expression_2
+                0x0804c030                SemRout_server_method_3
+                0x0804b4c0                SemRout_server_command_4
+                0x0804e610                SemRout_client_definition_1
+                0x0804e0f0                SemRout_c_preprocess_1
+                0x0804a6f0                SemRout_text_a
+                0x0804c9c0                SemRout_import_1
+                0x0804ad50                SemRout_server_commands_list_2
+                0x0804aaa0                SemRout_server_bloc_1
+                0x0804a270                SemRout_text_5
+                0x0804af90                SemRout_server_command_1
+                0x0804d9a0                SemRout_c_star_2
+                0x08049520                SemRout_interfaces_1
+                0x0804d290                SemRout_symbols_bloc_5
+                0x0804df50                SemRout_c_statement_2
+                0x08048cc0                SemRout_program_2
+                0x08048bd0                SemRout_program_1
+                0x0804d080                SemRout_symbols_bloc_3
+                0x0804d4b0                SemRout_symbols_bloc_6
+                0x0804c570                SemRout_xport_2
+                0x0804dbb0                SemRout_c_ids_2
+                0x0804e020                SemRout_c_statement_3
+                0x0804d8e0                SemRout_c_star_1
+                0x0804a520                SemRout_text_8
+                0x08049e00                SemRout_text_2
+ *fill*         0x0804eceb        0x5 37008
+ .text          0x0804ecf0      0x9c4 ./bin/compiler.o
+                0x0804ee70                srTable
+                0x0804f2f0                finalPattern
+                0x0804f4c0                main
+                0x0804f1a0                doShift
+                0x0804ecf0                match
+                0x0804f340                compile
+                0x0804f030                tryReduce
+ *fill*         0x0804f6b4        0xc 37008
+ .text          0x0804f6c0     0x1194 ./bin/context.o
+                0x080507e0                ctxName
+                0x08050400                printSymbolInfo
+                0x08050160                ctxFind
+                0x080502c0                ctxInsert
+                0x0804fc30                ctxPushSpec
+                0x08050750                ctxGetMode
+                0x0804f790                ctxMakeSpec
+                0x0804ffc0                ctxSeekFrame
+                0x080506c0                ctxReadSpec
+                0x0804fed0                ctxPop
+                0x0804f990                ctxSpecified
+                0x0804fca0                ctxPopSpec
+                0x0804f9d0                ctxSpec
+                0x0804fdb0                ctxNew
+                0x0804fac0                ctxExtendSpec
+                0x0804f6c0                ctxInit
+                0x08050720                ctxTop
+                0x080504f0                makeSymbolInfo
+                0x0804fe10                ctxPush
+                0x0804fd40                ctxKillSpec
+ *fill*         0x08050854        0xc 37008
+ .text          0x08050860      0x9ad ./bin/externs.o
+                0x08051070                generateSubTrees
+                0x08050fc0                addClient
+                0x08050cf0                flushImplements
+                0x08050d10                extractImplements
+                0x080508b0                declareFile
+                0x08050a40                generateDeclarations
+                0x08050860                declare
+                0x08050b90                addImplement
+ *fill*         0x0805120d        0x3 37008
+ .text          0x08051210      0x6ce ./bin/init.o
+                0x080517a0                IS_NAME
+                0x08051250                innerTest
+                0x08051450                setInput
+                0x08051310                setEcho
+                0x08051660                IS_LITTERAL
+                0x08051540                init
+                0x080513b0                setOutput
+                0x08051210                moduleMode
+ *fill*         0x080518de        0x2 37008
+ .text          0x080518e0      0x528 ./bin/input.o
+                0x08051cf0                lexUnTerm
+                0x08051c80                pushBack
+                0x08051d30                iEof
+                0x080519a0                iFlush
+                0x08051c10                moveStart
+                0x080518e0                iOpen
+                0x08051da0                nextFile
+                0x08051c50                moveEnd
+                0x08051b00                advance
+                0x08051cb0                lexTerm
+ *fill*         0x08051e08        0x8 37008
+ .text          0x08051e10      0xb98 ./bin/lex.o
+                0x08052910                eatup_line
+                0x08052960                eatup_instruction
+                0x08052630                function_starts
+                0x08052280                scan
+                0x08051eb0                getNext
+                0x08051e10                initLex
+                0x080526c0                eatup_parentheses
+                0x08052040                getLex
+                0x08052670                eatup_function
+                0x08052150                traiteIdent
+                0x08051ff0                lexDoubleNumber
+                0x08052260                lexGetInfo
+                0x08052750                eatup_function_body
+                0x08051f90                lexNumber
+                0x08052880                eatup_comment
+ *fill*         0x080529a8        0x8 37008
+ .text          0x080529b0      0x4a7 ./bin/semtools.o
+                0x08052a90                compWarning
+                0x08052ce0                declareSymbol
+                0x080529b0                compError
+                0x08052b50                compMoreError
+                0x08052cb0                mkSymListItem
+ *fill*         0x08052e57        0x1 37008
+ *fill*         0x08052e58        0x8 37008
+ .text          0x08052e60      0x50a ./bin/stack.o
+                0x08053170                stkDump
+                0x08053340                stkMakeElem
+                0x08052f20                stkPop
+                0x08052fd0                stkRef
+                0x080530c0                stkReduce
+                0x08052e60                stkPush
+ *fill*         0x0805336a        0x6 37008
+ .text          0x08053370      0xcac ./bin/t2html.o
+                0x08053e90                context2html
+                0x08053370                specs2html
+                0x08053cc0                env2html
+                0x08053c30                tank2html
+                0x08053ad0                tree2html
+                0x08053680                node2html
+ *fill*         0x0805401c        0x4 37008
+ .text          0x08054020      0x299 ./bin/tank.o
+                0x08054220                tnkRead
+                0x08054180                tnkPaste
+                0x08054060                tnkWhere
+                0x08054020                tnkInit
+                0x080540a0                tnkPasteChar
+ *fill*         0x080542b9        0x7 37008
+ .text          0x080542c0      0x99c ./bin/ttree.o
+                0x08054c20                ttGetLitteral
+                0x08054590                ttHeirRef
+                0x080542c0                ttInit
+                0x08054330                ttMakeNode
+                0x08054650                ttNodeDump
+                0x08054520                ttFreeNode
+                0x08054880                ttWalkTree
+ *fill*         0x08054c5c        0x4 37008
+ .text          0x08054c60      0xde4 ./bin/shared/avl.o
+                0x080558b0                findRec
+                0x08055120                avlOp
+                0x08054fa0                avlSearch
+                0x08055850                addRecord
+                0x080550f0                printTree
+                0x080559f0                findPrv
+                0x08054c60                newNode
+                0x08054f80                cmpUInt
+                0x08055080                printTreeRec
+                0x080558f0                findBof
+                0x08055950                findEof
+                0x08054e00                cmpChar
+                0x08055730                seekNxtPrv
+                0x08054ed0                cmpStr
+                0x08054d00                newTree
+                0x080559b0                findNxt
+                0x08055a30                rRead
+                0x08054cb0                freeTree
+                0x08055880                delRecord
+ *fill*         0x08055a44        0xc 37008
+ .text          0x08055a50      0x618 ./bin/shared/clp.o
+                0x08055c30                clpRemove
+                0x08055b10                clpFind
+                0x08056040                clpHelp
+                0x08055f10                DebugSetFile
+                0x08055a50                clpProcess
+                0x08055cf0                clpHint
+                0x08055dc0                DebugSetLevel
+                0x08055ca0                clpCheck
+                0x08055fe0                DebugNokey
+                0x08055e50                DebugSetMask
+ *fill*         0x08056068        0x8 37008
+ .text          0x08056070      0xc1a ./bin/shared/debug.o
+                0x08056590                sign
+                0x080561c0                leave
+                0x080568f0                anykey
+                0x08056070                indent
+                0x08056400                dump_array
+                0x080560d0                unindent
+                0x08056b00                fatal
+                0x08056290                intleave
+                0x08056370                dump_file
+                0x080569c0                error
+                0x08056120                enter
+ *fill*         0x08056c8a        0x6 37008
+ .text          0x08056c90      0x24a ./bin/shared/mem.o
+                0x08056c90                newBox
+                0x08056df0                newMemObj
+                0x08056d70                mallB
+                0x08056dc0                freeB
+                0x08056e60                freeMemObj
+ *fill*         0x08056eda        0x6 37008
+ .text          0x08056ee0       0x3a /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
+ *fill*         0x08056f1a        0x2 37008
  *(.text.*)
  *(.stub)
  *(.gnu.warning)
- *(.gnu.linkonce.t.*)
+ *(.gnu.linkonce.t*)
+                0x08056f1c                _etext=.
+                0x08056f1c                PROVIDE (etext, .)
 
-.fini           0x08056f30       0x1c
+.fini           0x08056f1c       0x1c
  *(.fini)
- .fini          0x08056f30       0x14 /usr/lib/crti.o
-                0x08056f30                _fini
- .fini          0x08056f44        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .fini          0x08056f49        0x3 /usr/lib/crtn.o
-                0x08056f4c                PROVIDE (__etext, .)
-                0x08056f4c                PROVIDE (_etext, .)
-                0x08056f4c                PROVIDE (etext, .)
+ .fini          0x08056f1c       0x14 /usr/lib/crti.o
+                0x08056f1c                _fini
+ .fini          0x08056f30        0x5 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ .fini          0x08056f35        0x3 /usr/lib/crtn.o
 
-.rodata         0x08056f60     0x3845
+.rodata         0x08056f40     0x3830
  *(.rodata)
- .rodata        0x08056f60        0x8 /usr/lib/crt1.o
-                0x08056f60                _fp_hw
-                0x08056f64                _IO_stdin_used
- *fill*         0x08056f68       0x18
- .rodata        0x08056f80      0xb20 ./bin/all.o
- .rodata        0x08057aa0      0x400 ./bin/compiler.o
- .rodata        0x08057ea0      0x780 ./bin/context.o
- .rodata        0x08058620      0x1fa ./bin/debugram.o
- *fill*         0x0805881a        0x6
- .rodata        0x08058820      0x460 ./bin/externs.o
- .rodata        0x08058c80      0x3a0 ./bin/init.o
- .rodata        0x08059020      0x100 ./bin/input.o
- .rodata        0x08059120      0x2e0 ./bin/lex.o
- .rodata        0x08059400      0x120 ./bin/semtools.o
- .rodata        0x08059520      0x200 ./bin/stack.o
- .rodata        0x08059720      0x600 ./bin/t2html.o
- .rodata        0x08059d20      0x100 ./bin/tank.o
- .rodata        0x08059e20      0x440 ./bin/ttree.o
- .rodata        0x0805a260      0x160 ./bin/shared/avl.o
- .rodata        0x0805a3c0      0x260 ./bin/shared/clp.o
- .rodata        0x0805a620      0x160 ./bin/shared/debug.o
- .rodata        0x0805a780       0x25 ./bin/shared/mem.o
+ .rodata        0x08056f40        0x8 /usr/lib/crt1.o
+                0x08056f44                _IO_stdin_used
+ *fill*         0x08056f48       0x18
+ .rodata        0x08056f60      0xb08 ./bin/all.o
+ *fill*         0x08057a68       0x18
+ .rodata        0x08057a80      0x3f4 ./bin/compiler.o
+ *fill*         0x08057e74        0xc
+ .rodata        0x08057e80      0x778 ./bin/context.o
+ .rodata        0x080585f8      0x1fa ./bin/debugram.o
+ *fill*         0x080587f2        0xe
+ .rodata        0x08058800      0x444 ./bin/externs.o
+ *fill*         0x08058c44       0x1c
+ .rodata        0x08058c60      0x39f ./bin/init.o
+ *fill*         0x08058fff        0x1
+ .rodata        0x08059000       0xe9 ./bin/input.o
+ *fill*         0x080590e9       0x17
+ .rodata        0x08059100      0x2df ./bin/lex.o
+ *fill*         0x080593df        0x1
+ .rodata        0x080593e0      0x11b ./bin/semtools.o
+ *fill*         0x080594fb        0x5
+ .rodata        0x08059500      0x1ec ./bin/stack.o
+ *fill*         0x080596ec       0x14
+ .rodata        0x08059700      0x5fd ./bin/t2html.o
+ *fill*         0x08059cfd        0x3
+ .rodata        0x08059d00       0xe4 ./bin/tank.o
+ *fill*         0x08059de4       0x1c
+ .rodata        0x08059e00      0x424 ./bin/ttree.o
+ *fill*         0x0805a224       0x1c
+ .rodata        0x0805a240      0x154 ./bin/shared/avl.o
+ *fill*         0x0805a394        0xc
+ .rodata        0x0805a3a0      0x247 ./bin/shared/clp.o
+ *fill*         0x0805a5e7       0x19
+ .rodata        0x0805a600      0x14b ./bin/shared/debug.o
+ .rodata        0x0805a74b       0x25 ./bin/shared/mem.o
  *(.rodata.*)
- *(.gnu.linkonce.r.*)
+ *(.gnu.linkonce.r*)
 
 .rodata1
  *(.rodata1)
+                0x0805b770                .=(ALIGN(0x1000)+(.&0xfff))
 
-.sdata2
- *(.sdata2)
- *(.sdata2.*)
- *(.gnu.linkonce.s2.*)
-
-.sbss2
- *(.sbss2)
- *(.sbss2.*)
- *(.gnu.linkonce.sb2.*)
-                0x0805b7a5                . = ( ALIGN (0x1000) + (. & 0xfff))
-
-.data           0x0805b7c0     0x22a0
+.data           0x0805b780     0x2254
  *(.data)
- .data          0x0805b7c0        0x4 /usr/lib/crt1.o
-                0x0805b7c0                data_start
-                0x0805b7c0                __data_start
- .data          0x0805b7c4        0xc /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
-                0x0805b7c4                __dso_handle
- .data          0x0805b7d0        0x8 ./bin/all.o
-                0x0805b7d0                nbmethods
-                0x0805b7d4                nbinterfaces
- .data          0x0805b7d8        0x4 ./bin/compiler.o
-                0x0805b7d8                toCompile
- .data          0x0805b7dc       0x64 ./bin/context.o
-                0x0805b7ec                specAlloc
-                0x0805b7e8                infoAlloc
-                0x0805b7e0                TheNullSpecs
-                0x0805b7f0                SymbolTypeNames
-                0x0805b7dc                ctxStack
-                0x0805b7e4                nodeAlloc
-                0x0805b810                SymbolClassNames
- .data          0x0805b840       0xf4 ./bin/debugram.o
-                0x0805b840                TokenName
- .data          0x0805b934       0x20 ./bin/externs.o
-                0x0805b94c                implements
-                0x0805b934                types
-                0x0805b948                externs
-                0x0805b950                Clients_definitions
- .data          0x0805b954       0x10 ./bin/grammar.o
-                0x0805b95c                nameHint
-                0x0805b954                litteralHint
- *fill*         0x0805b964       0x1c
- .data          0x0805b980      0x100 ./bin/init.o
-                0x0805b988                output
-                0x0805b984                module
-                0x0805b980                input
-                0x0805b9a0                clpLocal
-                0x0805b98c                echo
-                0x0805b990                infilename
-                0x0805b994                outfilename
- .data          0x0805ba80       0x20 ./bin/input.o
-                0x0805ba84                lexEnd
-                0x0805ba9c                incrementLineNo
-                0x0805ba88                pos
-                0x0805ba94                inFile
-                0x0805ba8c                bufEnd
-                0x0805ba90                lastBloc
-                0x0805ba98                lineNo
-                0x0805ba80                lexStart
- .data          0x0805baa0      0xeac ./bin/lex.o
-                0x0805c944                identPresent
-                0x0805c88c                yy_accept
-                0x0805bb00                DFADta
-                0x0805baa0                KeyWords
- *fill*         0x0805c94c       0x14
- .data          0x0805c960      0xd20 ./bin/rule.o
-                0x0805d580                RuleIdx
-                0x0805c960                RulesTab
- .data          0x0805d680        0xc ./bin/semtools.o
-                0x0805d688                errorLastFile
-                0x0805d680                errorCount
-                0x0805d684                errorLastContext
- .data          0x0805d68c      0x1d4 ./bin/sr.o
-                0x0805d68c                SrDta
-                0x0805d7e6                SrIdx
- .data          0x0805d860       0x14 ./bin/stack.o
-                0x0805d860                stack
- .data          0x0805d874        0x8 ./bin/tank.o
-                0x0805d878                tnkLastpos
-                0x0805d874                tnkCurrChunk
- .data          0x0805d87c        0x4 ./bin/ttree.o
-                0x0805d87c                ttNodeAlloc
- .data          0x0805d880      0x1c0 ./bin/shared/clp.o
-                0x0805d880                clpDefault
-                0x0805da30                clpOptions
-                0x0805d960                clpDebug
- .data          0x0805da40       0x20 ./bin/shared/debug.o
-                0x0805da44                DbNoKey
-                0x0805da48                stdebug
-                0x0805da5c                NOTRACE
-                0x0805da58                DbNewLine
-                0x0805da40                DbTop
-                0x0805da50                DbLvl
-                0x0805da54                DbPid
-                0x0805da4c                DbMsk
+ .data          0x0805b780        0x4 /usr/lib/crt1.o
+                0x0805b780                data_start
+                0x0805b780                __data_start
+ .data          0x0805b784        0x8 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ .data          0x0805b78c        0x8 ./bin/all.o
+                0x0805b78c                nbmethods
+                0x0805b790                nbinterfaces
+ .data          0x0805b794        0x4 ./bin/compiler.o
+                0x0805b794                toCompile
+ .data          0x0805b798       0x64 ./bin/context.o
+                0x0805b7a8                specAlloc
+                0x0805b7a4                infoAlloc
+                0x0805b79c                TheNullSpecs
+                0x0805b7ac                SymbolTypeNames
+                0x0805b798                ctxStack
+                0x0805b7a0                nodeAlloc
+                0x0805b7cc                SymbolClassNames
+ .data          0x0805b7fc       0xf4 ./bin/debugram.o
+                0x0805b7fc                TokenName
+ .data          0x0805b8f0       0x20 ./bin/externs.o
+                0x0805b908                implements
+                0x0805b8f0                types
+                0x0805b904                externs
+                0x0805b90c                Clients_definitions
+ .data          0x0805b910       0x10 ./bin/grammar.o
+                0x0805b918                nameHint
+                0x0805b910                litteralHint
+ .data          0x0805b920       0xf0 ./bin/init.o
+                0x0805b928                output
+                0x0805b924                module
+                0x0805b920                input
+                0x0805b940                clpLocal
+                0x0805b92c                echo
+                0x0805b930                infilename
+                0x0805b934                outfilename
+ .data          0x0805ba10       0x20 ./bin/input.o
+                0x0805ba14                lexEnd
+                0x0805ba2c                incrementLineNo
+                0x0805ba18                pos
+                0x0805ba24                inFile
+                0x0805ba1c                bufEnd
+                0x0805ba20                lastBloc
+                0x0805ba28                lineNo
+                0x0805ba10                lexStart
+ .data          0x0805ba30      0xeac ./bin/lex.o
+                0x0805c8d4                identPresent
+                0x0805c81c                yy_accept
+                0x0805ba90                DFADta
+                0x0805ba30                KeyWords
+ *fill*         0x0805c8dc        0x4
+ .data          0x0805c8e0      0xd18 ./bin/rule.o
+                0x0805d500                RuleIdx
+                0x0805c8e0                RulesTab
+ .data          0x0805d5f8        0xc ./bin/semtools.o
+                0x0805d600                errorLastFile
+                0x0805d5f8                errorCount
+                0x0805d5fc                errorLastContext
+ .data          0x0805d604      0x1d4 ./bin/sr.o
+                0x0805d604                SrDta
+                0x0805d75e                SrIdx
+ .data          0x0805d7d8       0x14 ./bin/stack.o
+                0x0805d7d8                stack
+ .data          0x0805d7ec        0x8 ./bin/tank.o
+                0x0805d7f0                tnkLastpos
+                0x0805d7ec                tnkCurrChunk
+ .data          0x0805d7f4        0x4 ./bin/ttree.o
+                0x0805d7f4                ttNodeAlloc
+ *fill*         0x0805d7f8        0x8
+ .data          0x0805d800      0x1b4 ./bin/shared/clp.o
+                0x0805d800                clpDefault
+                0x0805d9b0                clpOptions
+                0x0805d8e0                clpDebug
+ .data          0x0805d9b4       0x20 ./bin/shared/debug.o
+                0x0805d9b8                DbNoKey
+                0x0805d9bc                stdebug
+                0x0805d9d0                NOTRACE
+                0x0805d9cc                DbNewLine
+                0x0805d9b4                DbTop
+                0x0805d9c4                DbLvl
+                0x0805d9c8                DbPid
+                0x0805d9c0                DbMsk
  *(.data.*)
- *(.gnu.linkonce.d.*)
+ *(.gnu.linkonce.d*)
 
 .data1
  *(.data1)
 
-.eh_frame       0x0805da60        0x4
+.eh_frame       0x0805d9d4        0x4
  *(.eh_frame)
- .eh_frame      0x0805da60        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
+ .eh_frame      0x0805d9d4        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
 
 .gcc_except_table
  *(.gcc_except_table)
 
-.dynamic        0x0805da64       0xc8
- *(.dynamic)
- .dynamic       0x0805da64       0xc8 /usr/lib/crt1.o
-                0x0805da64                _DYNAMIC
-
-.ctors          0x0805db2c        0x8
+.ctors          0x0805d9d8        0x8
  *crtbegin.o(.ctors)
- *(EXCLUDE_FILE ( *crtend.o).ctors)
- .ctors         0x0805db2c        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
+ EXCLUDE_FILE ( *crtend.o)*(.ctors)
+ .ctors         0x0805d9d8        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
  *(SORT(.ctors.*))
  *(.ctors)
- .ctors         0x0805db30        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
+ .ctors         0x0805d9dc        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
 
-.dtors          0x0805db34        0x8
+.dtors          0x0805d9e0        0x8
  *crtbegin.o(.dtors)
- *(EXCLUDE_FILE ( *crtend.o).dtors)
- .dtors         0x0805db34        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
+ EXCLUDE_FILE ( *crtend.o)*(.dtors)
+ .dtors         0x0805d9e0        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
  *(SORT(.dtors.*))
  *(.dtors)
- .dtors         0x0805db38        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
+ .dtors         0x0805d9e4        0x4 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
 
-.jcr
- *(.jcr)
-
-.got            0x0805db3c       0x9c
+.got            0x0805d9e8       0x9c
  *(.got.plt)
- .got.plt       0x0805db3c       0x98 /usr/lib/crt1.o
-                0x0805db3c                _GLOBAL_OFFSET_TABLE_
+ .got.plt       0x0805d9e8       0x98 /usr/lib/crti.o
+                0x0805d9e8                _GLOBAL_OFFSET_TABLE_
  *(.got)
- .got           0x0805dbd4        0x4 /usr/lib/crt1.o
+ .got           0x0805da80        0x4 /usr/lib/crti.o
+
+.dynamic        0x0805da84       0xa0
+ *(.dynamic)
+ .dynamic       0x0805da84       0xa0 /usr/lib/crti.o
+                0x0805da84                _DYNAMIC
 
 .sdata
  *(.sdata)
  *(.sdata.*)
  *(.gnu.linkonce.s.*)
-                0x0805dbd8                _edata = .
-                0x0805dbd8                PROVIDE (edata, .)
-                0x0805dbd8                __bss_start = .
+                0x0805db24                _edata=.
+                0x0805db24                PROVIDE (edata, .)
+                0x0805db24                __bss_start=.
 
-.sbss           0x0805dbd8        0x0
-                0x0805dbd8                PROVIDE (__sbss_start, .)
-                0x0805dbd8                PROVIDE (___sbss_start, .)
+.sbss
  *(.dynsbss)
  *(.sbss)
  *(.sbss.*)
- *(.gnu.linkonce.sb.*)
  *(.scommon)
-                0x0805dbd8                PROVIDE (__sbss_end, .)
-                0x0805dbd8                PROVIDE (___sbss_end, .)
 
-.bss            0x0805dbe0    0x10640
+.bss            0x0805db40    0x10640
  *(.dynbss)
- .dynbss        0x0805dbe0      0x1fc /usr/lib/crt1.o
-                0x0805dbe0                stderr@@GLIBC_2.0
-                0x0805dbe8                sys_errlist@@GLIBC_2.1
+ .dynbss        0x0805db40      0x1f8 /usr/lib/crti.o
+                0x0805db40                _sys_errlist@@GLIBC_2.1
+                0x0805db40                sys_errlist@GLIBC_2.0
+                0x0805dd34                stderr@@GLIBC_2.0
+                0x0805db40                sys_errlist@@GLIBC_2.1
  *(.bss)
- .bss           0x0805dddc       0x18 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- *fill*         0x0805ddf4        0xc
- .bss           0x0805de00       0x80 ./bin/shared/debug.o
+ .bss           0x0805dd38       0x18 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ *fill*         0x0805dd50       0x10
+ .bss           0x0805dd60       0x80 ./bin/shared/debug.o
  *(.bss.*)
- *(.gnu.linkonce.b.*)
  *(COMMON)
- COMMON         0x0805de80        0x4 ./bin/externs.o
+ COMMON         0x0805dde0        0x4 ./bin/externs.o
                                   0x0 (size before relaxing)
-                0x0805de80                localImplements
- *fill*         0x0805de84       0x1c
- COMMON         0x0805dea0    0x10021 ./bin/input.o
+                0x0805dde0                localImplements
+ *fill*         0x0805dde4       0x1c
+ COMMON         0x0805de00    0x10021 ./bin/input.o
                                   0x0 (size before relaxing)
-                0x0805dea0                toSave
-                0x0805dec0                bufStart
- *fill*         0x0806dec1        0x3
- COMMON         0x0806dec4        0x8 ./bin/lex.o
+                0x0805de00                toSave
+                0x0805de20                bufStart
+ *fill*         0x0806de21        0x3
+ COMMON         0x0806de24        0x8 ./bin/lex.o
                                   0x0 (size before relaxing)
-                0x0806dec4                DFAOffs
-                0x0806dec8                lexInfo
- COMMON         0x0806decc        0x8 ./bin/stack.o
+                0x0806de24                DFAOffs
+                0x0806de28                lexInfo
+ COMMON         0x0806de2c        0x8 ./bin/stack.o
                                   0x0 (size before relaxing)
-                0x0806decc                temporary_stack_elem
- *fill*         0x0806ded4        0xc
- COMMON         0x0806dee0      0x104 ./bin/t2html.o
+                0x0806de2c                temporary_stack_elem
+ *fill*         0x0806de34        0xc
+ COMMON         0x0806de40      0x104 ./bin/t2html.o
                                   0x0 (size before relaxing)
-                0x0806dee0                vlinks
-                0x0806dfe0                html
- *fill*         0x0806dfe4       0x1c
- COMMON         0x0806e000      0x104 ./bin/tank.o
+                0x0806de40                vlinks
+                0x0806df40                html
+ *fill*         0x0806df44       0x1c
+ COMMON         0x0806df60      0x104 ./bin/tank.o
                                   0x0 (size before relaxing)
-                0x0806e000                tnkFirstChunk
- COMMON         0x0806e104        0x4 ./bin/ttree.o
+                0x0806df60                tnkFirstChunk
+ COMMON         0x0806e064        0x4 ./bin/ttree.o
                                   0x0 (size before relaxing)
-                0x0806e104                the_void_node
- *fill*         0x0806e108       0x18
- COMMON         0x0806e120      0x100 ./bin/shared/debug.o
+                0x0806e064                the_void_node
+ *fill*         0x0806e068       0x18
+ COMMON         0x0806e080      0x100 ./bin/shared/debug.o
                                   0x0 (size before relaxing)
-                0x0806e120                DbNam
-                0x0806e1a0                DbStk
-                0x0806e220                . =  ALIGN (0x4)
-                0x0806e220                . =  ALIGN (0x4)
-                0x0806e220                _end = .
-                0x0806e220                PROVIDE (end, .)
+                0x0806e080                DbNam
+                0x0806e100                DbStk
+                0x0806e180                .=ALIGN(0x4)
+                0x0806e180                .=ALIGN(0x4)
+                0x0806e180                _end=.
+                0x0806e180                PROVIDE (end, .)
 
-.stab           0x00000000     0xffa8
+.stab           0x00000000     0xf798
  *(.stab)
- .stab          0x00000000      0x78c /usr/lib/crt1.o
-                                0x7b0 (size before relaxing)
- .stab          0x0000078c     0x561c ./bin/all.o
-                               0x56a0 (size before relaxing)
- .stab          0x00005da8     0x1044 ./bin/compiler.o
-                               0x165c (size before relaxing)
- .stab          0x00006dec     0x1728 ./bin/context.o
-                               0x20a0 (size before relaxing)
- .stab          0x00008514      0x198 ./bin/debugram.o
+ .stab          0x00000000      0x654 /usr/lib/crt1.o
+                                0x660 (size before relaxing)
+ .stab          0x00000654     0x53d0 ./bin/all.o
+                               0x5430 (size before relaxing)
+ .stab          0x00005a24      0xfe4 ./bin/compiler.o
+                               0x13ec (size before relaxing)
+ .stab          0x00006a08     0x16c8 ./bin/context.o
+                               0x1e30 (size before relaxing)
+ .stab          0x000080d0      0x198 ./bin/debugram.o
                                 0x1a4 (size before relaxing)
- .stab          0x000086ac      0xe7c ./bin/externs.o
-                               0x17f4 (size before relaxing)
- .stab          0x00009528      0x150 ./bin/grammar.o
+ .stab          0x00008268      0xe1c ./bin/externs.o
+                               0x1584 (size before relaxing)
+ .stab          0x00009084      0x150 ./bin/grammar.o
                                 0x1b0 (size before relaxing)
- .stab          0x00009678      0xd50 ./bin/init.o
-                               0x16c8 (size before relaxing)
- .stab          0x0000a3c8     0x10ec ./bin/input.o
-                               0x174c (size before relaxing)
- .stab          0x0000b4b4     0x1458 ./bin/lex.o
-                               0x1d34 (size before relaxing)
- .stab          0x0000c90c      0x150 ./bin/rule.o
+ .stab          0x000091d4      0xcc0 ./bin/init.o
+                               0x1428 (size before relaxing)
+ .stab          0x00009e94     0x1050 ./bin/input.o
+                               0x1470 (size before relaxing)
+ .stab          0x0000aee4     0x13f8 ./bin/lex.o
+                               0x1ac4 (size before relaxing)
+ .stab          0x0000c2dc      0x150 ./bin/rule.o
                                 0x1b0 (size before relaxing)
- .stab          0x0000ca5c      0x810 ./bin/semtools.o
-                               0x1194 (size before relaxing)
- .stab          0x0000d26c      0x150 ./bin/sr.o
+ .stab          0x0000c42c      0x7b0 ./bin/semtools.o
+                                0xf24 (size before relaxing)
+ .stab          0x0000cbdc      0x150 ./bin/sr.o
                                 0x1b0 (size before relaxing)
- .stab          0x0000d3bc      0x9cc ./bin/stack.o
-                               0x1344 (size before relaxing)
- .stab          0x0000dd88      0xca8 ./bin/t2html.o
-                               0x1620 (size before relaxing)
- .stab          0x0000ea30      0x72c ./bin/tank.o
-                               0x10a4 (size before relaxing)
- .stab          0x0000f15c      0xe4c ./bin/ttree.o
-                               0x17c4 (size before relaxing)
+ .stab          0x0000cd2c      0x96c ./bin/stack.o
+                               0x10d4 (size before relaxing)
+ .stab          0x0000d698      0xc48 ./bin/t2html.o
+                               0x13b0 (size before relaxing)
+ .stab          0x0000e2e0      0x6cc ./bin/tank.o
+                                0xe34 (size before relaxing)
+ .stab          0x0000e9ac      0xdec ./bin/ttree.o
+                               0x1554 (size before relaxing)
 
-.stabstr        0x00000000     0x992b
+.stabstr        0x00000000     0x8a76
  *(.stabstr)
- .stabstr       0x00000000     0x992b /usr/lib/crt1.o
+ .stabstr       0x00000000     0x8a76 /usr/lib/crt1.o
                                   0x0 (size before relaxing)
 
 .stab.excl
@@ -750,33 +781,33 @@ LOAD /usr/lib/crtn.o
 .stab.indexstr
  *(.stab.indexstr)
 
-.comment        0x00000000      0x36b
+.comment        0x00000000      0x3b6
  *(.comment)
- .comment       0x00000000       0x23 /usr/lib/crt1.o
- .comment       0x00000023       0x23 /usr/lib/crti.o
- .comment       0x00000046       0x23 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .comment       0x00000069       0x23 ./bin/all.o
- .comment       0x0000008c       0x23 ./bin/compiler.o
- .comment       0x000000af       0x23 ./bin/context.o
- .comment       0x000000d2       0x23 ./bin/debugram.o
- .comment       0x000000f5       0x23 ./bin/externs.o
- .comment       0x00000118       0x23 ./bin/grammar.o
- .comment       0x0000013b       0x23 ./bin/init.o
- .comment       0x0000015e       0x23 ./bin/input.o
- .comment       0x00000181       0x23 ./bin/lex.o
- .comment       0x000001a4       0x23 ./bin/rule.o
- .comment       0x000001c7       0x23 ./bin/semtools.o
- .comment       0x000001ea       0x23 ./bin/sr.o
- .comment       0x0000020d       0x23 ./bin/stack.o
- .comment       0x00000230       0x23 ./bin/t2html.o
- .comment       0x00000253       0x23 ./bin/tank.o
- .comment       0x00000276       0x23 ./bin/ttree.o
- .comment       0x00000299       0x23 ./bin/shared/avl.o
- .comment       0x000002bc       0x23 ./bin/shared/clp.o
- .comment       0x000002df       0x23 ./bin/shared/debug.o
- .comment       0x00000302       0x23 ./bin/shared/mem.o
- .comment       0x00000325       0x23 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .comment       0x00000348       0x23 /usr/lib/crtn.o
+ .comment       0x00000000       0x26 /usr/lib/crt1.o
+ .comment       0x00000026       0x26 /usr/lib/crti.o
+ .comment       0x0000004c       0x26 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ .comment       0x00000072       0x26 ./bin/all.o
+ .comment       0x00000098       0x26 ./bin/compiler.o
+ .comment       0x000000be       0x26 ./bin/context.o
+ .comment       0x000000e4       0x26 ./bin/debugram.o
+ .comment       0x0000010a       0x26 ./bin/externs.o
+ .comment       0x00000130       0x26 ./bin/grammar.o
+ .comment       0x00000156       0x26 ./bin/init.o
+ .comment       0x0000017c       0x26 ./bin/input.o
+ .comment       0x000001a2       0x26 ./bin/lex.o
+ .comment       0x000001c8       0x26 ./bin/rule.o
+ .comment       0x000001ee       0x26 ./bin/semtools.o
+ .comment       0x00000214       0x26 ./bin/sr.o
+ .comment       0x0000023a       0x26 ./bin/stack.o
+ .comment       0x00000260       0x26 ./bin/t2html.o
+ .comment       0x00000286       0x26 ./bin/tank.o
+ .comment       0x000002ac       0x26 ./bin/ttree.o
+ .comment       0x000002d2       0x26 ./bin/shared/avl.o
+ .comment       0x000002f8       0x26 ./bin/shared/clp.o
+ .comment       0x0000031e       0x26 ./bin/shared/debug.o
+ .comment       0x00000344       0x26 ./bin/shared/mem.o
+ .comment       0x0000036a       0x26 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
+ .comment       0x00000390       0x26 /usr/lib/crtn.o
 
 .debug
  *(.debug)
@@ -798,7 +829,6 @@ LOAD /usr/lib/crtn.o
 
 .debug_info
  *(.debug_info)
- *(.gnu.linkonce.wi.*)
 
 .debug_abbrev
  *(.debug_abbrev)
@@ -831,29 +861,29 @@ LOAD /usr/lib/crtn.o
  *(.debug_varnames)
 OUTPUT(slang elf32-i386)
 
-.note           0x00000000      0x1f4
- .note          0x00000000       0x14 /usr/lib/crt1.o
- .note          0x00000014       0x14 /usr/lib/crti.o
- .note          0x00000028       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtbegin.o
- .note          0x0000003c       0x14 ./bin/all.o
- .note          0x00000050       0x14 ./bin/compiler.o
- .note          0x00000064       0x14 ./bin/context.o
- .note          0x00000078       0x14 ./bin/debugram.o
- .note          0x0000008c       0x14 ./bin/externs.o
- .note          0x000000a0       0x14 ./bin/grammar.o
- .note          0x000000b4       0x14 ./bin/init.o
- .note          0x000000c8       0x14 ./bin/input.o
- .note          0x000000dc       0x14 ./bin/lex.o
- .note          0x000000f0       0x14 ./bin/rule.o
- .note          0x00000104       0x14 ./bin/semtools.o
- .note          0x00000118       0x14 ./bin/sr.o
- .note          0x0000012c       0x14 ./bin/stack.o
- .note          0x00000140       0x14 ./bin/t2html.o
- .note          0x00000154       0x14 ./bin/tank.o
- .note          0x00000168       0x14 ./bin/ttree.o
- .note          0x0000017c       0x14 ./bin/shared/avl.o
- .note          0x00000190       0x14 ./bin/shared/clp.o
- .note          0x000001a4       0x14 ./bin/shared/debug.o
- .note          0x000001b8       0x14 ./bin/shared/mem.o
- .note          0x000001cc       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.3/crtend.o
- .note          0x000001e0       0x14 /usr/lib/crtn.o
+.note           0x0806e180      0x1f4
+ .note          0x0806e180       0x14 /usr/lib/crt1.o
+ .note          0x0806e194       0x14 /usr/lib/crti.o
+ .note          0x0806e1a8       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtbegin.o
+ .note          0x0806e1bc       0x14 ./bin/all.o
+ .note          0x0806e1d0       0x14 ./bin/compiler.o
+ .note          0x0806e1e4       0x14 ./bin/context.o
+ .note          0x0806e1f8       0x14 ./bin/debugram.o
+ .note          0x0806e20c       0x14 ./bin/externs.o
+ .note          0x0806e220       0x14 ./bin/grammar.o
+ .note          0x0806e234       0x14 ./bin/init.o
+ .note          0x0806e248       0x14 ./bin/input.o
+ .note          0x0806e25c       0x14 ./bin/lex.o
+ .note          0x0806e270       0x14 ./bin/rule.o
+ .note          0x0806e284       0x14 ./bin/semtools.o
+ .note          0x0806e298       0x14 ./bin/sr.o
+ .note          0x0806e2ac       0x14 ./bin/stack.o
+ .note          0x0806e2c0       0x14 ./bin/t2html.o
+ .note          0x0806e2d4       0x14 ./bin/tank.o
+ .note          0x0806e2e8       0x14 ./bin/ttree.o
+ .note          0x0806e2fc       0x14 ./bin/shared/avl.o
+ .note          0x0806e310       0x14 ./bin/shared/clp.o
+ .note          0x0806e324       0x14 ./bin/shared/debug.o
+ .note          0x0806e338       0x14 ./bin/shared/mem.o
+ .note          0x0806e34c       0x14 /usr/lib/gcc-lib/i486-suse-linux/2.95.2/crtend.o
+ .note          0x0806e360       0x14 /usr/lib/crtn.o

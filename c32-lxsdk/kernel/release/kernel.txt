@@ -48,7 +48,8 @@ IF YOU'RE RUNNING CLICKER FOR THE FIRST TIME   /---------------------
 	complete" message is displayed...
 
         martin@run.montefiore.ulg.ac.be
-        pype_1999.geo@yahoo.com  (preferred)
+        pype_1999.geo@yahoo.com
+  (preferred)
 
 More about The Clicker...
 
@@ -63,8 +64,10 @@ More about The Clicker...
 		Ognen Duzlevski
 
         If you're interested in developping Clicker32, send me a mail 
-	and tell me what kind of sub-job (file system, network stack,
-	scheduling, ...) you're interested in...
+	and tell me what kind of
+ sub-job (file system, network stack,
+	scheduling, ...) you're
+ interested in...
 
 ----------- release note for Clicker 0.7.19 ----------------------------
 

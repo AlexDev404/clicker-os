@@ -11,8 +11,6 @@ HEADERS=../../head/*.h ../../head/shared/*.h ../*.h
 OBJECTS=../../bin/all.o
 TESTOBJS=../../bin/demo.o
 
-RM=rm
-
 all: $(OBJECTS)
 	@ echo '    * comp.data.sem.all'
 
@@ -26,7 +24,7 @@ $(BINDIR)/%.o: %.c $(HEADERS)
 clean:
 	@ echo '  * comp.data.clean'
 	@echo '    Cleaning object files ...'
-	@ -$(RM) *.o 2>/dev/null
+	@ -$(RM) *.o $(NOERROR)
 	@echo '    Cleaning backup files...'
-	@ -$(RM) *~ 2>/dev/null
+	@ -$(CLEANUP) $(NOERROR)
 	@echo 'Done.'

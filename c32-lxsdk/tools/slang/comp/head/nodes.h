@@ -2,6 +2,8 @@
  ** NODES & TRANSLATION TREES                                     **
  **---------------------------------------------------------------**
  ** Définitions & macros pour les arbres de traduction.           **
+ **---------------------------------------------------------------**
+ ** Last debug : pype - oneliner macro to remove lx \r problems   **
  ******************************************************************/
 
 typedef enum tt_node_type {
@@ -48,8 +50,7 @@ char *ttGetLitteral(tt_node *n);
 
 // construire un noeud standard, en spécifiant la classe, le premier
 // fils et le pointeur de réception de ce noeud.
-#define ttCREATE_STANDARD(v,h,n)\
-  n=tCS(v,h);
+#define ttCREATE_STANDARD(v,h,n) n=tCS(v,h);
 
 
 static __inline__ tt_node *tCS(ushort var,tt_node *h) 
@@ -68,18 +69,10 @@ static __inline__ tt_node *tCS(ushort var,tt_node *h)
 }
 
 // créer un noeud repérant un nom existant (d'un identificateur)
-#define ttCREATE_NAME(tk,sym,new) \
-   new=ttMakeNode(tk,TT_NAME,sym); \
-   ttNodeDump(new,2)
+#define ttCREATE_NAME(tk,sym,new) new=ttMakeNode(tk,TT_NAME,sym); ttNodeDump(new,2)
 
 // créer un noeud repérant un littéral ou un symbole "en attente"
-#define ttCREATE_LIT(tk,str,new) \
-    new=ttMakeNode(tk,TT_LITTERAL,str); \
-    ttNodeDump(new,2)
+#define ttCREATE_LIT(tk,str,new) new=ttMakeNode(tk,TT_LITTERAL,str); ttNodeDump(new,2)
 
-#define ttCREATE_MODEL(str,cls,h,new) \
-    if (new) sign("Warning: duplicated node creation"); \
-    new=ttMakeNode(cls,TT_MODEL,str);    \
-    new->heir=h; \
-    ttNodeDump(new,2)
+#define ttCREATE_MODEL(str,cls,h,new) if (new) sign("Warning: duplicated node creation"); new=ttMakeNode(cls,TT_MODEL,str); new->heir=h; ttNodeDump(new,2)
  
