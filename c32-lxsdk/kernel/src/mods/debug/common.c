@@ -18,9 +18,9 @@ kStatus init()
   kStatus ok=SUCCESS;
   enter(DBINIT,"Debugger::init");
   sign("code32a = %x",code32a);
-  ok=ok&&dbDebugInit();
-  ok=ok&&dbknInit();
-  ok=ok&&dbtblInit();
+  ok=ok&&(dbDebugInit()!=-1);
+  ok=ok&&(dbknInit()!=-1);
+  ok=ok&&(dbtblInit()!=-1);
   return intleave(ok);
 
 }

@@ -67,7 +67,7 @@ kStatus nfoInit()
 //===========================================================
 //! registers a new information provider (shower)
 //===========================================================
-kStatus nfoRegister(char *name, void (*print)(console*))
+int nfoRegister(char *name, void (*print)(console*))
 {
   int nb=0;
   enter(DBMISC,"nfo::register");
@@ -79,8 +79,7 @@ kStatus nfoRegister(char *name, void (*print)(console*))
       kprintc(&(nfoState.con),"%s bound to CTRL+F%i\n",name,nb+1);
     nfoState.list[nb].name=name;
     nfoState.list[nb].print=print;
-  }
-  //  else return intleave(FAIL);
+  } else nb=-1;
   kSysUnlock(&nfoLock);
   return intleave(nb);
 }

@@ -6,7 +6,7 @@ include ../makefile.$(OSTYPE)
 SUBDIRS=debug memobjs pager2 tests modman user procman process pgdebug io ee
 # modsupport is now obsolete ...
 #modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
-mods-start=debug pager2 memobjs pgdebug
+mods-start=debug memobjs pgdebug
 mods-more=modman
 fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
 pppsources=$(shell $(pppfilter) $(fullsources))

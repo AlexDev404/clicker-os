@@ -38,7 +38,7 @@ group("services-var.error")
 end
 end
 
-int logLevel=KLOG_LOG;
+int logLevel=KLOG_DEBUG;
 
 char *logClass[]={
   "\x2\x8c""KERNEL PANIC: \x2\x7",

@@ -45,13 +45,15 @@ kStatus pfvHandler(moClass *class,moObject *it, moMessage msg)
   return intleave(FAIL);
 }
 
-
+#ifdef __OBSOLETE__
 moClass pgFrameViewer=(moClass){
 	id:{name:"PFV-"},
 	ver:mkVersion(0,1),
 	flags:MO_NORMAL|MO_KERNEL|MO_CLONE_SHARE|MO_HANDLE_TERMINATE,
 	handler:pfvHandler,
 };
+#endif
+
 
 
 /*! \addtogroup modpager2
