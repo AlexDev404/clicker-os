@@ -125,7 +125,7 @@ kStatus export("hydePostJob") hydePostJob(int code, void* d0, void* d1, void* d2
     m.code|=HYDE_SIGNALWHENDONE;
     kmsgPut(mrHydeJobList,&m,&port);
     kpReceive(port,&reply);
-    log(KLOG_DEBUG,0,"thread %x notified of hyde job completion",getSysGlocals()->thread);
+    log(KLOG_DEBUG,0,"thread %x notified of hyde job completion (%i)",getSysGlocals()->thread,reply.data[0]);
     ok=reply.data[0];
     seterrno(reply.data[1]);
     break;
@@ -195,7 +195,7 @@ void mrHyde()
 
     ok=hydeInvoke(code, &job);
 
-    sign("job done. Considering notifying for %x (using %x)",code,notify);
+    log(KLOG_DEBUG,0,"job done (%i). Considering notifying for %x (using %x)",ok,code,notify);
     if (code&HYDE_SIGNALWHENDONE) {
       struct _Msg reply={code:0,data:{ok,geterrno(),job.code}};
       log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);

@@ -11,6 +11,7 @@
  * Last changes:                                                           **
  *  25.06.02 - pype - we now need a call to procSetClass().                **
  *  24.04.04 - pype - moved to api/display.api                             **
+ *  2.2.5    - pype - nicer summary display                                **
  ****************************************************************************/
 @plugin "client.pl","symbols.pl"
 
@@ -38,11 +39,14 @@ typedef enum localErrors {
   DTOR_FAIL
 } localErrors;
 
+console* report=NULL;
+
 
 kStatus st1init(struct kMsg *m)
 {
   enter(DBMISC,"newspace test init");
-  log(KLOG_LOG,0,"^_^ new address space ready, descriptor=%x",pgCurrSpace());
+  kprintc(report,"%C^_^ new address space ready, descriptor=%x"
+	  ,CON_GOTO(2,22),pgCurrSpace());
   return intleave(SUCCESS);
 }
 
@@ -66,7 +70,7 @@ void st3thread()
   static char* text=" <=> <=> [-()-] <=> <=> ";
   int i=0,j=1;
   int r=row++;
-  log(KLOG_LOG,0,"new thread in new space ready, descriptor=%x",pgCurrSpace());
+  kprintc(report,"%Cnew thread in new space ready, descriptor=%x",CON_GOTO(2,22),pgCurrSpace());
   for(;;) {
 
     kprint("%C%s",CON_GOTO(i,r),text);
@@ -77,13 +81,20 @@ void st3thread()
   }
 }
 
+
+//! this is the initialization code for "procCreate"
+/*! it will be invoked by space::newSpaceJob once the new environment
+ *  is ready. It will return the PID of the created process, which is
+ *  sent back to mrHyde, which in turn send it back to pgsCreate() if
+ *  we asked for PG_WAIT_NEW_SPACE ...
+ */
 kStatus st3init(struct kMsg *m)
 {
   kProcess *proc=NULL;
   kThread *thr=NULL;
   enter(DBMISC,"proccreate test init");
   //  skiplevel=-1;
-  log(KLOG_LOG,0,"O_O new address space ready. building process.");
+  kprintc(report,"%CO_O new address space ready. building process.",CON_GOTO(2,22));
   sign("creating process ...");
   anykey();
   proc=procCreate(pgCurrSpace(),"testp2:procCreate",
@@ -102,9 +113,9 @@ kStatus st3init(struct kMsg *m)
   sign("activating thread ...");
   anykey();
   if (threadActivate(thr)!=KDSE_OK)
-     log(KLOG_LOG,0,"^_^ demonstration thread started.");
+     log(KLOG_LOG,0,"^_^ demonstration thread started in %i.",proc->pid);
   else errlog(KLOG_LOG,0,"/_\\ cannot start created thread (%i).",errno);
-  return intleave(SUCCESS);
+  return intleave(proc->pid);
 }
 
 /***************
@@ -151,18 +162,23 @@ server "showers" {
     method spaceCtor(void*__s,void*m) {
       enter(DBMISC,"space::testCleanCTOR");
       
-      log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
+      kprintc(report,"%Ctrying to create a new clean space using %x",
+	      CON_GOTO(2,22),pgsClient);
       pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st1init);
       
       return intleave(KERR_OK);
     }
 
     method procCreate(void*__s,void*m) {
+      unsigned pid;
       enter(DBMISC,"space::testProcCreate");
       
-      log(KLOG_LOG,0,"trying to create a new clean space using %x",pgsClient);
-      pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
-      
+      kprintc(report,"%Ctrying to create a new clean space using %x",
+	      CON_GOTO(2,22),pgsClient);
+      pid=pgsCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,st3init);
+      kprintc(report,"%C^_^ creation of process %i completed, errno=%i          ",
+	      CON_GOTO(2,22),pid,geterrno());
+
       return intleave(KERR_OK);
     }
 
@@ -331,7 +347,7 @@ void launch(console *con, char k)
 
 void display(console *con)
 {
-
+  report=con;
   justDisplay(con);
   nfoSetAction(sc(MVUP),move);
   nfoSetAction(sc(MVDN),move);

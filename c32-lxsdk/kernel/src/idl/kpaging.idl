@@ -80,7 +80,7 @@ service sys.paging {
    * 
    */
   interface space {
-    status create(pgSpaceCopyMode mode; pgSpaceInitFct* init;);
+    kStatus create(pgSpaceCopyMode mode; pgSpaceInitFct* init;) created;
     status destroy(kProcess* process; procKillLastChanceFct* lastchance; kPid pid;);
   }
 

@@ -5,6 +5,7 @@
  **---------------------------------------------------------------------**
  **---------------------------------------------------------------------**
  ** Initial release : pype - 23.03.02 - stripped out of 'resource.c'    **
+ ** Last Change : pype - 02.02.05 - making sure we get PID in return    **
  *************************************************************************/
 @plugin "client.pl","symbols.pl"
 symbols "process";
@@ -45,14 +46,16 @@ void* userAddress(word selector, dword target, int size, int writable);
  */
 kQueue *execQueue;
 
-//kdsService *binterpreterSvc=NULL;
 
-
-
+/*! this is the initialization procedure for the 'exec' system call.
+ *  this procedure needs process name and filename which we cannot
+ *  convey directly to parameters of pgspaceCreate(), so we simply
+ *  push them in a queue *before* we call pgspaceCreate() and retrieve
+ *  them here...
+ */
 kStatus execHelper(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  //  kThread *t;
   struct kMsg msg;
 
   enter(DBSCALL,"process::exec::helper");
@@ -82,7 +85,7 @@ kStatus execHelper(struct kMsg *m)
   }
 
   sign("all done\n");
-  return intleave(SUCCESS);
+  return intleave(newProc?newProc->pid:FAIL);
 }
 
 
@@ -99,10 +102,8 @@ int _execCall(kResource *res, kresParams *p)
 {
   kStatus ok;
   sfsFileImage *img,*kimg;
-  //  struct pgSNMsg mm={PG_CLEANSPACE,execHelper};
   struct kMsg msg;
   char* name=(char*)userAddress(0,KPARAM1(p),KPARAM2(p),0);
-  //  int size;
 
   enter(DBSCALL|DBFILE,"process:exec()");
 
@@ -117,14 +118,6 @@ int _execCall(kResource *res, kresParams *p)
   *kimg=*img;
   kfree(img);
 
-  /*  sign("looking for a binterpreter service...\n");
-      if (!binterpreterSvc)
-      binterpreterSvc=(kdsService*)
-      (kdsLookup(NULL,"services.sys.binterpreter",NULL).ptr);
-      if (!binterpreterSvc)
-      errlog(KLOG_ERROR,KERR_NOENT,
-      "No binary interpreter service provider");
-  */
   sign("preparing EXECUTOR message");
   msg.data[0]=kalloc(KMEM_KERNEL,KPARAM2(p));
   memcpy(msg.data[0],name,KPARAM2(p));

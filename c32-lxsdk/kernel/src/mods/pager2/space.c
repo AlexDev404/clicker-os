@@ -25,6 +25,8 @@
  **   pype - 19.8.3- using KDS2 require changing types of pgGetFrm**
  **     and pgRlsFrm() from function pointers to pure functions   **
  **   pype - 1.10.3- allocate a semaphore for locking directory   **
+ ** Last Change:                                                  **
+ **   pype - 2.2.5 - pgsCreate transmits value from init() function*
  *******************************************************************/
 @plugin "client.pl"
 
@@ -235,6 +237,7 @@ server "sys.paging" {
       pgEntry* newtbl=NULL;
       pgSpace *me=NULL;
       kOwnedSem *lock=NULL;
+      kStatus ok=FAIL;
       mmAddr_t dirframe=MM_NOTFOUND;
       
       enter(DBPAGING,"space::space");
@@ -273,18 +276,18 @@ server "sys.paging" {
       
       sign("delegating address space init to process manager...\n");
       anykey();
-      hydePostJob(HYDE_NEWSPACE|HYDE_EXTRA(m->mode&PG_SPACEMODE),
-		  me,getSysGlocals()->thread->pnfo,m->init,
-		  (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
+      m->created=hydePostJob(HYDE_NEWSPACE|HYDE_EXTRA(m->mode&PG_SPACEMODE),
+			     me,getSysGlocals()->thread->pnfo,m->init,
+			     (m->mode&PG_WAIT_NEW_SPACE)?HYDE_SYNC:HYDE_NOWAIT);
       pgViewerUnmap(l2a(newtbl),dirframe);
       
-      log(KLOG_LOG,0,"hyde's job completed. pgSpace ready.");
+      log(KLOG_LOG,0,"hyde's job completed (%i). pgSpace ready.",ok);
       
       avlAdd(addressSpaces,me,NULL);
       if (!avlFind(addressSpaces,&(me->pdbr_copy)))
 	log(KLOG_ERROR,0,"failed to register address space %x",me->pdbr_copy);
       return intleave(KDSE_OK);
-
+      
       //--- failure recovery code
     fail:
       log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
@@ -485,16 +488,18 @@ kStatus newSpaceJob(struct kMsg *job)
   }
 
 
-
-  if (pinit && !(pinit(job)))
-    errlog(KLOG_ERROR,0,"custom initialisation failed\n");
-
-  log(KLOG_DEBUG,0,"pgspace created. returning to space %x",
-      parent->space->pdbr_copy);
+  {
+    kStatus ok=SUCCESS;
+    if (pinit && !(ok=pinit(job)))
+      errlog(KLOG_ERROR,0,"custom initialisation failed\n");
+    
+    log(KLOG_DEBUG,0,"pgspace created. returning to space %x",
+	parent->space->pdbr_copy);
+    
+    pgSwitchSpace(parent->space);
   
-  pgSwitchSpace(parent->space);
-  
-  return intleave(SUCCESS);
+    return intleave(ok);
+  }
 
  fail:
   if (mos) kfree(mos);
