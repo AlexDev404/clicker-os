@@ -28,12 +28,11 @@ extern _prepare
 
 section .bss
 
-
-Cglobal Sptr
+	;; Cglobal Sptr
 	
 SystemRegisters:		
 Sapi	uninit SOSapi		;  SOS api tables.
-Cglobal Sapi
+	;; Cglobal Sapi			
 		
 Sptr	resd 1			; == SOSptr.sosbase
 	resd 1			; == SOSptr.code16a
@@ -67,6 +66,7 @@ _dbtop:       resd 1
 
 section .data
 align 16
+
 
 HexTable db '0123456789ABCDEF'	; Hex table (for PUT)
 
