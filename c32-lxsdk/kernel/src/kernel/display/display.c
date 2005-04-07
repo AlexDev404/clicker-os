@@ -1,15 +1,16 @@
 /*******************************************************************
- ** Name:       Display	(dsp)					  **
+ ** Name:       Display	(dsp)				  **
  ** Class:	Embedded module 				  **
- ** User:	the whole kernel				  **
+ ** User:	the whole kernel				           **
  **===============================================================**
- ** Goal:	Manage the system console (display and keyboard)  **
+ ** Goal:	Manage the system console (display and keyboard)         **
  **---------------------------------------------------------------**
  ** Interface:  displayInit() : fires up the service              **
  **             dspTestKey(k) : checks if key K is currently press**
  **             kprint(msg...): displays a message                **
  **           kprintc(c,msg..): displays a message on a console   **
  **        kprints(buf,msg...): formats a message to a buffer     **
+ **        ktellsize(msg,args): tell the size required by a message*
  **---------------------------------------------------------------**
  ** TODO: we should have some technique to tell the size of the   **
  **       buffer receiving a formatted string to __kprint_internal**
@@ -62,9 +63,9 @@ extern console logCon;
 // @_@ KDS mismatch
 group "services-var.display" {
 
-//! Banners consoles (oneliners, just for console titles)
-/*! MUST be aligned before used.
-*/
+  //! Banners consoles (oneliners, just for console titles)
+  /*! MUST be aligned before used.
+   */
   console export("banners") banners[4]={
     CONSOLE(0,0,0,BLUE*16+WHITE),
     CONSOLE(1,0,0,GREEN*16+WHITE),
@@ -85,7 +86,7 @@ byte eventType=0;// (0: makecode, 1: breakcode)
 
 //! main keyboard handler
 /*! reads keyboard port and write found infos in dspKeyStatus
-*/
+ */
 
 irqHandler dspReadKeyHnd={pname:"read key(display.c)"};
 irqHandler dspConsoleSwapHnd={pname:"swapconsole(display.c)"};
@@ -126,12 +127,12 @@ kStatus displayInit()
   sign("showing banners\n");
 
   for (i=0;i<4;i++) {
-	banners[i].base-=(int)code32a;
-	banners[i].limit-=(int)code32a;
-	kprintc(&(banners[i]),
-		" -\xc4\xc4\xc4 Welcome to Clicker32 system \xc4\xc4"
-		" this is console %2x -\xc4- HAve a l0t of Fun --",
-		i+1);
+    banners[i].base-=(int)code32a;
+    banners[i].limit-=(int)code32a;
+    kprintc(&(banners[i]),
+	    " -\xc4\xc4\xc4 Welcome to Clicker32 system \xc4\xc4"
+	    " this is console %2x -\xc4- HAve a l0t of Fun --",
+	    i+1);
   }
   kprint("buffer = %x, glocal buffer = %x, \n glocal address =%x\n",
 	 dsp_buffer,(getSysGlocals()->dsp_buffer),
@@ -149,6 +150,71 @@ int dspTestKey(int k)
   return setGetBits(dspKeyStatus,k,1);
 }
 
+
+int ktellsize(va_list args, char *msg)
+{
+  int size=0;
+  while(*msg) {
+    if (*msg!='%') {
+      size++; msg++;
+    } else {
+      if (*(msg+1)=='%') {size++; msg+=2;}
+      else {
+	void *arg=va_arg(args,void*);
+	int digits=0;
+	msg++;
+	
+	if (*msg >= '0' && *msg <= '9')
+	  digits=*(msg++)-'0';
+	
+	switch(*msg) {
+	case 's':
+	  if (arg) {
+	    /* a string (no command) */
+	    size+=strlen((char*)arg);
+	  } else {
+	    size+=6; // for <null>
+	  }
+	  break;
+	case 'c':
+	  /* a single character (uses CONCODE_ASCII)*/
+	  size +=2;
+	  break;
+	case 'C': {
+	  /* a SOS_print command... overestimated to 3 characters*/
+	  size+=3;
+	  break;
+	}
+	case 'i': {
+	  /* an int */
+	  int v,i,q;
+	  if ((int)arg < 0) size++;
+	  if (!digits)
+	    for (digits=0,v=(int)arg;v;digits++,v=v/10);
+	  if (!digits) digits=1;
+	  size+=digits;
+	  break;
+	}
+	case 'x': {
+	  /* an hexadecimal int */
+	  dword i,a=(int)arg;
+	  //	int q=p;
+	  if (!digits) digits=8;
+	  size+=digits;
+	  break;
+	}
+	default:
+	  /* an unknown command. */
+	  size++;
+	}
+	msg++;
+      }
+    }
+  }
+  return size;
+}
+
+
 //===================================================================
 //! main display part
 /*! formats a message_msg_ to _buffer_ from s _buffer_ from position
@@ -159,7 +225,7 @@ int dspTestKey(int k)
  *  BUT if you give an argument to "target", then you can override
  *  those choices (for instance, to implement a kprints function)
  *///================================================================
-int __kprint_internal(va_list args, char *msg, char *target)
+int kformat(va_list args, char *msg, char *target)
 {
   register char *buffer;
   register int *offset;
@@ -178,7 +244,7 @@ int __kprint_internal(va_list args, char *msg, char *target)
 
   while(*msg) {
     if (*msg!='%') {
-	buffer[p++]=*(msg++);
+      buffer[p++]=*(msg++);
     }
     else
       if (*(msg+1)=='%') {buffer[p++]='%'; msg+=2;}
@@ -193,36 +259,36 @@ int __kprint_internal(va_list args, char *msg, char *target)
 	switch(*msg) {
 	case 's':
 #ifdef __PARANOIA__
-	if (pgActivated) {
-	  int pde=(dword)(l2a((void*)arg))>>22;
-	  pgSpace *sp=pgCurrSpace();
-	  if (!(pgIsPresent(sp->directory[pde]))) {
-	    logBackTrace(NULL);
-	    kprints(buffer+p,14,"<STR@%x>",arg);
-	    p+=14;
-	    fatal("invalid argument to kprint(%%s)");
-	    break;
+	  if (pgActivated) {
+	    int pde=(dword)(l2a((void*)arg))>>22;
+	    pgSpace *sp=pgCurrSpace();
+	    if (!(pgIsPresent(sp->directory[pde]))) {
+	      logBackTrace(NULL);
+	      kprints(buffer+p,14,"<STR@%x>",arg);
+	      p+=14;
+	      fatal("invalid argument to kprint(%%s)");
+	      break;
+	    }
 	  }
-	}
 #endif
 #ifndef __FOLLOW_NULL_POINTER__
-	if ((dword)arg>PG_SIZE)
+	  if ((dword)arg>PG_SIZE)
 #else
-	  if (arg)
+	    if (arg)
 #endif
-	{
-	  /* a string (no command) */
-	  int l=strlen((char*)arg);
-	  int q=p;
-	  p+=l;
-	  memcpy(buffer+q,(char *)arg,l);
-	  break;
-	} else {
-	  int q=p;
-	  p+=7;
-	  memcpy(buffer+q,"<null>",7);
-	  break;
-	}
+	      {
+		/* a string (no command) */
+		int l=strlen((char*)arg);
+		int q=p;
+		p+=l;
+		memcpy(buffer+q,(char *)arg,l);
+		break;
+	      } else {
+		int q=p;
+		p+=7;
+		memcpy(buffer+q,"<null>",7);
+		break;
+	      }
 	case 'c':
 	  /* a single character */
 	  buffer[p++]=CONCODE_ASCII;
@@ -264,24 +330,24 @@ int __kprint_internal(va_list args, char *msg, char *target)
 	  }
 	  break;
 	}
-      case 'x': {
-	/* an hexadecimal int */
-	dword i,a=(int)arg;
-//	int q=p;
-	if (!digits) digits=8;
-	p+=digits;
-	for (i=0;i<digits;i++) {
-	  buffer[p-1-i]=HexTable[a&0xf];
-	  a=a>>4;
+	case 'x': {
+	  /* an hexadecimal int */
+	  dword i,a=(int)arg;
+	  //	int q=p;
+	  if (!digits) digits=8;
+	  p+=digits;
+	  for (i=0;i<digits;i++) {
+	    buffer[p-1-i]=HexTable[a&0xf];
+	    a=a>>4;
+	  }
+	  break;
 	}
-	break;
-      }
-      default:
-	/* an unknown command. */
-	buffer[p++]=168;
-      }
+	default:
+	  /* an unknown command. */
+	  buffer[p++]=168;
+	}
 	msg++;
-    }
+      }
   }
   return p;
 #undef p
@@ -299,149 +365,152 @@ int __kprint_internal(va_list args, char *msg, char *target)
 //==================================================================
 group "ksyms" {
 
-void public kprint(char *msg, ...)
-{
-  va_list args;
-  register sysGlocals *sg=getSysGlocals();
-  int start=sg->dsp_ptr++;
+  void public kprint(char *msg, ...)
+    {
+      va_list args;
+      register sysGlocals *sg=getSysGlocals();
+      int start=sg->dsp_ptr++;
 
 #ifdef __PARANOIA__
-  {
-    char *d=sg->dsp_buffer;
-    int i=sg->dsp_ptr;
+      {
+	char *d=sg->dsp_buffer;
+	int i=sg->dsp_ptr;
 
-    // let's check the buffer has been allocated properly ..
-    if (sg->dsp_buffer!=dsp_buffer) {
-      sg->dsp_buffer=dsp_buffer;
-      sg->dsp_ptr=1;
-      kprint("DSP: !%x + %x (%s)",d,i,msg);
-      SOS_exit();
-      fatal("invalid display buffer");
-    }
+	// let's check the buffer has been allocated properly ..
+	if (sg->dsp_buffer!=dsp_buffer) {
+	  sg->dsp_buffer=dsp_buffer;
+	  sg->dsp_ptr=1;
+	  kprint("DSP: !%x + %x (%s)",d,i,msg);
+	  SOS_exit();
+	  fatal("invalid display buffer");
+	}
 
-    if (sg->dsp_ptr<0 || sg->dsp_ptr>256) {
-      sg->dsp_ptr=1;
-      kprint("kprint DSP: %x + !%x (%s)",d,i,msg);
-      SOS_exit();
-      fatal("display buffer overflow");
-    }
-  }
+	if (sg->dsp_ptr<0 || sg->dsp_ptr>256) {
+	  sg->dsp_ptr=1;
+	  kprint("kprint DSP: %x + !%x (%s)",d,i,msg);
+	  SOS_exit();
+	  fatal("display buffer overflow");
+	}
+      }
 #endif
 
-  va_start(args,msg);
-  if (!sg->dsp_buffer){
-    sg->dsp_buffer=(char *)kalloc(KMEM_USER,257);
-    start=0;      //sg->dsp_buffer;
-    sg->dsp_ptr=1;
-  }
-  __kprint_internal(args,msg,NULL);
-  sg->dsp_buffer[(sg->dsp_ptr)++]=0;
-  SOS_print(sg->dsp_buffer+start+1);
+      va_start(args,msg);
+      if (!sg->dsp_buffer){
+	sg->dsp_buffer=(char *)kalloc(KMEM_USER,257);
+	start=0;      //sg->dsp_buffer;
+	sg->dsp_ptr=1;
+      }
+      kformat(args,msg,NULL);
+      sg->dsp_buffer[(sg->dsp_ptr)++]=0;
+      SOS_print(sg->dsp_buffer+start+1);
 #ifdef __PARANOIA__
-  {
-    char *d=sg->dsp_buffer;
-    int i=sg->dsp_ptr;
+      {
+	char *d=sg->dsp_buffer;
+	int i=sg->dsp_ptr;
 
-    if (i<start) {
-      sg->dsp_buffer=dsp_buffer;
-      sg->dsp_ptr=1;
-      kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
-      SOS_exit();
+	if (i<start) {
+	  sg->dsp_buffer=dsp_buffer;
+	  sg->dsp_ptr=1;
+	  kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
+	  SOS_exit();
+	}
+      }
+#endif
+      sg->dsp_ptr=start;
+
     }
-  }
-#endif
-  sg->dsp_ptr=start;
 
-}
+  //==================================================================
+  //! Displays a message on the given console
+  //==================================================================
 
-//==================================================================
-//! Displays a message on the given console
-//==================================================================
-
-void public kprintc(console *con,char *msg,...)
-{
-  va_list args;
-  int j=(int)con;
-  register sysGlocals *sg=getSysGlocals();
-  register int* p=&(sg->dsp_ptr);
-  int start=sg->dsp_ptr++;
+  void public kprintc(console *con,char *msg,...)
+    {
+      va_list args;
+      int j=(int)con;
+      register sysGlocals *sg=getSysGlocals();
+      register int* p=&(sg->dsp_ptr);
+      int start=sg->dsp_ptr++;
 #ifdef __PARANOIA__
-  {
-    char *d=sg->dsp_buffer;
-    int i=sg->dsp_ptr;
+      {
+	char *d=sg->dsp_buffer;
+	int i=sg->dsp_ptr;
 
-  // let's check the buffer has been allocated properly ..
-  if (sg->dsp_buffer!=dsp_buffer) {
-    sg->dsp_buffer=dsp_buffer;
-    sg->dsp_ptr=1;
-    kprint("kprintc DSP: !%x + %x (%s)",d,i,msg);
-    SOS_exit();
-    fatal("invalid display buffer");
-  }
+	// let's check the buffer has been allocated properly ..
+	if (sg->dsp_buffer!=dsp_buffer) {
+	  sg->dsp_buffer=dsp_buffer;
+	  sg->dsp_ptr=1;
+	  kprint("kprintc DSP: !%x + %x (%s)",d,i,msg);
+	  SOS_exit();
+	  fatal("invalid display buffer");
+	}
 
-  if ((sg->dsp_ptr<0) || (sg->dsp_ptr>256)) {
-    sg->dsp_ptr=1;
-    kprint("kprintc DSP: %x + !%x (%s)",d,i,msg);
-    SOS_exit();
-    fatal("display buffer overflow");
-  }
+	if ((sg->dsp_ptr<0) || (sg->dsp_ptr>256)) {
+	  sg->dsp_ptr=1;
+	  kprint("kprintc DSP: %x + !%x (%s)",d,i,msg);
+	  SOS_exit();
+	  fatal("display buffer overflow");
+	}
 
 
-  // let's check the console is some valid one ...
-  if (con->base<a2l((void*)0xb0000) || con->base>a2l((void*)0xc0000)) {
-    kprint("kprintc console @ %x [%x..%x] (%s)\n",
-	   con,con->base,con->limit,msg);
-    SOS_exit();
-     fatal("invalid target console");
-   }
-  }
+	// let's check the console is some valid one ...
+	if (con->base<a2l((void*)0xb0000) || con->base>a2l((void*)0xc0000)) {
+	  kprint("kprintc console @ %x [%x..%x] (%s)\n",
+		 con,con->base,con->limit,msg);
+	  SOS_exit();
+	  fatal("invalid target console");
+	}
+      }
 #endif
-  va_start(args,msg);
+      va_start(args,msg);
 
-  if (!sg->dsp_buffer) {
-    sg->dsp_buffer=(char*)kalloc(KMEM_USER,257);
-    start=0;   //sg->dsp_buffer;
-    *p=1;
-  }
+      if (!sg->dsp_buffer) {
+	sg->dsp_buffer=(char*)kalloc(KMEM_USER,257);
+	start=0;   //sg->dsp_buffer;
+	*p=1;
+      }
 
-  sg->dsp_buffer[(*p)++]=CON_SWITCH;
-  (*p)+=sizeof(int);
-  memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
-  __kprint_internal(args,msg,NULL);
-  sg->dsp_buffer[(*p)++]=0;
-  SOS_print(sg->dsp_buffer+start+1);
+      sg->dsp_buffer[(*p)++]=CON_SWITCH;
+      (*p)+=sizeof(int);
+      memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
+      kformat(args,msg,NULL);
+      sg->dsp_buffer[(*p)++]=0;
+      SOS_print(sg->dsp_buffer+start+1);
 #ifdef __PARANOIA__
-  {
-    char *d=sg->dsp_buffer;
-    int i=sg->dsp_ptr;
+      {
+	char *d=sg->dsp_buffer;
+	int i=sg->dsp_ptr;
 
-    if (*p<start) {
-      sg->dsp_buffer=dsp_buffer;
-      sg->dsp_ptr=1;
-      kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
-      SOS_exit();
+	if (*p<start) {
+	  sg->dsp_buffer=dsp_buffer;
+	  sg->dsp_ptr=1;
+	  kprint("kprint damaged start %x: !%x + %x (%s)",start,d,i,msg);
+	  SOS_exit();
+	}
+      }
+#endif
+      *p=start;
     }
-  }
-#endif
-  *p=start;
+
+
+
+  int public kprints(char *buffer,int size,char *msg,...)
+    {
+      int n;
+      va_list args;
+      va_start(args,msg);
+      n=ktellsize(args,msg);
+      if (n<=size) {
+	n=kformat(args,msg,buffer);
+	buffer[n]=0;
+      } else {
+	seterrno(KERR_STRTOOLONG);
+	return 0;
+	return n;
+      }
+
+    }
 }
-
-
-
-int public kprints(char *buffer,int size,char *msg,...)
-{
-  int n;
-  va_list args;
-  va_start(args,msg);
-
-  n=__kprint_internal(args,msg,buffer);
-  buffer[n]=0;
-  if (n>size) fatal("kprints buffer overflow!");
-  return n;
-}
-
-}
-
 /*! \@} */
 
 extern int skiplevel;
@@ -451,7 +520,7 @@ void kreset();
 //===========================================================
 //! key reads handler
 /*! reads _KEYBOARD_PORT_ and changes _dspKeyStatus_ 
-*///=========================================================
+ *///=========================================================
 int _readKey(int no, void *data)
 {
   byte t;
@@ -518,5 +587,5 @@ int _consoleSwap(int no, void *data)
 #include "tests.c"
 
 /**** modinit ****
- {"display",2,displayInit,testEnhanced},
+      {"display",2,displayInit,testEnhanced},
 *****************/

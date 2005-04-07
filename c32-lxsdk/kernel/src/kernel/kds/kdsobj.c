@@ -16,12 +16,11 @@
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
-
+#include <sys/display.h>
 
 char *kdsStdToString(kdsStdRecognizer *oracle, 
 		     kdsObject  obj)
 {
-  int n;
   char *buf;
   kStringBuffer *sb=sCurrent();
 
@@ -38,7 +37,7 @@ typedef dword (kdsStdSetIDFct)(kdsObject, int);
 dword kdsStdLookup(kdsStdRecognizer *oracle, kdsObject obj, 
 		   char *action, byte *type)
 {
-  dword v;
+  dword v=0;
   byte tp;
   kdsValue getter;
 
@@ -103,7 +102,7 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
   kdsStdRecognizer *me;
 
   enter(DBKDS|DBALLOC,"kds::setclass");
-  if (!namer || type!=KDS_SET && type!=KDS_OBJECT)
+  if (!namer || (type!=KDS_SET && type!=KDS_OBJECT))
     errlog(KLOG_WARNING,KDSE_BADTYPE,
 	   "attempt to use [%s] as class description for [%s]",
 	   classpath,targetpath);

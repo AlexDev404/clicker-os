@@ -10,6 +10,11 @@
  ** given action in an action-dedicated buffer that can be **
  ** simply dismissed if the action succesfully completes.  **
  **--------------------------------------------------------**
+ ** Note: we need to maintain a 'pool' of log buffers to   **
+ ** avoid excessive kernel memory fragmentation due to     **
+ ** repeated alloc/release interleaved with other process' **
+ ** operations.                                            **
+ **--------------------------------------------------------**
  ** Initial release: pype@25.04.08                         **
  ************************************************************/
 @plugin "symbols.pl","client.pl","list.pl"
@@ -19,57 +24,170 @@
 client "sys.error":log as log;
 
 #include <sys/tracking.h>
+#include <koLib/strbuff.h>
+#define DEFAULT_LOGGER_CHUNK 8000
 
+struct ActionLogEntry {
+  kError _errno;
+  unsigned size;
+  char msg[0];
+};
 
-
-
-group "ksyms.kAction" {
-     
-
-void export("discard") kDiscardAction(void)
+void _dropLog(kAction *action)
 {
-  kAction *current=kDropAction();
-  @list(kOperation*) list=current->undo;
+  while (action->logger) {
+    kStringBuffer *logger=action->logger;
+    action->logger=logger->prev;
+    kfree(logger);
+  }
+}
 
+/*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
+ */
+void _dumpLog(kAction *toLog)
+{
+  struct ActionLogEntry *ale;
+  log(KLOG_WARNING,0,"%s %s cancelled on %x (%i)",
+      toLog->_class?toLog->_class:"<init>", toLog->pname, 
+      toLog->object, errno); 
+  while (toLog->logger) {
+    kStringBuffer *logger=toLog->logger;
+    ale=(struct ActionLogEntry*) sString(logger);
+    while ((char*)ale < sHere(logger)) {
+      if(ale->_errno) log(KLOG_ERROR,0,"(%i) %s",ale->_errno, ale->msg);
+      else log(KLOG_LOG,0,"(%s)",ale->msg);
+      ale=(struct ActionLogEntry*)((char*)ale+ale->size);
+    }
+    toLog->logger=logger->prev;
+    kfree(logger);
+  }
+}
+
+void _attachLogger(kAction *current, unsigned reqsize)
+{
+  kStringBuffer *sb=kalloc(KMEM_KERNEL,sizeof(kStringBuffer)+DEFAULT_LOGGER_CHUNK+reqsize);
+  *sb=(kStringBuffer) {
+    cbuffer:(char*)(sb+1),
+    max:DEFAULT_LOGGER_CHUNK+reqsize,
+    used:0,
+    prev:current->logger,
+  };
+  //  log(KLOG_DEBUG,0,"attached StringBuffer %x to action %x",sb,current);
+  current->logger=sb;
+}
+
+void _discardOperations(@list(kOperation*) list)
+{
   while(list) {
     kOperation *cell=car list;
     koList *next=cdr list;
-
+    
     cmFree(kolistCellProvider,cell);
     cmFree(kolistCellProvider,list);
     list=next;
   }
-
-  if (current->log[0] || current->log[1]) 
-    logActionDiscarded(current);
 }
 
-
-void export("cancel") kCancelAction(void)
+void _performOperations(@list(kOperation*) lst)
 {
-  kAction *current=kGetAction();
-  @list(kOperation*) list=current->undo;
-
-  if (current->log[0] || current->log[1]) 
-    logActionCancelled(current);
-  else  
-    log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
-	current->_class?current->_class:"<init>", current->pname, 
-	current->object, errno); 
-
-  while(list) {
-    kOperation *op=car list;
-    koList *next=cdr list;
+  while(lst) {
+    kOperation *op=car lst;
+    koList *next=cdr lst;
     
     if ((void*)op->d.fct>(void*)PG_SIZE) op->d.fct(op->d.item);
     else {
-      log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
+      if (op->d.fct)
+	log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
     }
     cmFree(kolistCellProvider,op);
-    cmFree(kolistCellProvider,list);
-    list=next;
+    cmFree(kolistCellProvider,lst);
+    lst=next;
   }
-
-  getSysGlocals()->action=current->prev;
 }
+
+
+
+group "ksyms.kAction" {
+  //! this defines a new 'current action' descriptor.
+  /*! the current action has no 'undo' operation and chains back to
+   *  the former current action.
+   */
+  void export("setup") kSetAction(struct kAction *action, char *pname) 
+    {
+      struct sysGlocals *sg=getSysGlocals();
+      action->prev=sg->action;
+      action->pname=pname;
+      action->undo=NULL;
+      action->cleaner=NULL;
+      action->_class=NULL;
+      if (action->prev) {
+	log(KLOG_DEBUG,0,"nesting action %s@%x into %s@%x",
+	    pname,action, sg->action->pname, sg->action);
+	action->logger=action->prev->logger;
+	action->listen=action->prev->listen;
+	kaStep("[starting %s]",pname);
+      } else {
+	action->logger=NULL;
+	action->listen=NULL;
+      }
+      sg->action=action;
+    }
+
+ 
+  //! report a step in the action.
+  /*! if no 'action log' is available, we create one.
+   */
+  void export("sreport") kaStep(char* format, ...)
+    {
+      va_list args;
+      int msize;
+      struct ActionLogEntry* meta;
+      kAction* current=kGetAction();
+
+      va_start(args, format);
+      msize=ktellsize(args,format);
+           
+      if (!current->logger) _attachLogger(current,msize);
+      if (sLen(current->logger)<msize+8) _attachLogger(current,msize);
+      
+      meta=(struct ActionLogEntry*)sHere(current->logger);
+      *meta=(struct ActionLogEntry){errno,msize};
+      kformat(args,format,sHere(current->logger)+8);
+      current->logger->used+=msize+8;
+    }
+
+  //! removes the current action and discards the whole undo list
+  /*! notice that 'discarding' the list does *not* call any of the
+   *  'undo' operations. It does, however, free memory used by the
+   *  list.
+   */
+  void export("complete") kCompleteAction(void)
+    {
+      kAction *current=kGetAction(),*previous;
+      _discardOperations(current->undo);
+      _performOperations(current->cleaner);
+
+      if (current->logger) kaStep("[%s done]",current->pname);
+
+      kDropAction();
+      previous=kGetAction();
+      if (!previous || current->logger!=previous->logger)
+	_dropLog(current);
+    }
+
+
+  void export("cancel") kCancelAction(void)
+    {
+      kAction *current=kGetAction();
+      kAction *previous;
+
+      if (current->logger) kaStep("[cancel %s]",current->pname);
+      kDropAction();
+      previous=kGetAction();
+      if (!previous || current->logger!=previous->logger)
+	_dumpLog(current);
+
+      _performOperations(current->undo);
+      _discardOperations(current->cleaner);
+    }
 }

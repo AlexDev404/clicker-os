@@ -54,6 +54,7 @@ typedef enum kError {
   KERR_NOTYET,  //!< (11) the function has not been implemented yet.
   KERR_INTERNAL,//!< (12) some internal structure entered an invalid state.
   KERR_BADPORT, //!< (13) target port cannot receive messages
+  KERR_STRTOOLONG, //!< (14) kprint aborted.
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure

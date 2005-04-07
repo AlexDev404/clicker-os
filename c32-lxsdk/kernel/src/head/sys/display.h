@@ -1,6 +1,7 @@
 #ifndef __DISPLAY_H
 #define __DISPLAY_H
 
+#include <sys/args.h>
 #include <x86/console.h>
 
 //=======================================================
@@ -98,6 +99,8 @@ int dspTestKey(int k);
 void kprint(char *msg, ...);
 void kprintc(console *con, char *msg,...);
 int kprints(char *buffer,int size,char *msg,...);
+int ktellsize(va_list args, char *msg);
+int kformat(va_list args, char* msg, char *target);
 
 extern console banners[];
 #endif

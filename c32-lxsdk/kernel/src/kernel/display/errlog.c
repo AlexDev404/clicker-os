@@ -88,7 +88,7 @@ server "sys.error" {
 	sg->dsp_buffer[(*p)++]=CON_SWITCH;
 	(*p)+=sizeof(int);
 	memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
-	__kprint_internal(m->args,m->format,NULL);
+	kformat(m->args,m->format,NULL);
 	sg->dsp_buffer[(*p)++]=0;
 	SOS_print(sg->dsp_buffer+start+1);
 	*p=start;

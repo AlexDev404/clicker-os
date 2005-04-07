@@ -532,7 +532,11 @@ kStatus modLoad(char *name, kdsModule **target)
     }
   }
   kdsValidate(kdsModules->dom, mod->name);
-  mod->undo=kDropAction()->undo;
+
+  mod->undo=loading.undo;
+  loading.undo=NULL;
+  kCompleteAction();
+
   if (!target) ksemSignal(moduleSemaphore);
   seterrno(KERR_OK);
 

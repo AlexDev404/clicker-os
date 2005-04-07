@@ -6,6 +6,9 @@
  ** if needed.                                         **
  *******************************************************/
 
+#ifndef __KOLIB_STRINGBUFFER_H
+#define __KOLIB_STRINGBUFFER_H
+
 typedef struct kStringBuffer {
   char *cbuffer; //!< address of the client-allocated buffer
   char *sbuffer; //!< address of the server-allocated buffer
@@ -25,7 +28,7 @@ typedef struct kStringBuffer {
 
 
 //! returns the string held by the buffer.
-#define sString(__sb) ((__sb).sbuffer)?:(__sb).cbuffer
+#define sString(__sb) ((__sb)->sbuffer)?:(__sb)->cbuffer
 
 
 static __inline__ void sFlush(kStringBuffer *sb) {
@@ -60,7 +63,7 @@ static __inline__ void sMergeDown() {
   kStringBuffer *sb=sg->kdsToString, *prev;
   
   prev=sb->prev;
-  if (prev) sAppend(prev,sString(*sb));
+  if (prev) sAppend(prev,sString(sb));
 }
 
 static __inline__ void sSetup() {
@@ -76,3 +79,5 @@ static __inline__ kStringBuffer* sCurrent() {
 
 //! tells how much space you still have in your SB.
 #define sLen(sb) (sb->max - sb->used)
+
+#endif

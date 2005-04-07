@@ -1,6 +1,12 @@
 #ifndef __GLOCALS_H
 #define __GLOCALS_H
 
+#if __GNUC__ >= 3
+#define PURE_FUNCTION __attribute__((pure))
+#else
+#define PURE_FUNCTION
+#endif
+
 #ifndef __NO_GLOCALS__
 //! cache for selectors resolving.
 /*! Everytime a successful access is made to a user data segment, it
@@ -73,8 +79,10 @@ struct kGlocalsPointers {
   struct kGlocals *__gloc;  //!< limit(ss)-7: thread variables
   dword __stackAlign;       //!< limit(ss)-3: stack-to-data aligner.
 };
+
+
 #ifdef __IA32__
-static __inline__ struct sysGlocals *getSysGlocals()
+static __inline__ struct sysGlocals *getSysGlocals() PURE_FUNCTION
 {
   struct sysGlocals *sg;
 #ifdef __FLAT_STACK__

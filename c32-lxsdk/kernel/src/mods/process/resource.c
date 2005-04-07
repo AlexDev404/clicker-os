@@ -21,6 +21,7 @@ client "sys.scheduler":default as thread;
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
+#include <sys/tracking.h>
 
 kdsNamer *kresClasses=NULL;
 kresClass processResourceClass;
@@ -68,20 +69,26 @@ kStatus kresCallHandler(kresParams *p)
 
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
   kresClass *_class;
-  enter(DBMISC|DBSCALL,"kResource::sysCallHandler");
+  kAction syscall;
+  kStatus result;
 
+  enter(DBMISC|DBSCALL,"kResource::sysCallHandler");
+  
   sign("SYSCALL resource %i, method %i:",p->rid,p->mid);
 
   if (!kresCheck(seg,p->rid)) errlog(KLOG_LOG,0,"resource check failed");
+
   _class=seg->handle[p->rid]._class;
   sign("target rid %i of class %s\n",p->rid,_class?_class->id:"<no class>");
   if (!_class || _class->nbMethods <= p->mid) 
     errlog(KLOG_LOG,KERR_MCODE,"invalid mID %i (max=%i) for resource %i",
 	   p->mid,_class->nbMethods,p->rid);
-
   sign("calling method %i[%x] on object %x",
        p->mid, _class->method[p->mid], seg->handle[p->rid].descr);
-  return intleave(_class->method[p->mid](seg->handle+p->rid,p));
+  kSetAction(&syscall,"syscall");
+  result=_class->method[p->mid](seg->handle+p->rid,p);
+  kCompleteAction();
+  return intleave(result);
 }
 
 group "ksyms" {

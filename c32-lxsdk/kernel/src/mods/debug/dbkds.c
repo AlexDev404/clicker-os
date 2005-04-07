@@ -237,7 +237,7 @@ void dbknBottomPannel(console *con)
       
       
       kprintc(con,"%C%s",CON_GOTO(2,22),
-	      (status==(KDSA_ALPHA|KDS_ATOMIC))?sString(*sCurrent()):"<tostring() not supported>"
+	      (status==(KDSA_ALPHA|KDS_ATOMIC))?sString(sCurrent()):"<tostring() not supported>"
 	      );
       break;
     }

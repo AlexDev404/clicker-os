@@ -21,6 +21,7 @@ client "sys.binterpreter":program as program;
 
 #include <sys/display.h>
 #include <sys/resource.h>
+#include <sys/tracking.h>
 
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
@@ -124,7 +125,7 @@ kStatus _conkill(kresDescriptor *d)
 /* what time is it, kernel ? */
 int _getuptime(console *con, kresParams *p)
 {
-	log(KLOG_DEBUG,0,"get up time response is %i",uptime);
+  kaStep("get up time response is %i",uptime);
   return uptime;
 }
 
@@ -136,7 +137,7 @@ int _getuptime(console *con, kresParams *p)
  */
 int _print(console *con, kresParams *p)
 {
-  log(KLOG_DEBUG,0,"print to console %x",con);
+  kaStep("print to console %x",con);
   kprint("Hello World.\n");
   kprint("This is user program PID %i\n",KPARAM1(p));
   kprint("The system is up since %i\n",KPARAM2(p));
