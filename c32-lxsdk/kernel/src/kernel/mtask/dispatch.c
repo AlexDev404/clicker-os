@@ -316,8 +316,9 @@ group "ksyms.thread" {
 	  me->quantum=1;
 	  me->curr=haltTask;
 	  sign("oops. no successor !?\n");
-	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i)",
-				old->schedvars[0]);
+	  /*	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i)",
+		  old->schedvars[0]);
+	  */
 	  if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
 	}
 	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;

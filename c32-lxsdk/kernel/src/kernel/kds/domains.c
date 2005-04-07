@@ -157,12 +157,15 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 
 void kdsDomainThread(void)
 {
-  kdsDomain *dom=getSysGlocals()->thread->waitItem;
+  kdsDomain *dom=(kdsDomain*)getSysGlocals()->thread->replyPort;
   struct _Msg query,reply;
   kPort replyto;
 
-  log(KLOG_LOG,0,"thread %x listening kds requests on port %i for domain %s",
-      dom->owner,dom->xchg,dom->name);
+  if (dom->owner!=getSysGlocals()->thread)
+    fatal("weird pointers mismatch");
+
+  log(KLOG_LOG,0,"thread %x listening kds requests on port %i for domain %s@%x",
+      dom->owner,dom->xchg,dom->name,dom);
   
   kpPrepare(dom->xchg,0);
 
@@ -254,7 +257,9 @@ group "ksyms.kds" {
   me->interner=kdsNamerNew(me,0,0);
 
   me->owner=threadCreate(NULL,kdsDomainThread,0,NULL);
-  me->owner->waitItem=me;
+  me->owner->replyPort=(unsigned)me;
+  log(KLOG_DEBUG,0,"created domain %s@%x with thread %x",
+      me->name,me,me->owner);
   threadActivate(me->owner);
 
 

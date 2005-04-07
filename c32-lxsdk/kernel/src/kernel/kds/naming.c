@@ -180,14 +180,14 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
 
   switch(*key) {
   case '?':
-    if (target->oracle) log(KLOG_WARNING,0,"Overriding recognizer %s",path);
+    if (target->oracle) kaStep("Overriding recognizer %s",path);
     sign("recognizer registering detected\n");
     target->oracle=(kdsRecognizer*)val.ptr;
     sign("recognizer registered\n");
     return intleave(SUCCESS);
   case '#':
     if (target->serializer->reverse)
-    errlog(KLOG_WARNING,0,"Attempt to replace reverse index");
+      kaStep("Attempt to replace reverse index");
     target->reverse=(vset_object*)val.ptr;
     target->flags|=KDS_HAS_REVERSE_INDEX;
     sign("reverse index set up");
@@ -202,7 +202,7 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
   switch(f&(KDS_TYPEMASK|KDS_SERIAL_REQUEST)) {
   case KDS_INVALID:
     kdsDiscard(target->dom,key);
-    errlog(KLOG_WARNING,KDSE_REJECTED,"attempt to register an INVALID key!");
+    kaStep("attempt to register an INVALID key!");
   case KDS_OBJECT|KDS_SERIAL_REQUEST:
   case KDS_SERIAL: 
     sign("checking key...");
@@ -217,7 +217,7 @@ kStatus kdsRegister(kdsNamer *n, char *path, kdsBindingFlag f, kdsValue val)
   case KDS_ATOMIC|KDSA_RAW:
     sign("checking magic ID...");
     if ((((bmHead*)val.ptr)-1)->magic.id!=BLOC_MAGIC_TAG)
-      errlog(KLOG_WARNING,KDSE_REJECTED,"attempt to register an invalid RAW structure");
+      errka(KDSE_REJECTED,"attempt to register an invalid RAW structure");
     else {
       (((bmHead*)val.ptr)-1)->magic.id=KRAW_MAGIC_TAG;
     }
@@ -368,8 +368,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 	_createLongName(rb.holder.set,target);
 	sAppend(sCurrent(),rb.fullkey);
 	ret=sString(sCurrent());
-	log(KLOG_DEBUG,0,"rlookup: created long name %s into strbuff",
-	    ret);
+	sign("rlookup: created long name %s into strbuff",ret);
 
       } else
 	ret=rb.fullkey;

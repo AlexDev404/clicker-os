@@ -22,6 +22,7 @@
 
 #include <koLib/strbuff.h>
 #include <koLib/mempool.h>
+#include <sys/tracking.h>
 
 /***********************************************************************
  ** Generic functions to manipulate kdsBindings ...                   **
@@ -279,21 +280,21 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
 	  target,serializer,target->flags);
     if (serializer->serial!=serializer->max_serial)
 	v=serializer->serial++;
-    else errlog(KLOG_WARNING,0,"KDSserial: counter overflow on <%x>",target);
+    else errka(0,"KDSserial: counter overflow on <%x>",target);
 
     sign("UID=%x\n",v);
   } else {
     if (type!=KDS_SERIAL) {
-      errlog(KLOG_WARNING,0,"invalid existing value %x (type %x) for %s",
+      errka(0,"invalid existing value %x (type %x) for %s",
 		v,b,key);
     }
     else {
       if(f!=(KDS_SERIAL|KDS_REUSE))
-	{errlog(KLOG_WARNING,KDSE_SYMDUP,"serial:key already present:");}
+	errka(KDSE_SYMDUP,"serial:key already present:");
       else return intleave(v);
     }
   }
-  log(KLOG_LOG,0,"<%x>.%s received UID %i",target,key,v);
+  kaStep("<%x>.%s received UID %i",target,key,v);
 
   sign("making the binding");
   if (f==(KDS_SERIAL_REQUEST|KDS_OBJECT)) 
@@ -306,8 +307,8 @@ static kStatus _registerSerial(kdsNamer *target, char* key,
     if (target->oracle && target->oracle->setid) {
       sign("checking object validity with %s",target->oracle->_class);
       if (!target->oracle->setid(target->oracle, val.ptr, v)) 
-	errlog(KLOG_WARNING,0,"KDSserial: registration of %x rejected by %s",
-	       v,target->oracle->_class);
+	errka(0,"KDSserial: registration of %x rejected by %s",
+	      v,target->oracle->_class);
     }
   }
 
@@ -412,7 +413,7 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     if (oracle && oracle->lookup) 
       return oracle->lookup(oracle, obj, action+1, type);
     else 
-      log(KLOG_DEBUG, KERR_NOENT, "missing oracle to handle lookup %x:%s",obj,action);
+      kaStep(KERR_NOENT, "missing oracle to handle lookup %x:%s",obj,action);
     break;
   }
   *type=KDS_INVALID;

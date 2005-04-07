@@ -28,6 +28,7 @@ client "sys.files":map as sfs;
 #include <sys/kdsobj.h>
 #include <sys/modules.h>
 #include <ioerror.h>
+#include <sys/tracking.h>
 #include "noexport.h"
 
 
@@ -242,16 +243,20 @@ server "sys.iobroker" {
       kdsNamer *devclass=NULL;
       byte type;
       ioDeviceNfo *dev=NULL;
+      kAction loaddrv;
       
       m->driver=NULL;
-      
+
+
+      kSetAction(&loaddrv,m->svcname);
       enter(DBIO,"broker::load");
-      log(KLOG_DEBUG,0,"requested to load driver for device #%i in class %s",
+      kaStep("requested to load driver for device #%i in class %s",
 	  m->device,m->svcname);
       
-      if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) 
-	errlog(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
-      
+      if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) {
+	kCancelAction();
+	errka(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
+      }
       dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
       sign("located type=%i, dev=%x",type,dev);
       anykey();
@@ -292,8 +297,10 @@ server "sys.iobroker" {
 	  }
 	}
 	anykey();
-	if (!bestdrv) 
-	  errlog(KLOG_WARNING,KERR_IO_NODRIVER,"no driver found for device #%i",m->device);
+	if (!bestdrv)
+	  errkancel(KERR_IO_NODRIVER,"no driver found for device #%i",
+		    m->device);
+
 	
 	/******
 	 ** TODO : if not loaded, load it.
@@ -304,10 +311,11 @@ server "sys.iobroker" {
 	if (bestdrv->ctrl) {
 	  sign("adding device\n");
 	  if (bestdrv->ctrl->add(dev)) m->driver=bestdrv;
-	} else errlog(KLOG_ERROR,0,"failed to load driver (on demand)");
+	} else errkancel(0,"failed to load driver (on demand)");
       } else 
-	errlog(KLOG_ERROR,KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
-	       m->device);
+	errkancel(KERR_IO_NODEVICE,"invalid device #%i (cannot resolve)",
+		  m->device);
+      kCompleteAction();
       return intleave(KDSE_OK);
     }
     //#!!

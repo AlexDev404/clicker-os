@@ -19,6 +19,7 @@ using "dev.disk":block as hdd;
 #include <sys/process.h>
 #include <sys/thread.h>
 #include <resource.h>
+#include <sys/tracking.h>
 
 #include "noexport.h"
 
@@ -124,10 +125,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   sign("selecting driver:");
   anykey();
   if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
-    errsign(KERR_HARDWARE,"controller not ready");
+    errka(KERR_HARDWARE,"controller not ready");
   outb(ldh_init(drive),ctrl->base+REG_LDH);
   if (!ataWaitFor(ctrl, STATUS_BSY,0))
-    errsign(KERR_HARDWARE,"drive not ready");
+    errka(KERR_HARDWARE,"drive not ready");
 
   sign("sending the command byte.\n");
   anykey();
@@ -150,8 +151,8 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   ctrl->pending.request=(ioDiskRequest*)rq;
   outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
   
-  log(KLOG_DEBUG,0,"sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
-      drive_name[drive],drive);
+  kaStep("sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
+	 drive_name[drive],drive);
 
   notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
   sign("waiting for a message");
@@ -161,17 +162,17 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   kSysUnlock(&ctrl->lock);
   tiwCancel(notifier);
   if (!msg.code) {
-    errlog(KLOG_LOG,KERR_HARDWARE,"ATA: operation timed out");
+    errka(KERR_HARDWARE,"ATA: operation timed out");
   } else if(msg.code==HDD_COMPLETED) {
     short *ptr=(short*) info;
     int i;
 
     byte status=inb(ctrl->base+REG_STATUS);
 
-    log(KLOG_DEBUG,0,"ATA_IDENTIFY completed with status %1x",status);
+    kaStep("ATA_IDENTIFY completed with status %1x",status);
 
     if ((status&STATUS_BSY) || !(status&STATUS_RDY) || (status&STATUS_ERR))
-      errlog(KLOG_LOG,KERR_HARDWARE,"ATA has bad status (no controller ?)");
+      errka(KERR_HARDWARE,"ATA has bad status (no controller ?)");
 
     sign("extracting data from disk ...");
     // XXX: can we rely this? what if another command was issued ?
@@ -180,8 +181,8 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     anykey();
     return intleave(SUCCESS);
   } else {
-    log(KLOG_WARNING,0,"ATA_IDENTIFY FAILED with message %i (err=%i)",
-	msg.code, errno);
+    errka(KERR_HARDWARE,"ATA_IDENTIFY FAILED with message %i (err=%i)",
+	  msg.code, errno);
   }
   return intleave(FAIL);
 }
@@ -226,7 +227,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     sign("read out %i,",r);
     if (inb(ctrl->base + REG_CYL_LO) == r)  {
       sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
-      errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
+      errka(KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
 	     inb(ctrl->base + REG_CYL_LO));
     } else sign("ok.\n");
   }
@@ -241,7 +242,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     if (r==0 || r==0xff ||
 	(r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
       sign("(drvaddr=%i) not found, sorry.\n",r);
-      errlog(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
+      errka(KERR_HARDWARE,"controller not found (altstatus %i)",r);
       //return intleave(FAIL);
     } else sign("ok.\n");
   }

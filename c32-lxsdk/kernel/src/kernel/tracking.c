@@ -59,16 +59,17 @@ void _dropLog(kAction *action)
 void _dumpLog(kAction *toLog)
 {
   struct ActionLogEntry *ale;
-  log(KLOG_WARNING,0,"%s %s cancelled on %x (%i)",
+  log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
       toLog->_class?toLog->_class:"<init>", toLog->pname, 
       toLog->object, errno); 
   while (toLog->logger) {
     kStringBuffer *logger=toLog->logger;
     ale=(struct ActionLogEntry*) sString(logger);
     while ((char*)ale < sHere(logger)) {
-      if(ale->_errno) log(KLOG_ERROR,0,"(%i) %s",ale->_errno, ale->msg);
-      else log(KLOG_LOG,0,"(%s)",ale->msg);
-      ale=(struct ActionLogEntry*)((char*)ale+ale->size);
+      if(ale->_errno) 
+	log(KLOG_CONT,0,"%s!%i>  %s",toLog->pname,ale->_errno, ale->msg);
+      else log(KLOG_CONT,0,"%s>  %s",toLog->pname,ale->msg);
+      ale=(struct ActionLogEntry*)((char*)(ale+1)+ale->size);
     }
     toLog->logger=logger->prev;
     cmFree(logsProvider,logger);
@@ -156,21 +157,24 @@ group "ksyms.kAction" {
       int msize;
       struct ActionLogEntry* meta;
       kAction* current=kGetAction();
+      
+      if (!current) return;
 
       va_start(args, format);
       msize=ktellsize(args,format);
-      if (msize>DEFAULT_LOGGER_CHUNK) {
+      if (msize+9>DEFAULT_LOGGER_CHUNK) {
 	log(KLOG_WARNING,0,"step too long for history of action %s %s",
 	    current->_class?current->_class:"<init>", current->pname);
 	return;
       }
-      if (!current->logger) _attachLogger(current,msize);
-      if (sLen(current->logger)<msize+8) _attachLogger(current,msize);
+      if (!current->logger) _attachLogger(current,msize+1);
+      if (sLen(current->logger)<msize+9) _attachLogger(current,msize+1);
       
       meta=(struct ActionLogEntry*)sHere(current->logger);
-      *meta=(struct ActionLogEntry){errno,msize};
-      kformat(args,format,sHere(current->logger)+8);
-      current->logger->used+=msize+8;
+      *meta=(struct ActionLogEntry){errno,msize+1};
+      kformat(args,format,meta->msg);
+      meta->msg[msize]=0;
+      current->logger->used+=msize+1+sizeof(*meta);
     }
 
   //! removes the current action and discards the whole undo list
@@ -197,7 +201,7 @@ group "ksyms.kAction" {
     {
       kAction *current=kGetAction();
       kAction *previous;
-
+      if (!current) return;
       if (current->logger) kaStep("[cancel %s]",current->pname);
       kDropAction();
       previous=kGetAction();

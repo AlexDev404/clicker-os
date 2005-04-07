@@ -77,10 +77,12 @@ server "sys.error" {
 		CON_GOTO(0,0),logEntry,errno,m->format);
 #endif      
       if (m->lvl <= logLevel) {
-	
-	kprintc(&logCon,"%C%4x (%4x, %i):> %s",
-		CON_COLOR(LGREY,BLACK),
-		logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
+
+	if (m->lvl!=KLOG_CONT)
+	  kprintc(&logCon,"%C%4x (%4x, %i):> %s",
+		  CON_COLOR(LGREY,BLACK),
+		  logEntry,kCurrentTask(),uptime,logClass[m->lvl]);
+
 	/* kprintc should have handled null sg->dsp_buffer */
 	p=&(sg->dsp_ptr);
 	start=sg->dsp_ptr++;

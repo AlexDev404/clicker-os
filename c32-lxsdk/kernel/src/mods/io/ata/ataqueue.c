@@ -213,7 +213,7 @@ kStatus _controllerISR(int no, void *c)
 
   enter(DBIO|DBINT,"ata::ctrlisr");
   ctrl->status = inb(ctrl->base + REG_STATUS);
-  log(KLOG_DEBUG,0,"ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
+  kaStep("ATA[%s] : interrupt, status %2x",ctrl->pname, ctrl->status);
 
   if (ctrl->pending.request && ctrl->pending.request->handle) {
     sign("deferring handle to %x",ctrl->pending.request->handle);
@@ -241,7 +241,7 @@ kStatus ataQueueSetup(ioAtaDeviceNfo *dev, ioAtaController *ctl)
   enter(DBIO,"ata::queue::setup");
 
   if (!(  queue=kalloc(KMEM_KERNEL,sizeof(ataFifoQueue)) ))
-    errlog(KLOG_ERROR,KERR_NOMEM,"cannot create disk queue scheduler");
+    errka(KERR_NOMEM,"cannot create disk queue scheduler");
   queue->head.id=dev->ID;
   queue->dev=dev;
   queue->ctl=ctl;
