@@ -28,7 +28,7 @@ typedef struct kStringBuffer {
 
 
 //! returns the string held by the buffer.
-#define sString(__sb) ((__sb)->sbuffer)?:(__sb)->cbuffer
+#define sString(__sb) (((__sb)->sbuffer)?:(__sb)->cbuffer)
 
 
 static __inline__ void sFlush(kStringBuffer *sb) {

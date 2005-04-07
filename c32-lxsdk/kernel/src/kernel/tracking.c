@@ -25,7 +25,18 @@ client "sys.error":log as log;
 
 #include <sys/tracking.h>
 #include <koLib/strbuff.h>
-#define DEFAULT_LOGGER_CHUNK 8000
+
+//! individual message's maximum length 
+#define DEFAULT_LOGGER_CHUNK 2048
+
+cmObject* logsProvider=NULL;
+
+cmInit logsInit={
+  KMEM_KERNEL,KMEM_KERNEL,
+  DEFAULT_LOGGER_CHUNK,
+  32*DEFAULT_LOGGER_CHUNK,
+  8,
+};
 
 struct ActionLogEntry {
   kError _errno;
@@ -38,7 +49,8 @@ void _dropLog(kAction *action)
   while (action->logger) {
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
-    kfree(logger);
+    //kfree(logger);
+    cmFree(logsProvider,logger);
   }
 }
 
@@ -59,13 +71,14 @@ void _dumpLog(kAction *toLog)
       ale=(struct ActionLogEntry*)((char*)ale+ale->size);
     }
     toLog->logger=logger->prev;
-    kfree(logger);
+    cmFree(logsProvider,logger);
   }
 }
 
 void _attachLogger(kAction *current, unsigned reqsize)
 {
-  kStringBuffer *sb=kalloc(KMEM_KERNEL,sizeof(kStringBuffer)+DEFAULT_LOGGER_CHUNK+reqsize);
+  kStringBuffer *sb=cmNew(logsProvider);
+  /*kalloc(KMEM_KERNEL,sizeof(kStringBuffer)+DEFAULT_LOGGER_CHUNK+reqsize);*/
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
     max:DEFAULT_LOGGER_CHUNK+reqsize,
@@ -146,7 +159,11 @@ group "ksyms.kAction" {
 
       va_start(args, format);
       msize=ktellsize(args,format);
-           
+      if (msize>DEFAULT_LOGGER_CHUNK) {
+	log(KLOG_WARNING,0,"step too long for history of action %s %s",
+	    current->_class?current->_class:"<init>", current->pname);
+	return;
+      }
       if (!current->logger) _attachLogger(current,msize);
       if (sLen(current->logger)<msize+8) _attachLogger(current,msize);
       
@@ -190,4 +207,23 @@ group "ksyms.kAction" {
       _performOperations(current->undo);
       _discardOperations(current->cleaner);
     }
+}
+
+
+/**** modinit ****
+ {"kAction::list",INIT_STAGE3|INIT_CORE,kActionInit},
+******************/
+
+/**** modinit_h ****/
+kStatus kActionInit()
+{
+  moObject *it;
+  enter(DBMISC,"kAction::init()");
+  if(( it=cmCoreClass._.create(&(cmCoreClass._),&logsInit) )){
+    sign("okay, got the memory object...\n");
+    logsProvider=(cmObject*)it;
+    return intleave(SUCCESS);
+    
+  }
+  return intleave(FAIL);
 }
