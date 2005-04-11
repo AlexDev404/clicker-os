@@ -156,6 +156,7 @@ kStatus moClassSend(moClass *cls, moMessage msg);
 moClass *moFindClass(char *name);
 moClass *moCloneClassDescriptor(moClass *mc);
 kStatus moPackVtable(moClass *mc);
+moObject *moLookup(char *name);
 
 extern moObject moInvalidObject;
 extern moClass moRootClass, moDefaultClass;

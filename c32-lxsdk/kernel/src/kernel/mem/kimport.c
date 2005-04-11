@@ -307,6 +307,9 @@ group "ksyms.kds" {
     }
 
   //! do a mapping.
+  /*! the page table of the exporter is given as 'remote' and
+   *  we should import nbpages of that table starting at 'from'
+   */
   void* public kimportMap(moImportObject *it, mmAddr_t remote, 
 			  unsigned from, mmPages_t nbpages) 
     {
@@ -338,6 +341,10 @@ group "ksyms.kds" {
     
     if (!(area=pgaAlloc(NULL, size*PG_SIZE, pool, (moObject*) me)))
       goto fail;
+
+    sign("setting up area %x..%x, cache@%x",
+	 pgaBase(area), pgaLimit(area), me->cache);
+    anykey();
     
     me->base=pgaBase(area);
     me->attr=attr;
@@ -393,5 +400,16 @@ group "ksyms.kds" {
 /**** modinit_h ****/
 kStatus moImportSetup()
 {
-  return moRegisterClass(&moImportCoreClass);
+  kStatus ok=moRegisterClass(&moImportCoreClass);
+  enter(DBINIT,"import::init");
+  skiplevel=-1;
+  anykey();
+  if (ok) {
+    moClass *cl=moFindClass("import");
+    moImportInit params={size:2048};
+
+    moImportObject *sys_importer=cl->create(cl,&params);
+    log(KLOG_LOG,0,"[import] created %s@%x",cl?cl->pname:"<noclass>",sys_importer);
+  }
+  return intleave(ok);
 }

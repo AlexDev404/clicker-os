@@ -368,6 +368,7 @@ static kStatus _createSubset(kdsNamer *target, char *key, kdsValue val)
   if (vsetAdd(target->store,&b)) {
     sign("built subset %x\n");
     built->parent=target;
+    built->name=key;
   } else {
     sign("killing namer %x\n",built);
     kdsNamerKill(built);

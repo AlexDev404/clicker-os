@@ -103,6 +103,7 @@ kStatus modCreateGroup(kdefSyms *def)
     /* continues as a KDS_SET */
  case  KDS_SET:
    sign("pushing namer %x",n);
+   kdsCaptureWrapper(n);
    modNamers=lCons(n,modNamers);
    return intleave(SUCCESS);
  case KDS_OBJECT: {
@@ -173,9 +174,7 @@ kStatus modAutoImportOne(kdsModule *mod, kdefSyms *def)
   sign("returned value %x",v.ptr);
   if (type==(KDS_ATOMIC|KDSA_POINTER))
 	rmodFindOwner(v.ptr,mod);
-  /*    errlog(KLOG_ERROR,KERR_SYMMISS,
-	"symbol %s belongs to no module!",def->name);
-  */
+
   sign("linking to %s",def->name);
   for (relocs=(dword*)def->value; relocs!=KMOD_RELOC_ENDOFLIST ;
        relocs = (dword*) xr.rel.next) {
@@ -242,6 +241,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
       if (!(modNamers=lCdr(modNamers)))
 	log(KLOG_ERROR,KERR_MODSTRUCT,"unbalanced group lines");
       anykey();
+      kdsReleaseWrapper(previous);
       // @list -- todo ...
       // need to change the regexp so that only ']' is picked up but other tokens
       // are still left @_@
@@ -252,6 +252,7 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 	  log(KLOG_SEVERE,KERR_MODSTRUCT,
 	      "unbalanced group lines after wrapper deletion");
       }
+      
       break;
     }
     case KDSX_IMPORT:

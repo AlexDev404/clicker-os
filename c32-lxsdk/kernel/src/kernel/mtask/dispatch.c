@@ -135,6 +135,7 @@ int irqSwitchFloatContextHandler(int no, void *data)
   } else {
     floatCpuRestore(floatOwner->floatState);
   }
+  return SUCCESS;
 }
 
 

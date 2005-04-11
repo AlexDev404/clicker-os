@@ -5,6 +5,7 @@
 #include <koLib/sets.h>
 #include <sys/ports.h>
 #include <koLib/mempool.h>
+#include <mem/import.moh>
 
 enum kdsDomainPreferences {
   KDOMAIN_DEFAULT=0,
@@ -35,4 +36,8 @@ typedef struct kdsDomain {
 #define kdsFree(dom, ptr) kDel(&(dom)->pool, ptr)
 
 
+void kimportRelease(moImportObject *it, void* mapping, 
+			   mmPages_t nbpages);
+void* kimportMap(moImportObject *it, mmAddr_t remote, 
+			unsigned from, mmPages_t nbpages);
 #endif

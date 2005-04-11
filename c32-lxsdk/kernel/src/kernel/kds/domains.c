@@ -15,14 +15,16 @@ extern client "sys.scheduler":events as thread;
 #include <sys/domains.h>
 #include <mem/pgareas.h>
 #include <mem/blocman.h>
+#include <mem/import.moh>
 #include <koLib/arrays.h>
 #include "noexport.h"
 
 enum domain_protocol {
   REMOTE_LOOKUP, // ask for the execution of a 'lookup' command
-  REMOTE_NO_VALUE,      // no such thing here.
-  REMOTE_ATOMIC_VALUE,  // lookup replies with an atomic value
-  REMOTE_FLAT_VALUE,    // lookup replies with an importable pointer
+  REMOTE_NO_VALUE,          // no such thing here.
+  REMOTE_ATOMIC_VALUE,      // lookup replies with an atomic value
+  REMOTE_EXPORTED_VALUE,    // lookup replies with an importable pointer
+  REMOTE_SUBSET,
 };
 
 extern bmObject pvHeap;
@@ -80,6 +82,41 @@ kStatus kdsCheckDomain(kdsNamer *namer)
 
   return !namer->dom->owner || 
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
+}
+
+kStatus _releaseRemoteWrapper(void* item)
+{
+  kdsWrapped *me=item;
+  kaStep("releasing KDS wrapper %x",item);
+  kfree(me);
+  return SUCCESS;
+}
+
+kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags)
+{
+  kdsWrapped* me=kalloc(KMEM_USER,sizeof(*me));
+  *me=(kdsWrapped){
+    wrapper: {
+      name:"<wrapper>",
+      dom: dom,
+      flags: flags|KDS_WRAPPED,
+      reference: reference,
+    } 
+  };
+  me->wrapper.attach=kaPushCleaner(me,_releaseRemoteWrapper);
+  return &me->namer;
+}
+
+moImportObject *_getImporter()
+{
+  sysGlocals* sg=getSysGlocals();
+  if (sg->kimport) return sg->kimport;
+  else {
+    moImportObject *importer=(moImportObject*)moLookup("import");
+    if (importer) sg->kimport=importer;
+    else kaStep(KERR_NOENT,"no importer object set up");
+    return importer;
+  }
 }
 
 kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
@@ -141,19 +178,65 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
       *type=KDS_ATOMIC|reply.data[0];
       ret.i=reply.data[1];
       break;
-    case REMOTE_FLAT_VALUE:
-      *type=KDS_ATOMIC|KDSA_ALPHA;
-      log(KLOG_DEBUG,0,"cannot handle flat value %x:%x so far",
-	  reply.code&0xfffff000,reply.data[1]);
+    case REMOTE_EXPORTED_VALUE: {
+      moObject* importer=_getImporter();
+      unsigned offset=reply.data[1]&0xFFF;
+      unsigned from=  (reply.data[1]>>12)&0x3FF;
+      unsigned pages= reply.data[1]>>22;
+      
+      void *mapped;
+      sign("now mapping %x[%i]#%i into %s@%x",
+	   reply.code&0xfffff000,from,pages,importer->_class->pname,importer);
+      anykey();
+      mapped=kimportMap(importer, mm_abs2mm(reply.code), from, pages);
+      *type=reply.data[0];
+      
       ret.str="<remote>";
       break;
     }
+    case REMOTE_SUBSET:
+      if (!kGetAction()) break;
+      ret.set=_wrapRemoteSubset(to,reply.data[0],reply.data[1]);
+      *type=KDS_SET;
+      break;
+    }
+
+    
   }
   }
   if (kpath!=path) kfree(kpath);
   leave();
   return ret;
 }
+
+void _handleLookup(struct _Msg *query, struct _Msg *reply)
+{
+  byte type;
+  kdsValue v=kdsLookup((kdsNamer*)query->data[1],
+		       (char*)query->data[0],&type);
+  switch(type) {
+  case KDS_INVALID:
+    reply->code=REMOTE_NO_VALUE;
+    return;
+  case KDS_ATOMIC|KDSA_ALPHA:
+    unsigned pdi=(v.i>>20)&0x3ff;
+    unsigned pti=v.i&0x003ff000;
+    unsigned off=v.i&0xfff;
+    unsigned len=strlen(v.str);
+    reply->code=REMOTE_EXPORTED_VALUE|
+      (pgFrameNopgCurrSpace()->directory[pdi]>>12);
+    reply->data[0]=type;
+    reply->data[1]=pti|off;
+    
+    break;
+  default:
+    reply->code=REMOTE_ATOMIC_VALUE;
+    break;
+  }
+  reply->data[0]=type;
+  reply->data[1]=v.i;
+}
+
 
 void kdsDomainThread(void)
 {
@@ -182,13 +265,7 @@ void kdsDomainThread(void)
 
     switch(query.code & 0xfff) {
     case REMOTE_LOOKUP: {
-      byte type;
-      kdsValue v=kdsLookup((kdsNamer*)query.data[1],
-			   (char*)query.data[0],&type);
-      reply.code=(type==KDS_INVALID)?REMOTE_NO_VALUE:
-	((type&KDS_ATOMIC)?REMOTE_ATOMIC_VALUE:REMOTE_FLAT_VALUE);
-      reply.data[0]=type;
-      reply.data[1]=v.i;
+      _handleLookup(&query,&reply);
       kpSend(replyto,&reply);
       break;
     }

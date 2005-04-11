@@ -25,7 +25,6 @@ struct userResolver {
 typedef struct sysGlocals {
   struct kThread *thread;       //!< thread-structure pointer. [norelease]
   struct kDispatcher *dispatch; //!< current thread dispatcher.[norelease]
-  /*!< BEWARE: this doesn't seem to work properly */
   
   struct pgSpace *space;        //!< related address space.    [norelease]
   char *dsp_buffer;             //!< kprint buffer.      [threadTerminate]
@@ -36,8 +35,8 @@ typedef struct sysGlocals {
 #ifdef __USING_EVENTS__
   struct glocalEvents *events; //!< [threadTerminate]
 #endif
-  //  struct kTrackerInternals *tracker; //!< TrackerExperiment.
   struct kAction *action; //!< the current action.
+  struct moImportObject *kimport; //!< local import structure.
 } sysGlocals;
 
 

@@ -48,7 +48,9 @@ group "ksyms" {
     defData:KERNEL_DATA_SEG,
     defCode:KERNEL_CODE_SEG,
     threads:NULL,
+#ifdef __USING_EVENTS__
     events:NULL,
+#endif
   };
 }
 

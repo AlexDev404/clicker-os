@@ -11,11 +11,12 @@
  **              pype - 17.04.01 - sysLock on register & setaction**
  ** pype - 17.06.01 - added unregister and test                   **
  ******************************************************************/
-#define __DEBUG__
+
 #include <sys/global.h>
 #include <sys/sos.h>
 #include <sys/showinfo.h>
 #include <sys/mutex.h>
+#include <sys/tracking.h>
 
 
 int _swapper(int no, void *data);
@@ -205,11 +206,14 @@ int _swapper(int no, void *data)
   if (!eventType && d->Active) {
     for (fkeys=0;fkeys<d->nbActions;fkeys++) {
       if (d->keyz[fkeys].action && dspTestKey(d->keyz[fkeys].key)) {
+	kAction showinfo;
 
+	kSetAction(&showinfo,"showinfo");
 	sign("launching action %x for key %2x",
 	     d->keyz[fkeys].action,d->keyz[fkeys].key);
 	d->keyz[fkeys].action(&(d->con),d->keyz[fkeys].key);
 	sign(" ok.\n");
+	kCompleteAction();
       }
     }
   }

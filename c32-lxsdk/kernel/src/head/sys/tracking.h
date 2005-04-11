@@ -51,6 +51,7 @@ typedef struct kAction {
   kaLogListener *listen; //!< immediately processes steps messages.
 } kAction;
 
+void kSetAction(struct kAction *action, char *pname);
 
 
 //! removes the current action, execute cleaners and discards the whole undo list
@@ -71,7 +72,7 @@ void kaStep(char* format, ...);
 
 
 
-
+#ifndef __EXPORTS_C
 #include <sys/thread.h>
 
 static inline void kaSetListener(kStringBuffer *storage, kaLogListener *fct)
@@ -157,6 +158,6 @@ static inline struct kAction* kDropAction(void)
   if (act) sg->action=act->prev;
   return act;
 }
-
+#endif
 
 #endif

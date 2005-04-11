@@ -16,6 +16,7 @@
 #define __NAMING_H
 #define __VIRTUAL_SETS__
 #include <koLib/sets.h>
+#include <sys/tracking.h>
 
 extern struct kdsDomain kdsMain;
 
@@ -140,6 +141,7 @@ typedef enum kdsNamerFlags {
 
   KDS_HAS_REVERSE_INDEX=4, //!< do we have a reverse (value->key) index?
   KDS_COMMON_SERIALS=8,    //!< Single "SERIALS" manager for all subsets
+  KDS_WRAPPED=0x20,        //!< this kdsNamer is just a wrapper.
   KDS_MOUNTED=0x40,
   KDS_UNIFORM=0x80         //!< All objects have the same structure
   /*!< this is implied if you register an Objects Recognizer... */
@@ -169,6 +171,31 @@ typedef struct kdsNamer {
   struct kdsRecognizer* oracle;
 } kdsNamer;
 
+typedef union kdsWrapped {
+  struct kdsNamer namer;
+  struct {
+    char *name;
+    void *reserved0;        //!< the 'parent' field is invalid for wrappers
+    struct kdsDomain *dom;  
+    kdsNamerFlags flags;
+    unsigned reference;     //!< the reference for remote/oracle.
+    kOperation *attach;     //!< the operation that created the wrapper.
+  } wrapper;
+} kdsWrapped;
+
+static inline void kdsCaptureWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kdsWrapped *w=(kdsWrapped*)n;
+    w->wrapper.attach->d.fct=NULL;
+    w->wrapper.attach=NULL;
+  }
+}
+
+static inline void kdsReleaseWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kfree(n);
+  }
+}
 
 //------------------------------------------------------------------------
 //! characters defining the end of a path item.

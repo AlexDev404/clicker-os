@@ -12,15 +12,9 @@
 #define __SETAVL_H
 
 #include <koLib/sets.h>
-#ifndef __MODULE__
+
 extern struct avl_class setAvlClass;
 extern struct setcursor_class setcAvlClass;
-#else
-#ifndef __MODULE_HELPER__
-extern struct avl_class *setAvlClass;
-extern struct setcursor_class *setcAvlClass;
-#endif
-#endif
 
 typedef struct avlNode avlNode;
 typedef struct avl_object avl_object;

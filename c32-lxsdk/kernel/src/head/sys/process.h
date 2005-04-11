@@ -98,8 +98,9 @@ struct kProcess {
 
   struct kresSegment *resources; //!< the resources segment.
   struct moObject *userSpace;    //!< the 'memory pool' for user-level.
+#ifdef __USING_EVENTS__
   struct eProcVars *events;     //!< known events, allocator, etc.
-
+#endif
   /** probably should be part of a 'process personnality' struct **/
 
   word defData,defCode;     //!< default code & data segments

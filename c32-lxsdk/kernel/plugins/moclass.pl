@@ -169,6 +169,7 @@ sub write_class_structure {
 #ifndef __MO_\U$classname\E_H
 #define __MO_\U$classname\E_H
 #include <mem/paging.h>
+#include <mem/moclass.h>
 
 typedef struct mo\u${classname}Object mo\u${classname}Object;
 ___

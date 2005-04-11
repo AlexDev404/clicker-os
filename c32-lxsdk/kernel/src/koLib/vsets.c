@@ -5,13 +5,18 @@
 
 #define __VIRTUAL_SETS__
 #include <sys/global.h>
-#include <koLib/sets.h>
 #include <sys/kalloc.h>
+#include <koLib/sets.h>
+
 #include <koLib/cursor.h>
+#include <koLib/setavl.h>
+#include <koLib/setBtree.h>
 #include <sys/error.h>
 #include <sys/display.h>
 #include <sys/naming.h>
 #include <sys/kdsobj.h>
+
+
 // some macros for easy alloc/free.
 #define new() kalloc(KMEM_KDS,sizeof(vset_object))
 #define delete(x) kfree(x);
@@ -197,7 +202,7 @@ kStatus vsetsKdsSetup()
 }
 
 
-extern set_class setAvlClass,setBtreeClass;
+
 
 /**** modinit_h ****/
 kStatus vsetsKdsCheck()
