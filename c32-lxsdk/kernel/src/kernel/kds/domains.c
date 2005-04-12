@@ -107,14 +107,14 @@ kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags)
   return &me->namer;
 }
 
-moImportObject *_getImporter()
+moObject *_getImporter()
 {
   sysGlocals* sg=getSysGlocals();
   if (sg->kimport) return sg->kimport;
   else {
-    moImportObject *importer=(moImportObject*)moLookup("import");
+    moObject *importer=(moObject*)moLookup("import");
     if (importer) sg->kimport=importer;
-    else kaStep(KERR_NOENT,"no importer object set up");
+    else kaStep("no importer object set up");
     return importer;
   }
 }
@@ -143,7 +143,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     /* we need to request a serialized enumeration and re-create a
      *  local enumerator for it
      */
-    static char *fake[]={"mem","port","irq","dma","features","drivers",NULL};
+    static char *fake[]={"magic","hello","features","drivers",NULL};
     ret.ptr=acNew(fake);
     *type=KDS_ATOMIC|KDSA_POINTER;
     sign("creating fake enumerator %x\n");
@@ -188,10 +188,10 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
       sign("now mapping %x[%i]#%i into %s@%x",
 	   reply.code&0xfffff000,from,pages,importer->_class->pname,importer);
       anykey();
-      mapped=kimportMap(importer, mm_abs2mm(reply.code), from, pages);
+      mapped=kimportMap((moImportObject*)importer, 
+			mm_abs2mm(reply.code), from, pages);
       *type=reply.data[0];
-      
-      ret.str="<remote>";
+      ret.str=mapped+offset;
       break;
     }
     case REMOTE_SUBSET:
@@ -218,23 +218,38 @@ void _handleLookup(struct _Msg *query, struct _Msg *reply)
   case KDS_INVALID:
     reply->code=REMOTE_NO_VALUE;
     return;
-  case KDS_ATOMIC|KDSA_ALPHA:
-    unsigned pdi=(v.i>>20)&0x3ff;
-    unsigned pti=v.i&0x003ff000;
-    unsigned off=v.i&0xfff;
+  case KDS_SET:
+    reply->code=REMOTE_SUBSET;
+    reply->data[0]=v.i;
+    reply->data[1]=v.set->flags;
+    return;
+  case KDS_ATOMIC|KDSA_ALPHA: {    
+    unsigned pdi=(l2a(v.i)>>22)&0x3ff;
+    unsigned pti=l2a(v.i)&0x003ff000;
+    unsigned off=l2a(v.i)&0xfff;
     unsigned len=strlen(v.str);
-    reply->code=REMOTE_EXPORTED_VALUE|
-      (pgFrameNopgCurrSpace()->directory[pdi]>>12);
-    reply->data[0]=type;
-    reply->data[1]=pti|off;
     
-    break;
+    log(KLOG_DEBUG,0,"str@%x, pdi=%i, pti=%i, off=%i, len=%i",
+	l2a(v.i),pdi,pti,off,len);
+    {
+      mmAddr_t master=pgFrameNo(pgCurrSpace()->directory[pdi]);
+      mmPages_t pages=((len>>12)+(len&0xfff)?1:0);
+
+      log(KLOG_DEBUG,0,"exporting %x as [%x]+%i #%i",
+	  v.i,master,pti>>12,pages);
+      reply->code=REMOTE_EXPORTED_VALUE|(master<<12);
+      reply->data[0]=type;
+      reply->data[1]=pti|off|(pages<<22);
+    }
+    return;
+  }
   default:
     reply->code=REMOTE_ATOMIC_VALUE;
-    break;
+    reply->data[0]=type;
+    reply->data[1]=v.i;
+    return;
   }
-  reply->data[0]=type;
-  reply->data[1]=v.i;
+
 }
 
 

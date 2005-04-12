@@ -414,7 +414,7 @@ static dword _objectLookup(kdsRecognizer* oracle, kdsObject obj,
     if (oracle && oracle->lookup) 
       return oracle->lookup(oracle, obj, action+1, type);
     else 
-      kaStep(KERR_NOENT, "missing oracle to handle lookup %x:%s",obj,action);
+      kaStep("missing oracle to handle lookup %x:%s",obj,action);
     break;
   }
   *type=KDS_INVALID;

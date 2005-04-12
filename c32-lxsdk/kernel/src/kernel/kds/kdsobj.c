@@ -222,7 +222,7 @@ kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj)
   if (me) kfree(me);
   if (myvstore) kfree(myvstore);
   if (wrapper) kfree (wrapper);
-
+  return xleave(kdsNamer*,NULL);
 }
 
 

@@ -23,6 +23,8 @@ client "sys.binterpreter":program as program;
 #include <sys/resource.h>
 #include <sys/tracking.h>
 
+#include <mem/import.moh>
+
 typedef enum syscodes{
   SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
   SC_PROC_EXEC,SC_PROC_GETPID
@@ -84,6 +86,13 @@ kStatus st1init(struct kMsg *m)
     sign("loading user program ...\n");
     anykey();
     programInit(&fakeFile);
+    {
+      moClass *cl=moFindClass("import");
+      moImportInit params={size:256};
+      
+      moImportObject *sys_importer=cl->create(cl,&params);
+      log(KLOG_LOG,0,"[import] created %s@%x",cl?cl->pname:"<noclass>",sys_importer);
+    }
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }

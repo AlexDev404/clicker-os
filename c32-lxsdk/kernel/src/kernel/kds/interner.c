@@ -88,7 +88,7 @@ char* kdsValidate(kdsDomain* dom,char *i)
     sign("old symbol validation aborted\n");
   } else {
     kdsBinding b;
-    kdsMakeBinding(i,i,KDS_ATOMIC|KDSA_POINTER,&b);
+    kdsMakeBinding(i,(unsigned)i,KDS_ATOMIC|KDSA_POINTER,&b);
     sign("recording association between %s and %x",i,i);
     vsetAdd(dom->interner->store,&b);
   }

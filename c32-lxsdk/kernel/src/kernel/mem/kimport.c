@@ -23,6 +23,12 @@ struct pgTablesCache {
   struct pgTablesCacheEntry cache[0];
 };
 
+/* In KISS mode, there's never page cache hit, thus trying to map N times
+ * the same page will result in N occurence of the page in the importer.
+ */
+
+//#define __KISS__
+
 //! returns the mapping for a given page table.
 /*! the page table's physical address will be used as a key within the
  *  cache. If the key cannot be found, a new entry is inserted. 
@@ -30,19 +36,26 @@ struct pgTablesCache {
 pgEntry* pgcacheMap(struct pgTablesCache *pgc, mmAddr_t table)
 {
   int idx=(table/PG_SIZE)%pgc->size;
-  
-  if (pgc->cache[idx].key==table) return pgc->cache[idx].tbl;
+  enter(DBMEM,"import::cachemap");
+  sign("checking if cache[%i] contains table %x...",idx,table);
+  if (pgc->cache[idx].key==table) return xleave(pgEntry*,pgc->cache[idx].tbl);
 
+  sign("cache[%i] has {%x=>%x}\n",idx,pgc->cache[idx].key,
+       pgc->cache[idx].tbl);
+  anykey();
   pgc->cache[idx]=(struct pgTablesCacheEntry){
     table,pgc->externs+idx*PG_TBL_ENTRIES
   };
   {
-    pgfList lst={table, table, NULL};
+    pgfList lst={table, table+1, NULL};
     vaddr_t vad=l2a(pgc->externs)+idx*PG_SIZE;
-    pgSetMap(vad,vad+PG_SIZE,&lst,PGMAP_SYSTEM);
+    sign("mapping %x at %x",table,vad);
+    if (!pgSetMap(vad,vad+PG_SIZE,&lst,PGMAP_SYSTEM)) {
+      errka(0,"unable to map the table");
+    }
   }
 
-  return pgc->cache[idx].tbl;
+  return xleave(pgEntry*,pgc->cache[idx].tbl);
 }
 
 
@@ -130,7 +143,10 @@ struct moImportObject {
 
 
 
-
+/** note that we do not keep frame address in the hash itself. 
+ *  it's sufficient to reference 'mappings' at the given slot number
+ *  to retrieve the mapping.
+ */
 static void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
 {
 #ifndef __KISS__
@@ -138,12 +154,15 @@ static void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
   if (hash->tbl[index].slot == EMPTY_SLOT) {
     hash->tbl[index].slot=slot;
     hash->tbl[index].next=EMPTY_SLOT;
+    sign("add {%x=>%i} under %i",frame,slot,index);
   } else if (hash->free!=EMPTY_SLOT){
     unsigned free=hash->free;
     for (; hash->tbl[index].next!=EMPTY_SLOT; index=hash->tbl[index].next);
     hash->tbl[index].next=free;
     hash->free=hash->tbl[free].next;
     hash->tbl[free]=(struct pagerefentry){slot,EMPTY_SLOT};
+    sign("add {%x=>%i} under %i",frame,slot,free);
+
   }
 #endif
 }
@@ -183,12 +202,16 @@ unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
 #ifndef __KISS__
   unsigned index=frame%hash->size;
   
+  enter(DBMEM|DBSUB,"import::findref");
   if (hash->tbl[index].slot==EMPTY_SLOT) index=EMPTY_SLOT;
+  sign("searching list for %x from %i:[",frame,index);
   for (;index!=EMPTY_SLOT && 
-	 pgFrameNo(mappings[index]) != frame; index=hash->tbl[index].next);
-  return index;
+	 pgFrameNo(mappings[hash->tbl[index].slot]) != frame; index=hash->tbl[index].next)
+    sign("%i(%i)=>%x,",index,hash->tbl[index].slot,mappings[hash->tbl[index].slot].raw);
+  sign("]");
+  return intleave(index);
 #else
-  return EMPTY_SLOT;
+  return intleave(EMPTY_SLOT);
 #endif
 }
 //! simply allocates a new region and map a 'message' on it.
@@ -207,17 +230,20 @@ static void _map(moImportObject *import, pgEntry *remote,
   pgfList *lst;
   int i; 
 
+  enter(DBMEM|DBPAGING,"import::domap");
   for (i=0;i<nbpages;i++) {
     frames[i]=pgFrameNo(remote[from+i]);
     _addref(&import->hash, frames[i],from+i);
   }
   
   lst=pgListPushTbl(NULL,frames,nbpages);
-  
+
+  sign("mapping %i pages from %x...",nbpages,import->base+zone*PG_SIZE);
   pgSetMap(import->base+zone*PG_SIZE,
 	   import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
   
   pgListDrop(lst);
+  leave();
 }
 
 
@@ -313,23 +339,28 @@ group "ksyms.kds" {
   void* public kimportMap(moImportObject *it, mmAddr_t remote, 
 			  unsigned from, mmPages_t nbpages) 
     {
-      pgEntry *remote_mapped=pgcacheMap(it->cache,remote);
-      unsigned zone=_findmatch(it, remote_mapped, nbpages, from);
-  
+      pgEntry *remote_mapped;
+      unsigned zone;
+      enter(DBMEM,"import::map");
+      remote_mapped=pgcacheMap(it->cache,remote);
+      sign("remote %x cached at %x\n",remote, remote_mapped);
+      zone=_findmatch(it, remote_mapped, nbpages, from);
+      sign("%x[%i]#%i matches cache[%i]\n",remote,from,nbpages,zone);
       if (zone==-1) {
 	zone=pgGetZone(&it->table, nbpages);
-	if (zone==-1) return NULL;
+	sign("allocated cache[%i]\n",zone);
+	if (zone==-1) return xleave(void*,NULL);
 	_map(it, remote_mapped, nbpages, from, zone);
       }
   
-      return a2l(it->base+PG_SIZE*zone);
+      return xleave(void*,a2l(it->base+PG_SIZE*zone));
     }
 }
 
 
 @moclass import {
-  create(mmPages_t size, moObject *pool=NULL, pgAttributes attr=PGMAP_READONLY,
-	 unsigned hashsize=231, unsigned cachesize=7) {
+  create(mmPages_t size, moObject *pool=NULL, pgAttributes attr=PGMAP_SYSCOPYONWRITE,
+	 unsigned hashsize=61, unsigned cachesize=7) {
     moImportObject *me=NULL;
     pgAreaInfo *area=NULL;
     
@@ -355,6 +386,7 @@ group "ksyms.kds" {
       single: PG_NIL,
       
     };
+
     me->hash=(struct pagerefs) {
       .size= hashsize,
       tbl:  kalloc(KMEM_USER, sizeof(struct pagerefentry)*size),
@@ -362,7 +394,11 @@ group "ksyms.kds" {
     if (!me->hash.tbl) goto fail;
     {
       unsigned i;
-      
+      /* entries 0..hsize are the hash */
+      for (i=0;i<me->hash.size; i++) {
+	me->hash.tbl[i].slot=EMPTY_SLOT;
+      }
+      /* entries over hsize are for collision lists */
       for (i=me->hash.size; i<size; i++) {
 	me->hash.tbl[i].next=i+1;
       }
@@ -371,9 +407,12 @@ group "ksyms.kds" {
     me->hash.free=me->hash.size;
     
     me->entries=pgMapEntry(me->base);
+    pgFreeZone(&me->table,0,me->size);
+
     return xleave(moImportObject*,me);
     
   fail:
+    log(KLOG_WARNING,0,"failed to create import@%x",me);
     if (area) pgaRelease(NULL, pgaBase(area), pgaLimit(area), 
 			 (moObject*)me, pool);
     if (me) {
@@ -406,7 +445,7 @@ kStatus moImportSetup()
   anykey();
   if (ok) {
     moClass *cl=moFindClass("import");
-    moImportInit params={size:2048};
+    moImportInit params={size:512};
 
     moImportObject *sys_importer=cl->create(cl,&params);
     log(KLOG_LOG,0,"[import] created %s@%x",cl?cl->pname:"<noclass>",sys_importer);

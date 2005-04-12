@@ -36,7 +36,7 @@ typedef struct sysGlocals {
   struct glocalEvents *events; //!< [threadTerminate]
 #endif
   struct kAction *action; //!< the current action.
-  struct moImportObject *kimport; //!< local import structure.
+  struct moObject *kimport; //!< local import structure.
 } sysGlocals;
 
 

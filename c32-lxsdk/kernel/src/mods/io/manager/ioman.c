@@ -212,7 +212,12 @@ kStatus init()
   if (!((dev=kdsLookup(system,"device",&type).set) && type==KDS_SET) &&
       !(dev=(kdsNamer*)kdsRegister(system,"device",KSET(NULL))))
     errsign(0,"cannot register system.device");
-  
+
+  /** for debug purposes only
+   */
+  kdsRegister(io,"hello",KSTR(kdsValidate(ioDomain,kdsIntern(ioDomain,"world"))));
+  kdsRegister(io,"magic",KINT(0xcafebabe));
+
   {
     int i;
     kdsNamer *store;
