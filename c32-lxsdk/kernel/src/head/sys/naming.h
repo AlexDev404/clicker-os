@@ -183,12 +183,13 @@ typedef union kdsWrapped {
   } wrapper;
 } kdsWrapped;
 
-static inline void kdsCaptureWrapper(kdsNamer* n) {
+static inline kdsNamer* kdsCaptureWrapper(kdsNamer* n) {
   if (n->flags&KDS_WRAPPED) {
     kdsWrapped *w=(kdsWrapped*)n;
     w->wrapper.attach->d.fct=NULL;
     w->wrapper.attach=NULL;
   }
+  return n;
 }
 
 static inline void kdsReleaseWrapper(kdsNamer* n) {

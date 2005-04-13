@@ -14,7 +14,7 @@
  **     processExcList loops :(                              **
  *************************************************************/
 @plugin "symbols.pl"
-//#define __PARANOIA__
+#define __PARANOIA__
 
 #include <sys/global.h>
 #include <sys/interrpt.h>
@@ -23,6 +23,7 @@
 #include <sys/error.h>
 #include <sys/mutex.h>
 #include <sys/io.h>
+#include <sys/tracking.h>
 #ifdef __IA32__
 #include <x86/descrtbl.h>
 #include <x86/paging.h>
@@ -324,8 +325,7 @@ void public irqDumpState(excCpuState *st)
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
 
-  if (switching)
-    kprintc(&logCon,"current switch level = %i\n",switching);
+  _dumpLog(kGetAction());
 
   kprintc(&logCon,"cs=%4x eip=%x eflags=%x\n",
 	st->cs,st->eip,st->flags);
@@ -339,6 +339,8 @@ void public irqDumpState(excCpuState *st)
   kprintc(&logCon,"exception %2x   error code %x\n",
 	st->number,st->errcode);
   kprintc(&logCon,"\xfa- -\xc4\xc4\xc4\xc4\xc4\xc4\xfa\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4-\xc4\xc4-\xfa\n");
+
+
 }
 
 

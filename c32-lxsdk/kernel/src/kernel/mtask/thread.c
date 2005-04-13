@@ -746,7 +746,7 @@ static void _crashTask()
   ia32Tss *crashed;
   int i=0;
   unsigned *dump;
-
+  SOS_show(2);
   log(KLOG_PANIC,0,"CRASH TASK ACTIVATED BY %4x",crashThread->ptrTss->back.raw);
   crashed=a2l(segGetBase(crashThread->ptrTss->back.raw));
   dump=(unsigned*) crashed;

@@ -95,6 +95,7 @@ kStatus _releaseRemoteWrapper(void* item)
 kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags)
 {
   kdsWrapped* me=kalloc(KMEM_USER,sizeof(*me));
+  memset(me,0,sizeof(*me));
   *me=(kdsWrapped){
     wrapper: {
       name:"<wrapper>",
@@ -197,11 +198,10 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     case REMOTE_SUBSET:
       if (!kGetAction()) break;
       ret.set=_wrapRemoteSubset(to,reply.data[0],reply.data[1]);
+      sign("wrapped %x into %x\n",reply.data[0],ret.set);
       *type=KDS_SET;
       break;
     }
-
-    
   }
   }
   if (kpath!=path) kfree(kpath);

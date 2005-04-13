@@ -3,7 +3,7 @@
 #include <sys/interrpt.h>
 #include <sys/io.h>
 #include <sys/display.h>
-//#include <einstein.h>
+#include <sys/tracking.h>
 #include <sys/sos.h>
 
 extern int skiplevel;
@@ -33,12 +33,26 @@ kStatus debugHandler(int code, void* data)
 
     enter(DBINT,"debugHandler");
     sign("config is %i",config);
+    SOS_show(1);
     kprintc(&(banners[1]),"%C<bug>",CON_GOTO(0,0));
     for (breakpoint=0;detects && breakpoint<4;
 	 detects=detects>>1,breakpoint++)
 	   if (detects%2) break;
 
+    if (breakpoint==4) {
+      /* for some odd reason, INT 01 was called and no debug register is set... */
+      log(KLOG_PANIC,0,"DEBUG exception with detects=%x, config=%x",
+	  getDebugDetects(),getDebugConfig());
+      _dumpLog(kGetAction());
+      return intleave(FAIL);
+    }
+
+
     kprintc(&(banners[1])," breakpoint %i -- ",breakpoint);
+    /*    while(inb(0x60)<128);
+	  while((c=inb(0x60))>128);
+	  skiplevel=-1;
+    */
     switch(breakpoint) {
     case 0: asm("mov %%dr0,%0":"=r"(addr)); break;
     case 1: asm("mov %%dr1,%0":"=r"(addr)); break;
@@ -48,15 +62,18 @@ kStatus debugHandler(int code, void* data)
     }
 
     kprintc(&(banners[1]),"@ %x",addr);
-    kprintc(&(banners[1]),"= %x",*((int*)a2l(addr)));
+    //    kprintc(&(banners[1]),"= %x",*((int*)a2l(addr)));
 
     while(inb(0x60)<128);
     while((c=inb(0x60))>128);
     skiplevel=-1;
 
     if (c==1) {
+      SOS_show(2);
       log(KLOG_LOG,0,"HARDWARE DEBUG %i@%x",breakpoint,addr);
       logBackTrace(stat->ebp);
+      while(inb(0x60)<128);
+      while((c=inb(0x60))>128);
     }
     if (c==55) SOS_exit();
     return intleave(SUCCESS);

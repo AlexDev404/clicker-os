@@ -147,7 +147,8 @@ struct moImportObject {
  *  it's sufficient to reference 'mappings' at the given slot number
  *  to retrieve the mapping.
  */
-static void _addref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
+static void _addref(struct pagerefs *hash, mmAddr_t frame,
+		    unsigned slot)
 {
 #ifndef __KISS__
   unsigned index=frame%hash->size;
@@ -198,18 +199,21 @@ void _unref(struct pagerefs *hash, mmAddr_t frame, unsigned slot)
 /*! 'mappings' is the 'import->entries' and 'frame' is the reference page frame
  *  to be searched.
  */
-unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) {
+unsigned _findref(struct pagerefs *hash, pgEntry *mappings, mmAddr_t frame) 
+{
 #ifndef __KISS__
   unsigned index=frame%hash->size;
   
   enter(DBMEM|DBSUB,"import::findref");
   if (hash->tbl[index].slot==EMPTY_SLOT) index=EMPTY_SLOT;
-  sign("searching list for %x from %i:[",frame,index);
+  sign("searching list (maps@%x) for %x from %i:[",
+       mappings,frame,index);
   for (;index!=EMPTY_SLOT && 
 	 pgFrameNo(mappings[hash->tbl[index].slot]) != frame; index=hash->tbl[index].next)
     sign("%i(%i)=>%x,",index,hash->tbl[index].slot,mappings[hash->tbl[index].slot].raw);
+
   sign("]");
-  return intleave(index);
+  return intleave(index!=EMPTY_SLOT?hash->tbl[index].slot:EMPTY_SLOT);
 #else
   return intleave(EMPTY_SLOT);
 #endif
@@ -233,7 +237,7 @@ static void _map(moImportObject *import, pgEntry *remote,
   enter(DBMEM|DBPAGING,"import::domap");
   for (i=0;i<nbpages;i++) {
     frames[i]=pgFrameNo(remote[from+i]);
-    _addref(&import->hash, frames[i],from+i);
+    _addref(&import->hash, frames[i],zone+i);
   }
   
   lst=pgListPushTbl(NULL,frames,nbpages);
@@ -242,7 +246,7 @@ static void _map(moImportObject *import, pgEntry *remote,
   pgSetMap(import->base+zone*PG_SIZE,
 	   import->base+(zone+nbpages)*PG_SIZE, lst, import->attr);
   
-  pgListDrop(lst);
+  kfree(lst);
   leave();
 }
 
@@ -252,23 +256,35 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
 {
 #ifndef __KISS__
   dword start, any, end;
-
-  /*************************/
-  /** FIND A BOTTOM MATCH **/
+  enter(DBMEM|DBSUB,"import::findmatch");
+  
+  /***********************
+   ** FIND A BOTTOM MATCH 
+   ** The 'bottom match' consist of a sequence of frames that start with the
+   ** remote[0] and goes on until remote[n]
+   **/
   if ((start=_findref(&import->hash,import->entries,
 		      pgFrameNo(remote[from])))!=EMPTY_SLOT
       && start+nbpages < PG_TBL_ENTRIES) {
     int i=0;
     pgEntry *ps=&import->entries[start];
+    sign("bottom match of %i pages starting at %i\n",nbpages,start);
     /* we have a map for the first page already, let's see if we can
      *  reuse this for the whole mapping ...
      */
-    while (i < nbpages && pgIsPresent(ps[i]) && 
-	   pgFrameNo(ps[i]) == pgFrameNo(remote[from+i]))
+    while (i < nbpages) {
+      if (!pgIsPresent(ps[i])) {sign("?(%x)",ps[i].raw); break;}
+      if (pgFrameNo(ps[i]) != pgFrameNo(remote[from+i])) {
+	sign("X(%x!=%x)",ps[i].raw,remote[from+i].raw);
+	break;
+      }
+      sign("#");
       i++;
+    }
+    sign("%i pages match\n",i);
     if (i == nbpages) {
       // the full mapping is there. no additionnal stuff required
-      return start;
+      return intleave(start);
     } else if (pgIsFree(ps[i]) && 
 	       (pgZoneFlags(ps[i])==PG_HEAD) &&
 	       pgZoneSize(ps[i]) >= (nbpages-i)) {
@@ -276,7 +292,7 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       _unlink_zone(import->table,ps+i,(void*) -1);
       _map(import, remote, nbpages-i, from+i, start+i);
       pgFreeZone(&import->table, start+nbpages, nbpages);
-      return start;
+      return intleave(start);
     }
   }
 
@@ -287,14 +303,16 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       && end >= nbpages) {
     int i=0;
     pgEntry *pe=&import->entries[end];
+    sign("top match of %i pages starting at %i\n",nbpages,end);
     /* we have a match for the last page already, let's see if we
      *  can extend 
      */
     while (i < nbpages && pgIsPresent(pe[-i]) &&
 	   pgFrameNo(pe[-i]) == pgFrameNo(remote[from+nbpages-i]))
       i++;
+    sign("%i pages match\n",i);
     if (i == nbpages) {
-      return end-nbpages;
+      return intleave(end-nbpages);
     } else if (pgIsFree(pe[-i]) && 
 	       pgZoneFlags(pe[-i])==PG_TAIL &&
 	       pgZoneSize(pe[pgZoneHead(pe[-i])]) >= (nbpages-i)) {
@@ -303,11 +321,11 @@ static unsigned _findmatch(moImportObject *import, pgEntry *remote,
       _unlink_zone(&import->table, &import->entries[host], (void*)-1);
       _map(import, remote, nbpages-i, from, end-nbpages);
       pgFreeZone(&import->table,host,(end-nbpages)-host);
-      return end-nbpages;
+      return intleave(end-nbpages);
     }
   }
 #endif
-  return -1;
+  return intleave(-1);
 }
 
 
@@ -441,7 +459,6 @@ kStatus moImportSetup()
 {
   kStatus ok=moRegisterClass(&moImportCoreClass);
   enter(DBINIT,"import::init");
-  skiplevel=-1;
   anykey();
   if (ok) {
     moClass *cl=moFindClass("import");

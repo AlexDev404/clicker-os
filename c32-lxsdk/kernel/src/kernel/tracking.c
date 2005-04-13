@@ -108,8 +108,10 @@ void _performOperations(@list(kOperation*) lst)
     kOperation *op=car lst;
     koList *next=cdr lst;
     
-    if ((void*)op->d.fct>(void*)PG_SIZE) op->d.fct(op->d.item);
-    else {
+    if ((void*)op->d.fct>(void*)PG_SIZE) {
+      kaStep("cleanup: %x(%x)",op->d.fct,op->d.item);
+      op->d.fct(op->d.item);
+    } else {
       if (op->d.fct)
 	log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
     }

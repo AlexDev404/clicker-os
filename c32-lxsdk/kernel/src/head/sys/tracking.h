@@ -120,9 +120,11 @@ static inline void kaPushUndo(void *item, kResumeFct *resume) {
  */
 static inline kOperation* kaPushCleaner(void *item, kResumeFct *resume) {
   struct sysGlocals *sg=getSysGlocals();
-  koList *operation=lCons(item,(koList*)resume);
-  sg->action->cleaner=lCons(operation,sg->action->cleaner);
-  return (kOperation*)operation;
+  kOperation *op=(kOperation*)lCons(0,0);
+  op->d.item=item;
+  op->d.fct=resume;
+  sg->action->cleaner=lCons(op,sg->action->cleaner);
+  return (kOperation*)op;
 }
 
 //! adds an error message to the list. The message will simply

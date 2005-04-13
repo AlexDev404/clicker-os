@@ -21,6 +21,7 @@ client "display":box as print;
 #include <sys/kds.h>
 #include <koLib/cursor.h>
 #include <koLib/strbuff.h>
+#include <sys/domains.h>
 
 #include "noexport.h"
 
@@ -243,15 +244,23 @@ void dbknBottomPannel(console *con)
     }
     case KDS_SET:    {
       kdsNamer *x;
-      sign("showing set\n");
       kprintc(con,"@0x%x",currBinding.value.i);
       if ( (x=currBinding.value.set) ) {
-	kprintc(con,"%C{ user=%s, reversed index=%c, serial=%x, %i entries}",
-		CON_GOTO(2,22),
-		kdsUserAccess[x->flags & KDS_ACCESSMASK],
-		(x->flags & KDS_HAS_REVERSE_INDEX)?'Y':'N',
-		x->serial,
-		x->store->items);
+	sign("showing set@%x (store@%x)\n",x,x->store);
+	if (x->flags&KDS_WRAPPED) {
+	  kprintc(con,"%C{ user=%s, <remote to %s@%x> }",
+		  CON_GOTO(2,22),
+		  kdsUserAccess[x->flags & KDS_ACCESSMASK],
+		  x->dom->name,((kdsWrapped*)x)->wrapper.reference
+		  );
+	} else {
+	  kprintc(con,"%C{ user=%s, reversed index=%c, serial=%x, %i entries}",
+		  CON_GOTO(2,22),
+		  kdsUserAccess[x->flags & KDS_ACCESSMASK],
+		  (x->flags & KDS_HAS_REVERSE_INDEX)?'Y':'N',
+		  x->serial,
+		  x->store?x->store->items:-1);
+	}
       }
       break;
     }
@@ -325,6 +334,7 @@ static void _enter(console *con, char k)
   enter(DBMISC|DBSUB|DBNFO,"dbkn::enter");
 
   //  v=kdsLookup(currNamer,displayedNames[currIndex],&b);
+  kdsReleaseWrapper(currNamer);
   if ((b & KDS_TYPEMASK)==KDS_SET ||
       (b & KDS_TYPEMASK)==KDS_OBJECT) {
     int l=strlen(path);
@@ -341,7 +351,7 @@ static void _enter(console *con, char k)
     if ((b&KDS_TYPEMASK)==KDS_SET) {
       sign("moving current Namer\n");
       currBinding.key.kdsFlags=KDS_INVALID;
-      currNamer=v.set;
+      currNamer=kdsCaptureWrapper(v.set);
       suffix[0]='*'; suffix[1]=0;
     } else {
 	/* suffix is
