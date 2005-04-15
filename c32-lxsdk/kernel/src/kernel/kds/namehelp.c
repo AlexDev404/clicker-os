@@ -134,6 +134,7 @@ kdsDomain kdsMain = {
     heap: NULL,
   },
   interner: NULL,
+  owner:NULL,
 };  
 
 

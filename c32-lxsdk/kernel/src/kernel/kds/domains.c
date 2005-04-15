@@ -83,6 +83,10 @@ kStatus kdsCheckDomain(kdsNamer *namer)
   if (!getSysGlocals()->thread) errlog(KLOG_WARNING,0,"<checkdom> no local thread so far");
 #endif  
 
+  if (namer->dom!=&kdsMain && *(((char*)namer->dom)-8) != 'K')
+    log(KLOG_PANIC,0,"wrong signature %s for domain@%x of namer@%x",
+	((char*)namer->dom)-8,namer->dom,namer);
+
   return !namer->dom->owner || 
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
 }
@@ -90,6 +94,7 @@ kStatus kdsCheckDomain(kdsNamer *namer)
 kStatus _releaseRemoteWrapper(void* item)
 {
   kdsWrapped *me=item;
+  memcpy(((void*)me)-8,"BLOC",4);
   kaStep("auto-releasing KDS wrapper %x",item);
   kfree(me);
   return SUCCESS;
@@ -99,6 +104,7 @@ kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags,
 {
   kdsWrapped* me=kalloc(KMEM_USER,sizeof(*me));
   memset(me,0,sizeof(*me));
+  memcpy(((void*)me)-8,"WRAP",4);
   *me=(kdsWrapped){
     wrapper: {
       name:"<wrapper>",
@@ -333,7 +339,7 @@ void _handleEnumerate(struct _Msg *query, struct _Msg *reply)
     else if (reply->code!=master)
       break;
   }
-  log(KLOG_DEBUG,0,"%i items enumerated",i+1);
+  log(KLOG_DEBUG,0,"%i items enumerated",i);
   reply->code|=b?REMOTE_PARTIALENUM:REMOTE_ENUMERATED;
   reply->data[0]=i;
   c->_class->kill(c);
@@ -403,6 +409,8 @@ group "ksyms.kds" {
       kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
       enter(DBKDS,"domain::domain");
       if (!me) errsign(KERR_NOMEM,"cannot create new domain");
+
+      memcpy(((void*)me)-8,"KDOM",4);
   
       me->name=kdsIntern(&kdsMain,pname);
       me->xchg=kpCreate(KPORT_INACTIVE);

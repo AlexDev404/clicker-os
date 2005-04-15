@@ -79,11 +79,15 @@ void dbKdsNaming(console *con);
 static inline kdsNamer* _captureWrapper(kdsNamer* n) {
   if (n->flags&KDS_WRAPPED) {
     kdsWrapped *w=kalloc(KMEM_KERNEL,sizeof(*w));
+    log(KLOG_DEBUG,0,"dbkn: capture %s@%x as %x",
+	n->dom->name,n,w);
     w->namer=*n;
     w->wrapper.attach->d.fct=NULL;
     w->wrapper.attach=NULL;
     w->namer.parent=currNamer;
+    memcpy(((void*)n)-8,"BLOC",4);
     kfree(n);
+    return w;
   }
   return n;
 }
@@ -469,8 +473,9 @@ void dbKdsNaming(console *con)
   dbknNamesList(con);
   dbknRefreshCurrent(con);
 
-  dbknBottomPannel(con);
   dbknSidePannel(con);
+  dbknBottomPannel(con);
+
   sign("registering actions\n");
     nfoSetAction(MVUP_SCANCODE,_moveUp);
     nfoSetAction(MVDN_SCANCODE,_moveDn);

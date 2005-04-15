@@ -137,8 +137,6 @@ group "ksyms.kAction" {
       action->cleaner=NULL;
       action->_class=NULL;
       if (action->prev) {
-	log(KLOG_DEBUG,0,"nesting action %s@%x into %s@%x",
-	    pname,action, sg->action->pname, sg->action);
 	action->logger=action->prev->logger;
 	action->listen=action->prev->listen;
 	kaStep("[starting %s]",pname);
