@@ -341,6 +341,7 @@ group "ksyms.kds" {
       int i;
       dword zone=(from-it->base)/PG_SIZE;
 
+      pgLockMap();
       pgGetMap(from, to, frames);
       pgSetMap(from, to, NULL, PGMAP_UNMAPPED);
 
@@ -348,6 +349,7 @@ group "ksyms.kds" {
       for (i=0; i<nbpages; i++) {
 	_unref(&it->hash, frames[i], zone+i); 
       }
+      pgUnlockMap();
     }
 
   //! do a mapping.
@@ -360,18 +362,52 @@ group "ksyms.kds" {
       pgEntry *remote_mapped;
       unsigned zone;
       enter(DBMEM,"import::map");
+      pgLockMap();
+
       remote_mapped=pgcacheMap(it->cache,remote);
       sign("remote %x cached at %x\n",remote, remote_mapped);
       zone=_findmatch(it, remote_mapped, nbpages, from);
       sign("%x[%i]#%i matches cache[%i]\n",remote,from,nbpages,zone);
+
       if (zone==-1) {
 	zone=pgGetZone(&it->table, nbpages);
 	sign("allocated cache[%i]\n",zone);
-	if (zone==-1) return xleave(void*,NULL);
+	if (zone==-1) {
+	  pgUnlockMap();
+	  return xleave(void*,NULL);
+	}
 	_map(it, remote_mapped, nbpages, from, zone);
       }
-  
+
+      pgUnlockMap();
       return xleave(void*,a2l(it->base+PG_SIZE*zone));
+    }
+
+  void* public kimportXmap(moImportObject *it, mmAddr_t remote,
+			   unsigned from, mmPages_t nbpages, pgAttributes attr)
+    {
+      pgEntry *remote_mapped;
+      unsigned zone;
+      enter(DBMEM,"import::map");
+      pgLockMap();
+      remote_mapped=pgcacheMap(it->cache,remote);
+      sign("remote %x cached at %x\n",remote, remote_mapped);
+
+      zone=pgGetZone(&it->table, nbpages);
+      if (zone==-1) {
+	  pgUnlockMap();
+	  return xleave(void*,NULL);
+      }
+      {
+	pgAttributes save=it->attr;
+	it->attr=attr;
+	_map(it, remote_mapped, nbpages, from, zone);
+	it->attr=save;
+      }
+
+      pgUnlockMap();
+      return xleave(void*,a2l(it->base+PG_SIZE*zone));
+      
     }
 }
 

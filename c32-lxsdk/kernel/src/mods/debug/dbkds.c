@@ -72,6 +72,29 @@ int currIndex=0,maxIndex=0;
 
 void dbKdsNaming(console *con);
 
+/** we use a special capture function that makes the wrapper KMEM_KERNEL
+ *  no choice but doing this since we want the panel to work regardless
+ *  of the process that uses it.
+ */
+static inline kdsNamer* _captureWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kdsWrapped *w=kalloc(KMEM_KERNEL,sizeof(*w));
+    w->namer=*n;
+    w->wrapper.attach->d.fct=NULL;
+    w->wrapper.attach=NULL;
+    w->namer.parent=currNamer;
+    kfree(n);
+  }
+  return n;
+}
+
+static inline void _releaseWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kfree(n);
+  }
+}
+
+
 
 //! reads the current item again and refreshs currBinding
 void dbknRefreshCurrent(console *con)
@@ -140,8 +163,6 @@ void dbknRefreshAll()
     kdsBinding *b=NULL;
 
     sign("namer->store=%x\n",currNamer->store);
-    sign("namer->active store class=%x\n",currNamer->store->active);
-    sign("namer->active set = %x\n",currNamer->store->set);
     sign("suffix is now [%s]",suffix);
     c=kdsLookup(currNamer,suffix,NULL).ptr;
     if (c) {
@@ -170,9 +191,11 @@ void dbknSidePannel(console *con)
   kprintc(con,"%Cseq=%x",CON_GOTO(67,7),currNamer?currNamer->serial:0);
   if (currNamer && currNamer->store) {
     kprintc(con,"%Cstore:",CON_GOTO(67,9));
-    kprintc(con,"%C nb=%x",CON_GOTO(67,10),currNamer->store->items);
-    kprintc(con,"%Cmax=%x",CON_GOTO(67,11),currNamer->store->vclass->maxitems);
-    kprintc(con,"%Cset@%x",CON_GOTO(67,12),currNamer->store->set);
+    kprintc(con,"%C nb=%x",CON_GOTO(67,10),kdsCountItems(currNamer));
+    if (!(currNamer->flags&KDS_WRAPPED)) {
+      kprintc(con,"%Cmax=%x",CON_GOTO(67,11),currNamer->store->vclass->maxitems);
+      kprintc(con,"%Cset@%x",CON_GOTO(67,12),currNamer->store->set);
+    }
   }
   kprintc(con,"%Croot@%x",CON_GOTO(67,20),kdsMain);
   kprintc(con,"%Cup@%x",CON_GOTO(67,13),currNamer->parent);
@@ -329,12 +352,15 @@ static void _moveDn(console *con, char k)
 
 static void _enter(console *con, char k)
 {
-  kdsValue v=currBinding.value;
-  byte b=currBinding.key.kdsFlags & KDS_TYPEMASK;
+  kdsValue v;
+  byte b;
   enter(DBMISC|DBSUB|DBNFO,"dbkn::enter");
 
-  //  v=kdsLookup(currNamer,displayedNames[currIndex],&b);
-  kdsReleaseWrapper(currNamer);
+  /** make sure we have up to date binding */
+  dbknRefreshCurrent(con);
+  v=currBinding.value;
+  b=currBinding.key.kdsFlags & KDS_TYPEMASK;
+
   if ((b & KDS_TYPEMASK)==KDS_SET ||
       (b & KDS_TYPEMASK)==KDS_OBJECT) {
     int l=strlen(path);
@@ -348,10 +374,10 @@ static void _enter(console *con, char k)
 	memcpy(&(path[l-1]),displayedNames[currIndex],((l+l2<80)?l+l2:80)-l+1);
       }
     }
-    if ((b&KDS_TYPEMASK)==KDS_SET) {
-      sign("moving current Namer\n");
+    if ((b&KDS_TYPEMASK)==KDS_SET && v.set) {
+      kaStep("moving current Namer %x->%x\n",currNamer,v.set);
       currBinding.key.kdsFlags=KDS_INVALID;
-      currNamer=kdsCaptureWrapper(v.set);
+      currNamer=_captureWrapper(v.set);
       suffix[0]='*'; suffix[1]=0;
     } else {
 	/* suffix is
@@ -397,7 +423,9 @@ static void _parent(console *con, char k)
     suffix[0]='*';
     suffix[1]=0;
   } else {
-    currNamer=currNamer->parent;
+    kdsNamer *parent=currNamer->parent;
+    _releaseWrapper(currNamer);
+    currNamer=parent;
   }
 
   if (currNamer->parent!=currNamer) {

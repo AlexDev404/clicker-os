@@ -162,9 +162,12 @@ static void do_switch(kDispatcher *me, kThread *from, kThread* to)
   dumpDispatcher();
   if (from!=to && to!=NULL) {
     switching++;
+
+#ifdef __PARANOIA__
     if (from->TSS_ID!=kCurrentTask()) 
       log(KLOG_WARNING,0,"switching out of %4x, will get back to %4x (%x)",
 	  kCurrentTask(),from->TSS_ID,from);
+#endif
 
     kSaveCpuCtx(&(from->cpuState),from->ptrTss);
     kRestoreCpuCtx(to->ptrTss,&(to->cpuState));
@@ -317,9 +320,8 @@ group "ksyms.thread" {
 	  me->quantum=1;
 	  me->curr=haltTask;
 	  sign("oops. no successor !?\n");
-	  /*	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i)",
-		  old->schedvars[0]);
-	  */
+	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i:%x,%x)",
+				old->schedvars[0],me->queue,me->urg);
 	  if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
 	}
 	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;

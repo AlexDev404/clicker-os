@@ -180,8 +180,18 @@ typedef union kdsWrapped {
     kdsNamerFlags flags;
     unsigned reference;     //!< the reference for remote/oracle.
     kOperation *attach;     //!< the operation that created the wrapper.
+    unsigned nbitems;
   } wrapper;
 } kdsWrapped;
+
+static inline unsigned kdsCountItems(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kdsWrapped *w=(kdsWrapped*)n;
+    return w->wrapper.nbitems;
+  } else {
+    return n->store->items;
+  }
+}
 
 static inline kdsNamer* kdsCaptureWrapper(kdsNamer* n) {
   if (n->flags&KDS_WRAPPED) {

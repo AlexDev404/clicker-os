@@ -2572,3 +2572,28 @@ Hmm	I have trouble on avl. real hardware:
 	Hm. Fixed several things about the scheduler, re-enabled priorities,
 	The video server now supports both 32bpp and 24bpp.
 	
+15.04.05
+	Still working on the kdsDomain thing and trying to have subsets 
+	enumerated properly. I managed to have strings (or any long stuff)
+	copied from a 'provider' domain to a 'requestor' domain, but 
+	enumeration better works when the caller provides the buffer (so
+	we need to have it mapped r/w in the message receiver).
+	
+	Once the 'enumeration list' will be received, we'll still have to
+	sweep the list and 'import' every strings that are in. It might
+	be highly interresting (though i have no clue of how it could be done
+	atm) to allow such keys to be reused 'as is' by the caller.
+
+	The KDS debug pannel needs a bit of cleanup to avoid toying directly
+	with the (non-existant) store of wrapped namers.
+	
+	Managed to have the list transmitted, but the fact dbkds executes
+	in unpredictable address spaces makes the thing even trickier to
+	handle...
+	
+	1c4ad(checkdomain)
+	1935a(lookup)
+	3d405c(.dbkds+154) "currBinding.value=kdsLookup(currNamer, request,&b)"
+	3d4cba(.dbkds+db2) "dbknBottomPannel(con);"
+	3d4b6d(.dbkds+c65) "dbKdsNaming(con);"
+	adca(showinfo)

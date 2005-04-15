@@ -325,8 +325,6 @@ void public irqDumpState(excCpuState *st)
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
 
-  _dumpLog(kGetAction());
-
   kprintc(&logCon,"cs=%4x eip=%x eflags=%x\n",
 	st->cs,st->eip,st->flags);
   kprintc(&logCon,"cr0=%x cr2=%x cr3=%x\n",cr0,cr2,pgGetDirectoryAddress());
@@ -405,6 +403,8 @@ int irqDefaultHandler (int no, void *data)
 	irqDumpState((excCpuState*)no);
 	if ((((excCpuState*)no)->cs&3)==0)
 	  logBackTrace(((excCpuState*)no)->ebp);
+	
+	_dumpLog(kGetAction());
 
 	fatal("unexpected interrupt");
 	return intleave(SUCCESS); // just to make the compiler quiet.

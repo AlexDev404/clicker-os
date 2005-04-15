@@ -186,7 +186,8 @@ static kStatus _sender_deposit(kpPort *kp, struct _Msg *msg)
     next:kp->pending,
   };
   kp->pending=&th->mbox;
-  
+  /** make sure the thread is no longer 'urgent' (since it yields) */
+  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
   threadSuspendAny(th);
   if (th->mbox.type!=KHOLDER_MSGDROPPED)
     return SUCCESS;
@@ -346,8 +347,11 @@ group "ksyms.events" {
 		h->type,h);
 	  }
 	} else {
+	  kThread *th=getSysGlocals()->thread;
 	  sign("waiting for a message on port %i ...",kpid);
 	  kp->state|=KPORT_LISTENING;
+	  /** make sure the thread is no longer 'urgent' (since it yields) */
+	  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
 	  threadSuspend();
 	  sign("retrieving message.");
 	  *msg=getSysGlocals()->thread->mbox.msg;

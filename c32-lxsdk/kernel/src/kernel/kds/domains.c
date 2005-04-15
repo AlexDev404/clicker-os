@@ -5,7 +5,7 @@
  ********************************************************************/
 @plugin "moclass.pl","symbols.pl","client.pl"
 
-extern client "sys.scheduler":events as thread;
+  extern client "sys.scheduler":events as thread;
 
 #include <sys/global.h>
 #include <sys/naming.h>
@@ -20,11 +20,14 @@ extern client "sys.scheduler":events as thread;
 #include "noexport.h"
 
 enum domain_protocol {
-  REMOTE_LOOKUP, // ask for the execution of a 'lookup' command
+  REMOTE_LOOKUP=0, // ask for the execution of a 'lookup' command
   REMOTE_NO_VALUE,          // no such thing here.
   REMOTE_ATOMIC_VALUE,      // lookup replies with an atomic value
   REMOTE_EXPORTED_VALUE,    // lookup replies with an importable pointer
   REMOTE_SUBSET,
+  REMOTE_ENUMERATE=0x10,    // ask for a namer enumeration
+  REMOTE_ENUMERATED,             // here comes enumeration.
+  REMOTE_PARTIALENUM,            // here comes part of the enumeration.
 };
 
 extern bmObject pvHeap;
@@ -87,12 +90,12 @@ kStatus kdsCheckDomain(kdsNamer *namer)
 kStatus _releaseRemoteWrapper(void* item)
 {
   kdsWrapped *me=item;
-  kaStep("releasing KDS wrapper %x",item);
+  kaStep("auto-releasing KDS wrapper %x",item);
   kfree(me);
   return SUCCESS;
 }
 
-kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags)
+kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags, unsigned nbitems)
 {
   kdsWrapped* me=kalloc(KMEM_USER,sizeof(*me));
   memset(me,0,sizeof(*me));
@@ -102,9 +105,12 @@ kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags)
       dom: dom,
       flags: flags|KDS_WRAPPED,
       reference: reference,
+      nbitems: nbitems,
     } 
   };
   me->wrapper.attach=kaPushCleaner(me,_releaseRemoteWrapper);
+  kaStep("created local wrapper %x for set %s@%x",
+	 me,dom->name,reference);
   return &me->namer;
 }
 
@@ -119,6 +125,58 @@ moObject *_getImporter()
     return importer;
   }
 }
+
+mmAddr_t _export(vaddr_t va, unsigned length, unsigned *to)    
+{
+  unsigned pdi=(va>>22)&0x3ff;
+  unsigned pti=va&0x003ff000;
+  unsigned off=va&0xfff;
+  mmPages_t len=PG_ALNDN(va+length)-PG_ALNDN(va)+1;
+  mmAddr_t master;
+    
+  log(KLOG_DEBUG,0,"local@%x, pdi=%i, pti=%i, off=%i, len=%i",
+      va,pdi,pti>>12,off,len);
+  
+  master=pgFrameNo(pgCurrSpace()->directory[pdi]);
+  
+  log(KLOG_DEBUG,0,"exporting %x as [%x]+%i #%i",va,master,pti>>12,len);
+  *to=pti|off|(len<<22);
+  return mm_mm2abs(master);
+}
+
+
+void* _import(unsigned master, unsigned exported)
+{
+  moObject* importer=_getImporter();
+  unsigned offset=exported&0xFFF;
+  unsigned from=  (exported>>12)&0x3FF;
+  unsigned pages= exported>>22;
+  void *mapped;
+  
+  sign("now mapping %x[%i]#%i into %s@%x",
+       master&0xfffff000,from,pages,importer->_class->pname,importer);
+  anykey();
+  mapped=kimportMap((moImportObject*)importer, 
+		    mm_abs2mm(master), from, pages);
+  return (mapped?mapped+offset:NULL);
+}
+
+void* _wimport(unsigned master, unsigned exported)
+{
+  moObject* importer=_getImporter();
+  unsigned offset=exported&0xFFF;
+  unsigned from=  (exported>>12)&0x3FF;
+  unsigned pages= exported>>22;
+  void *mapped;
+  
+  sign("now mapping %x[%i]#%i into %s@%x",
+       master&0xfffff000,from,pages,importer->_class->pname,importer);
+  anykey();
+  mapped=kimportXmap((moImportObject*)importer, 
+		     mm_abs2mm(master), from, pages,PGMAP_SYSTEM);
+  return (mapped?mapped+offset:NULL);
+}
+
 
 kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 			 char *path, byte *type)
@@ -141,13 +199,40 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 
   switch(path[strlen(path)-1]) {
   case '*': {
+    struct _Msg query = {
+      code: REMOTE_ENUMERATE,
+      data: {(unsigned)kpath,
+	     (target->flags&KDS_WRAPPED)?
+	     ((kdsWrapped*)target)->wrapper.reference:(unsigned)target
+      },
+    }, reply;
     /* we need to request a serialized enumeration and re-create a
      *  local enumerator for it
      */
+
+    char **keys=kalloc(KMEM_USER,sizeof(char*)*(kdsCountItems(target)+2));
     static char *fake[]={"magic","hello","features","drivers",NULL};
-    ret.ptr=acNew(fake);
+    unsigned i;
+    query.code|=_export(l2a(keys),sizeof(char*)*(kdsCountItems(target)+2),
+			query.data+2);
+    *keys=kdsCountItems(target);
+    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)\n",
+	to->name,query.code,to->xchg,replyto);
+    anykey();
+    kpSwap(to->xchg,&query, replyto, &reply);
+    log(KLOG_LOG,0,"%s:// replied with %x %x %x",
+	to->name,reply.code, reply.data[0],reply.data[1]);
+
+    keys[2+reply.data[0]]=NULL;
+    sign("importing %i keys:\n",reply.data[0]);
+    for (i=0;i<reply.data[0];i++) {
+      sign("@ %x=",keys[1+i]);
+      keys[1+i]=_import(reply.code,keys[1+i]);
+      sign("<%s>\n",keys[1+i]);
+    }
+    ret.ptr=acNew(keys+1);
     *type=KDS_ATOMIC|KDSA_POINTER;
-    sign("creating fake enumerator %x\n");
+    sign("\ncreating enumerator %x\n",ret.ptr);
     break;
   }
   case '$': {
@@ -161,14 +246,16 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
   default:{
     struct _Msg query={
       code: REMOTE_LOOKUP,
-      data: {(unsigned)kpath,(unsigned)target},
+      data: {(unsigned)kpath,
+	     (target->flags&KDS_WRAPPED)?
+	     ((kdsWrapped*)target)->wrapper.reference:(unsigned)target},
     }, reply;
-
-    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)\n",
+    
+    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)",
 	to->name,query.code,to->xchg,replyto);
     anykey();
     kpSwap(to->xchg,&query, replyto, &reply);
-    log(KLOG_LOG,0,"%s:// replied with %x %x %x",
+    log(KLOG_LOG,0,"%s:// replied with %x %x %x\n",
 	to->name,reply.code, reply.data[0],reply.data[1]);
     switch(reply.code&0xfff) {
     case REMOTE_NO_VALUE:
@@ -179,25 +266,13 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
       *type=KDS_ATOMIC|reply.data[0];
       ret.i=reply.data[1];
       break;
-    case REMOTE_EXPORTED_VALUE: {
-      moObject* importer=_getImporter();
-      unsigned offset=reply.data[1]&0xFFF;
-      unsigned from=  (reply.data[1]>>12)&0x3FF;
-      unsigned pages= reply.data[1]>>22;
-      
-      void *mapped;
-      sign("now mapping %x[%i]#%i into %s@%x",
-	   reply.code&0xfffff000,from,pages,importer->_class->pname,importer);
-      anykey();
-      mapped=kimportMap((moImportObject*)importer, 
-			mm_abs2mm(reply.code), from, pages);
+    case REMOTE_EXPORTED_VALUE:
       *type=reply.data[0];
-      ret.str=mapped+offset;
+      ret.str=_import(reply.code,reply.data[1]);
       break;
-    }
     case REMOTE_SUBSET:
       if (!kGetAction()) break;
-      ret.set=_wrapRemoteSubset(to,reply.data[0],reply.data[1]);
+      ret.set=_wrapRemoteSubset(to,reply.data[0],reply.data[1],reply.data[2]);
       sign("wrapped %x into %x\n",reply.data[0],ret.set);
       *type=KDS_SET;
       break;
@@ -222,25 +297,11 @@ void _handleLookup(struct _Msg *query, struct _Msg *reply)
     reply->code=REMOTE_SUBSET;
     reply->data[0]=v.i;
     reply->data[1]=v.set->flags;
+    reply->data[2]=kdsCountItems(v.set);
     return;
   case KDS_ATOMIC|KDSA_ALPHA: {    
-    unsigned pdi=(l2a(v.i)>>22)&0x3ff;
-    unsigned pti=l2a(v.i)&0x003ff000;
-    unsigned off=l2a(v.i)&0xfff;
-    unsigned len=strlen(v.str);
-    
-    log(KLOG_DEBUG,0,"str@%x, pdi=%i, pti=%i, off=%i, len=%i",
-	l2a(v.i),pdi,pti,off,len);
-    {
-      mmAddr_t master=pgFrameNo(pgCurrSpace()->directory[pdi]);
-      mmPages_t pages=((len>>12)+(len&0xfff)?1:0);
-
-      log(KLOG_DEBUG,0,"exporting %x as [%x]+%i #%i",
-	  v.i,master,pti>>12,pages);
-      reply->code=REMOTE_EXPORTED_VALUE|(master<<12);
-      reply->data[0]=type;
-      reply->data[1]=pti|off|(pages<<22);
-    }
+    reply->code=REMOTE_EXPORTED_VALUE|_export(l2a(v.ptr),strlen(v.str),reply->data+1);
+    reply->data[0]=type;
     return;
   }
   default:
@@ -250,6 +311,32 @@ void _handleLookup(struct _Msg *query, struct _Msg *reply)
     return;
   }
 
+}
+
+void _handleEnumerate(struct _Msg *query, struct _Msg *reply)
+{
+  kdsBinding *b;
+  setcursor_object* c=kdsLookup((kdsNamer*)query->data[1],
+				     (char*)query->data[0],NULL).ptr;
+  unsigned *expcount=_wimport(query->code,query->data[2]);
+  unsigned *explist=expcount+1;
+  unsigned i,master=0;
+
+  log(KLOG_DEBUG,0,"started enumeration of %x with %x (%i places)",
+      query->data[1],c,*expcount);
+  reply->code=0;
+  for (i=0,b=c->_class->move(c,SET_SEEKBOF); i<*expcount && b;
+       i++, b=c->_class->move(c,SET_SEEKNEXT)) {
+    master=_export(l2a(b->key.full),strlen(b->key.full),explist+i);
+    if (!reply->code) 
+      reply->code=master;
+    else if (reply->code!=master)
+      break;
+  }
+  log(KLOG_DEBUG,0,"%i items enumerated",i+1);
+  reply->code|=b?REMOTE_PARTIALENUM:REMOTE_ENUMERATED;
+  reply->data[0]=i;
+  c->_class->kill(c);
 }
 
 
@@ -279,11 +366,14 @@ void kdsDomainThread(void)
 	dom->name, query.code, dom->xchg, replyto);
 
     switch(query.code & 0xfff) {
-    case REMOTE_LOOKUP: {
+    case REMOTE_ENUMERATE:
+      _handleEnumerate(&query,&reply);
+      kpSend(replyto,&reply);
+      break;
+    case REMOTE_LOOKUP:
       _handleLookup(&query,&reply);
       kpSend(replyto,&reply);
       break;
-    }
     default:
       log(KLOG_DEBUG,0,"domain %s ignoring unknow query %x from %i",
 	  dom->name, query.code, replyto);
@@ -309,55 +399,55 @@ group "ksyms.kds" {
    *  as an object.
    */
   kdsDomain* public domainCreate(char *pname, enum kdsDomainPreferences pflags, kdsDomain* pdata, unsigned size)
-{
-  kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
-  enter(DBKDS,"domain::domain");
-  if (!me) errsign(KERR_NOMEM,"cannot create new domain");
+    {
+      kdsDomain* me=kalloc(KMEM_KERNEL,sizeof(kdsDomain));
+      enter(DBKDS,"domain::domain");
+      if (!me) errsign(KERR_NOMEM,"cannot create new domain");
   
-  me->name=kdsIntern(&kdsMain,pname);
-  me->xchg=kpCreate(KPORT_INACTIVE);
-  if (pflags&KDOMAIN_SETSTORAGE) {
-    me->vset=pdata->vset;
-    me->reverse=pdata->reverse;
-    me->sizeup=pdata->sizeup;
-  } else {
-    me->vset=kdsMain.vset;
-    me->reverse=kdsMain.reverse;
-    me->sizeup=kdsMain.sizeup;
-  }
+      me->name=kdsIntern(&kdsMain,pname);
+      me->xchg=kpCreate(KPORT_INACTIVE);
+      if (pflags&KDOMAIN_SETSTORAGE) {
+	me->vset=pdata->vset;
+	me->reverse=pdata->reverse;
+	me->sizeup=pdata->sizeup;
+      } else {
+	me->vset=kdsMain.vset;
+	me->reverse=kdsMain.reverse;
+	me->sizeup=kdsMain.sizeup;
+      }
 
-  if (pflags&KDOMAIN_SETALLOC) {
-    me->pool=pdata->pool;
-  } else {
-    if (pflags&KDOMAIN_CREATEHEAP) {
-      moClass *cl=moFindClass("local");
-      moLocalInit params={size/PG_SIZE};
-      moLocalObject *pool=cl->create(cl,&params);
-      me->pool=(kPool) {
-	alloc: pool->blocman->_class->new,
-	free:  pool->blocman->_class->free,
-	heap:  pool->blocman,
-      };
-    } else me->pool=kdsMain.pool;
-  }
+      if (pflags&KDOMAIN_SETALLOC) {
+	me->pool=pdata->pool;
+      } else {
+	if (pflags&KDOMAIN_CREATEHEAP) {
+	  moClass *cl=moFindClass("local");
+	  moLocalInit params={size/PG_SIZE};
+	  moLocalObject *pool=(moLocalObject*)cl->create(cl,&params);
+	  me->pool=(kPool) {
+	    alloc: pool->blocman->_class->new,
+	    free:  pool->blocman->_class->free,
+	    heap:  pool->blocman,
+	  };
+	} else me->pool=kdsMain.pool;
+      }
 
-  me->root=kdsNamerNew(me,0,0);
-  if (!kdsRegister(domains,pname,KOBJ(me))) {
-    log(KLOG_WARNING,0,"failed to register new domain '%s'",pname);
-  }
+      me->root=kdsNamerNew(me,0,0);
+      if (!kdsRegister(domains,pname,KOBJ(me))) {
+	log(KLOG_WARNING,0,"failed to register new domain '%s'",pname);
+      }
 
-  me->interner=kdsNamerNew(me,0,0);
+      me->interner=kdsNamerNew(me,0,0);
 
-  me->owner=threadCreate(NULL,kdsDomainThread,0,NULL);
-  me->owner->replyPort=(unsigned)me;
-  log(KLOG_DEBUG,0,"created domain %s@%x with thread %x",
-      me->name,me,me->owner);
-  threadActivate(me->owner);
+      me->owner=threadCreate(NULL,kdsDomainThread,0,NULL);
+      me->owner->replyPort=(unsigned)me;
+      log(KLOG_DEBUG,0,"created domain %s@%x with thread %x",
+	  me->name,me,me->owner);
+      threadActivate(me->owner);
 
 
 
-  return xleave(kdsDomain*,me);
-}
+      return xleave(kdsDomain*,me);
+    }
 
   //! given a namer contained in the domain, export it as target:tname
   /*! During the export, a new kdsNamer structure is built. The old one
@@ -368,7 +458,7 @@ group "ksyms.kds" {
    *  Only namers under the domain's root can be altered this way.
    */
   kdsNamer* public domainMount(kdsDomain *dom,
-			char* lname, kdsNamer* target, char* tname) {
+			       char* lname, kdsNamer* target, char* tname) {
     byte type;
     kdsNamer *from=kdsLookup(dom->root,lname,&type).set;
     kdsNamer *to;
@@ -377,7 +467,7 @@ group "ksyms.kds" {
     sign("mount %s://%s as %s://...%s.%s\n",
 	 dom->name, lname, target->dom->name, target->name, tname);
     if (type!=KDS_SET) errsign(KDSE_BADTYPE,"local item is not a subset");
-    to=kdsAlloc(target->dom,sizeof(*to));
+    to=kalloc(KMEM_KERNEL,sizeof(*to));
     if (!to) errsign(KERR_NOMEM,"cannot allocate new subset");
     *to=*from;
 
@@ -405,7 +495,7 @@ group "ksyms.kds" {
 }
 
 /**** modinit ****
- {"kdsDomains (local)",INIT_STAGE6|INIT_CORE,moLocalSetup},
+      {"kdsDomains (local)",INIT_STAGE6|INIT_CORE,moLocalSetup},
 *****************/
 
 /**** modinit_h ****/

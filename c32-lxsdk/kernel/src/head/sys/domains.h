@@ -40,4 +40,6 @@ void kimportRelease(moImportObject *it, void* mapping,
 			   mmPages_t nbpages);
 void* kimportMap(moImportObject *it, mmAddr_t remote, 
 			unsigned from, mmPages_t nbpages);
+void* kimportXmap(moImportObject *it, mmAddr_t remote, 
+			unsigned from, mmPages_t nbpages,pgAttributes attr);
 #endif

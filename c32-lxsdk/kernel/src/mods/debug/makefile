@@ -2,7 +2,7 @@ include ../../makefile.$(OSTYPE)
 
 modsources=$(RECODE)common.c $(RECODE)dbpannel.c $(RECODE)dbkds.c $(RECODE)dbtbl.c
 module=debug
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -g
 targetdir=$(disk)
 moddir=..
 
