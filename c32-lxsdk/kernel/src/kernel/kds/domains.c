@@ -229,16 +229,19 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     log(KLOG_LOG,0,"%s:// replied with %x %x %x",
 	to->name,reply.code, reply.data[0],reply.data[1]);
 
-    keys[2+reply.data[0]]=NULL;
+
     sign("importing %i keys:\n",reply.data[0]);
     for (i=0;i<reply.data[0];i++) {
       sign("@ %x=",keys[1+i]);
       keys[1+i]=_import(reply.code,keys[1+i]);
       sign("<%s>\n",keys[1+i]);
     }
+    keys[1+i]=NULL;
     ret.ptr=acNew(keys+1);
     *type=KDS_ATOMIC|KDSA_POINTER;
     sign("\ncreating enumerator %x\n",ret.ptr);
+    kaStep("enumerating array @%x {%x,%x,...} as %x",
+	   keys+1,keys[1],keys[2],ret.ptr);
     break;
   }
   case '$': {
@@ -269,7 +272,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
       ret.i=0;
       break;
     case REMOTE_ATOMIC_VALUE:
-      *type=KDS_ATOMIC|reply.data[0];
+      *type=reply.data[0];
       ret.i=reply.data[1];
       break;
     case REMOTE_EXPORTED_VALUE:

@@ -175,6 +175,7 @@ void dbknRefreshAll()
 	 b=c->_class->move(c,SET_SEEKNEXT)) {
       
       displayedNames[i]=b->key.full;
+      kaStep("[%i] %x",i,b->key.full);
       if (displayedNames[i]) i++;
       sign(".");
     }
@@ -265,7 +266,7 @@ void dbknBottomPannel(console *con)
       
       
       kprintc(con,"%C%s",CON_GOTO(2,22),
-	      (status==(KDSA_ALPHA|KDS_ATOMIC))?sString(sCurrent()):"<tostring() not supported>"
+	      (status==(KDSA_ALPHA|KDS_ATOMIC))?resp:"<tostring() not supported>"
 	      );
       break;
     }

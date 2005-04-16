@@ -36,7 +36,11 @@ void *acMove(setcursor_object *obj, setMove move)
   case SET_SEEKBOF:
     //    obj->curr=obj->set;
     it->curr=(char**)obj->set;
-    obj->stat=SETCS_ATBOF;
+    if (*it->curr) obj->stat=SETCS_ATBOF;
+    else { 
+      obj->stat=SETCS_ATEOF;
+      return xleave(void*, NULL);
+    }
     break;
   case SET_SEEKNEXT:
     if (obj->stat==SETCS_ATEOF) return xleave(void*, NULL);
