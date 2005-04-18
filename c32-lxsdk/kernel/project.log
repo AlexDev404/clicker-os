@@ -2595,3 +2595,9 @@ Hmm	I have trouble on avl. real hardware:
 	Managed to have 'legacy' entries listed and scanned across domains.
 	Also managed to have subsets enumerated safely. Now i need to work
 	on remote objects support...
+
+19.04.05
+woow.	We can now access subsets, strings, atoms, and even objects from
+	remote domains. Trying to load 'scalltst' still fails, obviously
+	due to missing support of kdsRlookup() when trying to resolve 
+	ioFeature.toString().
