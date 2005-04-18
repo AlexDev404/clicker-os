@@ -59,6 +59,7 @@ void _dropLog(kAction *action)
 void _dumpLog(kAction *toLog)
 {
   struct ActionLogEntry *ale;
+  if (!toLog) return;
   log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
       toLog->_class?toLog->_class:"<init>", toLog->pname, 
       toLog->object, errno); 

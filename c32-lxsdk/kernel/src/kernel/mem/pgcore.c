@@ -136,7 +136,7 @@ int irqPageHandler (int no, void *data)
 	access&=(fault.pde->ia.flags & fault.pte->ia.flags);
       else
 	access&=fault.pte->ia.flags;
-
+#ifdef __PARANOIA__
       log(KLOG_DEBUG,0,"%2x&?%2x&%2x -> %2x (%x)",
 	  (PG_PRESENT|PG_WRITABLE|PG_USER|PG_ZERO),
 	  fault.pde->ia.flags,
@@ -144,6 +144,7 @@ int irqPageHandler (int no, void *data)
 	  access,
 	  pgerrors[access]
 	  );
+#endif
 	/* the most restrictive of the page directory and page table entry
 	 * will win. We simply report the error regardless it addresses the
 	 * table or the page.

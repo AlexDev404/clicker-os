@@ -47,6 +47,7 @@ void *acMove(setcursor_object *obj, setMove move)
     it->curr++;
     if (!*(it->curr)) {
       obj->stat=SETCS_ATEOF;
+      return xleave(void*, NULL);
     } else obj->stat=SETCS_NORMAL;
     break;
   default:

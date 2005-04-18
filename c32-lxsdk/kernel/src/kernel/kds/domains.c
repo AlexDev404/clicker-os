@@ -81,12 +81,10 @@ kStatus kdsCheckDomain(kdsNamer *namer)
 #ifdef __PARANOIA__
   if (!namer->dom) log(KLOG_WARNING,0,"<checkdom> namer %s has no domain",namer->name);
   if (!getSysGlocals()->thread) errlog(KLOG_WARNING,0,"<checkdom> no local thread so far");
-#endif  
-
   if (namer->dom!=&kdsMain && *(((char*)namer->dom)-8) != 'K')
     log(KLOG_PANIC,0,"wrong signature %s for domain@%x of namer@%x",
 	((char*)namer->dom)-8,namer->dom,namer);
-
+#endif  
   return !namer->dom->owner || 
     namer->dom->owner->pnfo==getSysGlocals()->thread->pnfo;
 }
@@ -367,7 +365,6 @@ void kdsDomainThread(void)
     enter(DBKDS,"domain::running");
 
     sign("getting message from port %i",dom->xchg);
-    skiplevel=-1;
     anykey();
 
     replyto=kpReceive(dom->xchg,&query);
