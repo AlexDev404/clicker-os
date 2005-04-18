@@ -2590,10 +2590,8 @@ Hmm	I have trouble on avl. real hardware:
 	Managed to have the list transmitted, but the fact dbkds executes
 	in unpredictable address spaces makes the thing even trickier to
 	handle...
-	
-	1c4ad(checkdomain)
-	1935a(lookup)
-	3d405c(.dbkds+154) "currBinding.value=kdsLookup(currNamer, request,&b)"
-	3d4cba(.dbkds+db2) "dbknBottomPannel(con);"
-	3d4b6d(.dbkds+c65) "dbKdsNaming(con);"
-	adca(showinfo)
+
+18.04.05
+	Managed to have 'legacy' entries listed and scanned across domains.
+	Also managed to have subsets enumerated safely. Now i need to work
+	on remote objects support...

@@ -51,7 +51,7 @@ sos32start:
 SEGMENT SOSBSS align=16 public class=bss
 bsstart:	
 ;; STACKS,etc
-SEGMENT CODEEND align=16 stack class=stack
+SEGMENT CODEEND align=4096 stack class=stack
 stackstart:	
 
 	NODEBUGATALL
@@ -73,7 +73,7 @@ OldInt1Bh 	dd 0			; old CTRL-BREAK code
 dosidt:	  	mk_IAtblreg (256*4-1),0 ; the "MSDOS idtr"
 msgdetect 	db 'S.O.S. v '
 		db '0'+SOS_VERSION_MAJOR
-		db '.','0'+SOS_VERSION_MINOR,'$'
+		db '.','0'+SOS_VERSION_MINOR,'b$'
 unknownhost 	db 'Unknown host',7,'$'
 msgnovga 	db 'VGA required',7,'$'
 cfgerror	db 'Bad Config File',7,'$'

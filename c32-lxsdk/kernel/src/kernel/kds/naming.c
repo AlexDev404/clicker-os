@@ -124,6 +124,9 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
 
   sign("checking path %s",path);
   for (p=from;*(nextpath=_nextToken(path))=='.'; path=nextpath+1) {
+    // stop scanning if a domain boundary is encountered.
+    if (p && !kdsCheckDomain(p)) break;
+
     sign("looking up for %s in %x\n",path,p);
     b.key.full=path;
     b.key.hash=kdsHash(path);
@@ -135,10 +138,6 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
       p=b.value.set;
       if (user && (p->flags & KDS_ACCESSMASK)<KDS_USRREAD)
 	errsign(KDSE_ACCESS,"user access denied");
-      // stop scanning if a domain boundary is encountered.
-      if (p && !kdsCheckDomain(p)) break;
-
-
     } else if (b.key.kdsFlags == KDS_OBJECT) {
       break;
     } else errsign(KDSE_NOENT,"bad type %x",b.key.kdsFlags);
