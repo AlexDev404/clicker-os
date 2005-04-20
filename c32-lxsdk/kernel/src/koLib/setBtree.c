@@ -106,7 +106,7 @@ setBtNode *btNodeNew(setNodeFlags f,setBtInfos *nfo)
     me->flags=f;
     me->items=0;
   }
-  return xleave(setBtNode *,me);
+  return xleave(me);
 }
 
 //======================================================================
@@ -116,8 +116,6 @@ setBtNode *btNodeNew(setNodeFlags f,setBtInfos *nfo)
  *///===================================================================
 bTree *btXNew(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(bTree *,x)
   bTree *me=NULL;
   struct btXinit *x=(struct btXinit*)xi;
   
@@ -143,7 +141,7 @@ bTree *btXNew(int isize, int ksize, int (*cmp)(void* k1, void* k2), void* xi)
     me->levels=1;
     sign("ok.\n");
   }
-  return xleave(bTree*,me);
+  return xleave(me);
 }
 
 //================================================================
@@ -183,10 +181,9 @@ bTree *btNew(int isize, int ksize, int (*cmp)(void* k1, void* k2))
     me->levels=1;
     sign("ok.\n");
   }
-  return xleave(bTree*,me);
+  return xleave(me);
 }
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
+
 //========================================================================
 //! Destroyer
 /*! According to the xset convention, destroying the tree MUST destroy
@@ -847,7 +844,7 @@ kStatus btDel(bTree *tree, void *key)
 btreecursor_object *btMap(bTree* tree)
 {
   enter(DBSTORE,"btree::map");
-  return xleave(btreecursor_object *,btcNew(tree));
+  return xleave(btcNew(tree));
 }
 
 #ifdef __DEBUG__

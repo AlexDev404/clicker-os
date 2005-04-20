@@ -11,6 +11,7 @@
 #define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
 #define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
 #include <api/kthread.api>
+#include <sys/kalloc.h>
 #define __KDS2__
 
 //--------------------------------------------------------------
@@ -74,7 +75,7 @@ void *modPlace(void *file, modType type)
   sign("allocating memory\n");
   if (!(target=kealloc(memprop[type]|KMEM_PINNED,sfs->alloc,head->target)))
     if (!(target=kalloc(memprop[type],sfs->alloc)))
-      { seterrno(KERR_NOMEM); return xleave(void*,NULL);}
+      { seterrno(KERR_NOMEM); return xleave(NULL);}
 
   sign("copying %x -> %x ...",file+head->body,target);
 
@@ -102,7 +103,7 @@ void *modPlace(void *file, modType type)
     sign("no relocation needed ;)\n");
   }
   anykey();
-  return xleave(void*,target);
+  return xleave(target);
 }
 
 #ifdef __DEBUG__

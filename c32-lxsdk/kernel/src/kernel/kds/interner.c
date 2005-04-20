@@ -56,7 +56,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   sign("first looking up for %s...",str);
   if ((target=kdsLookup(dom->interner,str,NULL).str)) {
     sign("already present at %x\n",target);
-    return xleave(char*,target);
+    return xleave(target);
   }
   
   sign("new\n");
@@ -76,7 +76,7 @@ char *kdsIntern(kdsDomain* dom,char *str)
   }
   
 
-  return xleave(char*,target);
+  return xleave(target);
 }
 
 //! confirm using the symbol

@@ -146,7 +146,7 @@ void * avlFind(avlTree *me,void *key)
 
   p=_avlSeek(me,key,&up,&ld);
   me->lastSeek=p;
-  return xleave(void*,p);
+  return xleave(p);
 }
 
 // ------------------------------------------------------------------ 
@@ -202,10 +202,7 @@ kStatus avlAdd(avlTree *tree,void *item,void *nul)
  *  If the record is found, its address is returned so that the 
  *  caller can release its memory if needed.
  */// ---------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(avlNode*,x) //#
-avlNode* //#!type
-avlDel(avlTree *tree,void *rec)
+avlNode* avlDel(avlTree *tree,void *rec)
 { 
   avlNode ghostNode={{tree->root,NULL},NULL,AVL_HEAVYRIGHT|AVL_TOLEFT};
 
@@ -224,7 +221,7 @@ avlDel(avlTree *tree,void *rec)
   
   if (!pn) {
     sign("no such node :(");
-    return xleave(avlNode*,NULL);
+    return xleave(NULL);
   }
 
   if (!pw) pw=&ghostNode;
@@ -290,11 +287,8 @@ avlDel(avlTree *tree,void *rec)
 	ghostNode.son[1]);
 #endif
   tree->nbitems--;
-  return xleave(avlNode*,pn);
+  return xleave(pn);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 
 //  --------------------------------------------------------
@@ -400,7 +394,7 @@ void _avlBalance(avlNode *from,avlNode *to,char add)
 avlCursor* avlMap(avlTree *me)
 {
   enter(DBMEM,"avl::map");
-  return xleave(avlCursor*,avlcNew(me));
+  return xleave(avlcNew(me));
   
 }
 

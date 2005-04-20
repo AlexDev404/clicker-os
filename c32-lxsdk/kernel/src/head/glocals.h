@@ -79,9 +79,9 @@ struct kGlocalsPointers {
   dword __stackAlign;       //!< limit(ss)-3: stack-to-data aligner.
 };
 
-
+static struct sysGlocals *getSysGlocals() PURE_FUNCTION;
 #ifdef __IA32__
-static __inline__ struct sysGlocals *getSysGlocals() PURE_FUNCTION
+static __inline__ struct sysGlocals *getSysGlocals()
 {
   struct sysGlocals *sg;
 #ifdef __FLAT_STACK__

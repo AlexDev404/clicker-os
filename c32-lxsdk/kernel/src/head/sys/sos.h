@@ -182,7 +182,7 @@ __inline__ void SOS_crash()
   *(char*)a2l(0xb9004)='O';
   *(char*)a2l(0xb9006)='S';
 
-  outb(0xfd,0x21);
+  outb(0x21,0xfd);
   while (1) {
     asm volatile("sti ; hlt");
   }

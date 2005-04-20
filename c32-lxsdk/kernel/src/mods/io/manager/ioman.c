@@ -71,7 +71,7 @@ char *ioToString(kdsRecognizer *oracle, kdsObject  obj)
 		    res->clss==IO_PORTS?res->req.ports.lo:res->req.mem.lo,
 		    res->clss==IO_PORTS?res->req.ports.hi:res->req.mem.hi);
 		    
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 
 dword ioLookup(kdsRecognizer* oracle, kdsObject obj, 

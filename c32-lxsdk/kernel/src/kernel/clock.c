@@ -19,13 +19,6 @@
 #include <sys/io.h>
 #include <sys/mutex.h>
 
-/*#ifndef __VIRTUAL_PROCESSOR__
-  #define __FAST_CLOCK__
-  #else
-  #undef __FAST_CLOCK__
-  #endif
-*/
-//#define __PARANOIA__
 
 irqHandler clockHandler={pname:"clock.c"};
 
@@ -83,23 +76,18 @@ kStatus clockDetect()
   kSysLock(interrupts);
   // binary counter, mode 2, rw (lo first) on counter 0.
   // the counter will decrease its value at the speed of 
-  outb(0x34, 0x43);
-  outb(0,0x40);
-  outb(0,0x40);
+  outb(0x43,0x34);
+  outb(0x40,0);
+  outb(0x40,0);
 
   for (i=0x2000;i>0;i--);
 
-  outb(0x04,0x43);
+  outb(0x43,0x04);
   lo=inb(0x40);
   hi=inb(0x40);
   kSysUnlock(interrupts);
   
   kprint("relative clock speed : %x\n",hi*256+lo);
-  /*  {
-      dword stepping, features;
-      asm volatile("cpuid":"=a"(stepping),"=d"(features):"0"(0x1));
-      kprint("cpu stepping %x, features %x",stepping, features);
-    }*/
   return (hi*256+lo)==0 || (hi*256+lo)>0x9000;
 }
 
@@ -135,9 +123,9 @@ kStatus clockInit()
     kprint("clock set at 1KHz");
     ticks=100;
     fastClock=100;
-    outb(0x36,0x43);
-    outb(1193%256,0x40);
-    outb(1193/256,0x40);
+    outb(0x43,0x34);
+    outb(0x40,1193%256);
+    outb(0x40,1193/256);
   } else 
     kprint("slowed down for Virtual CPU support");
 

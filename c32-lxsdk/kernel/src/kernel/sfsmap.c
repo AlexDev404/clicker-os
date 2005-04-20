@@ -17,6 +17,7 @@ using "sys.files":map as sfs;
 
 #include <sys/global.h>
 #include <sys/sos.h>
+#include <sys/kalloc.h>
 
 
 /* used for the "write" call : our files are read only! */

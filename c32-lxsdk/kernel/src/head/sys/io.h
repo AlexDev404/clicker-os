@@ -7,7 +7,7 @@
 /*! "sname" is size-suffix to be used in the function name,
  */
 #define __OUT(sname,intype) \
-static __inline__ void out##sname (unsigned intype value, word port) { \
+static __inline__ void out##sname (word port, unsigned intype value) { \
   asm volatile ("out" #sname " %0,%1":: "a" (value), "Nd" (port));\
 }
 

@@ -80,9 +80,9 @@ group "koLib.share.kQueue" {
 	  kfree(me->dat);
 	  free(me);
 	}
-	return xleave(kQueue*,NULL);
+	return xleave(NULL);
       }
-      return xleave(kQueue*,me);
+      return xleave(me);
     }
   
   void export("KILL") kmsgKill(kQueue *q)

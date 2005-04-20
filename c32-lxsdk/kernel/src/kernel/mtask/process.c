@@ -169,7 +169,7 @@ kStatus procRemoveThread(kProcess *proc, word id, byte self, hydeContext *hc)
 kThread *procFindThread(kProcess *proc, word id)
 {
   enter(DBPROC,"process::findThread");
-  return xleave(kThread*,avlFind((proc)->threads,&id));
+  return xleave(avlFind((proc)->threads,&id));
 }
 
 

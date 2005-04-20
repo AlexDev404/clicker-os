@@ -146,8 +146,6 @@ server "sys.paging" {
 //! get an alias on a physical page frame.
 /*! this implementation is limitted to single frame mapping.
  */
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kError,x) //#
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 method map(void *s, message m)

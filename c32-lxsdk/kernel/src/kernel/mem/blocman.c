@@ -298,7 +298,7 @@ void* _new(bmObject *me,int size)
     }
 
     if (j==i) {
-      return xleave(void*,NULL);
+      return xleave(NULL);
     }
 
     sign("\ntesting box %i...",j);
@@ -306,7 +306,7 @@ void* _new(bmObject *me,int size)
     b=lzGet(me->lost,size);
     if (!b) {
       sign("didn't work.\n");
-      return xleave(void*,NULL);
+      return xleave(NULL);
     }
   }
 
@@ -336,7 +336,7 @@ void* _new(bmObject *me,int size)
       pg_take(lo,(hi-lo)>>12,0 /*,PG_SYSTEM|PG_PRESENT|PG_SYSOBJECT*/);
   }
   unlock();
-  return xleave(void*,((void*)b)+8);
+  return xleave(((void*)b)+8);
 }
 
 //=================================================================
@@ -372,7 +372,7 @@ void* _alnew(bmObject *me, int size, kmemProp prop, dword align)
     sign("ALNEW : alocating a %x+%x bytes bloc\n",size,align);
     anykey();
     got=_new(me,size+align);
-    if (!got) return xleave(void*,NULL);
+    if (!got) return xleave(NULL);
     if (absolute(got) & (align-1)==0) {
 	sign("received bloc %x is aligned!\n",got);
 	ret=got;
@@ -435,7 +435,7 @@ void* _alnew(bmObject *me, int size, kmemProp prop, dword align)
 		4,bloc,bloc->size,
 		4,bloc+1,(bloc+1)->size);
     anykey();
-    return xleave(void*,ret);
+    return xleave(ret);
 
 
   }

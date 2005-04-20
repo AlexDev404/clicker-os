@@ -29,6 +29,7 @@
 #include <sys/global.h>
 #include <mem/paging.h>
 #include <mem/pglist.h>
+#include <sys/kalloc.h>
 client "sys.paging":zero as pgZero;
 
 #include "noexport.h"
@@ -251,10 +252,7 @@ kStatus export("mapSet") pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgA
  *  for caller-provided tables, the caller is responsible for giving at least enough
  *  memory for all the pages defined by vaddr.
  */
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(mmAddr_t*,x) //#
-mmAddr_t* //#!type
-export("mapGet") pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
+mmAddr_t* export("mapGet") pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
 {
   pgEntry *pte=pgMapEntry(from);
   int i;
@@ -274,12 +272,8 @@ export("mapGet") pgGetMap(vaddr_t from, vaddr_t to, mmAddr_t *frames)
     pte++;
   }
 
-  return xleave(mmAddr_t*,frames);
+  return xleave(frames);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
 
 
 //! scans a virtual area for pages having a given property.

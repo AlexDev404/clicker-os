@@ -54,9 +54,6 @@ int kdsSvcInit()
  **  MANAGEMENT                                       **
  *******************************************************/
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdsService*,x)
-
 //------------------------------------------------------------------------
 //! builds a new service
 /*! \param path: the path relative to "services.*" in KDS naming system. 
@@ -83,7 +80,7 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
     me->policy=p;
     sign("registering\n");
     if (kdsRegister(target,name,KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:me}))
-      return xleave(kdsService*,me);
+      return xleave(me);
     else {
       sign("cannot registering\n");
       vsetUninit(&(me->interfaces));
@@ -141,9 +138,9 @@ kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode)
       log(KLOG_WARNING,0,"unknown access mode :(\n");
     }
     sign("ok.\n");
-    return xleave(kdsInterface *,itf);
+    return xleave(itf);
   }
-  return xleave(kdsInterface*, NULL);
+  return xleave(NULL);
 }
 
 //------------------------------------------------------------------------
@@ -431,7 +428,7 @@ kdsClient *kdsLazyClient(kdsService *svc,char *interface, char **names,
     if (me) me->stat=KDSC_DEFERRED;
     kReleaseRead(&(itf->sharer));
   }
-  return xleave(kdsClient*,me);
+  return xleave(me);
 }
 
 
@@ -477,7 +474,7 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
     }
     kReleaseRead(&(itf->sharer));
   }
-  return xleave(kdsClient*,me);
+  return xleave(me);
 }
 
 
@@ -498,7 +495,7 @@ static kdsImplement* _defSendMsg(kdsInterface *itf,
   anykey();
   if (tgt) *tgt=NULL;
   if (next) *next=NULL;
-  return xleave(kdsImplement*,((ilist)?ilist->data:NULL));
+  return xleave((kdsImplement*)((ilist)?ilist->data:NULL));
 }
 
 
@@ -521,7 +518,7 @@ static koList* _defInsert(koList *ilist, kdsImplement *item)
     ((kdsImplement*)ilist->data)->clients=NULL;
     sign("done\n");
   }
-  return xleave(koList*,lCons(item,ilist));
+  return xleave(lCons(item,ilist));
 }
 
 static koList* _defRemove(koList *ilist, kdsImplement *item)
@@ -555,7 +552,7 @@ static koList* _defRemove(koList *ilist, kdsImplement *item)
     }
   }
   anykey();
-  return xleave(koList*,ilist);
+  return xleave(ilist);
 }
 
 static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
@@ -564,7 +561,7 @@ static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
   kdsImplement *available=(ilist?ilist->data:NULL);
   enter(DBMISC|DBKDS,"DefaultPolicy::select");
   anykey();
-  return xleave(kdsImplement*,available);
+  return xleave(available);
 }
 
 
@@ -586,7 +583,7 @@ static koList* _updInsert(koList *ilist, kdsImplement *item)
     sign("sleeping old server\n");
     anykey();
     if (!((kdsUpdateWakeup*)(item->srvr->wakeup))(item,imp)) 
-      return xleave(koList*, ilist);
+      return xleave(ilist);
 
     imp->srvr->sleep(imp);
 
@@ -600,9 +597,9 @@ static koList* _updInsert(koList *ilist, kdsImplement *item)
     sign("done\n");
   } else {
     if (!((kdsUpdateWakeup*)item->srvr->wakeup)(item,NULL))
-      return xleave(koList*, ilist);
+      return xleave(ilist);
   }
-  return xleave(koList*,lCons(item,ilist));
+  return xleave(lCons(item,ilist));
 }
 
 static koList* _updRemove(koList *ilist, kdsImplement *item)
@@ -636,7 +633,7 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
     }
   }
   anykey();
-  return xleave(koList*,ilist);
+  return xleave(ilist);
 }
 
 

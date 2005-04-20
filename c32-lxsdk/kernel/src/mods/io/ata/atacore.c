@@ -109,7 +109,7 @@ kStatus export("write") ataDoWrite(ioAtaController *ctrl, ioPagesList* io, dword
     
     sign("buffer mapped @%x",buf);
     for (i=0;i<SECTOR_SIZE/2;i++)
-      outw(buf[i],ctrl->base + REG_DATA);
+      outw(ctrl->base + REG_DATA,buf[i]);
     
     ioBufferUnmap(io,buf,SECTOR_SIZE);
     return intleave(SUCCESS);
@@ -150,25 +150,25 @@ kStatus export("setup") ataSetup(ioAtaController *ctrl, union ataAddr addr, byte
 					      "controller not ready");
   
   sign("sending head, drive & lba bit");
-  outb(addr.chs.ldh,ctrl->base+REG_LDH);
+  outb(ctrl->base+REG_LDH,addr.chs.ldh);
   
   if (!ataWaitFor(ctrl, STATUS_BSY,0)) errlog(KLOG_ERROR,KERR_HARDWARE,
 					      "drive not ready");
   if (count) {
     kSysLock(&ctrl->lock);
-    outb(CTL_EIGHTHEADS,  ctrl->base+REG_CTL); // ??
-    outb(0,               ctrl->base + REG_PRECOMP);
-    outb(count,           ctrl->base + REG_COUNT);
-    outb(addr.chs.sector, ctrl->base + REG_SECTOR);
-    outb(addr.chs.cyl_lo, ctrl->base + REG_CYL_LO);
-    outb(addr.chs.cyl_hi, ctrl->base + REG_CYL_HI);
+    outb(ctrl->base+REG_CTL    ,CTL_EIGHTHEADS);
+    outb(ctrl->base+REG_PRECOMP,0);
+    outb(ctrl->base+REG_COUNT  ,count);
+    outb(ctrl->base+REG_SECTOR ,addr.chs.sector);
+    outb(ctrl->base+REG_CYL_LO ,addr.chs.cyl_lo);
+    outb(ctrl->base+REG_CYL_HI ,addr.chs.cyl_hi);
     
     sign("sending command byte");
     
-    outb(cmd,             ctrl->base + REG_COMMAND);
+    outb(ctrl->base+REG_COMMAND,cmd);
     kSysUnlock(&ctrl->lock);
   } else {
-    outb(cmd,             ctrl->base + REG_COMMAND);
+    outb(ctrl->base+REG_COMMAND,cmd);
   }
   return intleave(SUCCESS);
 
@@ -183,11 +183,11 @@ void export("reset") ataReset(ioAtaController *ctrl)
 {
   enter(DBIO,"ataCtrl::reset");
   sign("/--");
-  outb(CTL_RESET|CTL_INTDISABLE,ctrl->base+REG_CTL);
+  outb(ctrl->base+REG_CTL,CTL_RESET|CTL_INTDISABLE);
   /** here should come a small delay, 400ns according to Mobius */
   nanosleep(400);
 
-  outb(0,ctrl->base+REG_CTL);
+  outb(ctrl->base+REG_CTL,0);
   sign("\\__");
   leave();
 }

@@ -118,7 +118,7 @@ moObject pvHeap={
   _class:&phpClass._,
 };
 
-static
+
 //---------------------------------------------------------------------
 //! Builds the private heap in the current address space.
 /*! \param idx: the page directory index of the allocated page table. (obsolete)
@@ -128,10 +128,7 @@ static
  * pvHeapCtor performs the page table preparation andthe blocman
  * construxion with help of the BTUP allocator.
  *///------------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(bmObject*,x) //#
-bmObject* //#!type
-pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
+static bmObject* pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
 {
   bmInit params;
   bmObject *bm;
@@ -169,12 +166,8 @@ pvHeapCtor(bmClass *blocmanclass, bmObject *bootstrapper)
   if (!(bm=bmCreate(blocmanclass,&params)))
     errlog(KLOG_SEVERE,0,"Cannot create blocman for PVHEAP");
   sign("%s@%x created\n",bm->_class->_.pname,bm);
-  return xleave(bmObject*,bm);
+  return xleave(bm);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
 
 //! handles system messages for Private HeaP
 /*! The private heap implements its own set of method for 

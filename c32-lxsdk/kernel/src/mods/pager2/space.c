@@ -228,8 +228,6 @@ server "sys.paging" {
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kdsError,x) //#
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 
@@ -330,9 +328,6 @@ server "sys.paging" {
 #undef __FAIL_RETURN //#
 #define __FAIL_RETURN(x) {x; goto fail;} //#!error
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moSerialized *,x) //#
-
 //! prepares the address space to be cloned.
 /*! an area of moSerialized structures is built by asking
  *  each memory object bound to the current address space
@@ -398,7 +393,7 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
     anykey();
   }    
   
-  return xleave(moSerialized*,mos);    
+  return xleave(mos);    
 
  fail:
   if (mos) kfree(mos);

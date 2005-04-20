@@ -35,6 +35,7 @@
 #include <sys/sos.h>
 #include <koLib/bitfield.h>
 #include <x86/scancode.h>
+#include <sys/kalloc.h>
 
 #ifndef __FOLLOW_NULL_POINTER__
 #include <mem/paging.h>

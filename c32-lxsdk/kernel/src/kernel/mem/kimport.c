@@ -38,7 +38,7 @@ pgEntry* pgcacheMap(struct pgTablesCache *pgc, mmAddr_t table)
   int idx=(table/PG_SIZE)%pgc->size;
   enter(DBMEM,"import::cachemap");
   sign("checking if cache[%i] contains table %x...",idx,table);
-  if (pgc->cache[idx].key==table) return xleave(pgEntry*,pgc->cache[idx].tbl);
+  if (pgc->cache[idx].key==table) return xleave(pgc->cache[idx].tbl);
 
   sign("cache[%i] has {%x=>%x}\n",idx,pgc->cache[idx].key,
        pgc->cache[idx].tbl);
@@ -55,7 +55,7 @@ pgEntry* pgcacheMap(struct pgTablesCache *pgc, mmAddr_t table)
     }
   }
 
-  return xleave(pgEntry*,pgc->cache[idx].tbl);
+  return xleave(pgc->cache[idx].tbl);
 }
 
 
@@ -374,13 +374,13 @@ group "ksyms.kds" {
 	sign("allocated cache[%i]\n",zone);
 	if (zone==-1) {
 	  pgUnlockMap();
-	  return xleave(void*,NULL);
+	  return xleave(NULL);
 	}
 	_map(it, remote_mapped, nbpages, from, zone);
       }
 
       pgUnlockMap();
-      return xleave(void*,a2l(it->base+PG_SIZE*zone));
+      return xleave(a2l(it->base+PG_SIZE*zone));
     }
 
   void* public kimportXmap(moImportObject *it, mmAddr_t remote,
@@ -388,7 +388,7 @@ group "ksyms.kds" {
     {
       pgEntry *remote_mapped;
       unsigned zone;
-      enter(DBMEM,"import::map");
+      enter(DBMEM,"import::xmap");
       pgLockMap();
       remote_mapped=pgcacheMap(it->cache,remote);
       sign("remote %x cached at %x\n",remote, remote_mapped);
@@ -396,8 +396,9 @@ group "ksyms.kds" {
       zone=pgGetZone(&it->table, nbpages);
       if (zone==-1) {
 	  pgUnlockMap();
-	  return xleave(void*,NULL);
+	  return xleave(NULL);
       }
+
       {
 	pgAttributes save=it->attr;
 	it->attr=attr;
@@ -406,7 +407,7 @@ group "ksyms.kds" {
       }
 
       pgUnlockMap();
-      return xleave(void*,a2l(it->base+PG_SIZE*zone));
+      return xleave(a2l(it->base+PG_SIZE*zone));
       
     }
 }
@@ -463,7 +464,7 @@ group "ksyms.kds" {
     me->entries=pgMapEntry(me->base);
     pgFreeZone(&me->table,0,me->size);
 
-    return xleave(moImportObject*,me);
+    return xleave(me);
     
   fail:
     log(KLOG_WARNING,0,"failed to create import@%x",me);
@@ -473,7 +474,7 @@ group "ksyms.kds" {
       if (me->cache) pgcacheDestroy(me->cache, (moObject*)me);
     }
     if (me) kfree(me);
-    return xleave(moImportObject *,NULL);
+    return xleave(NULL);
   }
 
   destroy() {

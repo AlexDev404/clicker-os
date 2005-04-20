@@ -53,9 +53,6 @@ stkClass systkClass=(stkClass) {
  *********************************************************************/
 
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(stkObject *,x) //#
-stkObject * //#!type
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 //======================================================================
@@ -64,7 +61,7 @@ stkObject * //#!type
 /*! Note that we cannot use zero pages to have a virtually larger stack
  *  as this stack will be the one that handles page fault :)
  *///===================================================================
-systkCreate(stkClass *class,systkInit *params)
+stkObject * systkCreate(stkClass *class,systkInit *params)
 {
   stkObject *me=NULL;
 

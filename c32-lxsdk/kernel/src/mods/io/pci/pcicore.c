@@ -29,7 +29,7 @@ group "ksyms.io.pci" {
 kStatus export("readByte") pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte *val)
 {
   enter(DBIO,"pci::readByte") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
+  outl(PCI_CONFIG1_ADR,cmd->use|(reg&~3));
   *val=inb(PCI_CONFIG1_DATA + (reg&3));
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
@@ -39,7 +39,7 @@ kStatus export("readByte") pciReadCfgByte(pciConfigCmd *cmd, unsigned reg, byte 
 kStatus export("readWord") pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word *val)
 {
   enter(DBIO,"pci::readWord") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
+  outl(PCI_CONFIG1_ADR,cmd->use|(reg&~3));
   *val=inw(PCI_CONFIG1_DATA + (reg & 2));
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
@@ -48,7 +48,7 @@ kStatus export("readWord") pciReadCfgWord(pciConfigCmd *cmd, unsigned reg, word 
 kStatus export("readDword") pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val)
 {
   enter(DBIO,"pci::readDword") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
+  outl(PCI_CONFIG1_ADR,cmd->use|(reg&~3));
   *val=inl(PCI_CONFIG1_DATA);
   sign("value %x received",*val) ;
   return intleave(SUCCESS);
@@ -58,8 +58,8 @@ kStatus export("readDword") pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dwo
 kStatus export("writeByte") pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val)
 {
   enter(DBIO,"pci::writeByte") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  outb(val,PCI_CONFIG1_DATA + (reg & 3));
+  outl(PCI_CONFIG1_ADR,cmd->use|(reg&~3));
+  outb(PCI_CONFIG1_DATA + (reg & 3),val);
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }
@@ -68,8 +68,8 @@ kStatus export("writeByte") pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byt
 kStatus export("writeWord") pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val)
 {
   enter(DBIO,"pci::writeWord") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  outw(val,PCI_CONFIG1_DATA + (reg & 2));
+  outl(PCI_CONFIG1_ADR,cmd->use|(reg&~3));
+  outw(PCI_CONFIG1_DATA + (reg & 2),val);
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }
@@ -78,8 +78,8 @@ kStatus export("writeWord") pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, wor
 kStatus export("writeDword") pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val)
 {
   enter(DBIO,"pci::writeDword") ;
-  outl(cmd->use|(reg&~3),PCI_CONFIG1_ADR);
-  outl(val,PCI_CONFIG1_DATA);
+  outl(PCI_CONFIG1_ADR, cmd->use|(reg&~3));
+  outl(PCI_CONFIG1_DATA,val);
   sign("value %x sent", val) ;
   return intleave(SUCCESS);
 }
@@ -125,9 +125,9 @@ kStatus pcidetect(void)
 
   enter(DBIO,"pci::pcidetect") ;
 
-  outl(0x01,PCI_CONFIG1_ADR + 3); /* why? */
+  outl(PCI_CONFIG1_ADR + 3,0x01); /* why? */
   temp = inl(PCI_CONFIG1_ADR);
-  outl(0x80000000L,PCI_CONFIG1_ADR);
+  outl(PCI_CONFIG1_ADR,0x80000000L);
   if(inl(PCI_CONFIG1_ADR) == 0x80000000L) {
     outl(PCI_CONFIG1_ADR, temp);
     sign("using pci type 1 method") ;

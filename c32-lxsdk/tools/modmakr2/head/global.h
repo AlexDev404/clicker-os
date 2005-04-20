@@ -2,9 +2,10 @@
  **  Elements partag,Ai(Bs par l'ensemble des modules           **
  ************************************************************/
 #define __DEBUG__
-#ifndef __GLOBAL__
-#define __GLOBAL__
+#ifndef __GLOBAL_H
+#define __GLOBAL_H
 //#define __VERBOSE__
+#define __IA32__
 
 #include <stdio.h>         // gestion des fichiers, E/S
 #include <stdlib.h>

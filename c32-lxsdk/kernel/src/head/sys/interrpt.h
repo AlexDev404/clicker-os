@@ -108,7 +108,7 @@ int irqEnabled()
 static __inline__
 void irqUnlock(int no)
 {
-  if (no>=8) outb(0x20,0xa0);
+  if (no>=8) outb(0xa0,0x20);
   outb(0x20,0x20);
 }
 #endif /* IA32 */

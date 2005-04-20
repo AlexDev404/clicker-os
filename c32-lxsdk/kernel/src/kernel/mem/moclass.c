@@ -56,12 +56,12 @@ moClass* export("findSystemClass") moFindSystemClass(char *name)
   moClass* ref;
 
   enter(DBMEM|DBMISC,"moclass::system lookup");
-  if (!name) return xleave(moClass*, NULL);
+  if (!name) return xleave(NULL);
   sign("looking up %s in system.moclass.*...",name);
   anykey();
   ref=kdsLookup(moSystemClasses,name,NULL).ptr;
   sign("%x\n",ref);
-  return xleave(moClass*,ref);
+  return xleave(ref);
 }
 
 
@@ -240,10 +240,7 @@ kStatus export("ClassSend") moClassSend(moClass *cls, moMessage msg)
  *  The new instance will get MOCMD_CLONE message so that it can perform
  *  custom updates of local variables.
  */
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moClass*,x) //#
-moClass* //#!type
-export("CloneClass") moCloneClassDescriptor(moClass *mc)
+moClass* export("CloneClass") moCloneClassDescriptor(moClass *mc)
 {
   moClass *new_mc;
   enter(DBMEM|DBMISC,"moclass::clone");
@@ -268,7 +265,7 @@ export("CloneClass") moCloneClassDescriptor(moClass *mc)
     }
   }
 
-  return xleave(moClass*,new_mc);
+  return xleave(new_mc);
 }
 
 
@@ -302,7 +299,7 @@ moClass* export("FindClass") moFindClass(char *name)
     sign("got a reference ... cloning it\n");
     it=moCloneClassDescriptor(it);
   }
-  return xleave(moClass*,it);
+  return xleave(it);
 }
 
 

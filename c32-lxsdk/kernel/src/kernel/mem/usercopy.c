@@ -82,8 +82,6 @@ group "ksyms" {
  *  target+size-1 will all fit within the segment limits.
  *  \ingroup nativeproc
  */
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(void*, x)
 void* export("userAddress") userAddress(word selector, dword target, int size, int writable)
 {
   dword offset,l;

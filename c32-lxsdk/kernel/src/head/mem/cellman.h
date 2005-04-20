@@ -99,9 +99,9 @@ struct cmObject {
 #define cmFree(me,it) ((me)->_class->free((me),(it)))
 #define cmReuse(cl,size) (cl->reuse(_cl,size))
 #else
-void* cmNew(cmObject *me);
-void cmFree(cmObject *me, void *cell);
-cmObject *cmReuse(cmClass *cl, int size);
+void* cmNew(struct cmObject *me);
+void cmFree(struct cmObject *me, void *cell);
+cmObject *cmReuse(struct cmClass *cl, int size);
 #endif
 
 

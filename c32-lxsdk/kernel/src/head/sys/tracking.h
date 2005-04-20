@@ -19,7 +19,7 @@ typedef kStatus (kResumeFct)(void* item);
 /*! we hijack the cell allocator for this purpose, this is 
  *  why we have a union with a koList...
  */
-typedef union operation {
+typedef union kOperation {
   koList l;
   struct {
     void *item;

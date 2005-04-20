@@ -481,8 +481,8 @@ void irqCheckEnabled(int no)
 
       if (slave) {
 	irqCheckEnabled(2);
-	outb(maskedInterrupts[1],0xa1);
-      } else outb(maskedInterrupts[0],0x21);
+	outb(0xa1,maskedInterrupts[1]);
+      } else outb(0x21,maskedInterrupts[0]);
     }
   }
   leave();

@@ -67,8 +67,8 @@ cmClass export("cell") cmCoreClass={
 }
 
 group "ksyms.mo.cell" {
-  void* export("new") cmNew(cmObject *me);
-  void  export("free")cmFree(cmObject *me,void *ptr);
+  void* export("new") cmNew(struct cmObject *me);
+  void  export("free")cmFree(struct cmObject *me,void *ptr);
 }
 
 //==================================================================
@@ -161,11 +161,7 @@ static void _giveBlock(cmObject *me,cmBlockHead *b)
  *  -> provided blocks are oredered, this means no more block has free
  *  cells, so we allocate a new block.
  *///-------------------------------------------------------------------
-static 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(cmBlockHead*,x) //#
-cmBlockHead* //#!type
-_getBlock(cmObject *me)
+static cmBlockHead* _getBlock(cmObject *me)
 {
   cmBlockHead *b;
 
@@ -192,11 +188,9 @@ _getBlock(cmObject *me)
   sign("o registering into blocks validator\n");
   b->id=krtRegister(&(me->auth),&(b->id));
 
-  return xleave(cmBlockHead*,b);
+  return xleave(b);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 //==================================================================
 // METHODS FOR MEMORY CLASS
@@ -209,12 +203,8 @@ group "ksyms.mo.cell" {
  */
 
 
-
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(cmObject *,x) //#
-cmObject * //#!type
 //! builds a new cell manager
-export("Create") cmCreate(cmClass *class,cmInit *p)
+cmObject * export("Create") cmCreate(cmClass *class,cmInit *p)
 {
   int bs,cs;
   cmObject *me=NULL;
@@ -272,11 +262,9 @@ export("Create") cmCreate(cmClass *class,cmInit *p)
     if (me) kfree(me);
     me=NULL;
   }
-  return xleave(cmObject*,me);
+  return xleave(me);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 
 //------------------------------------------------------------------
@@ -347,7 +335,7 @@ cmObject* export("reuse") cmReuse(cmClass *clss, int size)
       me=NULL;
     }
   }
-  return xleave(cmObject*, me);
+  return xleave(me);
 }
 
 
@@ -372,11 +360,11 @@ cmObject* export("reuse") cmReuse(cmClass *clss, int size)
   sign("cell %x seems to come from block %x...\n",ptr,b);
   if (krtCheck(&(me->auth),&(b->id))) {
     sign("confirmed\n");
-    return xleave(cmBlockHead*,b);
+    return xleave(b);
   }
   else {
     sign("something wrong [%x]->%i!\n",b,b->id);
-    return xleave(cmBlockHead*,NULL);
+    return xleave(NULL);
   }
 }
 
@@ -428,7 +416,7 @@ void* cmNew(cmObject *me)
   sign("ok\n");
 #endif
   }
-  return xleave(void*,p);
+  return xleave(p);
 }
 //-------------------------------------------------------------
 //! frees a cell

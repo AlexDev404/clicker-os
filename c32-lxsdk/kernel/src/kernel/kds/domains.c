@@ -28,6 +28,8 @@ enum domain_protocol {
   REMOTE_ENUMERATE=0x10,    // ask for a namer enumeration
   REMOTE_ENUMERATED,             // here comes enumeration.
   REMOTE_PARTIALENUM,            // here comes part of the enumeration.
+  REMOTE_RLOOKUP=0x20,      // ask for a reverse lookup (serial->key)
+  REMOTE_KEY,                    // here comes the requested key
 };
 
 extern bmObject pvHeap;
@@ -44,7 +46,7 @@ struct moLocalObject {
     pgAreaInfo *pga=NULL;
     enter(DBMEM,"klocal::klocal");
     
-    if (!me) return xleave(moLocalObject*,NULL);
+    if (!me) return xleave(NULL);
     me->obj._class=_class;
     pga=pgaAlloc(NULL,size*PG_SIZE,NULL,&me->obj);
     if (pga) {
@@ -57,10 +59,10 @@ struct moLocalObject {
       pgSetMap(pgaBase(pga), pgaLimit(pga), NULL, PGMAP_AUTOZERO);
       if (!(me->blocman=bmCreate(&bmCoreClass,&params))) {
 	pgaRelease(NULL,pgaBase(pga),pgaLimit(pga), &me->obj, NULL);
-	return xleave(moLocalObject*,NULL);
+	return xleave(NULL);
       }
     }
-    return xleave(moLocalObject*,me);
+    return xleave(me);
   }
 
   destroy() {
@@ -181,6 +183,47 @@ void* _wimport(unsigned master, unsigned exported)
   return (mapped?mapped+offset:NULL);
 }
 
+char* kdsRemoteRlookup(kdsDomain *to, kdsNamer* target, char *path, 
+		       unsigned uid, byte *type)
+{
+  byte localtype;
+  kPort replyto=kpDefault();
+  char *key=NULL;
+  char *kpath;
+  enter(DBKDS,"domain::rlookup");
+  if (!type) type=&localtype;
+
+  if ((void*)path<a2l(0x400000)) {
+    kpath=kalloc(KMEM_KERNEL,strlen(path)+1);
+    memcpy(kpath,path,strlen(path)+1);
+  } else {
+    kpath=path;
+  }
+
+
+  {
+    struct _Msg query={
+      code: REMOTE_RLOOKUP,
+      data: {(unsigned)kpath,
+	     (target->flags&KDS_WRAPPED)?
+	     ((kdsWrapped*)target)->wrapper.reference:(unsigned)target,
+	     uid,
+      }
+    }, reply;
+    kpSwap(to->xchg,&query, replyto, &reply);
+    switch (reply.code&0xfff) {
+    case REMOTE_KEY:
+      key=_import(reply.code,reply.data[0]);
+      *type=KDS_ATOMIC|KDSA_ALPHA;
+      break;
+    default:
+      *type=KDS_INVALID;
+      break;
+    }
+  }
+  if (kpath!=path) kfree(kpath);
+  return xleave(key);
+}
 
 kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 			 char *path, byte *type)
@@ -213,13 +256,11 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     /* we need to request a serialized enumeration and re-create a
      *  local enumerator for it
      */
-
     char **keys=kalloc(KMEM_USER,sizeof(char*)*(kdsCountItems(target)+2));
-    static char *fake[]={"magic","hello","features","drivers",NULL};
     unsigned i;
     query.code|=_export(l2a(keys),sizeof(char*)*(kdsCountItems(target)+2),
 			query.data+2);
-    *keys=kdsCountItems(target);
+    *(unsigned*)keys=kdsCountItems(target);
     log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)\n",
 	to->name,query.code,to->xchg,replyto);
     anykey();
@@ -231,7 +272,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     sign("importing %i keys:\n",reply.data[0]);
     for (i=0;i<reply.data[0];i++) {
       sign("@ %x=",keys[1+i]);
-      keys[1+i]=_import(reply.code,keys[1+i]);
+      keys[1+i]=_import(reply.code,(unsigned)keys[1+i]);
       sign("<%s>\n",keys[1+i]);
     }
     keys[1+i]=NULL;
@@ -346,6 +387,19 @@ void _handleEnumerate(struct _Msg *query, struct _Msg *reply)
   c->_class->kill(c);
 }
 
+void _handleRlookup(struct _Msg *query, struct _Msg *reply)
+{
+  byte type;
+  char *key=kdsRLookup((kdsNamer*)query->data[1],
+		       (char*)query->data[0],query->data[2],&type);
+  if (key) {
+    reply->code=REMOTE_KEY|_export(l2a(key),strlen(key),reply->data);
+    reply->data[1]=type;
+  } else {
+    reply->code=REMOTE_NO_VALUE;
+  }
+}
+
 
 void kdsDomainThread(void)
 {
@@ -380,6 +434,9 @@ void kdsDomainThread(void)
       _handleLookup(&query,&reply);
       kpSend(replyto,&reply);
       break;
+    case REMOTE_RLOOKUP:
+      _handleRlookup(&query,&reply);
+      kpSend(replyto,&reply);
     default:
       log(KLOG_DEBUG,0,"domain %s ignoring unknow query %x from %i",
 	  dom->name, query.code, replyto);
@@ -454,7 +511,7 @@ group "ksyms.kds" {
 
 
 
-      return xleave(kdsDomain*,me);
+      return xleave(me);
     }
 
   //! given a namer contained in the domain, export it as target:tname
@@ -496,7 +553,7 @@ group "ksyms.kds" {
     from->flags|=KDS_MOUNTED;
     from->parent=to;
     
-    return xleave(kdsNamer*,to);
+    return xleave(to);
   }
 
 

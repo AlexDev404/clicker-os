@@ -151,7 +151,7 @@ static pgEntry *_unlink_single(pgTable *t,pgEntry *e)
     if (t->single==self)
       t->single=e->h.next;
   }
-  return xleave(pgEntry*,e);
+  return xleave(e);
 }
 
 
@@ -297,7 +297,7 @@ static pgEntry *_checkAround(pgTable* tbl,pgEntry *e,int size)
     T[h]=(pgEntry){h:{PG_FREE|PG_TAIL|PG_HEAD,0,0,PG_4K,0}};
   }
   sign("all done...\n");
-  return xleave(pgEntry*,&(tbl->datas[h]));
+  return xleave(&(tbl->datas[h]));
 }  
 
 

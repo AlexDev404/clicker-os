@@ -79,7 +79,7 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
   enter(DBKDS,"interface::interface");
   sign("checking base interface's readyness...\n");
   if (extends && extends->stat<KDS_IREADY) 
-    return xleave(kdsInterface*,NULL);
+    return xleave(NULL);
   sign("allocating (using %x)...\n",kdsMain.pool.alloc);
   me=kdsAlloc(&kdsMain,sizeof(kdsInterface));
   sign("initializing %x ...\n",me);

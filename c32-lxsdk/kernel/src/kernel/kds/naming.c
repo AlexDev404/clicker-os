@@ -73,7 +73,7 @@ kdsNamer *kdsNamerNew(kdsDomain* dom, kdsNamerFlags rights, int hintsize)
     else me->reverse=NULL;
     
   }
-  return xleave(kdsNamer *,me);
+  return xleave(me);
 }
 
 void kdsNamerKill(kdsNamer *n)
@@ -93,8 +93,6 @@ void kdsNamerKill(kdsNamer *n)
 /************************************************************************
  *** A.P.I.                                                           ***
  ************************************************************************/
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdsNamer*,x)
 
 /*! \defgroup kds microkernel.kds */
 
@@ -143,11 +141,9 @@ kdsNamer* kdsFindPath(kdsNamer *from, char *path, char **terminal, int user)
     } else errsign(KDSE_NOENT,"bad type %x",b.key.kdsFlags);
   }
   if (terminal) *terminal=path;
-  return xleave(kdsNamer*,p);
+  return xleave(p);
 }
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 //=======================================================================
 //! Adds a binding in a namer
@@ -325,9 +321,6 @@ kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val)
   return intleave(vsetUpdate(target->store,&b));
 }
   
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(char*,x)
-
 //--------------------------------------------------------------
 //! looks for a key from a serial ID
 /*! we only looks in KDS_SERIAL bindings. usually, the path is
@@ -339,13 +332,19 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
 {
   kdsNamer *target;  // namer terminal
   char *ret=NULL;
+  char *remains=NULL;
   enter(DBKDS,"namer::Rlookup");
   
   if (!n) n=kdsMain.root;
-  target=kdsFindPath(n,path,NULL,0);
+  target=kdsFindPath(n,path,&remains,0);
   sign("reverse-lookup %x into %x\n",uid,target);
   if (!target)
     err(KDSE_NOPATH);
+
+  if (!kdsCheckDomain(target)) {
+    return kdsRemoteRlookup(target->dom, target, remains, uid,type);
+  }
+  
   switch(target->flags & ~(KDS_ACCESSMASK|KDS_UNIFORM)) {
   case KDS_HAS_REVERSE_INDEX:
   case KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS: {
@@ -360,7 +359,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
       rb.holder.raw&=~KDS_OBJECT;
       sign("handling an object reverse lookup");
 
-      return xleave(char*, kdsLookup(rb.holder.set,rb.fullkey,type).str);
+      return xleave(kdsLookup(rb.holder.set,rb.fullkey,type).str);
       
     } else {
       if (rb.holder.set != target && sCurrent()) {
@@ -519,7 +518,7 @@ void *_kreate(void *tmp, struct ppoEntry *pe)
   kfree(_new);
 
   kdsRegister(pe->reference,"moclass",KMKSET(0,0));
-  return xleave(void*,pe->reference);
+  return xleave(pe->reference);
 }
 
 

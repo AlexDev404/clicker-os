@@ -120,7 +120,7 @@ int  intleave(int r);
 #endif // debug
 
 
-#define xleave(__type,x) (__type)intleave((int)x)
+#define xleave(x) (__typeof__(x))intleave((int)x)
 #define fail(fmt, args...) {sign(fmt, ## args); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
 #define __FAIL_RETURN(x) return x
 #define __FAIL_DEFAULT(x) intleave(x)

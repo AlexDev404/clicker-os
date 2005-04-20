@@ -220,14 +220,11 @@ group "ksyms.pg" {
      
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(pgAreaSet*,x) //#
-pgAreaSet* //#!type
 //! builds an area manager.
 /*! the area set is ready to be filled with pgaSetup() and has the
  *  correct cell allocator and access synchronizer.
  */
-export("areaCreate") pgAreaSetCreate() {
+pgAreaSet* export("areaCreate") pgAreaSetCreate() {
   pgAreaSet *me=NULL;
   pgAreaInfo nfo; //just to have sizes :)
 
@@ -251,7 +248,7 @@ export("areaCreate") pgAreaSetCreate() {
  parano_dump(me);
 
  
- return xleave(pgAreaSet*, me);
+ return xleave(me);
  
  error:
  // if (i) kownSignal(space->lock);
@@ -266,9 +263,6 @@ export("areaCreate") pgAreaSetCreate() {
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(pgAreaInfo*,x) //#
-
      //! 'allocates' an area from a given pool and assign it to the requestor
      /*! unlike pgaSetup, we simply request a size here (in bytes) and let the
       *  system decide where it finds a fitting region. 
@@ -280,8 +274,7 @@ export("areaCreate") pgAreaSetCreate() {
       *  \note: if a zone larger than the requested size is found, we allocate
       *         in a bottom-up scheme in that zone.
       */
-pgAreaInfo* //#!type
-export("areaAlloc") pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
+pgAreaInfo* export("areaAlloc") pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObject *requestor)
 {
   pgAreaInfo search;
   pgAreaInfo *found=NULL;
@@ -364,7 +357,7 @@ export("areaAlloc") pgaAlloc(pgAreaSet *set, dword size, moObject *pool, moObjec
   anykey();
   parano_dump(set);
 
-  return xleave(pgAreaInfo*,created);
+  return xleave(created);
  error:
   kownSignal(set->lock);
   return NULL;
@@ -400,20 +393,18 @@ export("areaLookup") pgaLookup(pgAreaSet* set, vaddr_t at)
        (area->owner->_class?area->owner->_class->pname:"no class")
        :"no owner"
        ,area->owner);
-  return xleave(pgAreaInfo*,area);
+  return xleave(area);
 
 }
 
 
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kStatus,x) //#
-kStatus //#!type
+
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
-     //! returns an area to a pool.
 
-export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
+//! returns an area to a pool.
+kStatus export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
 {
   pgAreaAKey key={
     base:base,
@@ -519,9 +510,6 @@ export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, m
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(pgAreaInfo *,x) //#
-pgAreaInfo * //#!type
 
 //! defines the usage of a given area.
 /*! modifies the set->byAddr and set->bySize so that [base..limit] is
@@ -533,7 +521,7 @@ pgAreaInfo * //#!type
  *  the owner object is from a MO_POOL class ...
  */
 
-export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
+pgAreaInfo * export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObject *owner)
 {
   pgAreaInfo *nfo=NULL;
   enter(DBPAGING,"pga::setup");
@@ -590,7 +578,7 @@ export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t limit, moObje
 
   parano_dump(set);
   sign("all done\n");
-  return xleave(pgAreaInfo*,nfo);
+  return xleave(nfo);
 
  error:
   sign("failure in pgasetup");

@@ -20,7 +20,6 @@
 #include <sys/kdsobj.h>
 #include <file/kmod.h>
 
-
 kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj);
 char *kdsStdToString(kdsStdRecognizer *oracle, kdsObject  obj);
 void kdsStdSetId(kdsStdRecognizer *me, kdsObject obj, int serial);
@@ -36,9 +35,9 @@ char **modCheckInterfaces(kdsService *svc,char **iname);
 kStatus modRegisterOneClient(kdefClient *c);
 char *modToString(kdsRecognizer*, kdsModule* mod);
 
-
+#include <koLib/avlnode.h>
 typedef struct rmod_object {
-  avlNode pointers;
+  struct avlNode pointers;
   kdsModule *mod;
 } rmod_object;
 
@@ -72,6 +71,7 @@ extern kdsRecognizer kModRecognizer;
 
 kStatus kdsCheckDomain(kdsNamer *namer);
 kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target, char *path, byte *type);
+char* kdsRemoteRlookup(kdsDomain *to, kdsNamer *target, char *path,  unsigned uid, byte *type);
 void* _kds_alloc_tree(unsigned size);
 
 kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 

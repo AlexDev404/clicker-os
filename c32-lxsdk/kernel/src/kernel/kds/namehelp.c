@@ -108,7 +108,7 @@ int kdsNextSize(int currsize)
 void* _kds_alloc(kdsDomain *d, unsigned size)
 {
   enter(DBMEM|DBKDS,"kds::alloc");
-  return xleave(void*,kalloc(KMEM_KDS,size));
+  return xleave(kalloc(KMEM_KDS,size));
 }
 
 void* _kds_alloc_tree(unsigned size)
@@ -240,7 +240,7 @@ kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f,
   tgt->key.hash=kdsHash(name);
   tgt->key.kdsFlags=f;
   sign("flags are %x\n",tgt->key);
-  return xleave(kdsBinding*,tgt);
+  return xleave(tgt);
 }
 
 //------------------------------------------------------------------

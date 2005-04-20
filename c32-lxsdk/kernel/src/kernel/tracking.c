@@ -25,6 +25,8 @@ client "sys.error":log as log;
 
 #include <sys/tracking.h>
 #include <koLib/strbuff.h>
+#include <mem/cellman.h>
+
 
 //! individual message's maximum length 
 #define DEFAULT_LOGGER_CHUNK 2048

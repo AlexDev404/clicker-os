@@ -326,7 +326,7 @@ pgfList* export("mmAllocM") mmAllocMulti(mmAttribute attr, mmPages_t count)
 
   enter(DBMEM,"mm::malloc");
   sign("request for %i pages",count);
-  if (count<=0) return xleave(pgfList*,NULL);
+  if (count<=0) return xleave(NULL);
 
   sign("looking for the right manager...\n");
   anykey();
@@ -351,7 +351,7 @@ pgfList* export("mmAllocM") mmAllocMulti(mmAttribute attr, mmPages_t count)
     sign("done\n");
   }
   anykey();
-  return xleave(pgfList*,list);
+  return xleave(list);
 }
 
 
@@ -429,7 +429,7 @@ mmManager* export("mmLock") mmLock(mmAttribute attr, mmPages_t min)
     regions.datas[idx].attr|=MM_LOCKED;
   }
   kSysUnlock(regions.lock);
-  return xleave(mmManager*, man);
+  return xleave(man);
 
 }
 

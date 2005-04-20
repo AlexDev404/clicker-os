@@ -282,9 +282,6 @@ kStatus modExportSymbols(kdsModule *mod, kdefSyms *def, kdefLoadingStage stg)
 }
 
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(char**,x)
-
 //------------------------------------------------------------------
 //! Checks the interface defined by a string list 'iname'.
 /*! The first string is the interface name.
@@ -421,7 +418,7 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
    enter(DBKDS|DBMISC,"system.modules.?");
    kprints(buffer,80,"kModule (base=%x, limit=%x, type=%1i)",
 	   mod->base,mod->base+mod->size-1,mod->type);
-   return xleave(char *,buffer);
+   return xleave(buffer);
 #else
 
    char *m;
@@ -432,7 +429,7 @@ char *modToString(kdsRecognizer* recognizer, kdsModule* mod)
    sb->used+=kprints(m,sb->max-sb->used,
 		     "kModule ([%x..%x], type=%1i, ref=%i)",
 		     mod->base,mod->base+mod->size-1,mod->type,mod->refcount);
-   return xleave(char*, m);
+   return xleave(m);
 #endif
 }
 

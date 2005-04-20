@@ -5,6 +5,8 @@
  ** Initial release : pype - 27.06.01 - CTRL-W-Y from modules.c
  *****************************************************************************/
 
+#include <sys/kalloc.h>
+
 /**** modinit_h ****/
 kStatus modTest()
 {
@@ -14,9 +16,14 @@ kStatus modTest()
   kStatus ok=SUCCESS;
 
   enter(DBSUB,"mod::test");
+  sign("memory test: ");
+    
   kfree(kalloc(KMEM_KERNEL,65536));
+  sign("KERNEL:ok,");anykey();
   kfree(kalloc(KMEM_KDS,65536));
+  sign("KDS:ok,");anykey();
   kfree(kalloc(KMEM_USER,65536));
+  sign("USER:ok.\n");
   anykey();
 
   kprint("microKernel == %s\n",

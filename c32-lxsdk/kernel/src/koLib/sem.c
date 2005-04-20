@@ -168,15 +168,13 @@ group "koLib.share" {
   //! builds a new kernel semaphore
   kSemaphore* export("NEW") ksemNew(int count)
     {
-#undef __FAIL_LEAVE(x)
-#define __FAIL_LEAVE(x) xleave(kSemaphore*,x);
       kSemaphore *me;
       enter(DBSYNC,"kSemaphore::kSemaphore");
       if(( me=new() )) {
 	me->count=count;
 	me->waiters=NULL;
       } else errsign(KERR_NOMEM,"not enough memory to create a new semaphore");
-      return __FAIL_LEAVE(me);
+      return xleave(me);
     }
 
 
@@ -194,9 +192,6 @@ group "koLib.share" {
   }
 
   group "kOwnedSem" {
-
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kOwnedSem*,x) //#
     kOwnedSem* //#!type
       export("NEW") kownNew()
       {
@@ -211,7 +206,7 @@ group "koLib.share" {
 	  me->holder=NULL;
 #endif
 	} else errlog(KLOG_SEVERE,KERR_NOMEM,"cannot create a new kOwned");
-	return xleave(kOwnedSem*,me);
+	return xleave(me);
 	
       }
 

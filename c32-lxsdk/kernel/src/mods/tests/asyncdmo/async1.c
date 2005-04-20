@@ -11,10 +11,10 @@ using "test":check as vid;
 
 void setPalette(col,r,g,b)
 {
-  outb(col,0x3c8);
-  outb(r,0x3c9);
-  outb(g,0x3c9);
-  outb(b,0x3c9);
+  outb(0x3c8,col);
+  outb(0x3c9,r);
+  outb(0x3c9,g);
+  outb(0x3c9,b);
 
 }
 

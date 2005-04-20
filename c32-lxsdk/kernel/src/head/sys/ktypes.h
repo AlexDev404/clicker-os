@@ -90,7 +90,7 @@ struct kMsg {
 };
 
 struct _Msg {
-  int code;
+  unsigned code;
   unsigned data[3];
 };
 

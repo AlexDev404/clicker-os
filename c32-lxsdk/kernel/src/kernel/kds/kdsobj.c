@@ -29,7 +29,7 @@ char *kdsStdToString(kdsStdRecognizer *oracle,
 
   buf=sb->cbuffer+sb->used;
   sb->used+=kprints(buf,sb->max-sb->used,"%s@%x",oracle->_class,obj);
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 
 typedef dword (kdsStdGetFct)(kdsObject  obj);
@@ -88,8 +88,6 @@ void kdsStdSetId(kdsStdRecognizer *me, kdsObject obj, int serial)
 /* \@} */
 
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdsStdRecognizer* , NULL)
 //! builds a standard recognizer based on a given set.
 /*! \ingroup KDS2 
  */
@@ -117,8 +115,8 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
   };
 
   if (kdsRegister(kdsLookup(NULL,targetpath,NULL).set,"?",KPTR(me)))
-    return xleave(kdsStdRecognizer*,me);
-  else return xleave(kdsStdRecognizer*, NULL);
+    return xleave(me);
+  else return xleave(NULL);
 }
 
 void kdsOWunimplemented()
@@ -136,8 +134,7 @@ struct setcursor_object* kdsOWmap(struct kdsObjectWrapper* ow)
 {
   enter(DBKDS|DBSTORE,"kdsObjectWrapper::map");
   sign("creating a cursor");
-  return xleave(struct setcursor_object*,
-		ow->oracle->lookup(ow->oracle,ow->object,"*",NULL));
+  return xleave(ow->oracle->lookup(ow->oracle,ow->object,"*",NULL));
 }
 
 
@@ -217,14 +214,11 @@ kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj)
     wrapper->oracle=holder->oracle;
     wrapper->object=obj;
     sign("returning namer\n");
-    return xleave(kdsNamer *,me);
+    return xleave(me);
   }
   if (me) kfree(me);
   if (myvstore) kfree(myvstore);
   if (wrapper) kfree (wrapper);
-  return xleave(kdsNamer*,NULL);
+  return xleave(NULL);
 }
 
-
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

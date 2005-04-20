@@ -126,7 +126,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   anykey();
   if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
     errka(KERR_HARDWARE,"controller not ready");
-  outb(ldh_init(drive),ctrl->base+REG_LDH);
+  outb(ctrl->base+REG_LDH,ldh_init(drive));
   if (!ataWaitFor(ctrl, STATUS_BSY,0))
     errka(KERR_HARDWARE,"drive not ready");
 
@@ -149,7 +149,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   kSysLock(&ctrl->lock);
   // XXX: a bit hackish because we know the service isn't running yet.
   ctrl->pending.request=(ioDiskRequest*)rq;
-  outb(ATA_IDENTIFY,ctrl->base+REG_COMMAND);
+  outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
   
   kaStep("sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
 	 drive_name[drive],drive);
@@ -222,7 +222,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   {
     byte r;
     r=inb(ctrl->base + REG_CYL_LO);
-    outb((~r),ctrl->base + REG_CYL_LO);
+    outb(ctrl->base + REG_CYL_LO,(~r));
     nanosleep(100);
     sign("read out %i,",r);
     if (inb(ctrl->base + REG_CYL_LO) == r)  {
@@ -235,7 +235,7 @@ kStatus ataInitController(ioAtaController *ctrl)
 #ifdef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
   {
     byte r;
-    outb(ldh_init(0),ctrl->base+ REG_LDH);
+    outb(ctrl->base+ REG_LDH,ldh_init(0));
     nanosleep(400);
     r=inb(ctrl->base + REG_DRVADDR);
     sign("read out %i.\n",r);

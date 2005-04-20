@@ -46,8 +46,6 @@ vset_object *vsetNew(vset_class *vclass,dword minsize,
 		      int (*nextsize)(int currsize),
 		      int isize, int ksize, int (*cmp)(void *k1, void* k2))
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(vset_object*,x)
   vset_object *me=NULL;
   enter(DBSTORE,"vset::vset");
   sign("looking up for a vclass from %x holding %i items:\n",vclass,minsize);
@@ -68,10 +66,8 @@ vset_object *vsetNew(vset_class *vclass,dword minsize,
   else 
     errlog(KLOG_ERROR,KERR_NOENT,
 	   "VSETS - no effective class for the requested size\n");
-  return xleave(vset_object*,me);
+  return xleave(me);
 }
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 
 //-----------------------------------------------------------------
 //! initialize a existing VSET object

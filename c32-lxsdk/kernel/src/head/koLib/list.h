@@ -10,8 +10,12 @@
  ** Last change: Pype -- 26.11.03 -- new moclass.h          **
  *************************************************************/
 
-
-#include <mem/cellman.h>
+#ifndef __EXPORTS_C
+// see #include <mem/cellman.h>
+struct cmObject;
+void* cmNew(struct cmObject *me);
+void cmFree(struct cmObject *me, void *cell);
+#endif
 
 typedef struct koList{
   struct koList *next;

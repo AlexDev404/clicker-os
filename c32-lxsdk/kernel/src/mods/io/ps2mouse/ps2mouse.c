@@ -242,19 +242,19 @@ kStatus mouse_enable()
   byte status ;
   log(KLOG_DEBUG,0,"Enabling the auxiliary mouse device") ;
   mouseWait(1);
-  outb(0xA8,0x64);
+  outb(0x64,0xA8);
 
   log(KLOG_DEBUG,0,"Enabling the mouse interrupt") ;
   mouseWait(1);
-  outb(0x20,0x64);
+  outb(0x64,0x20);
   mouseWait(0);
   status=(inb(0x60) | 2);
   log(KLOG_DEBUG,0,"Mouse status %2x",status) ;
 
   mouseWait(1);
-  outb( 0x60,0x64);
+  outb(0x64,0x60);
   mouseWait(1);
-  outb(status, 0x60);
+  outb(0x60,status);
 
   log(KLOG_DEBUG,0,"Sending mouse default settings command") ;
   mouseWrite(SET_DEFAULTSETTINGS);

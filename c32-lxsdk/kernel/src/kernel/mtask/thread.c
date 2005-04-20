@@ -175,9 +175,6 @@ void _freeStack(stkObject *stack)
 static stkObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
 			    kProcess *pnfo, moClass *stakClass,int tpl)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(stkObject*,x)
-
   stkObject *ustack;
   enter(DBTSS|DBSUB,"thread::thread.getStacks");
   
@@ -214,8 +211,8 @@ static stkObject* _makeStack(kCpuCtx *ctx, int present, ktInit *params,
      * work with expand-down stacks like "kernel" ones
      */
     ctx->esp=(ustack->base-segGetBase(ss))+ustack->size-4;
-  } else return xleave(stkObject*,NULL);
-  return xleave(stkObject*,ustack);
+  } else return xleave(NULL);
+  return xleave(ustack);
 }
 
 //------------------------------------------------------------------------
@@ -242,7 +239,7 @@ static stkObject *_makeSysStack(kCpuCtx *ctx, kProcess *pnfo)
   ctx->esp0=(dword)a2l(stack->base+stack->size-4);
   sign("limit is %x",ctx->esp0);
   anykey();
-  return xleave(stkObject*,stack);
+  return xleave(stack);
 }
 
 #undef __FAIL_LEAVE
@@ -437,8 +434,6 @@ kStatus export("context") threadContext(kProcess *pnfo, arch_CpuState *to, int e
 kThread* export("create") threadCreate(kProcess *pnfo,void *entry, ktFlags present,
 		      ktInit *params)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kThread*,x)
   word tss;
   ia32Tss *tssptr;
   kCpuCtx ctx={};
@@ -543,7 +538,7 @@ kThread* export("create") threadCreate(kProcess *pnfo,void *entry, ktFlags prese
   me->sg->dsp_ptr=1;
   sign("allocated display buffer %x",me->sg->dsp_buffer);
   anykey();
-  return xleave(kThread *,me);
+  return xleave(me);
 
  fail:
   sign("undo...");

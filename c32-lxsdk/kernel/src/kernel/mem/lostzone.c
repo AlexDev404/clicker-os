@@ -95,7 +95,7 @@ lzZone *lzMerge(lzObject *me, lzZone *lower, lzZone *upper)
   lower->size+=upper->size;
   sign("result: %x:%x\n",lower,lower->size);
   anykey();
-  return xleave(lzZone*,lower);
+  return xleave(lower);
     
 }
 
@@ -123,7 +123,7 @@ void *lzGet(lzObject *me, dword size)
   }
   if (i==me->nbBoxes) {
     sign("no box found :(");
-    return xleave(void*,NULL);
+    return xleave(NULL);
   } else sign("\n");
   sign("allocating in box #%i (max = %x, req = %x)\n",i,me->box[i].max,size);
   anykey();
@@ -216,7 +216,7 @@ void *lzGet(lzObject *me, dword size)
 
   anykey();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
 //----------------------------------------------------------------------
@@ -403,7 +403,7 @@ lzObject* lzSetup(lzObject *setup, int box, dword base)
 
   _lz_check(setup, "lost::setup");
 
-  return xleave(lzObject*, setup);
+  return xleave(setup);
 }
 
 

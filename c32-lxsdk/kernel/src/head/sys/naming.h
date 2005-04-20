@@ -16,7 +16,10 @@
 #define __NAMING_H
 #define __VIRTUAL_SETS__
 #include <koLib/sets.h>
+#ifdef __CLICKER__
 #include <sys/tracking.h>
+#include <sys/kalloc.h>
+#endif
 
 extern struct kdsDomain kdsMain;
 
@@ -179,11 +182,12 @@ typedef union kdsWrapped {
     struct kdsDomain *dom;  
     kdsNamerFlags flags;
     unsigned reference;     //!< the reference for remote/oracle.
-    kOperation *attach;     //!< the operation that created the wrapper.
+    union kOperation *attach;     //!< the operation that created the wrapper.
     unsigned nbitems;
   } wrapper;
 } kdsWrapped;
 
+#ifdef __CLICKER__
 static inline unsigned kdsCountItems(kdsNamer* n) {
   if (n->flags&KDS_WRAPPED) {
     kdsWrapped *w=(kdsWrapped*)n;
@@ -207,6 +211,7 @@ static inline void kdsReleaseWrapper(kdsNamer* n) {
     kfree(n);
   }
 }
+#endif
 
 //------------------------------------------------------------------------
 //! characters defining the end of a path item.

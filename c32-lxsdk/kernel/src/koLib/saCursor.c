@@ -230,10 +230,7 @@ void* avlcppoClone(void *ref, struct ppoEntry *pe)
   return NULL;
 }
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(void*,x) //#
-void* //#!type
-avlcppoRestore(void *tmp, struct ppoEntry *pe)
+void* avlcppoRestore(void *tmp, struct ppoEntry *pe)
 {
   moObject *mo;
   cmInit init={KMEM_USER,KMEM_USER,sizeof(avlCursor),4096,
@@ -243,11 +240,9 @@ avlcppoRestore(void *tmp, struct ppoEntry *pe)
   if (!mo) errlog(KLOG_SEVERE,0,"cannot create a map provider for AVLs");
   memcpy(pe->reference,mo,sizeof(cmObject));
   kfree(mo);
-  return xleave(void*,pe->reference);
+  return xleave(pe->reference);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 /**** modinit_h ****/
 kStatus avlcPPoInit()

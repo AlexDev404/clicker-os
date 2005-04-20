@@ -26,7 +26,7 @@
 #include <x86/descrtbl.h>
 #include <sys/args.h>
 #include <sys/mutex.h>
-
+#include <sys/kalloc.h>
 #include "noexport.h"
 
 //! logical pointer to the GDT.
@@ -167,15 +167,15 @@ ia32_descriptor *_segGet(word sel, word ldt)
     ldt=(ldt)?ldt:currtable();
     if (!ldt) {
       log(KLOG_ERROR,KERR_PARAM,"attempt to use a NULL ldt");
-      return xleave(void*,NULL);
+      return xleave(NULL);
     }
     sign("looking for ldt %x...",ldt);
     if (!(ldtDesc=_segGet(ldt & ~IA_TIMASK,0))) 
-      return xleave(void*,NULL);
+      return xleave(NULL);
     if (ldtDesc->any.type!=IATYPE_LDT) {
       log(KLOG_ERROR,KERR_PARAM,
 	     "invalid descriptor type %x2 for a LDT.",ldtDesc->any.type);
-      return xleave(void *,NULL);
+      return xleave(NULL);
     }
     sign("ok\n");
     limit=iaSeg_limit(ldtDesc); // ! tables can't be bigger than 64K
@@ -189,7 +189,7 @@ ia32_descriptor *_segGet(word sel, word ldt)
   if ((sel & IA_SELECTORMASK) > limit) {
     log(KLOG_WARNING,KERR_PARAM,
 	"_segGet: selector %4x out of limits (%i bytes in %4x)",sel,limit,ldt);
-    return xleave(void *,NULL);
+    return xleave(NULL);
   }
   sign("everything okay, returning %x from table @%x",sel,base);
   leave();

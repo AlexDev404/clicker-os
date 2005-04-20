@@ -62,7 +62,7 @@ kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from,
     sleep:slp?slp:(kdsActivityCallback*)kdsServerNullMethod,
     implements:NULL
   };
-  return xleave(kdsServer*,me);
+  return xleave(me);
 }
 
 //--------------------------------------------------------------------

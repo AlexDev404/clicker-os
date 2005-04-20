@@ -31,9 +31,9 @@ void export("mouseWait") mouseWait(byte a_type)
 void export("mouseWrite") mouseWrite(byte a_write)
 {
   mouseWait(1);
-  outb(0xD4,0x64);
+  outb(0x64,0xD4);
   mouseWait(1);
-  outb(a_write,0x60);
+  outb(0x60,a_write);
 }
 
 byte export("mouseRead") mouseRead()

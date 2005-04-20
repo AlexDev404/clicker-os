@@ -148,10 +148,7 @@ kStatus modCreateDefaultSets()
 /*! Checks the services exists and process each interface
  *  If the service is new, its name is automatically interned
  *///----------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kdefService*,x) //#
-kdefService* //#!type
-modServiceLoad(kdefService *def)
+kdefService* modServiceLoad(kdefService *def)
 {
   
   kdsService *svc=NULL;
@@ -190,12 +187,8 @@ modServiceLoad(kdefService *def)
     } else sign(".");
     anykey();
   }
-  return xleave(kdefService*,(iname));
+  return xleave((kdefService*)iname);
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 //-----------------------------------------------------------------------
 //! installs a new server
@@ -230,9 +223,6 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 		  (s->queue_name)?(*s->queue_target):NULL));
 }
 
-
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE kdsClient*  //#!list
 //-------------------------------------------------------------------------
 //! registers a group of clients
 /*! The registering is forgiven as soon as one client can't register
@@ -241,7 +231,7 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
  *///----------------------------------------------------------------------
 kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 {
-  koList *registered=NULL;
+  @list(kdsClient*) registered=NULL;
   char **nextptr;
   kdefClient *clnt=c;
 
@@ -253,7 +243,7 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       sign("registering %s:%s(@%x)...\n",clnt->service,clnt->interface,clnt);
       anykey();
       if (!modRegisterOneClient(clnt)) {
-	koList *w;
+	@list(kdsClient*) w;
 	sign("failed! removing existing clients");
 	log(KLOG_ERROR,errno,"Failed to register client \"%s:%s\" \nfor module %s%s (reason: %i)",
 	    clnt->service, clnt->interface, mod->name, 
@@ -263,9 +253,9 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 	
 	anykey();
 	for (w=registered;w;w=lCdr(w)) {
-	  kdsService *svc=lCar(w)->itf->svc;
-	  kdsUnregisterClient(lCar(w));
-	  kdsClientDtor(svc->dom,lCar(w));
+	  kdsService *svc=w[0]->itf->svc;
+	  kdsUnregisterClient(w[0]);
+	  kdsClientDtor(svc->dom,w[0]);
 	  sign(".");
 	}
 	fail("impossible to register :(\n");
@@ -286,23 +276,19 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
   mod->clients=registered;
   return intleave(SUCCESS);
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
-
 
 kdsModule microKernel;
 //---------------------------------------------------------------------
 //! Initializes modules support
 /*! Adds in KDS the symbols declared within the microkernel
  *///------------------------------------------------------------------
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE kdsServer*  //#!list
+
 /**** modinit_h ****/
 kStatus modInit()
 {
   kdefService *svc;
   kdefServer *srv;
-  koList *servers;
+  @list(kdsServer*) servers;
   kStatus ok;
 
   enter(DBINIT,"mod::init");
@@ -355,7 +341,7 @@ kStatus modInit()
   kprint("]\n");
   sign("opening servers");
   for (servers=microKernel.servers;servers;servers=lCdr(servers)) {
-    kdsServer *it=lCar(servers);
+    kdsServer *it=servers[0];
     sign("(%s@%x)",it->name,it->open);
     if (it->open) it->open();
   }
@@ -382,8 +368,6 @@ kStatus modInit()
 
   return intleave(ok);
 }
-//#!!
-#undef KOLIST_ITEM_TYPE  //#
 
 #include "kds/modload.c"
 
@@ -407,12 +391,9 @@ extern int initLevel;
  *
  *  \ingroup kds
  *///-----------------------------------------------------------
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE kdsServer*  //#!list
-#undef __ERRVAR  //#
-#define __ERRVAR toret=  //#!errvar
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto moveout;} //#!error
+
+#undef __FAIL_RETURN(x)
+#define __FAIL_RETURN(x) { toret= x; goto moveout;}
 kStatus modLoad(char *name, kdsModule **target)
 {
   int toret=FAIL;
@@ -508,14 +489,14 @@ kStatus modLoad(char *name, kdsModule **target)
     if (!modLink(link,mod,modtype)) {
       fail("link failed");
     } else {
-      koList *servers;
+      @list(kdsServer*) servers;
       kStatus (*init)()=NULL;
 
       init=link->init;
       //---[5]---> making available <--------------------------
       sign("opening servers");
       for (servers=mod->servers;servers;servers=lCdr(servers)) {
-	kdsServer *it=lCar(servers);
+	kdsServer *it=servers[0];
 	sign("(%s@%x)",it->name,it->open);
 	if (it->open) it->open();
       }
@@ -554,12 +535,9 @@ kStatus modLoad(char *name, kdsModule **target)
   if (!target) ksemSignal(moduleSemaphore);
   return toret;
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
-#undef __ERRVAR  //#
-#define __ERRVAR  //#
-#undef KOLIST_ITEM_TYPE  //#
+#undef __FAIL_RETURN(x)
+#define __FAIL_RETURN(x) return x
+
 
 //-------------------------------------------------------------
 //! Removes a module from memory
@@ -650,10 +628,6 @@ kStatus modLoadList(char* listfile)
 
   kprint("%i modules in '%s'\n",filesize/8,listfile);
   if (list) {
-#ifdef __PARANOIA__
-    /** just to force a check of ALLOCATOR coherency */
-    kfree(kalloc(KMEM_KERNEL,1));
-#endif
     for (i=0;i<filesize;i+=8,list+=8) {
       kprint("Loading [%C%s%C]...",CON_COLOR(WHITE,BLACK),list,
 	     CON_COLOR(LGREY,BLACK));
@@ -665,9 +639,6 @@ kStatus modLoadList(char* listfile)
 		list,errno);
 	return FAIL;
       }
-#ifdef __INTERACTIVE_INIT__
-      skiplevel=-1;
-#endif
       anykey();
     }
   }

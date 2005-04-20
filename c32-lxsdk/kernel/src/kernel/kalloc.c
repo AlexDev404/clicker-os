@@ -10,11 +10,10 @@
  *              Pype- 17.04.01 : sysLocks to protect datas      **
  *****************************************************************/
 @plugin "symbols.pl"
-//#define __NO_DEBUG__
+
 #include <sys/global.h>
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
-//#include "../core/head/einstein.h"
 #include <mem/paging.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
@@ -97,7 +96,7 @@ void* public kalloc(kmemProp p,int size)
 
   KUNLOCK();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
 
@@ -143,7 +142,7 @@ void* public kealloc(kmemProp p,int size,int extra)
 
   KUNLOCK();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
 
@@ -255,10 +254,9 @@ kmemManInfo *kmFindA(void* addr)
     sign(".");
     if (a>=kmTab[i].lo && a<kmTab[i].hi) break;
   }
-  if (i==KMEM_NBALLOC) return xleave(kmemManInfo *,NULL);
+  if (i==KMEM_NBALLOC) return xleave(NULL);
   sign("found\n");
-  leave();
-  return kmTab+i;
+  return xleave((kmTab+i));
 }
 
 
@@ -275,9 +273,8 @@ kmemManInfo *kmFindP(kmemProp p)
     sign("found.\n");
     for (i=0;i<KMEM_NBALLOC;i++)
       if(t>>1%2) break;
-    return xleave(kmemManInfo*,kmTab+i);
+    return xleave(kmTab+i);
   }
   sign("no match :(\n");
-  leave();
-  return NULL;
+  return xleave(NULL);
 }
