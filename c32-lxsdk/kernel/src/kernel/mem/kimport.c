@@ -420,6 +420,9 @@ group "ksyms.kds" {
     pgAreaInfo *area=NULL;
     
     enter(DBMEM,"kimport::kimport");
+    if (size<hashsize) 
+      errka(KERR_PARAM,"invalid size %i for kimport (hash=%i)",
+	    size,hashsize);
     if (!(me=kalloc(KMEM_USER,sizeof(moImportObject)))) goto fail;
     me->obj._class=_class;
     

@@ -254,6 +254,7 @@ server "sys.iobroker" {
 	  m->device,m->svcname);
       
       if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) {
+	sign("invalid device class %s",m->svcname);
 	kCancelAction();
 	errka(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
       }

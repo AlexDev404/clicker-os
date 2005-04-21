@@ -127,6 +127,7 @@
     import=(moImportObject*) moLookup("import");
     if(!import) {
       moImportInit params={
+	size: 128,
 	pool: getSysGlocals()->thread->pnfo->userSpace,
       };
       moClass *_class=moFindClass("import");

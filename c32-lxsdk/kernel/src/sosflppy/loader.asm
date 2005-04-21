@@ -73,7 +73,7 @@ OldInt1Bh 	dd 0			; old CTRL-BREAK code
 dosidt:	  	mk_IAtblreg (256*4-1),0 ; the "MSDOS idtr"
 msgdetect 	db 'S.O.S. v '
 		db '0'+SOS_VERSION_MAJOR
-		db '.','0'+SOS_VERSION_MINOR,'b$'
+		db '.','0'+SOS_VERSION_MINOR,'c$'
 unknownhost 	db 'Unknown host',7,'$'
 msgnovga 	db 'VGA required',7,'$'
 cfgerror	db 'Bad Config File',7,'$'
@@ -422,7 +422,12 @@ SFSload:
 	buffer2mem cx,0,dx
 	
 	shr di,4
-
+	jmp short .wipeready
+.error:
+	push ss
+	pop ds
+	mov dx,sizeError wrt SOSDATA
+	jmp error
 
 ;----> bss wiping <-----------------------
 .wipeready:
@@ -459,11 +464,6 @@ SFSload:
 	pop bx
 	pop es
 	ret
-.error:
-	push ss
-	pop ds
-	mov dx,sizeError wrt SOSDATA
-	jmp error
 
 LoadFiles:
 ;; =================================================================

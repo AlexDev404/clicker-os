@@ -48,12 +48,15 @@ struct ActionLogEntry {
 
 void _dropLog(kAction *action)
 {
+  enter(DBNFO,"tracking::dropLog");
   while (action->logger) {
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
-    //kfree(logger);
+    sign("action %x still has logger %x",action, action->logger);
     cmFree(logsProvider,logger);
   }
+  action->logger=NULL;
+  leave();
 }
 
 /*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
@@ -62,6 +65,7 @@ void _dumpLog(kAction *toLog)
 {
   struct ActionLogEntry *ale;
   if (!toLog) return;
+  enter(DBNFO,"tracking::dumpLog");
   log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
       toLog->_class?toLog->_class:"<init>", toLog->pname, 
       toLog->object, errno); 
@@ -77,6 +81,7 @@ void _dumpLog(kAction *toLog)
     toLog->logger=logger->prev;
     cmFree(logsProvider,logger);
   }
+  leave();
 }
 
 void _attachLogger(kAction *current, unsigned reqsize)
@@ -85,10 +90,11 @@ void _attachLogger(kAction *current, unsigned reqsize)
   /*kalloc(KMEM_KERNEL,sizeof(kStringBuffer)+DEFAULT_LOGGER_CHUNK+reqsize);*/
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
-    max:DEFAULT_LOGGER_CHUNK+reqsize,
+    max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
     used:0,
     prev:current->logger,
   };
+  if (current->logger == sb) fatal("introducing loop in loggers");
   //  log(KLOG_DEBUG,0,"attached StringBuffer %x to action %x",sb,current);
   current->logger=sb;
 }
