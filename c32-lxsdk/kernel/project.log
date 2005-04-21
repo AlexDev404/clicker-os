@@ -2601,3 +2601,17 @@ woow.	We can now access subsets, strings, atoms, and even objects from
 	remote domains. Trying to load 'scalltst' still fails, obviously
 	due to missing support of kdsRlookup() when trying to resolve 
 	ioFeature.toString().
+
+21.04.05
+argh.	Found a design flaw in the tracking service. So far, the logger
+	is dropped if not the same as the previous action at the end of
+	an action. Problem is a _new_ logger could have been allocated
+	during the nested action and chained to the previous one. In 
+	that case, the 'outer' action still needs _the whole_ log (not
+	only its own 'subset' of the log) but what occurs is that the 
+	whole list is released because the topmost logger of 'outer' and
+	'inner' actions differs.
+
+	We'll need something like a 'nested logger' flag instead and 
+	update the 'outer' action's log pointer with the 'inner' pointer
+	when the 'inner' action terminates :P

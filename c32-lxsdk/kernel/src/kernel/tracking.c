@@ -87,9 +87,10 @@ void _dumpLog(kAction *toLog)
 void _attachLogger(kAction *current, unsigned reqsize)
 {
   kStringBuffer *sb=cmNew(logsProvider);
+  enter(DBNFO,"tracking::attachlog");
   if(current->logger)
-      log(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
-	  current->pname, current->logger, sb);
+      sign(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
+	   current->pname, current->logger, sb, current->prev);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
     max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
@@ -97,8 +98,8 @@ void _attachLogger(kAction *current, unsigned reqsize)
     prev:current->logger,
   };
   if (current->logger == sb) fatal("introducing loop in loggers");
-  //  log(KLOG_DEBUG,0,"attached StringBuffer %x to action %x",sb,current);
   current->logger=sb;
+  leave();
 }
 
 void _discardOperations(@list(kOperation*) list)
@@ -142,6 +143,7 @@ group "ksyms.kAction" {
   void export("setup") kSetAction(struct kAction *action, char *pname) 
     {
       struct sysGlocals *sg=getSysGlocals();
+      enter(DBNFO,"tracking::setaction");
       action->prev=sg->action;
       action->pname=pname;
       action->undo=NULL;
@@ -151,11 +153,16 @@ group "ksyms.kAction" {
 	action->logger=action->prev->logger;
 	action->listen=action->prev->listen;
 	kaStep("[starting %s]",pname);
+	sign("set up action %s@%x, nested in %x with logger %x\n",
+	     pname,action,action->prev,action->logger);
       } else {
 	action->logger=NULL;
 	action->listen=NULL;
+	sign("set up action %s@%x (logger=%x)\n",
+	     pname,action,action->logger);
       }
       sg->action=action;
+      leave();
     }
 
  
