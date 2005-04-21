@@ -7,7 +7,7 @@
  ** Initial release: pype - 27.04.02                             **
  ** Last Debug : pype - 1.7.3 : me=kalloc()                      **
  ******************************************************************/
-
+@plugin "error.pl"
 /*! \addtogroup KDS2
  *\@{
  */

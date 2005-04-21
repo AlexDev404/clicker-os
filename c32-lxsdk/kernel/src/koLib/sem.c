@@ -8,7 +8,7 @@
  ** Last Change: Pype - 16.06.01 - non-blocking "wait".    **
  ************************************************************/
 //#define __NO_DEBUG__
-@plugin "symbols.pl","client.pl"
+@plugin "symbols.pl","client.pl","error.pl"
 #include <sys/global.h>
 #include <glocals.h>
 #include <koLib/share.h>

@@ -16,7 +16,7 @@
  ** Last change:                                            **
  ** pype@17.5.4: no longer needed to xmap the threads tree  **
  *************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 
 client "sys.process":pidTable as pid;
 client "sys.scheduler":default as thread;
@@ -80,7 +80,7 @@ void *xMapPage(pgSpace *space, dword linear)
 fail:
   if (pagetable) pfvUnmap(l2a(pagetable), tf);
   if (directory) pfvUnmap(l2a(directory), space->pdbr_copy/PG_SIZE);
-  return xleave(void*,page+(linear%PG_SIZE));
+  return xleave(page+(linear%PG_SIZE));
 }
 
 

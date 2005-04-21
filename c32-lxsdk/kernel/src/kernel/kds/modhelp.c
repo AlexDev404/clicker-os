@@ -12,7 +12,7 @@
  **  pype - 07.05.04 - allow automagic linking to objects.
  **  pype - 11.02.05 - experimental use of "foreach" plugin for dependencies.
  *****************************************************************************/
-@plugin "list.pl"
+@plugin "list.pl","error.pl"
 
 #include <sys/global.h>
 #include <sys/kds.h>
@@ -349,8 +349,7 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
     kdsValidate(svc->dom,interned);
   }
   sign("all done\n");
-  leave();
-  return mname+1;
+  return xleave((mname+1));
 }
 
 #undef __FAIL_LEAVE

@@ -1,4 +1,4 @@
-@plugin "symbols.pl","moclass.pl"
+@plugin "symbols.pl","moclass.pl","error.pl"
 
 #include <sys/global.h>
 #include <mem/moclass.h>

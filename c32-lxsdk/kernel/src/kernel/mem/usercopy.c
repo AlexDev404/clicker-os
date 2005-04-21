@@ -4,7 +4,7 @@
  **---------------------------------------------------**
  ** Initial release : pype - 16.03.02                 **
  *******************************************************/
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <sys/kalloc.h>

@@ -125,6 +125,29 @@ sub wrfini {
   unshift @{$href->{cleanup}},@values;
 }
 
+# $ctx->depth() returns the context stack's depth
+# $ctx->depth(<number>) returns a nested context from the stack.
+sub depth {
+  my $self=shift;
+  my $href=$main::context;
+  my $depth=shift;
+  if (defined $depth) {
+    while ($href && $depth>0) {
+      exists $href->{upper} or die "requests a too deep context ($depth)";
+      $href=$href->{upper};
+      $depth--;
+    }
+    return $href;
+  } else {
+    $depth=0;
+    while ($href) {
+      exists $href->{upper} or last;
+      $href=$href->{upper};
+      $depth++;
+    }
+    return $depth;
+  }
+}
 
 # copy a collection of context variables from parent context in this context
 sub inherits {

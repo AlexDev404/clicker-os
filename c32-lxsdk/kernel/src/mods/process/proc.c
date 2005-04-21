@@ -10,7 +10,7 @@
  ** Initial Release : pype - 11.2.2 - took it out of microkernel       **
  ** Last Change :                                                      **
  ***********************************************************************/
-@plugin "symbols.pl","client.pl"
+@plugin "symbols.pl","client.pl","error.pl"
 
 symbols "process";
 using "sys.process":pidTable as pid;
@@ -104,8 +104,6 @@ server "sys.process" {
 }
 
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kProcess*,x)
 //! creates a new process descriptor.
 /*! get a new PID (using the current PID server), initialises all
  *  status fields, select the target address space (NULL means
@@ -140,7 +138,7 @@ group "ksyms.proc" {
   if (!(pid=pidNew())) {
      sign("ooops. no more pids :(");
      kfree(newProc);
-     return xleave(kProcess*,NULL);
+     return xleave(NULL);
   }
 
   sign("initialising kProcess structure...\n");
@@ -172,7 +170,7 @@ group "ksyms.proc" {
   sign("storing PID");
   pidStore(newProc->pid,newProc);
 
-  return xleave(kProcess*,newProc);
+  return xleave(newProc);
 }
 
 

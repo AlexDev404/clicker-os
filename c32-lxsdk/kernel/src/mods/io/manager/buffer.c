@@ -3,7 +3,7 @@
  **-----------------------------------------------------**
  ** Needs to be ported to the new Paging infrastructure **
  *********************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 symbols "ioman";
 client "sys.paging":multiFrameViewer as pfv;
 
@@ -14,9 +14,7 @@ client "sys.paging":multiFrameViewer as pfv;
 
 
 group "ksyms.io.buffer" {
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(ioPagesList*,x) //#
-ioPagesList* //#!type
+
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 //! locks a list of pages for IO buffering.
@@ -29,7 +27,7 @@ ioPagesList* //#!type
  *  \param logical : the memory address to be locked.
  *  \param size: the byte size of the target memory
  */
-export ("lock") ioBufferLock(void *logical, dword size)
+ioPagesList* export ("lock") ioBufferLock(void *logical, dword size)
 {
   ioPagesList *pl=NULL;
   vaddr_t absolute=l2a(logical);
@@ -83,17 +81,15 @@ export ("lock") ioBufferLock(void *logical, dword size)
 
   pgUnlockMap();
 
-  return xleave(ioPagesList*, pl);
+  return xleave(pl);
 
  fail:
   if (pl) kfree(pl);
   return NULL;
 }
-//#!!
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) return x  //#
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 
 kStatus export("unlock") ioBufferUnlock(ioPagesList* pl, void* logical, dword size)
@@ -122,13 +118,10 @@ kStatus export("unlock") ioBufferUnlock(ioPagesList* pl, void* logical, dword si
 
 
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(void*,x) //#
-void* //#!type
 //! creates a temporary buffer to access pages of PagesList.
 /*! only pages between between [offset .. offset+size-1] are actually mapped.
  */
-export("map") ioBufferMap(ioPagesList *pl, dword offset, dword size)
+void*export("map") ioBufferMap(ioPagesList *pl, dword offset, dword size)
 {
   dword strt=offset+pl->offset;
   dword stop=offset+pl->offset+size-1;
@@ -153,9 +146,8 @@ export("map") ioBufferMap(ioPagesList *pl, dword offset, dword size)
   buf=a2l(pfvListMap(frames));
   sign("->%x\n",buf);
   if (buf) buf+=offset+pl->offset;
-  return xleave(void*, buf);
+  return xleave(buf);
 }
-//#!!
 
 
 void export("unmap") ioBufferUnmap(ioPagesList *pl, void* at, dword size)

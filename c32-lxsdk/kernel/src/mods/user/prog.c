@@ -8,7 +8,7 @@
  ** Last debug: none						   **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
-@plugin "client.pl"
+@plugin "client.pl","error.pl"
 
 #include <api/kernel.api>
 
@@ -60,16 +60,13 @@ moClass progPoolClass={
 
 #undef __FAIL_RETURN(x)  //#
 #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 //======================================================================
 //! "program" segment builder.
 // ---------------------------------------------------------------------
 /*! we receive size of 'data' and 'code' section and the required DPL
  *  in the progInit structure. 
  *///===================================================================
-moObject* //#!type
-progCreate(moClass *class,struct progInit *params)
+moObject* progCreate(moClass *class,struct progInit *params)
 {
   progObject *me=NULL;
   pgfList *frames=NULL;
@@ -193,7 +190,7 @@ progCreate(moClass *class,struct progInit *params)
   
   log(KLOG_DEBUG,0,"adding memory object PROG (%x).",me);
   
-  return xleave(moObject*,me);
+  return xleave(me);
  fail:
   if (area) 
     pgaRelease(NULL, pgaBase(area), pgaLimit(area), (moObject*)me, NULL);

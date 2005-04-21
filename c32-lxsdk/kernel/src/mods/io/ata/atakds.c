@@ -3,7 +3,7 @@
  **-------------------------------------------------------**
  ** Initial release : Pype, 29.05.03                      **
  ***********************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
 #include <sys/display.h>
@@ -73,7 +73,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
 	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+
 	     SECTOR_SIZE);
   
-  if (!nfo) return xleave(ioAtaDeviceNfo*, NULL);
+  if (!nfo) return xleave(NULL);
   sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
   anykey();
   sign("- device info created (empty) @ %x\n",nfo);
@@ -149,7 +149,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
   }
   sign("device ready");
   anykey();
-  return xleave(ioAtaDeviceNfo*, nfo);
+  return xleave(nfo);
 }
 //------------------------------------------------------------------------
 //! adds ATA-specific features to KDS.
@@ -158,10 +158,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
  *  if it doesn't exists (it would make no sense as it is mandatory that
  *  this set exist in order to load any driver).
  *///---------------------------------------------------------------------
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kdsNamer*,x) //#
-kdsNamer* //#!type
-ataRegisterFeatures() {
+kdsNamer* ataRegisterFeatures() {
   kdsNamer* ioFeatures=NULL;
 
   enter(DBKDS|DBINIT|DBMISC,"ata::registerFeatures");
@@ -178,7 +175,7 @@ ataRegisterFeatures() {
   _hasLBA.extra=32;
   _hasUDMA.serial=   kdsRegister(ioFeatures,"ataUDMA",KDS_REUSE|KSERIAL());
   
-  return xleave(kdsNamer*, ioFeatures);
+  return xleave(ioFeatures);
 }
 //#!!
 #undef __FAIL_LEAVE(x)  //#
@@ -220,7 +217,7 @@ char *ataToString(kdsRecognizer* oracle, kdsObject obj)
 		      mode[dev->mode],dev->model
 		      );
   }
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 
 //! access the description of the device.

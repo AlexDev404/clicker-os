@@ -16,7 +16,7 @@
  ** Pype - 26.11.03 - using moclass rather than memobj            **
  ** Pype - 09.08.04 - don't give back the last block.             **
  *******************************************************************/
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <mem/cellman.h>

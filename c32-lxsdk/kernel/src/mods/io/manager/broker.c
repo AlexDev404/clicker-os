@@ -11,7 +11,7 @@
  ** Last Debug: pype@25.6.3 : 'support' accepted by 'request'            **
  ** Last Change: Pype@23.6.3 : load driver and attach device.            **
  **************************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 symbols "ioman";
 client "sys.iobroker":manager as io=KDS_LOCAL_LINK;
 using "sys.iobroker":ondemand as brk;
@@ -575,7 +575,7 @@ char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
   buf=sb->cbuffer+sb->used;
   sb->used+=kprints(buf,sb->max-sb->used,"iobus %s, %i drivers listed @%x",
 		    bus->name,nbdrivers,bus->drivers);
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 
 #define iobusExecute NULL
@@ -709,6 +709,6 @@ char* ioPrintFeatures(ioFeature* list)
     if (list->mode==IOF_END) break;
     list++;
   }
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 

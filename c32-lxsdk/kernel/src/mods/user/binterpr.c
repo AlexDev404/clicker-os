@@ -7,8 +7,7 @@
  **-------------------------------------------------------------**
  ** Initial release: 18.08.01 - second reality                  **
  *****************************************************************/
-@plugin "client.pl"
-@plugin "symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 
 #include <api/kernel.api>
 
@@ -103,13 +102,10 @@ kThread* export("program") _userlevelThreadCtor(void (*entry)()) {
   sign("creating thread ...");
   th=threadCreate(pnfo,entry,KT_LEVEL|KT_STACK,&params);
   sign(th?"%x\n":"<failed>",th->id);
-  return xleave(kThread*, th);
+  return xleave(th);
 }
 }
 
-
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kThread*,x) //#
 //! handles a prog_entry_head in the initialization table
 /*! this function  will load the thread template's name from the file img,
  *  locate the template in KDS and then use it to build the thread.
@@ -120,8 +116,7 @@ kThread* export("program") _userlevelThreadCtor(void (*entry)()) {
  *  Note that the 'PROG' entry must have been found before this can be called
  *  so that a process class exists.
  */
-kThread* //#!type
-progDoThread(sfsFileImage *img, prog_header *hdr,
+kThread* progDoThread(sfsFileImage *img, prog_header *hdr,
 	     struct prog_entry_thread *_e,int prog)
 {
   char name[_e->namelen+1];
@@ -141,12 +136,9 @@ progDoThread(sfsFileImage *img, prog_header *hdr,
     errlog(KLOG_ERROR,KERR_FORMAT,"prog-binterpreter: thread template [%s] unknown",name);
   sign(" %x\n",ctor);
   sign("creating thread...\n");
-  return xleave(kThread*,ctor((void (*)())_e->entry_point));
+  return xleave((kThread*)ctor((void (*)())_e->entry_point));
 }
 
-
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(moObject*,x) //#
 //--------------------------------------------------------------------
 //! process the memory object creation entries.
 /*! This function retrieve the requested memory class, loads the
@@ -164,8 +156,7 @@ progDoThread(sfsFileImage *img, prog_header *hdr,
  *         set to -1, which enforces 'target' skip. As a side effect,
  *         none of the entries before 'prog' will get a resource slot.
  *///------------------------------------------------------------------
-moObject* //#!type
-progDoMemobj(sfsFileImage * img,prog_header *hdr,
+moObject* progDoMemobj(sfsFileImage * img,prog_header *hdr,
 	     struct prog_entry_memobj *_e,int limit,char *name)
 {
   moClass *cls=NULL;
@@ -209,13 +200,9 @@ progDoMemobj(sfsFileImage * img,prog_header *hdr,
     *((int*)(hdr->base+_e->target))=res;
   }
   anykey();
-  return xleave(moObject*,obj);
+  return xleave(obj);
 }
 
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-  
 //-----------------------------------------------------------
 //! handle special initialisation for program memory objects.
 /*! Especially, process infos structure is updated.

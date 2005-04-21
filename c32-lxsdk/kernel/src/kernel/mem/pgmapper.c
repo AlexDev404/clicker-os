@@ -24,7 +24,7 @@
  **------------------------------------------------------------------------**
  ** Initial Release:  Pype, not yet released.                              **
  ****************************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <mem/paging.h>

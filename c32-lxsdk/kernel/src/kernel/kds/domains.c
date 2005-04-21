@@ -3,7 +3,7 @@
  **-----------------------------------------------------------------**
  **
  ********************************************************************/
-@plugin "moclass.pl","symbols.pl","client.pl"
+@plugin "moclass.pl","symbols.pl","client.pl","error.pl"
 
   extern client "sys.scheduler":events as thread;
 

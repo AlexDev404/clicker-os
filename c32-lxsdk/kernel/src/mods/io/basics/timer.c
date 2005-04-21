@@ -9,7 +9,7 @@
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ** Pype - 27.03.03 -- missing semSignals in ti_cancel()         **
  ******************************************************************/
-@plugin "client.pl","symbols.pl","driver.pl"
+@plugin "client.pl","symbols.pl","driver.pl","error.pl"
 
 using "timing":wakeup as ti;
 using "timing":clock as ti;
@@ -61,17 +61,18 @@ int poolsize;
  */
 timeRequest* alloc()
 {
+  timeRequest *rq;
   enter(DBIO|DBALLOC,"timerRequest::alloc");
   if (pool) {
-    timeRequest *rq=pool;
+    rq=pool;
     sign("returning free pool head %x\n",pool);
     pool=pool->next;
     poolsize--;
-    return xleave(timeRequest*,rq);
   } else {
     sign("empty pool: allocating a new request\n");
-    return xleave(timeRequest*,kalloc(KMEM_KERNEL,sizeof(struct timeRequest)));
+    rq=kalloc(KMEM_KERNEL,sizeof(*rq));
   }
+  return xleave(rq);
 }
 
 //! timer allocation/free system.

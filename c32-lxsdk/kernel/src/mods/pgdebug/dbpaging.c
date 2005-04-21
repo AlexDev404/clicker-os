@@ -26,7 +26,7 @@
  ** Pype - 09.08.01 - replaced some a2l(pdbr) by space->dir*
  ** Pype - 12.01.04 - display adjusted to new paging.     **
  ***********************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 
 client "sys.showinfo":basic as nfo;
 client "display":box as print;
@@ -91,7 +91,7 @@ void *xMapPage(pgSpace *space, dword linear)
 fail:
   if (pagetable) pfvUnmap(l2a(pagetable), tf);
   if (directory) pfvUnmap(l2a(directory), space->pdbr_copy/PG_SIZE);
-  return xleave(void*,page+(linear%PG_SIZE));
+  return xleave(page+(linear%PG_SIZE));
 }
 
 #endif

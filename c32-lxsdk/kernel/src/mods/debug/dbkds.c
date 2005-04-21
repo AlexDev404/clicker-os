@@ -87,7 +87,7 @@ static inline kdsNamer* _captureWrapper(kdsNamer* n) {
     w->namer.parent=currNamer;
     memcpy(((void*)n)-8,"BLOC",4);
     kfree(n);
-    return w;
+    return &w->namer;
   }
   return n;
 }

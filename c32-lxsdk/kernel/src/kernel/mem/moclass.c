@@ -7,7 +7,7 @@
 **-----------------------------------------------------**
 ** Initial Release : pype - 28.11.3 : time for fresh   **
 *********************************************************/
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <mem/moclass.h>

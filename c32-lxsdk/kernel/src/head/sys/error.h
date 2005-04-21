@@ -124,6 +124,7 @@ void seterrno(kError x)
  ** therefore the do { operations } while(0) structure.
  ********************************************************************/
 
+#define __FAIL FAIL
 
 //! changes "errno" then exit the function returning 'FAIL'
 /*! __FAIL_LEAVE allows type override by redefining it in a function;
@@ -132,7 +133,7 @@ void seterrno(kError x)
  *  {status_variable = x ; goto fail_label} to add fail recovery code
  *  (exception-like, but more awful ;)
  */
-#define err(x) do { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(FAIL));} while(0)
+#define err(x) do { if (x) seterrno(x); __FAIL_RETURN (__FAIL_LEAVE(__FAIL));} while(0)
 
 //! same as err(x), but combined with a message output
 #define errsign(x,fmt,args...) do { sign(fmt, ## args); err(x);} while(0)

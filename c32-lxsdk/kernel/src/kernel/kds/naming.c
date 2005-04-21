@@ -17,7 +17,7 @@
  ** LAst debug : Pype - 20.10.01 - kds_alloc for btree nodes.         **
  ** pype@1.7.3 : protection against null path                         **
  ***********************************************************************/
-
+@plugin "error.pl"
 
 #include <sys/global.h>
 #include <sys/naming.h>
@@ -342,7 +342,8 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
     err(KDSE_NOPATH);
 
   if (!kdsCheckDomain(target)) {
-    return kdsRemoteRlookup(target->dom, target, remains, uid,type);
+    ret=kdsRemoteRlookup(target->dom, target, remains, uid,type);
+    return xleave(ret);
   }
   
   switch(target->flags & ~(KDS_ACCESSMASK|KDS_UNIFORM)) {
@@ -358,9 +359,8 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
     if (rb.holder.raw&KDS_OBJECT) {
       rb.holder.raw&=~KDS_OBJECT;
       sign("handling an object reverse lookup");
-
-      return xleave(kdsLookup(rb.holder.set,rb.fullkey,type).str);
-      
+      ret=kdsLookup(rb.holder.set,rb.fullkey,type).str;
+	//      return xleave(ret);
     } else {
       if (rb.holder.set != target && sCurrent()) {
 	_createLongName(rb.holder.set,target);
@@ -398,8 +398,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
     }
   }
   if (type) *type=KDS_ATOMIC|KDSA_ALPHA;
-  leave();
-  return ret;
+  return xleave(ret);
 }
 
 #undef __FAIL_LEAVE

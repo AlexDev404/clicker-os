@@ -16,6 +16,7 @@
  **   pype - 18.03.04 - Renamed as 'pvheap' and ported to the new moclass**
  **                     infrastructure ...                               **
  **************************************************************************/
+@plugin "error.pl"
 
 #include <sys/global.h>
 #include <sys/kalloc.h>

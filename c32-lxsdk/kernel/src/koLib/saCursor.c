@@ -8,7 +8,7 @@
  ** Last Change : pype -- 24.10.00 : support for cursors     **
  ** Last Debug  : pype -- 1.7.3 : nullpointer in a sign.     **
  **************************************************************/
-
+@plugin "error.pl"
 #include <sys/global.h>
 #include <mem/cellman.h>
 #include <koLib/setavl.h>

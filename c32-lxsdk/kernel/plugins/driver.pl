@@ -60,9 +60,9 @@ sub driver_features {
     or die "invalid use of \@driver:$tagname in ".$code->show;
   $code->scan(qw(OPER::));
   do {
-    print STDERR $code->show."\n";
+    $QUIET or print STDERR $code->show."\n";
     if ($code->match(0,qw(LITT LIST))) {
-      print STDERR "we have $tagname feature with extra-byte(s)";
+      $QUIET or print STDERR "we have $tagname feature with extra-byte(s)";
       my $featname=$code->content(0);
       my $featval=$code->content(1);
 
@@ -74,16 +74,16 @@ sub driver_features {
 	"db $translator{$tagname} | $bytecount, $featname,".
 	  " 0, $featval\n";
     } elsif ($code->match(0,qw(LITT))) {
-      print STDERR "we just have a $tagname feature name.";
+      $QUIET or print STDERR "we just have a $tagname feature name.";
       my $featname=$code->content(0);
       $featname=~s/^"(.*)"$/'$1'/;
       my $bytecount=length($featname)-1;
       push @{$context->{features}},
 	"db $translator{$tagname} | $bytecount, $featname, 0\n";
 
-      print STDERR "name = $featname\n";
+      $QUIET or print STDERR "name = $featname\n";
     } else {
-      print STDERR "dunno what to do with ".$code->show."\n";
+      $QUIET or print STDERR "dunno what to do with ".$code->show."\n";
       last;
     }
   } while ($code->scan(qw(LSEP)));

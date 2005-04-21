@@ -2,7 +2,7 @@
  ** Abstract sets support                                         **
  **---------------------------------------------------------------**
  *******************************************************************/
-
+@plugin "error.pl"
 #define __VIRTUAL_SETS__
 #include <sys/global.h>
 #include <sys/kalloc.h>

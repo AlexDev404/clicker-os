@@ -20,7 +20,7 @@
  ** pype 07.08.01 : added async support for SEND method                 **
  ** pype 26.06.03 : added "KDS_DEFER_LINK" mechanism for clients        **
  *************************************************************************/
-
+@plugin "error.pl"
 //#define __NO_DEBUG__
 
 #define __INSIDE_KDS__

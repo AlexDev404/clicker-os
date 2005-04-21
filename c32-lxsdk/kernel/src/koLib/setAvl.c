@@ -11,7 +11,7 @@
  ** pype - 09.05.01 - force "root->up=NULL" after deletion             **
  ** pype - 01.07.03 - root->up=NULL must check root!=NULL first        **
  ************************************************************************/
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <koLib/setavl.h>

@@ -65,9 +65,9 @@ sub process_all_instances {
     my $sym=$code->content(0);
     $context->{upper}->{hooks}->{$sym}=
       ["this->$sym",\&rewrite_symbol];
-    print STDERR "\n\@_@ no watching $sym\n";
+    $QUIET or print STDERR "\n\@_@ no watching $sym\n";
   } else {
-    print STDERR "dunno what to do with ".$code->show."\n";
+    $QUIET or print STDERR "dunno what to do with ".$code->show."\n";
   }
 
 }
@@ -81,7 +81,7 @@ sub rewrite_symbol {
   return 1 if $code->match(1,qw(OPER:-> THIS));
   
   $code->match(0,qw(THIS)) or die "doh !?";
-  print STDERR "rewriting $tagname\n";
+  $QUIET or print STDERR "rewriting $tagname\n";
   $code->content(0,$tagname);
   return 1;
 }
@@ -117,7 +117,7 @@ sub resource_method {
 	      "int __kr_retval=0;");
   $ctx->wrfini(0,"__kr_end_method:");
   $ctx->sethook(\&return_hook,"return");
-  print STDERR "hook for return activated.\n";
+  $QUIET or print STDERR "hook for return activated.\n";
   push @{$resource->{resource_methods}}," __kr_$resource->{resource_name}__$mth";
     
 }
@@ -128,13 +128,13 @@ sub return_hook {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
 
-  print STDERR "$tagname($mode): ".$code->show()."\n";
+  $QUIET or print STDERR "$tagname($mode): ".$code->show()."\n";
 
   $code->content(0,"{__kr_retval=")
     if $code->match(0,qw(THIS));
   if ($code->scan(qw(EOI))) {
     $code->content(0,"; goto __kr_end_method;}");
-    print STDERR "translated: ".$code->show()."\n";
+    $QUIET or print STDERR "translated: ".$code->show()."\n";
   } else {
     die "failed to scan for EOI in ".$code->show;
   }
@@ -213,7 +213,7 @@ sub scan_args {
     return if $args->isempty();
     
   do {
-      print STDERR $args->show."\n";
+      $QUIET or print STDERR $args->show."\n";
     if ($args->match(0,qw(FUNC:@user LIST WORD))) {
       #we have a user-passed argument. call userAddress() to retrieve its
       #value if needed.
@@ -244,7 +244,7 @@ sub scan_args {
       die "not enough registers to assume parameters list" if $outregs>5;
 	$basetype=$args->content(1);
 	$varname=$args->content(2);
-	print STDERR "output argument $varname\n";
+	$QUIET or print STDERR "output argument $varname\n";
 	$ctx->wrinit(0,"$basetype $varname;");
 	$ctx->wrfini(0,"KPARAM$outregs(__params)=$varname;\n");
 	$outregs++;

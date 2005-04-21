@@ -4,7 +4,7 @@
  ** to connect to device drivers, by the mean of a driver**
  ** selection through the Device UniqueID.               **
  *********************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 extern client "sys.iobroker":ondemand as brk;
 symbols "ioman";
 
@@ -86,10 +86,7 @@ kStatus ioDelInstance(ioPolicyInfo *pol, ioDriver *instance)
  *  setup has been done before and we set the "implementation list"
  *  to a new ioPolicyInfo structure.
  */
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(ioPolicyInfo*,x) //#
-ioPolicyInfo* //#!type
-newPolInfo()
+ioPolicyInfo* newPolInfo()
 {
    ioPolicyInfo *pol=kalloc(KMEM_KERNEL,sizeof(struct ioPolicyInfo));
    enter(DBIOSTORE,"policy.device::<ctor>");
@@ -103,11 +100,9 @@ newPolInfo()
      kfree(pol);
      errsign(KERR_NOMEM,"cannot create device table");
    }
-   return xleave(ioPolicyInfo*,pol);
+   return xleave(pol);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+
 
 /**
  * select an implementation in the ilist to send message msg.
@@ -117,10 +112,7 @@ newPolInfo()
  * \param ilist: in this case, we replace the koList by a ioPolicyInfo :)
  * \param tgt: the target receives the driver info (instance)
  */
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(kdsImplement*,x) //#
-kdsImplement* //#!type
-_devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
+kdsImplement* _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;
   ioMessage *m=msg;
@@ -137,7 +129,7 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
       sign("selected implementation %x",p->imp);
       if (tgt) *tgt=p->drv;
       if (next) *next=NULL;
-      return xleave(kdsImplement*, p->imp);
+      return xleave(p->imp);
     } else sign("no implementation found\n");
     anykey();
   }
@@ -154,9 +146,9 @@ _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   if (ok) {
     log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
     anykey();
-    return xleave(kdsImplement*, _devSendMsg(itf,msg,tgt,next));
+    return xleave(_devSendMsg(itf,msg,tgt,next));
   }
-  return xleave(kdsImplement*, NULL);
+  return xleave(NULL);
 }
 
 //! selects the implementation that will provide the service.
@@ -178,10 +170,10 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   anykey();
   if (!clnt->preferences) {
     log(KLOG_DEBUG,0,"no preference set. defer linking");
-    return xleave(kdsImplement*, KDS_DEFER_LINK);
+    return xleave((kdsImplement*)KDS_DEFER_LINK);
   }
 
-  if (!pol) itf->implist=pol=newPolInfo();
+  if (!pol) itf->implist=(void*)(pol=newPolInfo());
 
 
   sign("client preference set to %i, policy=%x\n",clnt->preferences,pol);
@@ -191,7 +183,7 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
     if (p) {
       sign("selected implementation %x",p->imp);
       clnt->selected=p->drv;
-      return xleave(kdsImplement*, p->imp);
+      return xleave(p->imp);
     }
   }
 
@@ -207,29 +199,23 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
     kStatus ok;
     sign("ask for loading of %s:%i",itf->svc->name,clnt->preferences);
     anykey();
-    ok=brkLoad(itf->svc->name,clnt->preferences)!=NULL;
+    ok=brkLoad(itf->svc->name,(unsigned)clnt->preferences)!=NULL;
   
     if (ok) {
       log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
       anykey();
-      return xleave(kdsImplement*, _devSelect(itf,clnt));
-    }
+      return xleave((kdsImplement*)_devSelect(itf,clnt));
+    } else return xleave(NULL);
     
   }
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 /*!
  * in the case of device policy, we don't want to add the implementation
  * as soon as the server registers, but only when a new device is added.
  */
 
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) xleave(koList*,x) //#
-koList* //#!type
-_devInsert(koList *ilist, kdsImplement *imp)
+koList* _devInsert(koList *ilist, kdsImplement *imp)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)ilist;
   enter(DBIOSTORE,"policy.device::insert");
@@ -244,7 +230,7 @@ _devInsert(koList *ilist, kdsImplement *imp)
   sign("waking up <imp@%x> and making it use <pol@%x>\n",imp,pol);
   imp->srvr->wakeup(imp,pol);
   pol->implst=lCons(imp, pol->implst);
-  return xleave(koList*, pol);
+  return xleave((koList*) pol);
 }
 
 
@@ -273,12 +259,8 @@ koList* _devRemove(koList *ilist, kdsImplement *imp)
       if (itm && prev) prev->next=itm->next;
       if (itm) { sign("releasing list entry"); itm->next=NULL; lDiscard(itm); }
    } else errlog(KLOG_DEBUG,KERR_NOENT, "cannot operate on NULL policy object");
-   return xleave(koList*, pol);
+   return xleave((koList*) pol);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
 
 kdsPolicy devicePolicy={
   _devSendMsg,_devInsert,_devRemove,_devSelect

@@ -22,7 +22,7 @@
  ** pype - 02.02.04 - procRemoveThread() invoked even when not OWNER  **
  ** pype - 25.03.05 - improving resistance of CrashTask               **
  ***********************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 #include <sys/global.h>
 #include <sys/process.h>
 #include <mem/paging.h>

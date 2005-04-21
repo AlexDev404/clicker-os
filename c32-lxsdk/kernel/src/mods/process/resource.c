@@ -13,7 +13,7 @@
  ** Initial release : pype - 16.08.01                                   **
  ** Last debug : pype - 26.10.01 - lot of debugs                        **
  *************************************************************************/
-@plugin "symbols.pl","client.pl"
+@plugin "symbols.pl","client.pl","error.pl"
 symbols "process";
 using "sys.process":pidTable as pid;
 client "sys.scheduler":default as thread;
@@ -241,7 +241,7 @@ kresSegment* public kresSegmentCtor(int size)
 
   }
   log(KLOG_LOG,0,"resource segment built at %x (%i available slots)",me,size-1);
-  return xleave(kresSegment*, me);
+  return xleave(me);
 }
 }
 
@@ -356,9 +356,9 @@ kresDescriptor* _newPort(kResource* kr, kresParams* p)
   if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT) {
     /** HACK : immediately prepare and allow any process **/
     kpPrepare(kr->extra,0);
-    return xleave(kresDescriptor*,SUCCESS);
+    return xleave((kresDescriptor*)SUCCESS);
   }
-  else return xleave(kresDescriptor*,FAIL);
+  else return xleave((kresDescriptor*)FAIL);
 }
 
 kStatus _killPort(kResource *kr)

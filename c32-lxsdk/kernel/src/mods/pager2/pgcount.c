@@ -83,9 +83,6 @@ server "sys.paging" {
     }
   
 
-#undef __FAIL_LEAVE(x)
-#define __FAIL_LEAVE(x) xleave(kdsError,errno)
-
     //! get an alias for a list of (already mapped as COW) pages.
     /*! this is to be called in a new (forked) address space
      *  to inform the system the pages have one more reference.

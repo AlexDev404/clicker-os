@@ -29,7 +29,7 @@
  **  pype 18.3.3 : modLoad can store the kdsModule struct if needed.**
  **  pype 11.8.3 : modules are typed '0' while loading ...          **
  *********************************************************************/
-@plugin "client.pl","list.pl"
+@plugin "client.pl","list.pl","error.pl"
 client "sys.files":map as sfs;
 
 #include <sys/global.h>
