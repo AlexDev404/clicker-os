@@ -87,7 +87,9 @@ void _dumpLog(kAction *toLog)
 void _attachLogger(kAction *current, unsigned reqsize)
 {
   kStringBuffer *sb=cmNew(logsProvider);
-  /*kalloc(KMEM_KERNEL,sizeof(kStringBuffer)+DEFAULT_LOGGER_CHUNK+reqsize);*/
+  if(current->logger)
+      log(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
+	  current->pname, current->logger, sb);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
     max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
