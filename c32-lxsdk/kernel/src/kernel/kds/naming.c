@@ -360,7 +360,8 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
       rb.holder.raw&=~KDS_OBJECT;
       sign("handling an object reverse lookup");
       ret=kdsLookup(rb.holder.set,rb.fullkey,type).str;
-	//      return xleave(ret);
+      // we need to get out early so that type isn't trashed ...
+      return xleave(ret);
     } else {
       if (rb.holder.set != target && sCurrent()) {
 	_createLongName(rb.holder.set,target);

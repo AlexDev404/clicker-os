@@ -28,9 +28,6 @@ extern int fastClock;
 #define ATA_STATUS_WAITTIME 50*(fastClock?:1)
 #define DEFAULT_CPUSPEED 10*(fastClock?:1)
 
-//#define __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
-#define __MOBIUS_ATA_CONTROLLER_DETECTION
-
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
 ioBusNfo *ataBus;
@@ -209,8 +206,16 @@ kStatus ataInitController(ioAtaController *ctrl)
   sign("- checking for controller ...");
   ataReset(ctrl);
   log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
-  nanosleep(800);
-  anykey();
+  {
+    kPort port=kpDefault();
+    struct _Msg msg;
+    /** detection success is sensible to this value. 20 seems not to be 
+     *   enough. 200 seems a nice value.
+     */
+    timeID notifier=tiwSetAfter(200,port);
+    sign("waiting for a message");
+    kpReceive(port,&msg);
+  }
 
   /** here, we use a small trick: if a controller is present, we should
    *  be able to read and write its registers. So we just pick up a register
@@ -219,46 +224,29 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  actual content, and we see if we can write and re-read the *negation*
    *  of this actual content (no controller  --> port is read as a constant)
    */
-  for (i=0;i<3;i++) {
-    byte r;
+  {
+    byte r,r2;
     r=inb(ctrl->base + REG_CYL_LO);
     outb(ctrl->base + REG_CYL_LO,(~r));
-    nanosleep(400*(i+1));
-    sign("read out %i,",r);
-    if (inb(ctrl->base + REG_CYL_LO) == r)  {
-      sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
-      log(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
-	  inb(ctrl->base + REG_CYL_LO));
-    } else {
-      sign("ok.\n");
-      break;
-    }
-  }
-  if (i==3) {
-    for (i=0;i<3; i++) {
-      byte r;
-      outb(ctrl->base+ REG_LDH,ldh_init(0));
-      nanosleep(400*(i+1));
-      r=inb(ctrl->base + REG_DRVADDR);
-      sign("read out %i.\n",r);
-      if (r==0 || r==0xff ||
-	  (r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
-	sign("(drvaddr=%i) not found, sorry.\n",r);
-	log(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
+    for (i=0;i<3;i++) {
+      sign("read out %i,",r);
+      r2=inb(ctrl->base + REG_CYL_LO);
+      if (r2 == r)  {
+	sign("(%i) not found, sorry.\n",r2);
+	log(KLOG_LOG,KERR_HARDWARE,"%s@%x not found (m0bius %i==%i)",ctrl->pname,ctrl->base,r,r2);
       } else {
-	sign("ok.\n");
+	log(KLOG_LOG,0,"ctrl->%s found. (mobius %i!=%i)",ctrl->pname,r,r2);
 	break;
       }
     }
   }
   if (i==3) 
-    errlog(KLOG_LOG,KERR_HARDWARE,"still no success with %s. giving up.\n",ctrl->pname);
+    errlog(KLOG_LOG,KERR_HARDWARE,"still no success with %s. giving up.",ctrl->pname);
 
   sign("- adding controller to KDS...");
   anykey();
 
   kdset=ioTellWhere("disk",ctrl->pname);
-  //  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname, KMKSET(0,0));
   if (!kdset) errlog(KLOG_ERROR,0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
@@ -268,11 +256,11 @@ kStatus ataInitController(ioAtaController *ctrl)
     ioAtaDeviceNfo *nfo=NULL;
     struct ataIdentify info;
 
-    log(KLOG_LOG,0,"- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
+    log(KLOG_LOG,0,"- scanning %s drive on %s...",drive_name[i],ctrl->pname);
     anykey();
     if (!ataIdentifyDrive(ctrl,i,&info)) {
       if (errno==KERR_HARDWARE) log(KLOG_LOG,0,"no such drive.");
-      else continue;
+      continue;
     }
     sign("- creating device info ...\n");
     anykey();

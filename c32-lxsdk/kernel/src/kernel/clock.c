@@ -95,7 +95,7 @@ group "ksyms" {
 /*! waits for a given amount of nanonsecond
  */
   void public nanosleep(unsigned count) {
-    unsigned usec=((count/1000)*1193)/1000;
+    unsigned usec=1+((count/1000)*1193)/1000;
     byte lo,hi,lo2,hi2;
     
     do {
