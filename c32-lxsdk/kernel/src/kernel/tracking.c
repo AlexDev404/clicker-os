@@ -149,12 +149,14 @@ group "ksyms.kAction" {
       action->undo=NULL;
       action->cleaner=NULL;
       action->_class=NULL;
+      action->flags=0;
       if (action->prev) {
 	action->logger=action->prev->logger;
 	action->listen=action->prev->listen;
 	kaStep("[starting %s]",pname);
 	sign("set up action %s@%x, nested in %x with logger %x\n",
 	     pname,action,action->prev,action->logger);
+	if (action->logger) action->flags=KACTION_NESTED;
       } else {
 	action->logger=NULL;
 	action->listen=NULL;
@@ -210,8 +212,9 @@ group "ksyms.kAction" {
 
       kDropAction();
       previous=kGetAction();
-      if (!previous || current->logger!=previous->logger)
+      if (!(current->flags&KACTION_NESTED))
 	_dropLog(current);
+      else previous->logger=current->logger;
     }
 
 
@@ -223,8 +226,9 @@ group "ksyms.kAction" {
       if (current->logger) kaStep("[cancel %s]",current->pname);
       kDropAction();
       previous=kGetAction();
-      if (!previous || current->logger!=previous->logger)
-	_dumpLog(current);
+      if (!(current->flags&KACTION_NESTED))
+	_dropLog(current);
+      else previous->logger=current->logger;
 
       _performOperations(current->undo);
       _discardOperations(current->cleaner);

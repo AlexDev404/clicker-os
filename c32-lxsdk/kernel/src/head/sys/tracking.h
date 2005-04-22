@@ -37,6 +37,9 @@ typedef void kaLogListener(kError errno, unsigned size, char* msg);
  */
 typedef struct kAction {
   struct kAction *prev; //!< if existing, the action that triggered this one
+  enum kaFlags {
+    KACTION_NESTED=1,   //!< we're re-using the parent's log&listen config.
+  } flags;
   char *pname;          //!< a pretty name if we need to say 'cancelled'
   koList *undo;         //!< the list of kResumer's to be called if cancelled.
   koList *cleaner;      //!< the list of kResumer's to be called when completed.

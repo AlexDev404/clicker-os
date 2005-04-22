@@ -209,9 +209,9 @@ kStatus ataInitController(ioAtaController *ctrl)
   sign("- checking for controller ...");
   ataReset(ctrl);
   log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
-  nanosleep(400);
+  nanosleep(800);
   anykey();
-#ifdef __MOBIUS_ATA_CONTROLLER_DETECTION
+
   /** here, we use a small trick: if a controller is present, we should
    *  be able to read and write its registers. So we just pick up a register
    *  that does nothing unless a command is sent (for instance, one of the
@@ -219,47 +219,47 @@ kStatus ataInitController(ioAtaController *ctrl)
    *  actual content, and we see if we can write and re-read the *negation*
    *  of this actual content (no controller  --> port is read as a constant)
    */
-  {
+  for (i=0;i<3;i++) {
     byte r;
     r=inb(ctrl->base + REG_CYL_LO);
     outb(ctrl->base + REG_CYL_LO,(~r));
-    nanosleep(100);
+    nanosleep(400*(i+1));
     sign("read out %i,",r);
     if (inb(ctrl->base + REG_CYL_LO) == r)  {
       sign("(%i) not found, sorry.\n",inb(ctrl->base +REG_CYL_LO));
-      errka(KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
-	     inb(ctrl->base + REG_CYL_LO));
-    } else sign("ok.\n");
+      log(KLOG_LOG,KERR_HARDWARE,"controller not found (mobius %i==%i)",r,
+	  inb(ctrl->base + REG_CYL_LO));
+    } else {
+      sign("ok.\n");
+      break;
+    }
   }
-#endif
-#ifdef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
-  {
-    byte r;
-    outb(ctrl->base+ REG_LDH,ldh_init(0));
-    nanosleep(400);
-    r=inb(ctrl->base + REG_DRVADDR);
-    sign("read out %i.\n",r);
-    if (r==0 || r==0xff ||
-	(r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
-      sign("(drvaddr=%i) not found, sorry.\n",r);
-      errka(KERR_HARDWARE,"controller not found (altstatus %i)",r);
-      //return intleave(FAIL);
-    } else sign("ok.\n");
+  if (i==3) {
+    for (i=0;i<3; i++) {
+      byte r;
+      outb(ctrl->base+ REG_LDH,ldh_init(0));
+      nanosleep(400*(i+1));
+      r=inb(ctrl->base + REG_DRVADDR);
+      sign("read out %i.\n",r);
+      if (r==0 || r==0xff ||
+	  (r&(DRVADDR_SELECT0|DRVADDR_SELECT1))!=DRVADDR_SELECT0){
+	sign("(drvaddr=%i) not found, sorry.\n",r);
+	log(KLOG_LOG,KERR_HARDWARE,"controller not found (altstatus %i)",r);
+      } else {
+	sign("ok.\n");
+	break;
+      }
+    }
   }
-#endif
-
-#ifndef __ALTERNATE_STATUS_ATA_CONTROLLER_DETECTION
-#ifndef __MOBIUS_ATA_CONTROLLER_DETECTION
-  log(KLOG_WARNING,0,"ATA: assuming controller %s is present",ctrl->pname);
-#endif
-#endif
+  if (i==3) 
+    errlog(KLOG_LOG,KERR_HARDWARE,"still no success with %s. giving up.\n",ctrl->pname);
 
   sign("- adding controller to KDS...");
   anykey();
 
   kdset=ioTellWhere("disk",ctrl->pname);
   //  kdset=(kdsNamer*)kdsRegister(kdsDisks, ctrl->pname, KMKSET(0,0));
-  if (!kdset) errsign(0,"cannot register disk.%s.*",ctrl->pname);
+  if (!kdset) errlog(KLOG_ERROR,0,"cannot register disk.%s.*",ctrl->pname);
   kdsRegister(kdset,"controller",KPTR(ctrl));
 
   sign("done\n");
@@ -271,7 +271,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     log(KLOG_LOG,0,"- scanning %s drive on %s...\n",drive_name[i],ctrl->pname);
     anykey();
     if (!ataIdentifyDrive(ctrl,i,&info)) {
-      if (errno==KERR_HARDWARE) break;
+      if (errno==KERR_HARDWARE) log(KLOG_LOG,0,"no such drive.");
       else continue;
     }
     sign("- creating device info ...\n");
@@ -298,6 +298,7 @@ extern ioAtaController ataSecondary;
 
 kStatus init()
 {
+  kStatus ok=FAIL;
   enter(DBIO|DBINIT,"ATA::scan");
 
   sign("installing IRQ handlers for controller operations...\n");
@@ -310,12 +311,12 @@ kStatus init()
 
   sign("initializing...\n");
   anykey();
-  ataInitController(&ataPrimary);
+  ok|=ataInitController(&ataPrimary);
   sign("initializing again...\n");
   anykey();
-  ataInitController(&ataSecondary);
+  ok|=ataInitController(&ataSecondary);
   
   sign("all done\n");
   anykey();
-  return intleave(SUCCESS);
+  return intleave(ok);
 }
