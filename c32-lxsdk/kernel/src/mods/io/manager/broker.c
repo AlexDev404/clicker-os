@@ -11,7 +11,7 @@
  ** Last Debug: pype@25.6.3 : 'support' accepted by 'request'            **
  ** Last Change: Pype@23.6.3 : load driver and attach device.            **
  **************************************************************************/
-@plugin "client.pl","symbols.pl","error.pl"
+@plugin "client.pl","symbols.pl","error.pl","list.pl"
 symbols "ioman";
 client "sys.iobroker":manager as io=KDS_LOCAL_LINK;
 using "sys.iobroker":ondemand as brk;
@@ -39,8 +39,6 @@ kdsNamer *ioFeatures;
 kdsNamer *devices;
 
 
-
-#define KOLIST_ITEM_TYPE ioFeature*
 
 //! make sure the provider fits the requestor
 /*! this function will browse the two features list and decide 
@@ -142,7 +140,7 @@ server "sys.iobroker" {
     method addDevice(void *s,message m) {
       ioBusNfo *bus;
       int nb = lLength(m->features)+1;
-      koList *l;
+      @list(ioFeature*) l;
       int i;
       
       enter(DBIO,"ioBroker::addDevice");
@@ -158,7 +156,7 @@ server "sys.iobroker" {
 	};
 	sign("adding features list");
 	for (l=m->features,i=0;l;l=lCdr(l),i++) {
-	  m->dev->features[i]=*(lCar(l));
+	  m->dev->features[i]=*(l[0]);
 #ifdef __PARANOIA__
 	  if (m->dev->features[i].mode>=IOF_INVALID)
 	    log(KLOG_ERROR,"feature <%s> for device %s has bad mode %i",
@@ -236,8 +234,7 @@ server "sys.iobroker" {
     }
   }
 
-#undef KOLIST_ITEM_TYPE  //#
-#define KOLIST_ITEM_TYPE ioDriverNfo*  //#!list
+
   implements ondemand {
     method load(void *s, message m) {
       kdsNamer *devclass=NULL;
@@ -256,7 +253,7 @@ server "sys.iobroker" {
       if (!(devclass=kdsLookup(devices,m->svcname,NULL).set)) {
 	sign("invalid device class %s",m->svcname);
 	kCancelAction();
-	errka(KLOG_ERROR,KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
+	errka(KERR_IO_DEVCLASS,"invalid device class %s",m->svcname);
       }
       dev=(ioDeviceNfo*) kdsRLookup(devclass,"*",m->device,&type);
       sign("located type=%i, dev=%x",type,dev);
@@ -266,7 +263,7 @@ server "sys.iobroker" {
 	ioBusNfo *bus=dev->bus;
 	ioDriverNfo *drv=NULL, *bestdrv=NULL;
 	int utility, ubest=-1;
-	koList *comp=NULL,*cptr=NULL;
+	@list(ioDriverNfo*) comp=NULL, cptr=NULL;
 	mkStringBuffer(features,80);
 
 	sDefine(&features);
@@ -287,7 +284,7 @@ server "sys.iobroker" {
 	sign("selecting the best driver\n");
 	
 	for (cptr=comp;cptr;cptr=lCdr(cptr)) {
-	  drv=lCar(cptr);
+	  drv=cptr[0];
 	  // check utilities : device is the requestor and driver the provider.
 	  utility=testUtility(dev->features,drv->features);
 	  sign("<%s=$%i>",drv->name,utility);
@@ -534,11 +531,9 @@ byte _loadAtBoot(ioBusNfo *bus, byte level)
 	 drv->features[0].serial, drv->features[0].extra);
     anykey();
     if (!drv->loaded && drv->features[0].mode==IOF_REQUEST &&
-	/*	drv->features[0]->size==10 &&
-		!strncmp(drv->features[0]->name,"BOOTLOAD",8)*/
 	drv->features[0].serial==bootloadserial
 	) {
-      byte l=drv->features[0].extra & 0xff;//drv->features[0]->name[9];
+      byte l=drv->features[0].extra & 0xff;
       if (l<=level) {
 	if (!_loadDriver(drv)) {
 	  if (prev) prev->next=drv->next;
@@ -584,7 +579,8 @@ char *iobusToString(kdsRecognizer *oracle, kdsObject  obj)
 
 dword iobusLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 {
-  *type=KDS_INVALID;
+  if (type) *type=KDS_INVALID;
+  return NULL;
 }
 
 
@@ -624,6 +620,20 @@ initializor ioBrokerInit()
   ioBuses=(kdsNamer*)kdsRegister(NULL,"system.io.drivers",KSET(NULL));
   ioFeatures=(kdsNamer*)kdsRegister(NULL,"system.io.features",
 				    KMKSET((KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS),0));
+
+  {
+    /** capture the namer into kernel area. */
+    kdsNamer *to=kalloc(KMEM_KERNEL,sizeof(*to));
+    if (!to) errsign(KERR_NOMEM,"cannot grab io.features in µk space");
+    *to=*ioFeatures;
+    ioFeatures=to;
+    
+    to=kalloc(KMEM_KERNEL,sizeof(*to));
+    if (!to) errsign(KERR_NOMEM,"cannot grab io.drivers in µk space");
+    *to=*ioBuses;
+    ioBuses=to;
+  }
+
   if(ioBuses && ioFeatures) {
     int dirsize;
     int bootload=0;
