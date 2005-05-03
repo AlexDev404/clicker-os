@@ -410,6 +410,19 @@ group "ksyms.kds" {
       return xleave(a2l(it->base+PG_SIZE*zone));
       
     }
+
+  moObject* public getImporter()
+    {
+      sysGlocals* sg=getSysGlocals();
+      if (sg->kimport) return sg->kimport;
+      else {
+	moObject *importer=(moObject*)moLookup("import");
+	if (importer) sg->kimport=importer;
+	else kaStep("no importer object set up");
+	return importer;
+      }
+    }
+  
 }
 
 

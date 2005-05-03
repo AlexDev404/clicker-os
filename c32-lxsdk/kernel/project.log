@@ -2615,3 +2615,10 @@ argh.	Found a design flaw in the tracking service. So far, the logger
 	We'll need something like a 'nested logger' flag instead and 
 	update the 'outer' action's log pointer with the 'inner' pointer
 	when the 'inner' action terminates :P
+
+30.04.05
+hm.	still having issues with scalltst since ioman went its own domain.
+	I figured out 'ioFeatures' and 'ioDrivers' should get "replicated
+	into microkernel area" if i want to keep broker 'as is' for the
+	moment, but it still hicks up as there are no 'import' object defined
+	for the 'video' process ...

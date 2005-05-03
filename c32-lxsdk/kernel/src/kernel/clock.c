@@ -25,7 +25,7 @@ irqHandler clockHandler={pname:"clock.c"};
 //! system uptime. Guaranteed increases at 18.2Hz whatever TICKS does. (??)
 extern int uptime;
 //! counts ticks down between two uptimes.
-       int ticks;
+int ticks;
 extern int pgNbFaults;
 int highFaults;
 int totalFaults;

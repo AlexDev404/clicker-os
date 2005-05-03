@@ -120,18 +120,6 @@ kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags,
   return &me->namer;
 }
 
-moObject *_getImporter()
-{
-  sysGlocals* sg=getSysGlocals();
-  if (sg->kimport) return sg->kimport;
-  else {
-    moObject *importer=(moObject*)moLookup("import");
-    if (importer) sg->kimport=importer;
-    else kaStep("no importer object set up");
-    return importer;
-  }
-}
-
 mmAddr_t _export(vaddr_t va, unsigned length, unsigned *to)    
 {
   unsigned pdi=(va>>22)&0x3ff;
@@ -153,7 +141,7 @@ mmAddr_t _export(vaddr_t va, unsigned length, unsigned *to)
 
 void* _import(unsigned master, unsigned exported)
 {
-  moObject* importer=_getImporter();
+  moObject* importer=getImporter();
   unsigned offset=exported&0xFFF;
   unsigned from=  (exported>>12)&0x3FF;
   unsigned pages= exported>>22;
@@ -169,7 +157,7 @@ void* _import(unsigned master, unsigned exported)
 
 void* _wimport(unsigned master, unsigned exported)
 {
-  moObject* importer=_getImporter();
+  moObject* importer=getImporter();
   unsigned offset=exported&0xFFF;
   unsigned from=  (exported>>12)&0x3FF;
   unsigned pages= exported>>22;

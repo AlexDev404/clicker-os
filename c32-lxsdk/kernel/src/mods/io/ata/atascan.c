@@ -23,10 +23,10 @@ using "dev.disk":block as hdd;
 
 #include "noexport.h"
 
-extern int fastClock;
+extern int *fastClock;
 
-#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
-#define DEFAULT_CPUSPEED 10*(fastClock?:1)
+#define ATA_STATUS_WAITTIME 50*(*fastClock?:1)
+#define DEFAULT_CPUSPEED 10*(*fastClock?:1)
 
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
@@ -121,11 +121,9 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
   sign("selecting driver:");
   anykey();
-  if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
-    errka(KERR_HARDWARE,"controller not ready");
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"controller not ready");
   outb(ctrl->base+REG_LDH,ldh_init(drive));
-  if (!ataWaitFor(ctrl, STATUS_BSY,0))
-    errka(KERR_HARDWARE,"drive not ready");
+  if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"drive not ready");
 
   sign("sending the command byte.\n");
   anykey();
@@ -292,6 +290,7 @@ kStatus init()
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
 
+  log(KLOG_DEBUG,0,"detecting ATA drives (fastClock=%i)\n",*fastClock);
   ioFeatures=ataRegisterFeatures();
   ataBus=ioCreateBus("ata");
 

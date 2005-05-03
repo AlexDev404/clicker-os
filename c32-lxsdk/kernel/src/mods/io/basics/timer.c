@@ -109,6 +109,9 @@ static timeID _setup(kPort port, kProcess *proc, delay_t when, enum timeMode mod
     errlog(KLOG_PANIC,KERR_NOMEM,"dropped timer request: %x!%x (ERRNOMEM)",
 	   proc->pid,port);
   }
+
+  if (when>100) log(KLOG_DEBUG,0,"requesting sleep for %i",when);
+  
   sign("setting up request");
   *req=(timeRequest){
     deadline:when,

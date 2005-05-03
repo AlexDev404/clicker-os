@@ -19,6 +19,19 @@
 #include <sys/interrpt.h>
 #endif
 
+kStatus _ensureImporter() {
+  moClass *cl;
+  if (!getImporter()) {
+    if ((cl=moFindClass("import"))) {
+      moImportInit params={size:512};
+      moImportObject *importer=cl->create(cl,&params);
+      
+      return importer!=NULL;
+    } else return FAIL;
+  } else return SUCCESS;
+}
+
+
 @resource kdsStub as "KSRV" {
 
   private {
@@ -36,6 +49,7 @@
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
     anykey();
+    if (!_ensureImporter()) errlog(KLOG_ERROR,0,"cannot create importer");
     while (itfname-svcpath<svcpath.length && *itfname!=':')
       itfname++;
     if (itfname-svcpath<svcpath.length) itfname++;
@@ -120,6 +134,8 @@
     byte type;
     enter(DBINIT|DBSCALL,"knam::knam");
     namer=kdsLookup(NULL,upath,&type).set;
+    if (!_ensureImporter()) errlog(KLOG_ERROR,0,"cannot create importer");
+
     sign("user base path %s resolved as %x",upath,namer);
     anykey();
     /** todo: check if we actually got a namer :P */
