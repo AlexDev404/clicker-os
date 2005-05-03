@@ -7,15 +7,17 @@ declare {
 } end
 
 service dev.input using device {
-  interface pointing {
+  interface events {
     ioError listen(ioDevID dev; kPort port;) status ;
+  }
+
+  interface pointing extends events {
     ioError setSampleRate(ioDevID dev; unsigned value;) status ;
     ioError setResolution(ioDevID dev; unsigned value;) status ;
     ioError setScalling(ioDevID dev; unsigned value;) status ;
     ioError enableWheel(ioDevID dev;) status ;
   }
 
-  interface typing {
-    ioError listen(ioDevID dev; kPort port;) status ;
+  interface typing extends events {
   }
 }
