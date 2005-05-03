@@ -425,6 +425,7 @@ void kdsDomainThread(void)
     case REMOTE_RLOOKUP:
       _handleRlookup(&query,&reply);
       kpSend(replyto,&reply);
+      break;
     default:
       log(KLOG_DEBUG,0,"domain %s ignoring unknow query %x from %i",
 	  dom->name, query.code, replyto);

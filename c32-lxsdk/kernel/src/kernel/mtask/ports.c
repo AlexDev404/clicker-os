@@ -248,7 +248,7 @@ group "ksyms.events" {
 	ok=_temp_deposit(kp, msg);
 	break;
       default:
-	log(KLOG_WARNING,KERR_BADPORT,"msg dropped: port %i in state %i",
+	log(KLOG_WARNING,KERR_BADPORT,"msg not sent: port %i in state %i",
 	    kp-kpPorts, kp->state);
 	break;
       }
@@ -303,8 +303,11 @@ group "ksyms.events" {
 	    self, recvfrom);
       self->mbox.type=KHOLDER_PLEASEREPLY;
       self->replyPort=recvfrom;
-      if (kpSubmit(sendto,query))
+      if (kpSubmit(sendto,query)) {
+	log(KLOG_DEBUG,0,"kpSwap: port %i now has status %i",
+	    kpPorts[recvfrom].state);
 	return kpReceive(recvfrom,reply);
+      }
       else return recvfrom;
     }
 
