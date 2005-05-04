@@ -169,8 +169,10 @@ kStatus initPorts()
 static kStatus _direct_deposit(kpPort *kp, struct _Msg *msg) 
 {
   kThread *self=getSysGlocals()->thread;
-  if (self->mbox.type==KHOLDER_PLEASEREPLY)
+  if (self->mbox.type==KHOLDER_PLEASEREPLY) {
     kp->owner->replyPort=self->replyPort;
+    kpPorts[self->replyPort].state=KPORT_ONLYONE;
+  }
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
   threadActivate(kp->owner);
@@ -305,7 +307,7 @@ group "ksyms.events" {
       self->replyPort=recvfrom;
       if (kpSubmit(sendto,query)) {
 	log(KLOG_DEBUG,0,"kpSwap: port %i now has status %i",
-	    kpPorts[recvfrom].state);
+	    recvfrom, kpPorts[recvfrom].state);
 	return kpReceive(recvfrom,reply);
       }
       else return recvfrom;
@@ -343,7 +345,7 @@ group "ksyms.events" {
 	    replyto=_holdOwner(h)->replyPort;
 	    log(KLOG_DEBUG,0,"message submitter %x requested reply on %i",
 		h,replyto);
-	    kpPorts[replyto].state=KPORT_LISTENING;
+	    kpPorts[replyto].state=KPORT_ONLYONE;
 	    break;
 	  default:
 	    log(KLOG_WARNING,0,"invalid state %i for holder %x",

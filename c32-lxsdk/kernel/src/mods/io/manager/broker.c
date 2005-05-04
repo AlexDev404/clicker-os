@@ -272,7 +272,7 @@ server "sys.iobroker" {
 	sFlush(&features);
 	anykey();
 	
-	sign("filtering compatible drivers from bus %s",bus->name);
+	sign("filtering compatible drivers ...");
 	for (drv=bus->drivers; drv; drv=drv->next) {
 	  sign("<%s:%s>",drv->name,ioPrintFeatures(drv->features));
 	  sFlush(&features);
@@ -624,12 +624,12 @@ initializor ioBrokerInit()
   {
     /** capture the namer into kernel area. */
     kdsNamer *to=kalloc(KMEM_KERNEL,sizeof(*to));
-    if (!to) errsign(KERR_NOMEM,"cannot grab io.features in µk space");
+    if (!to) errsign(KERR_NOMEM,"cannot grab io.features in ,A5(Bk space");
     *to=*ioFeatures;
     ioFeatures=to;
     
     to=kalloc(KMEM_KERNEL,sizeof(*to));
-    if (!to) errsign(KERR_NOMEM,"cannot grab io.drivers in µk space");
+    if (!to) errsign(KERR_NOMEM,"cannot grab io.drivers in ,A5(Bk space");
     *to=*ioBuses;
     ioBuses=to;
   }
