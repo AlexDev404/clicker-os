@@ -43,7 +43,12 @@ kStatus kresCheck(kresSegment *seg,word rid)
     log (KLOG_LOG,0,"asked for rid=%x in resource segment %x while max is %x\n"
 	"resource state is %s", (int)rid,seg,(int)seg->avl,
 	(rid<seg->avl)?"unused":"illegal"
-	);
+	 );
+    sign("asked for rid=%x in resource segment %x while max is %x\n"
+	"resource state is %s", (int)rid,seg,(int)seg->avl,
+	(rid<seg->avl)?"unused":"illegal"
+	 );
+    anykey();
     seterrno(KERR_NOENT);
   }
   else {
@@ -356,6 +361,9 @@ kresDescriptor* _newPort(kResource* kr, kresParams* p)
   if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT) {
     /** HACK : immediately prepare and allow any process **/
     kpPrepare(kr->extra,0);
+    sign("port %i created\n",kr->extra);
+    anykey();
+    kr->state=KRES_USED;
     return xleave((kresDescriptor*)SUCCESS);
   }
   else return xleave((kresDescriptor*)FAIL);
@@ -367,8 +375,26 @@ kStatus _killPort(kResource *kr)
   return SUCCESS;
 }
 
+
+// ask the process to create a new resource (given a symbolic name)
+int _getid(kResource* kr, kresParams *p)
+{
+  enter(DBSCALL,"kres(port)::getid");
+  anykey();
+  return intleave((unsigned)kr->extra);
+}
+
+int _prepare(kResource* kr, kresParams *p)
+{
+  enter(DBSCALL,"kres(port)::getid");
+  kpPrepare((unsigned)kr->extra, KPARAM1(p));
+  anykey();
+  return intleave((unsigned)kr->extra);
+}
+
 kresClass portResourceClass={
-  "port",0,_newPort, _killPort,{
+  "port",2,_newPort, _killPort,{
+    _getid, _prepare,
   }
 };
 

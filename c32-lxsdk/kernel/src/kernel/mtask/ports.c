@@ -266,11 +266,12 @@ group "ksyms.events" {
     {
       kStatus ok=FAIL;
       kpPort* kp=kpPorts+kpid;
-
+      enter(DBEVENT,"kport::submit");
       kSysLock(&kpMutex);
       switch(kp->state) {
       case KPORT_ONLYONE:
       case KPORT_LISTENING:
+	sign("deposit to %x",kp);
 	ok=_direct_deposit(kp,msg);
 	break;
       case KPORT_GROUPLISTEN:
@@ -281,6 +282,7 @@ group "ksyms.events" {
 	// continuing.
       case KPORT_GROUPBUSY:
       case KPORT_BUSY:
+	sign("deferred to %x",kp);
 	ok=_sender_deposit(kp, msg);
 	break;
       default:
@@ -289,7 +291,7 @@ group "ksyms.events" {
 	break;
       }
       kSysUnlock(&kpMutex);
-      return ok;
+      return intleave(ok);
     }
 
   //! submit an event message to a port and wait for a reply.
@@ -299,6 +301,9 @@ group "ksyms.events" {
 			kPort recvfrom, struct _Msg *reply)
     {
       kThread *self=getSysGlocals()->thread;
+      kPort notused;
+      kMutex interrupts;
+      kSysLock(&interrupts);
       if (recvfrom==NIL_KPORT) recvfrom=kpDefault();
       if (self!=kpPorts[recvfrom].owner)
 	log(KLOG_SEVERE,0,"thread %x may never wake up (not owner of port %i)",
@@ -306,11 +311,16 @@ group "ksyms.events" {
       self->mbox.type=KHOLDER_PLEASEREPLY;
       self->replyPort=recvfrom;
       if (kpSubmit(sendto,query)) {
+	kPort notused;
 	log(KLOG_DEBUG,0,"kpSwap: port %i now has status %i",
 	    recvfrom, kpPorts[recvfrom].state);
-	return kpReceive(recvfrom,reply);
+	notused=kpReceive(recvfrom,reply);
+	log(KLOG_DEBUG,0,"kpSwap: response received. port %i status %i",
+	    recvfrom, kpPorts[recvfrom].state);
       }
-      else return recvfrom;
+      else notused=recvfrom;
+      kSysUnlock(&interrupts);
+      return notused;
     }
 
 
@@ -353,8 +363,8 @@ group "ksyms.events" {
 	  }
 	} else {
 	  kThread *th=getSysGlocals()->thread;
-	  sign("waiting for a message on port %i ...",kpid);
 	  kp->state|=KPORT_LISTENING;
+	  sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
 	  /** make sure the thread is no longer 'urgent' (since it yields) */
 	  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
 	  threadSuspend();
@@ -419,6 +429,8 @@ group "ksyms.events" {
 	kpPorts[kpid].state=KPORT_BUSY;
 	kpPorts[kpid].allowed=allowed;
 	kpPorts[kpid].owner=getSysGlocals()->thread;
+	log(KLOG_DEBUG,0,"port %i enters state %i, allow %i",
+	    kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
 	kSysUnlock(&kpMutex);
 	return intleave(kpid);
       } else 

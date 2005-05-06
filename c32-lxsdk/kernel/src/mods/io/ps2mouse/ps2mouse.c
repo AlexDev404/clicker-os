@@ -141,6 +141,7 @@ server "dev.input" {
     method listen(ps2mouseDevice *dev, message m){
       enter(DBIO,"ps2mouse::listen");
       dev->port = m->port;
+      sign("ps2mouse will forward events on port %i\n",dev->port);
       return intleave(KDSE_OK);
     }
     method setSampleRate(ps2mouseDevice *dev, message m){
@@ -284,39 +285,40 @@ int _mouseHandler(int no, void *data)
   if (!d->packet.data.reserved && d->bytes==1) d->bytes=0;
   if(d->bytes>=3 + d->hasWheel){
     d->bytes=0;
-
-    if (d->lft != d->packet.data.lft){
-      kpSend2(d->port,PRESSED,uptime,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP) ;
-      kprintc(&(banners[1]),"%C%c",CON_GOTO(44,0),
-	      d->packet.data.lft==1?('0'+M_LFT_DN):'-');
-      d->lft = d->packet.data.lft ;
-    }
-
-    if (d->rht != d->packet.data.rht){
-      kpSend2(d->port,PRESSED,uptime,d->packet.data.rht==1?M_RHT_DN:M_RHT_UP) ;
-      kprintc(&(banners[1]),"%C%c",CON_GOTO(45,0),
-	      d->packet.data.rht==1?('0'+M_RHT_DN):'-');
-      d->rht = d->packet.data.rht ;
-    }
-
-    if (d->mid != d->packet.data.mid){
-      kpSend2(d->port,PRESSED,uptime,d->packet.data.mid==1?M_MID_DN:M_MID_UP) ;
-      kprintc(&(banners[1]),"%C%c",CON_GOTO(46,0),
-	      d->packet.data.mid==1?('0'+M_MID_DN):'-');
-      d->mid = d->packet.data.mid ;
-    }
-
-    if((d->packet.data.xMovement>0)||(d->packet.data.yMovement>0)){
-      kpSend3(d->port,MOVING,uptime,
-	      d->packet.data.xSign?(d->packet.data.xMovement|0xffffff00):d->packet.data.xMovement,
-	      d->packet.data.ySign?(d->packet.data.yMovement|0xffffff00):d->packet.data.yMovement) ;
-      kprintc(&(banners[1]),"%C:(%2x,%2x):.",CON_GOTO(47,0),
-	      d->packet.data.xMovement,d->packet.data.yMovement);
-
-    }
-
-    if((d->hasWheel==1)&&(d->packet.data.zMovement>0)){
-      kpSend2(d->port,SCROLLING,uptime,d->packet.data.zMovement) ;
+    if (d->port) {
+      if (d->lft != d->packet.data.lft){
+	kpSend2(d->port,PRESSED,uptime,d->packet.data.lft==1?M_LFT_DN:M_LFT_UP) ;
+	kprintc(&(banners[1]),"%C%c",CON_GOTO(44,0),
+		d->packet.data.lft==1?('0'+M_LFT_DN):'-');
+	d->lft = d->packet.data.lft ;
+      }
+      
+      if (d->rht != d->packet.data.rht){
+	kpSend2(d->port,PRESSED,uptime,d->packet.data.rht==1?M_RHT_DN:M_RHT_UP) ;
+	kprintc(&(banners[1]),"%C%c",CON_GOTO(45,0),
+		d->packet.data.rht==1?('0'+M_RHT_DN):'-');
+	d->rht = d->packet.data.rht ;
+      }
+      
+      if (d->mid != d->packet.data.mid){
+	kpSend2(d->port,PRESSED,uptime,d->packet.data.mid==1?M_MID_DN:M_MID_UP) ;
+	kprintc(&(banners[1]),"%C%c",CON_GOTO(46,0),
+		d->packet.data.mid==1?('0'+M_MID_DN):'-');
+	d->mid = d->packet.data.mid ;
+      }
+      
+      if((d->packet.data.xMovement>0)||(d->packet.data.yMovement>0)){
+	kpSend3(d->port,MOVING,uptime,
+		d->packet.data.xSign?(d->packet.data.xMovement|0xffffff00):d->packet.data.xMovement,
+		d->packet.data.ySign?(d->packet.data.yMovement|0xffffff00):d->packet.data.yMovement) ;
+	kprintc(&(banners[1]),"%C:(%2x,%2x):.",CON_GOTO(47,0),
+		d->packet.data.xMovement,d->packet.data.yMovement);
+	
+      }
+      
+      if((d->hasWheel==1)&&(d->packet.data.zMovement>0)){
+	kpSend2(d->port,SCROLLING,uptime,d->packet.data.zMovement) ;
+      }
     }
   }
   return SUCCESS ;

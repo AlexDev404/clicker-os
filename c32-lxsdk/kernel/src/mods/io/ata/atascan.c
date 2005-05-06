@@ -23,10 +23,10 @@ using "dev.disk":block as hdd;
 
 #include "noexport.h"
 
-extern int *fastClock;
+extern int fastClock;
 
-#define ATA_STATUS_WAITTIME 50*(*fastClock?:1)
-#define DEFAULT_CPUSPEED 10*(*fastClock?:1)
+#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
+#define DEFAULT_CPUSPEED 10*(fastClock?:1)
 
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
@@ -290,12 +290,11 @@ kStatus init()
   sign("installing IRQ handlers for controller operations...\n");
   anykey();
 
-  log(KLOG_DEBUG,0,"detecting ATA drives (fastClock=%i)\n",*fastClock);
   ioFeatures=ataRegisterFeatures();
   ataBus=ioCreateBus("ata");
 
   ataQueueInit();
-
+  log(KLOG_DEBUG,0,"detecting ATA drives (fastClock=%i)\n",fastClock);
   sign("initializing...\n");
   anykey();
   ok|=ataInitController(&ataPrimary);

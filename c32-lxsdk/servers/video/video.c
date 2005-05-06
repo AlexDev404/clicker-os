@@ -21,13 +21,13 @@ void init()
 {
   unsigned video=
     syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
-  unsigned mport=
-    syscall1(0,OPEN,WORD("port"));
   unsigned mouse=
     syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
   unsigned modes=
     syscall3(0,OPEN,WORD("KNAM"),STR("system.device.display.pci.vga0.config.modes"));
-  
+  unsigned mport,mportres=
+    syscall1(0,OPEN,WORD("port"));  
+
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
   unsigned videomode=0;
@@ -41,6 +41,13 @@ void init()
 
   if (!video || !mouse || !modes) *((unsigned*)0xdeadbeaf)=1;
 
+  /** asks for the port id under the given 'port' resource */
+  mport=syscall1(mportres,1,0);
+
+
+  /** attempt to get the video mode for '800x600x24' or '800x600x32' using
+   *  lookup into "vga0.config.modes"
+   */
   {
     unsigned success;
     asm volatile("int $0x31":"=a"(success),"=b"(videomode):
@@ -52,6 +59,9 @@ void init()
       if (success) screen=&Screen32;
     }
   }
+
+
+  /** tell the pointing device to forward messages to the mouse port. */
   {
     struct dev__input_pointing_listen_msg m={
       dev:1,

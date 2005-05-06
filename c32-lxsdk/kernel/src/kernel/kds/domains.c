@@ -198,6 +198,7 @@ char* kdsRemoteRlookup(kdsDomain *to, kdsNamer* target, char *path,
 	     uid,
       }
     }, reply;
+    sign("requesting %s#%i through %s(%i)",kpath,uid,to->name,to->xchg);
     kpSwap(to->xchg,&query, replyto, &reply);
     switch (reply.code&0xfff) {
     case REMOTE_KEY:
