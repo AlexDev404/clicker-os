@@ -438,11 +438,15 @@ static void _createLongName(kdsNamer *from, kdsNamer *to)
   enter(DBSUB|DBKDS,"kds::ReverseLookup(createlongname)");
 
   sign("walking path\n");
-  for (n=to;n && n!=from;n=n->parent) path=lCons(n->name,path);
+  for (n=to;n && n!=from;n=n->parent){
+    sign("<%x>",n);
+    path=lCons(n->name,path);
+    if (!(n->flags&KDS_COMMON_SERIALS)) break;
+  }
 
   sign("copying to buffer");
   for (wk=path; wk; wk=lCdr(wk))
     sAppend(sb,lCar(wk));
-
+  lDiscard(path);
   leave();
 }

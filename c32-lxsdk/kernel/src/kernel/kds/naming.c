@@ -345,7 +345,7 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
     ret=kdsRemoteRlookup(target->dom, target, remains, uid,type);
     return xleave(ret);
   }
-  
+
   switch(target->flags & ~(KDS_ACCESSMASK|KDS_UNIFORM)) {
   case KDS_HAS_REVERSE_INDEX:
   case KDS_HAS_REVERSE_INDEX|KDS_COMMON_SERIALS: {
@@ -363,7 +363,8 @@ char *kdsRLookup(kdsNamer *n, char *path,int uid, byte *type)
       // we need to get out early so that type isn't trashed ...
       return xleave(ret);
     } else {
-      if (rb.holder.set != target && sCurrent()) {
+      if (rb.holder.set->store != target->store && sCurrent()) {
+	sign("walking %x downto %x",target,rb.holder.set);
 	_createLongName(rb.holder.set,target);
 	sAppend(sCurrent(),rb.fullkey);
 	ret=sString(sCurrent());

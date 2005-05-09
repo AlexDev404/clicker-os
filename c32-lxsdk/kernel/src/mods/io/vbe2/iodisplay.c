@@ -235,8 +235,11 @@ kStatus vbeAddDevice(ioDeviceNfo *dev)
 	sign("(registering mode %i as [%ac])",modes[i],strlen(modename),modename);
 	anykey();
 
-	kdsRegister(cfgModes,modename,KDS_ATOMIC|KDSA_INT,
-		    (kdsValue){i:vmi->attributes&32?modes[i]|0x4000:modes[i]});
+	if (!kdsRegister(cfgModes,modename,KDS_ATOMIC|KDSA_INT,
+			 (kdsValue){i:(vmi->attributes&32)?(modes[i]|0x4000):modes[i]}))
+	  log(KLOG_WARNING,"VBE mode %s already registered. %i ignored",
+	      modename, (vmi->attributes&32)?(modes[i]|0x4000):modes[i]);
+
 	kfree(vmi);
 	kdsRegister(cfgModes,"current",KDS_ATOMIC|KDSA_INT,(kdsValue){i:3});
       }

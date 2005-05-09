@@ -115,8 +115,7 @@ kdsNamer* _wrapRemoteSubset(kdsDomain * dom, unsigned reference, unsigned flags,
     } 
   };
   me->wrapper.attach=kaPushCleaner(me,_releaseRemoteWrapper);
-  kaStep("created local wrapper %x for set %s@%x",
-	 me,dom->name,reference);
+  kaStep("created local wrapper %x for set %s@%x", me,dom->name,reference);
   return &me->namer;
 }
 
@@ -128,12 +127,12 @@ mmAddr_t _export(vaddr_t va, unsigned length, unsigned *to)
   mmPages_t len=PG_ALNDN(va+length)-PG_ALNDN(va)+1;
   mmAddr_t master;
     
-  log(KLOG_DEBUG,0,"local@%x, pdi=%i, pti=%i, off=%i, len=%i",
+  kaStep(0,"local@%x, pdi=%i, pti=%i, off=%i, len=%i",
       va,pdi,pti>>12,off,len);
   
   master=pgFrameNo(pgCurrSpace()->directory[pdi]);
   
-  log(KLOG_DEBUG,0,"exporting %x as [%x]+%i #%i",va,master,pti>>12,len);
+  kaStep(0,"exporting %x as [%x]+%i #%i",va,master,pti>>12,len);
   *to=pti|off|(len<<22);
   return mm_mm2abs(master);
 }
@@ -250,12 +249,12 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     query.code|=_export(l2a(keys),sizeof(char*)*(kdsCountItems(target)+2),
 			query.data+2);
     *(unsigned*)keys=kdsCountItems(target);
-    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)\n",
+    kaStep(0,"%s:// request %x to port %i (reply to %i)\n",
 	to->name,query.code,to->xchg,replyto);
     anykey();
     kpSwap(to->xchg,&query, replyto, &reply);
-    log(KLOG_LOG,0,"%s:// replied with %x %x %x",
-	to->name,reply.code, reply.data[0],reply.data[1]);
+    kaStep(0,"%s:// replied with %x %x %x", 
+	   to->name,reply.code, reply.data[0],reply.data[1]);
 
 
     sign("importing %i keys:\n",reply.data[0]);
@@ -268,8 +267,7 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     ret.ptr=acNew(keys+1);
     *type=KDS_ATOMIC|KDSA_POINTER;
     sign("\ncreating enumerator %x\n",ret.ptr);
-    kaStep("enumerating array @%x {%x,%x,...} as %x",
-	   keys+1,keys[1],keys[2],ret.ptr);
+    kaStep("enumerating array @%x {%x,%x,...} as %x", keys+1,keys[1],keys[2],ret.ptr);
     break;
   }
   case '$': {
@@ -288,11 +286,11 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 	     ((kdsWrapped*)target)->wrapper.reference:(unsigned)target},
     }, reply;
     
-    log(KLOG_LOG,0,"%s:// request %x to port %i (reply to %i)",
+    kaStep(0,"%s:// request %x to port %i (reply to %i)",
 	to->name,query.code,to->xchg,replyto);
     anykey();
     kpSwap(to->xchg,&query, replyto, &reply);
-    log(KLOG_LOG,0,"%s:// replied with %x %x %x\n",
+    kaStep(0,"%s:// replied with %x %x %x\n",
 	to->name,reply.code, reply.data[0],reply.data[1]);
     switch(reply.code&0xfff) {
     case REMOTE_NO_VALUE:
@@ -411,7 +409,7 @@ void kdsDomainThread(void)
     anykey();
 
     replyto=kpReceive(dom->xchg,&query);
-    log(KLOG_LOG,0,"%s:// received (%x) on port %i (reply to %i)",
+    kaStep(0,"%s:// received (%x) on port %i (reply to %i)",
 	dom->name, query.code, dom->xchg, replyto);
 
     switch(query.code & 0xfff) {

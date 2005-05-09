@@ -2622,3 +2622,17 @@ hm.	still having issues with scalltst since ioman went its own domain.
 	into microkernel area" if i want to keep broker 'as is' for the
 	moment, but it still hicks up as there are no 'import' object defined
 	for the 'video' process ...
+
+06.05.05
+yeah	I now got video server back with the 'kdsDomain' feature enabled.
+	It took a bit to realize that we were trying to use the kres slot
+	of the 'mouseport' instead of the mouse port itself ;)
+
+	However, there are few things that still don't work fine:
+	- on real hardware, system crashes if i hover "kds://system" during
+	  video server initialization
+	- it looks like i don't have banked/linear modes perfectly right on
+	  TesToshiba
+	- system freezes when hover 'features' of some PCI device ...
+	  (nothing shows on logs)
+

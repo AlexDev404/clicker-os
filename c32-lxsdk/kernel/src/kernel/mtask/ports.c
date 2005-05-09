@@ -250,7 +250,7 @@ group "ksyms.events" {
 	ok=_temp_deposit(kp, msg);
 	break;
       default:
-	log(KLOG_WARNING,KERR_BADPORT,"msg not sent: port %i in state %i",
+	kaStep(KERR_BADPORT,"msg not sent: port %i in state %i",
 	    kp-kpPorts, kp->state);
 	break;
       }
@@ -286,7 +286,7 @@ group "ksyms.events" {
 	ok=_sender_deposit(kp, msg);
 	break;
       default:
-	log(KLOG_WARNING,KERR_BADPORT,"msg dropped: port %i in state %i",
+	kaStep(KERR_BADPORT,"msg dropped: port %i in state %i",
 	    kp-kpPorts, kp->state);
 	break;
       }
@@ -312,11 +312,10 @@ group "ksyms.events" {
       self->replyPort=recvfrom;
       if (kpSubmit(sendto,query)) {
 	kPort notused;
-	log(KLOG_DEBUG,0,"kpSwap: port %i now has status %i",
-	    recvfrom, kpPorts[recvfrom].state);
+	kaStep(0,"kpSwap: port %i now has status %i", recvfrom, kpPorts[recvfrom].state);
 	notused=kpReceive(recvfrom,reply);
-	log(KLOG_DEBUG,0,"kpSwap: response received. port %i status %i",
-	    recvfrom, kpPorts[recvfrom].state);
+	kaStep(0,"kpSwap: response received. port %i status %i",
+	       recvfrom, kpPorts[recvfrom].state);
       }
       else notused=recvfrom;
       kSysUnlock(&interrupts);
@@ -353,13 +352,12 @@ group "ksyms.events" {
 	    break;
 	  case KHOLDER_PLEASEREPLY:
 	    replyto=_holdOwner(h)->replyPort;
-	    log(KLOG_DEBUG,0,"message submitter %x requested reply on %i",
+	    kaStep(0,"message submitter %x requested reply on %i",
 		h,replyto);
 	    kpPorts[replyto].state=KPORT_ONLYONE;
 	    break;
 	  default:
-	    log(KLOG_WARNING,0,"invalid state %i for holder %x",
-		h->type,h);
+	    kaStep(0,"invalid state %i for holder %x",h->type,h);
 	  }
 	} else {
 	  kThread *th=getSysGlocals()->thread;
@@ -429,8 +427,8 @@ group "ksyms.events" {
 	kpPorts[kpid].state=KPORT_BUSY;
 	kpPorts[kpid].allowed=allowed;
 	kpPorts[kpid].owner=getSysGlocals()->thread;
-	log(KLOG_DEBUG,0,"port %i enters state %i, allow %i",
-	    kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
+	kaStep(0,"port %i enters state %i, allow %i",
+	       kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
 	kSysUnlock(&kpMutex);
 	return intleave(kpid);
       } else 

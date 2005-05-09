@@ -186,6 +186,7 @@ int _swapper(int no, void *data)
       if (dspTestKey(sc(F1)+fkeys)) break;
     sign("F%i",fkeys);
     if (fkeys!=NFO_MAX_SHOWERS) {
+      irqUnlock(1); // << so that we can still use keyboard if crashes.
       CurrentPannel=fkeys;
       log(KLOG_DEBUG,0,"swapping to shower %i (%s)",fkeys,
 	  nfoState.list[fkeys].name?:"<noname>");
@@ -204,6 +205,7 @@ int _swapper(int no, void *data)
     }
   }
   if (!eventType && d->Active) {
+    irqUnlock(1); // << so that we can still use keyboard if crashes.
     for (fkeys=0;fkeys<d->nbActions;fkeys++) {
       if (d->keyz[fkeys].action && dspTestKey(d->keyz[fkeys].key)) {
 	kAction showinfo;
