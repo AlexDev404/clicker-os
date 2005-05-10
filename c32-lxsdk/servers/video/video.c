@@ -63,11 +63,11 @@ void init()
 
   /** tell the pointing device to forward messages to the mouse port. */
   {
-    struct dev__input_pointing_listen_msg m={
+    struct dev__input_events_listen_msg m={
       dev:1,
       port:mport,
     };
-    syscall2(mouse, __DEV__INPUT_POINTING_LISTEN, (unsigned) &m, sizeof(m));
+    syscall2(mouse, __DEV__INPUT_EVENTS_LISTEN, (unsigned) &m, sizeof(m));
   }
   {
     unsigned code,time,d0,d1;

@@ -209,13 +209,12 @@ kStatus mouse_reset(ps2mouseDevice* dev)
   if((result=mouseRead()) != SELFTEST_PASS)
     errka(KERR_HARDWARE,"Mouse did not pass self-test (%2x)",result) ;
   dev->id = mouseRead() ; //mouse ID
-  log(KLOG_DEBUG,0,"Mouse sent ID %2x",rdev->id) ;
+  log(KLOG_DEBUG,0,"Mouse sent ID %2x",dev->id) ;
   return intleave(SUCCESS);
 }
 
 kStatus mouse_enable()
 {
-  byte result ;
   byte status ;
   enter(DBIO,"ps2mouse::enable");
   kaStep("Enabling the auxiliary mouse device") ;
