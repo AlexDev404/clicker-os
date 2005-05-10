@@ -100,7 +100,7 @@ byte mouseRead();
 static kStatus _setSampleRate(int value)
 {
   enter(DBIO,"ps2mouse::setrate");
-  kaStep(0,"Sending mouse set sample rate command");
+  kaStep("Sending mouse set sample rate command");
   mouseWrite(SET_SAMPLERATE);
 
   if( mouseRead() != ACKNOWLEDGE)
@@ -116,15 +116,14 @@ static kStatus _setSampleRate(int value)
 
 static kStatus _getId(int* id)
 {
-  byte ack ;
   enter(DBIO,"ps2mouse::id");
-  kaStep(0,"Sending mouse get idcommand");
+  kaStep("Sending mouse get idcommand");
   mouseWrite(GET_ID);
   if(mouseRead() != ACKNOWLEDGE)
     errka(KERR_HARDWARE,"Mouse did not acknowledge get id command") ;
   
   *id=mouseRead() ;
-  kaStep(0,"Mouse sent ID %2x",&id) ;
+  kaStep("Mouse sent ID %2x",&id) ;
   return intleave(SUCCESS);
 }
 
@@ -164,7 +163,6 @@ server "dev.input" {
       return intleave(KDSE_OK) ;
     }
     method setScalling(ps2mouseDevice *dev, message m){
-      byte ack ;
       unsigned mode ;
       enter(DBIO,"ps2mouse::setScalling") ;
       log(KLOG_DEBUG,0,"Sending mouse set scalling command") ;
@@ -200,8 +198,7 @@ server "dev.input" {
 
 kStatus mouse_reset(ps2mouseDevice* dev)
 {
-  byte result ;
-
+  byte result;
   enter(DBIO,"ps2mouse::reset");
   log(KLOG_DEBUG,0,"Sending mouse reset command") ;
   mouseWrite(RESET) ;
@@ -209,11 +206,10 @@ kStatus mouse_reset(ps2mouseDevice* dev)
   if(mouseRead() != ACKNOWLEDGE)
     errka(KERR_HARDWARE,"Mouse did not acknowledge reset command") ;
 
-  if(mouseRead() != SELFTEST_PASS)
+  if((result=mouseRead()) != SELFTEST_PASS)
     errka(KERR_HARDWARE,"Mouse did not pass self-test (%2x)",result) ;
-  result = mouseRead() ; //mouse ID
-  log(KLOG_DEBUG,0,"Mouse sent ID %2x",result) ;
-  dev->id = result;
+  dev->id = mouseRead() ; //mouse ID
+  log(KLOG_DEBUG,0,"Mouse sent ID %2x",rdev->id) ;
   return intleave(SUCCESS);
 }
 
@@ -222,29 +218,29 @@ kStatus mouse_enable()
   byte result ;
   byte status ;
   enter(DBIO,"ps2mouse::enable");
-  kaStep(0,"Enabling the auxiliary mouse device") ;
+  kaStep("Enabling the auxiliary mouse device") ;
   mouseWait(1);
   outb(0x64,0xA8);
 
-  kaStep(0,"Enabling the mouse interrupt") ;
+  kaStep("Enabling the mouse interrupt") ;
   mouseWait(1);
   outb(0x64,0x20);
   mouseWait(0);
   status=(inb(0x60) | 2);
-  kaStep(0,"Mouse status %2x",status) ;
+  kaStep("Mouse status %2x",status) ;
 
   mouseWait(1);
   outb(0x64,0x60);
   mouseWait(1);
   outb(0x60,status);
 
-  kaStep(0,"Sending mouse default settings command") ;
+  kaStep("Sending mouse default settings command") ;
   mouseWrite(SET_DEFAULTSETTINGS);
 
   if(mouseRead() != ACKNOWLEDGE)
     errka(KERR_HARDWARE,"Mouse did not acknowledge default settings command") ;
 
-  kaStep(0,"Sending mouse enable command") ;
+  kaStep("Sending mouse enable command") ;
   mouseWrite(ENABLE);
   if(mouseRead() != ACKNOWLEDGE)
     errka(KERR_HARDWARE,"Mouse did not acknowledge enable command") ;

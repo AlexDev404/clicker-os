@@ -179,6 +179,7 @@ group "ksyms.kAction" {
       kAction* current=kGetAction();
       
       if (!current) return;
+      if (!format) fatal("null format for kaStep ??");
 
       va_start(args, format);
       msize=ktellsize(args,format);

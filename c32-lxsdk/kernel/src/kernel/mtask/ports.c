@@ -312,9 +312,9 @@ group "ksyms.events" {
       self->replyPort=recvfrom;
       if (kpSubmit(sendto,query)) {
 	kPort notused;
-	kaStep(0,"kpSwap: port %i now has status %i", recvfrom, kpPorts[recvfrom].state);
+	kaStep("kpSwap: port %i now has status %i", recvfrom, kpPorts[recvfrom].state);
 	notused=kpReceive(recvfrom,reply);
-	kaStep(0,"kpSwap: response received. port %i status %i",
+	kaStep("kpSwap: response received. port %i status %i",
 	       recvfrom, kpPorts[recvfrom].state);
       }
       else notused=recvfrom;
@@ -352,12 +352,12 @@ group "ksyms.events" {
 	    break;
 	  case KHOLDER_PLEASEREPLY:
 	    replyto=_holdOwner(h)->replyPort;
-	    kaStep(0,"message submitter %x requested reply on %i",
+	    kaStep("message submitter %x requested reply on %i",
 		h,replyto);
 	    kpPorts[replyto].state=KPORT_ONLYONE;
 	    break;
 	  default:
-	    kaStep(0,"invalid state %i for holder %x",h->type,h);
+	    kaStep("invalid state %i for holder %x",h->type,h);
 	  }
 	} else {
 	  kThread *th=getSysGlocals()->thread;
@@ -427,7 +427,7 @@ group "ksyms.events" {
 	kpPorts[kpid].state=KPORT_BUSY;
 	kpPorts[kpid].allowed=allowed;
 	kpPorts[kpid].owner=getSysGlocals()->thread;
-	kaStep(0,"port %i enters state %i, allow %i",
+	kaStep("port %i enters state %i, allow %i",
 	       kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
 	kSysUnlock(&kpMutex);
 	return intleave(kpid);

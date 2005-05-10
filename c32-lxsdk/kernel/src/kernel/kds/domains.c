@@ -127,12 +127,12 @@ mmAddr_t _export(vaddr_t va, unsigned length, unsigned *to)
   mmPages_t len=PG_ALNDN(va+length)-PG_ALNDN(va)+1;
   mmAddr_t master;
     
-  kaStep(0,"local@%x, pdi=%i, pti=%i, off=%i, len=%i",
+  kaStep("local@%x, pdi=%i, pti=%i, off=%i, len=%i",
       va,pdi,pti>>12,off,len);
   
   master=pgFrameNo(pgCurrSpace()->directory[pdi]);
   
-  kaStep(0,"exporting %x as [%x]+%i #%i",va,master,pti>>12,len);
+  kaStep("exporting %x as [%x]+%i #%i",va,master,pti>>12,len);
   *to=pti|off|(len<<22);
   return mm_mm2abs(master);
 }
@@ -249,11 +249,11 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
     query.code|=_export(l2a(keys),sizeof(char*)*(kdsCountItems(target)+2),
 			query.data+2);
     *(unsigned*)keys=kdsCountItems(target);
-    kaStep(0,"%s:// request %x to port %i (reply to %i)\n",
+    kaStep("%s:// request %x to port %i (reply to %i)\n",
 	to->name,query.code,to->xchg,replyto);
     anykey();
     kpSwap(to->xchg,&query, replyto, &reply);
-    kaStep(0,"%s:// replied with %x %x %x", 
+    kaStep("%s:// replied with %x %x %x", 
 	   to->name,reply.code, reply.data[0],reply.data[1]);
 
 
@@ -286,11 +286,11 @@ kdsValue kdsRemoteLookup(kdsDomain *to, kdsNamer* target,
 	     ((kdsWrapped*)target)->wrapper.reference:(unsigned)target},
     }, reply;
     
-    kaStep(0,"%s:// request %x to port %i (reply to %i)",
+    kaStep("%s:// request %x to port %i (reply to %i)",
 	to->name,query.code,to->xchg,replyto);
     anykey();
     kpSwap(to->xchg,&query, replyto, &reply);
-    kaStep(0,"%s:// replied with %x %x %x\n",
+    kaStep("%s:// replied with %x %x %x\n",
 	to->name,reply.code, reply.data[0],reply.data[1]);
     switch(reply.code&0xfff) {
     case REMOTE_NO_VALUE:
@@ -409,7 +409,7 @@ void kdsDomainThread(void)
     anykey();
 
     replyto=kpReceive(dom->xchg,&query);
-    kaStep(0,"%s:// received (%x) on port %i (reply to %i)",
+    kaStep("%s:// received (%x) on port %i (reply to %i)",
 	dom->name, query.code, dom->xchg, replyto);
 
     switch(query.code & 0xfff) {

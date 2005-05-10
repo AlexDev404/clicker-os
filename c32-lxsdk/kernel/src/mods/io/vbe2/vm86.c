@@ -305,7 +305,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
       TSS*           oldtss=self->ptrTss;
 
       kSysLock(&interrupts);
-      kaStep(0,"changing TSS_ID for thread %x from %4x to %4x",
+      kaStep("changing TSS_ID for thread %x from %4x to %4x",
 	  self,self->TSS_ID, X_VM86_TSS);
       self->TSS_ID= X_VM86_TSS;
       self->ptrTss= &vm86_TSS->t;
@@ -384,7 +384,7 @@ int gpfMonitorHandler (int no, void* data)
     if (kCurrentTask()!=X_VM86_TSS)
       log(KLOG_SEVERE,0,"only TSS%4x should be operating from VM mode",X_VM86_TSS);
 
-    kaStep(0,"exception from VM86 detected: vstack=%4x:%4x",
+    kaStep("exception from VM86 detected: vstack=%4x:%4x",
 	cpu->vss,cpu->vsp);
     switch (opcode=v_fetch(cpu)) {
     case 0xcd: {
@@ -392,11 +392,11 @@ int gpfMonitorHandler (int no, void* data)
       unsigned char intno=v_fetch(cpu);
       DWORD *IRQTable_entry;
     
-      kaStep(0,"INT%2x requested ... fixing", intno);
+      kaStep("INT%2x requested ... fixing", intno);
       v_push(cpu,cpu->flags);
       v_push(cpu,cpu->cs);
       v_push(cpu,cpu->eip);
-      kaStep(0,"INT%2x return to %4x:%4x, vstack=%4x:%4x",
+      kaStep("INT%2x return to %4x:%4x, vstack=%4x:%4x",
 	  intno, cpu->cs, cpu->eip, cpu->vss, cpu->vsp);
       /* Execute the BIOS call, fetching the CS:IP of the real interrupt
        * handler from 0:0 (DOS irq table!)
@@ -404,7 +404,7 @@ int gpfMonitorHandler (int no, void* data)
       IRQTable_entry = a2l(0L);
       cpu->cs = ((IRQTable_entry[intno]) & 0xFFFF0000) >> 16;
       cpu->eip= ((IRQTable_entry[intno]) & 0x0000FFFF);
-      kaStep(0,"forwarding code to %4x:%4x",cpu->cs,cpu->eip);
+      kaStep("forwarding code to %4x:%4x",cpu->cs,cpu->eip);
       return SUCCESS;
     }
       
