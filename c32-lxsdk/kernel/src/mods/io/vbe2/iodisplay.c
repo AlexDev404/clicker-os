@@ -35,7 +35,20 @@ typedef struct vbeDriver {
   struct vbeInfoBlock *vib;
 } vbeDriver;
 
-
+enum vbeModeAttributes {
+  VBE_SUPPORTED=1,
+  VBE_HASTTY=4,
+  VBE_COLOR=8,
+  VBE_GRAPHICS=16,
+  VBE_VGA=32,
+  VBE_A000=64,
+  VBE_LINEAR=128,
+  VBE_DOUBLESCAN=256,
+  VBE_INTERLACED=512,
+  VBE_TRIBUFFER=1024,
+  VBE_STEREOSCOPIC=2048,
+  VBE_DUALHEAD=4096,
+};
 
 struct vbeModeInfo {
   word attributes;
@@ -143,7 +156,7 @@ server "dev.display" {
       in.x.bx=m->mode;
       vmi=vbeGetModeInfo(m->mode);
 
-      if (!(vmi->attributes&32)) {
+      if (!(vmi->attributes&VBE_LINEAR)) {
 	log(KLOG_WARNING,0,"switching to non-linear mode\n"
 	    "  attr=%2x, bank=%iKB, screen=%iKB",
 	    (unsigned)vmi->attributes, (unsigned)vmi->bank_size,
@@ -232,13 +245,14 @@ kStatus vbeAddDevice(ioDeviceNfo *dev)
 		vmi->Xres, vmi->Yres, vmi->bpp,
 		memmodel[vmi->memory_model>7?8:vmi->memory_model]);
 
-	sign("(registering mode %i as [%ac])",modes[i],strlen(modename),modename);
+	sign("(registering mode %i(%x) as [%ac])",modes[i],vmi->attributes,strlen(modename),modename);
 	anykey();
 
 	if (!kdsRegister(cfgModes,modename,KDS_ATOMIC|KDSA_INT,
-			 (kdsValue){i:(vmi->attributes&32)?(modes[i]|0x4000):modes[i]}))
+			 (kdsValue){i:(vmi->attributes&VBE_LINEAR)?
+					(modes[i]|0x4000):modes[i]}))
 	  log(KLOG_WARNING,0,"VBE mode %s already registered. %i ignored",
-	      modename, (vmi->attributes&32)?(modes[i]|0x4000):modes[i]);
+	      modename, (vmi->attributes&VBE_LINEAR)?(modes[i]|0x4000):modes[i]);
 
 	kfree(vmi);
 	kdsRegister(cfgModes,"current",KDS_ATOMIC|KDSA_INT,(kdsValue){i:3});
