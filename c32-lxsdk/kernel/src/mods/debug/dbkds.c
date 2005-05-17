@@ -2,16 +2,17 @@
 ** GOAL: allow browsing within KDS by the mean of an information pannel**
 **      It can display, within a given NAMER, up to 48 names and let   **
 **      you enter a sub-set of names by pressing [ENTER].              **
-**	[HOME] will bring you back to the root.                        **
+**	[HOME] will bring you one step back and [END] to the root.    **
 **---------------------------------------------------------------------**
-** TODO : - include '*' and '?' support (as soon as supported by KDS)  **
-**        - really highlight the item                                  **
-**        - allow one-step move back in addition to [HOME]             **
+** TODO : v include '*' and '?' support (as soon as supported by KDS)  **
+**        v really highlight the item                                  **
+**        x allow one-step move back in addition to [HOME]             **
 **        - support sets larger than 48 nodes by scrolling             **
+**  This component *really* need in-depth refactoring ...              **
 **---------------------------------------------------------------------**
 ** Initial Release : Pype 01.02.01 (quick & dirty release)             **
-** Last Debug : -nope-						       **
-** Last Change: -nope-						       **
+** Last Debug : 'parent' on subset-in-object			       **
+** Last Change: -nope-					       **
 ************************************************************************/
 @plugin "client.pl"
 
@@ -25,31 +26,22 @@ client "display":box as print;
 
 #include "noexport.h"
 
-kdsNamer *_Main=NULL;
+kdsNamer *currNamer=NULL;
+kdsNamer *rootnamer=NULL;
 
-#define kdsMain _Main
+//! the current highlighted symbol (for additionnal infos)
+/*! \see dbknRefreshCurrent
+ */
+kdsBinding currBinding;
 
-#ifdef __KALLOC_BUFFERS__
-char *path=NULL;		// current full path
-char **displayedNames=NULL;     // all displayed names
-char *suffix;
-#else
 char path[256];
 char *displayedNames[48];
 char suffix[256];
-#endif
 
 int kdsPannel;
 
-// current namer
-kdsNamer *currNamer=NULL;
 
-#ifdef __KALLOC_BUFFERS__
-#else
-#endif
 
-// the current highlighted symbol (for additionnal infos)
-kdsBinding currBinding;
 
 // list of known types 
 char *types[]={
@@ -101,6 +93,9 @@ static inline void _releaseWrapper(kdsNamer* n) {
 
 
 //! reads the current item again and refreshs currBinding
+/*! a 'stringbuffer' is needed to allow object to drop information for 
+ *  later retrieval.
+ */
 void dbknRefreshCurrent(console *con)
 {
   byte b;
@@ -118,6 +113,13 @@ void dbknRefreshCurrent(console *con)
     sign("building binding copy for %s in %x...",
 	 displayedNames[currIndex],currNamer);
     sign("kdsLookup = %x\n",*kdsLookup);
+
+    /** we may be browsing an object, which then means the currNamer
+     *  is not pointing right towards the items listed. E.g. instead
+     *  of listing (currNamer,"*"), we're listing (currNamer,suffix)
+     *  where suffix would be "object.*"
+     *  So instead of requesting xyz, we should request object.xyz
+     */
     if (suffix) {
       l=strlen(suffix);
       memcpy(request, suffix, l);
@@ -127,10 +129,13 @@ void dbknRefreshCurrent(console *con)
     memcpy(request+l-1, displayedNames[currIndex],
 	   strlen(displayedNames[currIndex])+1);
       
+    /** updates the current binding with lookup results */
     currBinding.value=kdsLookup(currNamer, request, &b);
     sign("returns [%i]",b);
     currBinding.key.full=maxIndex?displayedNames[currIndex]:NULL;
     currBinding.key.kdsFlags=b;
+   
+    /** repaint the current item according to its type */
     kprintc(con,"%C%C%s%C",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
 	    CON_COLOR(((currBinding.key.kdsFlags&KDS_TYPEMASK)==KDS_SET)?WHITE:
 		      ((currBinding.key.kdsFlags&KDS_TYPEMASK)==KDS_OBJECT)?
@@ -200,9 +205,10 @@ void dbknSidePannel(console *con)
     if (!(currNamer->flags&KDS_WRAPPED)) {
       kprintc(con,"%Cmax=%x",CON_GOTO(67,11),currNamer->store->vclass->maxitems);
       kprintc(con,"%Cset@%x",CON_GOTO(67,12),currNamer->store->set);
-    }
-  }
-  kprintc(con,"%Croot@%x",CON_GOTO(67,20),kdsMain);
+    } else kprintc(con,"%Cwrapped",CON_GOTO(67,11));
+  } else kprintc(con,"%Cremote",CON_GOTO(67,9));
+
+  kprintc(con,"%Croot@%x",CON_GOTO(67,20),rootnamer);
   kprintc(con,"%Cup@%x",CON_GOTO(67,13),currNamer->parent);
   leave();
 }
@@ -210,8 +216,8 @@ void dbknSidePannel(console *con)
 
 //! Displays information sub-pannel for the higlighted symbol
 /*! Generic information (full name & type)
-    The displayed value depends on the KDS-type.
-    */
+ *    The displayed value depends on the KDS-type.
+ */
 void dbknBottomPannel(console *con)
 {
   int i;
@@ -335,9 +341,6 @@ static void _moveUp(console *con, char k)
 	  CON_COLOR(LGREY,BLACK), displayedNames[currIndex]);
   currIndex--; 
   dbknRefreshCurrent(con);
-  /*  kprintc(con,"%C%C%s",CON_GOTO(2+(currIndex/16)*18,4+(currIndex%16)),
-      CON_COLOR(YELLOW,BLACK), displayedNames[currIndex]);
-  */
   dbknBottomPannel(con);
   leave();
 }
@@ -368,23 +371,29 @@ static void _enter(console *con, char k)
 
   if ((b & KDS_TYPEMASK)==KDS_SET ||
       (b & KDS_TYPEMASK)==KDS_OBJECT) {
+    /** [ENTER] only makes sense on subsets & objects */
     int l=strlen(path);
     int l2=strlen(displayedNames[currIndex]);
+
     sign("updating pathname to %s.%s\n",path,displayedNames[currIndex]);
     if (l<80) {
-      if (currNamer!=kdsMain) {
+      if (currNamer!=rootnamer) {
 	path[l]='.';
 	memcpy(&(path[l+1]),displayedNames[currIndex],((l+l2<80)?l+l2:80)-l+1);
       } else {
 	memcpy(&(path[l-1]),displayedNames[currIndex],((l+l2<80)?l+l2:80)-l+1);
       }
     }
+
+
     if ((b&KDS_TYPEMASK)==KDS_SET && v.set) {
+      /** entering a subset */
       kaStep("moving current Namer %x->%x\n",currNamer,v.set);
       currBinding.key.kdsFlags=KDS_INVALID;
       currNamer=_captureWrapper(v.set);
       suffix[0]='*'; suffix[1]=0;
     } else {
+      /** entering an object */
 	/* suffix is
 	 * - "*" string
 	 * - "path.to.object.*"
@@ -418,22 +427,29 @@ static void _enter(console *con, char k)
   leave();
 }
 
-
+//! move one step up.
 static void _parent(console *con, char k)
 {
   int l=strlen(suffix);
+  kdsNamer *thisnamer=currNamer;
   enter(DBMISC|DBSUB|DBNFO,"dbkn::parent");
   
   if (l>1) {
+    /** we might be within an object in which case we go back to
+     *  the closest namer
+     */
     suffix[0]='*';
     suffix[1]=0;
   } else {
     kdsNamer *parent=currNamer->parent;
     _releaseWrapper(currNamer);
+    /** note that subsets-within-objects does not have parent field
+     *  but we'll resolve that with a kdsLookup(path)
+     */
     currNamer=parent;
   }
 
-  if (currNamer->parent!=currNamer) {
+  if (currNamer!=rootnamer) {
     l=strlen(path);
     while (l>0 && path[l]!='.') l--;
     path[l]=0;
@@ -442,15 +458,56 @@ static void _parent(console *con, char k)
     path[0]='*';
     path[1]=0;
   }
+  
+  if (!currNamer) {
+    byte realtype=KDS_INVALID;
+    unsigned pl=strlen(path);
+    unsigned sl=strlen(suffix);
+    
+    log(KLOG_DEBUG,0,"DBKDS need to resolve %s:%s",path,suffix);
+    while (pl>0 && realtype!=KDS_SET) {
+      currNamer=kdsLookup(NULL,path,&realtype).set;
+      log(KLOG_DEBUG,0,"%s resolved as %x(%i)",path,currNamer,realtype);
+      switch(realtype) {
+      case KDS_SET:
+	break;
+      case KDS_OBJECT:
+	for(l=pl;l>0 && path[l]!='.';l--);
+	if (sl==1) {
+	  memcpy(suffix,path+l+1,pl-l-1);
+	  sl=pl-l-1;
+	} else {
+	  sl-=2;
+	  memcpy(suffix+sl,path+l,pl-l);
+	  sl+=(pl-l);
+	}
+	memcpy(suffix+sl,".*",3);
+	path[l]=0;
+	log(KLOG_DEBUG,0,"path is now %s(%i):%s(%i)",path,pl,suffix,sl);
+	sl=strlen(suffix);
+	pl=strlen(path);
+	break;
+      default:
+	currNamer=rootnamer;
+	path[0]='*';
+	path[1]=0;
+	log(KLOG_ERROR,0,"failed to go to parent of %x(%i)",thisnamer,
+	    realtype);
+      }
+    }
+  }
+
   currIndex=0;
   dbKdsNaming(con);
+
+
   leave();
 }
 
 static void _refresh(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refresh");
-  currNamer=kdsMain;
+  currNamer=rootnamer;
   path[0]='*'; path[1]=0;
   suffix[0]='*'; suffix[1]=0;
   dbKdsNaming(con);
@@ -495,19 +552,13 @@ kStatus dbknInit()
 {
   enter(DBSUB,"Debug KDS Naming::init");
 
-  _Main=kdsLookup(NULL,"services-var.sys.kds.root",NULL).set;
+  rootnamer=kdsLookup(NULL,"services-var.sys.kds.root",NULL).set;
 
-  sign("allocating memory...\n");
-#ifdef __KALLOC_BUFFERS__
-  path=(char*)kalloc(KMEM_KDS,256);
-  displayedNames=(char**)kalloc(KMEM_KDS,48*sizeof(char*));
-  suffix=(char*)kalloc(KMEM_KDS,256);
-#endif
   sign("path @%x - names @%x\n",path,displayedNames);
   sign("setting initial path...\n");
   if (!path || !displayedNames)
     return intleave(FAIL);
-  currNamer=kdsMain;
+  currNamer=rootnamer;
   path[0]='*'; path[1]=0;
   suffix[0]='*'; suffix[1]=0;
   sign("path set to \"%s\"",path);
