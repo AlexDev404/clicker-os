@@ -12,7 +12,7 @@
 **---------------------------------------------------------------------**
 ** Initial Release : Pype 01.02.01 (quick & dirty release)             **
 ** Last Debug : 'parent' on subset-in-object			       **
-** Last Change: -nope-					       **
+** Last Change: 31.05.05 -- refactoring using 'pathtank' and path array**
 ************************************************************************/
 @plugin "client.pl"
 
@@ -27,21 +27,77 @@ client "display":box as print;
 #include "noexport.h"
 
 kdsNamer *currNamer=NULL;
-kdsNamer *rootnamer=NULL;
+kdsNamer *rootNamer=NULL;
 
 //! the current highlighted symbol (for additionnal infos)
 /*! \see dbknRefreshCurrent
  */
 kdsBinding currBinding;
 
-char path[256];
 char *displayedNames[48];
-char suffix[256];
+char *suffix=NULL;
+
+
 
 int kdsPannel;
 
 
 
+/********************************************
+ *  tank = hello.world.*
+ *         ^     ^     ^
+ *       p[0]   p[1]  p[2]
+ *   pathlength=2
+ */
+
+
+char pathtank[512];
+char* path[128];
+unsigned pathlength;
+
+
+/** path tank manipulation procedures  ***/
+
+static void _toroot()
+{
+  memcpy(pathtank,"*",2);
+  pathlength=0;
+  path[0]=pathtank;
+  suffix=NULL;
+}
+
+static void _pushname(char *name)
+{
+  unsigned nlen=strlen(name);
+  memcpy(path[pathlength],name,nlen);
+  pathlength++;
+  path[pathlength]=path[pathlength-1]+nlen;
+  *path[pathlength]='.';
+  path[pathlength]++;
+  *path[pathlength]='*';
+  *(path[pathlength]+1)=0;
+}
+
+static void _pullname()
+{
+  if (!pathlength) return _toroot();
+  pathlength--;
+  *path[pathlength]='*';
+  *(path[pathlength]+1)=0;
+  if (suffix==path[pathlength]) suffix=NULL;
+}
+
+static kdsNamer* _try(unsigned depth, byte* realtype)
+{
+  kdsNamer *kn=NULL;
+  if (depth<pathlength) {
+    char safe=*(path[depth+1]-1);
+    *(path[depth+1]-1)=0;
+    kn=kdsLookup(NULL,pathtank,realtype).set;
+    *(path[depth+1]-1)=safe;
+  }
+  return kn;
+}
 
 // list of known types 
 char *types[]={
@@ -170,22 +226,22 @@ void dbknRefreshAll()
   if (currNamer) {
     struct xsetcursor_object *c;
     kdsBinding *b=NULL;
-
+    
     sign("namer->store=%x\n",currNamer->store);
     sign("suffix is now [%s]",suffix);
-    c=kdsLookup(currNamer,suffix,NULL).ptr;
+    c=kdsLookup(currNamer,suffix?:"*",NULL).ptr;
     if (c) {
-    sign("extracting from vset");
-    for (i=0,b=c->_class->move(c,SET_SEEKBOF);i<16*3 && b;
-	 b=c->_class->move(c,SET_SEEKNEXT)) {
-      
+      sign("extracting from vset");
+      for (i=0,b=c->_class->move(c,SET_SEEKBOF);i<16*3 && b;
+	   b=c->_class->move(c,SET_SEEKNEXT)) {
+	
       displayedNames[i]=b->key.full;
       kaStep("[%i] %x",i,b->key.full);
       if (displayedNames[i]) i++;
       sign(".");
-    }
-    sign("releasing cursor\n");
-    c->_class->kill(c);
+      }
+      sign("releasing cursor\n");
+      c->_class->kill(c);
     }
   }
   sign("done\n");
@@ -207,8 +263,8 @@ void dbknSidePannel(console *con)
       kprintc(con,"%Cset@%x",CON_GOTO(67,12),currNamer->store->set);
     } else kprintc(con,"%Cwrapped",CON_GOTO(67,11));
   } else kprintc(con,"%Cremote",CON_GOTO(67,9));
-
-  kprintc(con,"%Croot@%x",CON_GOTO(67,20),rootnamer);
+  
+  kprintc(con,"%Croot@%x",CON_GOTO(67,20),rootNamer);
   kprintc(con,"%Cup@%x",CON_GOTO(67,13),currNamer->parent);
   leave();
 }
@@ -222,9 +278,9 @@ void dbknBottomPannel(console *con)
 {
   int i;
   int klen;
-
+  
   enter(DBSUB|DBNFO|DBMISC,"dbkn::BottomPannel");
-
+  
   if (maxIndex) {
     kprintc(con,"%CFull name:%s",CON_GOTO(2,20),currBinding.key.full);
     klen=strlen(currBinding.key.full);
@@ -371,19 +427,7 @@ static void _enter(console *con, char k)
 
   if ((b & KDS_TYPEMASK)==KDS_SET ||
       (b & KDS_TYPEMASK)==KDS_OBJECT) {
-    /** [ENTER] only makes sense on subsets & objects */
-    int l=strlen(path);
-    int l2=strlen(displayedNames[currIndex]);
-
-    sign("updating pathname to %s.%s\n",path,displayedNames[currIndex]);
-    if (l<80) {
-      if (currNamer!=rootnamer) {
-	path[l]='.';
-	memcpy(&(path[l+1]),displayedNames[currIndex],((l+l2<80)?l+l2:80)-l+1);
-      } else {
-	memcpy(&(path[l-1]),displayedNames[currIndex],((l+l2<80)?l+l2:80)-l+1);
-      }
-    }
+    _pushname(displayedNames[currIndex]);
 
 
     if ((b&KDS_TYPEMASK)==KDS_SET && v.set) {
@@ -391,29 +435,11 @@ static void _enter(console *con, char k)
       kaStep("moving current Namer %x->%x\n",currNamer,v.set);
       currBinding.key.kdsFlags=KDS_INVALID;
       currNamer=_captureWrapper(v.set);
-      suffix[0]='*'; suffix[1]=0;
+      suffix=NULL;
     } else {
-      /** entering an object */
-	/* suffix is
-	 * - "*" string
-	 * - "path.to.object.*"
-	 * unlike the path, we don't need to add a "."
-	 * we just have to replace "*" with "<name[index]>.*"
-	 */
-	int l=strlen(suffix);
-	int l2=strlen(displayedNames[currIndex]);
-	sign("moving to object\n");
-	if (l+l2<256) {
-	  memcpy(&(suffix[l-1]),
-		   displayedNames[currIndex],
-		   l2+1);
-	  suffix[l+l2-1]='.';
-	  suffix[l+l2]='*';
-	  suffix[l+l2+1]=0;
-	}
-	sign("suffix is now [%s]\n",suffix);
-	log(KLOG_DEBUG,0,"suffix is now [%s]",suffix);
-
+      suffix=path[pathlength-1];
+      sign("suffix is now [%s]\n",suffix);
+      log(KLOG_DEBUG,0,"suffix is now [%s]",suffix);
     }
 
     sign("refreshing...\n");
@@ -430,67 +456,38 @@ static void _enter(console *con, char k)
 //! move one step up.
 static void _parent(console *con, char k)
 {
-  int l=strlen(suffix);
+  //  int l=strlen(suffix);
   kdsNamer *thisnamer=currNamer;
   enter(DBMISC|DBSUB|DBNFO,"dbkn::parent");
-  
-  if (l>1) {
-    /** we might be within an object in which case we go back to
-     *  the closest namer
-     */
-    suffix[0]='*';
-    suffix[1]=0;
-  } else {
+
+  if (!suffix) {
     kdsNamer *parent=currNamer->parent;
     _releaseWrapper(currNamer);
+    currNamer=parent;
     /** note that subsets-within-objects does not have parent field
      *  but we'll resolve that with a kdsLookup(path)
      */
-    currNamer=parent;
   }
+  _pullname();
 
-  if (currNamer!=rootnamer) {
-    l=strlen(path);
-    while (l>0 && path[l]!='.') l--;
-    path[l]=0;
-  } else {
-    /* since the 'enter' command blindly erase the last char ... */
-    path[0]='*';
-    path[1]=0;
-  }
-  
   if (!currNamer) {
     byte realtype=KDS_INVALID;
-    unsigned pl=strlen(path);
-    unsigned sl=strlen(suffix);
-    
-    log(KLOG_DEBUG,0,"DBKDS need to resolve %s:%s",path,suffix);
+    unsigned pl=pathlength;
+
+    log(KLOG_DEBUG,0,"DBKDS need to resolve %s:%s",path[0],suffix);
     while (pl>0 && realtype!=KDS_SET) {
-      currNamer=kdsLookup(NULL,path,&realtype).set;
-      log(KLOG_DEBUG,0,"%s resolved as %x(%i)",path,currNamer,realtype);
+      currNamer=_try(pl,&realtype);
+
+      log(KLOG_DEBUG,0,"%s resolved as %x(%i)",path[0],currNamer,realtype);
       switch(realtype) {
       case KDS_SET:
 	break;
       case KDS_OBJECT:
-	for(l=pl;l>0 && path[l]!='.';l--);
-	if (sl==1) {
-	  memcpy(suffix,path+l+1,pl-l-1);
-	  sl=pl-l-1;
-	} else {
-	  sl-=2;
-	  memcpy(suffix+sl,path+l,pl-l);
-	  sl+=(pl-l);
-	}
-	memcpy(suffix+sl,".*",3);
-	path[l]=0;
-	log(KLOG_DEBUG,0,"path is now %s(%i):%s(%i)",path,pl,suffix,sl);
-	sl=strlen(suffix);
-	pl=strlen(path);
+	suffix=path[pl];
 	break;
       default:
-	currNamer=rootnamer;
-	path[0]='*';
-	path[1]=0;
+	currNamer=rootNamer;
+	_toroot();
 	log(KLOG_ERROR,0,"failed to go to parent of %x(%i)",thisnamer,
 	    realtype);
       }
@@ -507,9 +504,8 @@ static void _parent(console *con, char k)
 static void _refresh(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refresh");
-  currNamer=rootnamer;
-  path[0]='*'; path[1]=0;
-  suffix[0]='*'; suffix[1]=0;
+  currNamer=rootNamer;
+  _toroot();
   dbKdsNaming(con);
   leave();
 }
@@ -527,7 +523,7 @@ void dbKdsNaming(console *con)
   printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CKDS Naming%CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
   dbknRefreshAll();
-  kprintc(con,"%Ckds://%s",CON_GOTO(2,3),path);
+  kprintc(con,"%C[%i] kds://%s",CON_GOTO(2,3),pathlength,path[0]);
   dbknNamesList(con);
   dbknRefreshCurrent(con);
 
@@ -552,15 +548,14 @@ kStatus dbknInit()
 {
   enter(DBSUB,"Debug KDS Naming::init");
 
-  rootnamer=kdsLookup(NULL,"services-var.sys.kds.root",NULL).set;
+  rootNamer=kdsLookup(NULL,"services-var.sys.kds.root",NULL).set;
 
   sign("path @%x - names @%x\n",path,displayedNames);
   sign("setting initial path...\n");
   if (!path || !displayedNames)
     return intleave(FAIL);
-  currNamer=rootnamer;
-  path[0]='*'; path[1]=0;
-  suffix[0]='*'; suffix[1]=0;
+  currNamer=rootNamer;
+  _toroot();
   sign("path set to \"%s\"",path);
   sign("registering info pannel...\n");
   if (!(kdsPannel=nfoRegister("kds",dbKdsNaming)))
