@@ -54,8 +54,7 @@ typedef enum kError {
   KERR_INUSE,  //!< (10) attempt to allocate something already in use.
   KERR_NOTYET,  //!< (11) the function has not been implemented yet.
   KERR_INTERNAL,//!< (12) some internal structure entered an invalid state.
-  KERR_BADPORT, //!< (13) target port cannot receive messages
-  KERR_STRTOOLONG, //!< (14) kprint aborted.
+  KERR_STRTOOLONG, //!< (13) kprint aborted.
   //--- naming errors ------------
   KERR_SYMDUP=16, //!< duplicate symbol definition
   KERR_SYMREG, //!< symbol registration failure
@@ -67,6 +66,10 @@ typedef enum kError {
   //---- memory management errors ----
   KERR_GDTREQ=64, //!< attempt to build a GDT resource in local table
   KERR_LOCK,
+  //---- IPC errors ------------------
+  KERR_BADPORT=80, //!< target port cannot receive messages
+  KERR_STREAM_WINSIZE,
+  KERR_STREAM_BOXSIZE,
   //---- multitasking errors (0x60..0x7f) ----
   KERR_PROC=96, //!< (see sys/process.h and sys/thread.h)
   //---- i/o subsystem errors (0x80 .. 0xff) ----
