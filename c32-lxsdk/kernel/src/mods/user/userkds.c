@@ -1,6 +1,5 @@
 /******************************************************************
  ** Provide access to KDS from userlevel
- ** the 
  **--------------------------------------------------------------**
  ** Initial release: pype, not released yet.                     **
  *****************************************************************/
@@ -11,13 +10,14 @@
 #include <koLib/setavl.h>
 #include <mem/pgareas.h>
 
-  //#define __PARANOIA__
+//#define __PARANOIA__
 
 
 #ifdef __PARANOIA__
 #include <sys/display.h>
 #include <sys/interrpt.h>
 #endif
+
 
 kStatus _ensureImporter() {
   moClass *cl;
@@ -49,6 +49,7 @@ kStatus _ensureImporter() {
     enter(DBINIT|DBSCALL,"ksrv::ksrv");
     sign("svcpath=%s, preferences=%x\n", svcpath, preferences);
     anykey();
+
     if (!_ensureImporter()) errlog(KLOG_ERROR,0,"cannot create importer");
     while (itfname-svcpath<svcpath.length && *itfname!=':')
       itfname++;

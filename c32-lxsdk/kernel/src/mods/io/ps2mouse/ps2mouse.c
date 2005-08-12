@@ -21,6 +21,8 @@
 
 using "dev.input":pointing as in;
 
+
+/** these definitions would better fit ioinput.idl */
 #define PRESSED 0x1
 #define MOVING  0x2
 #define SCROLLING 0x3
@@ -295,24 +297,27 @@ int _mouseHandler(int no, void *data)
   return SUCCESS ;
 }
 
-
+/* this is where 'real' initialization take place ... */
 kStatus attachDevice(ioDeviceNfo *dev)
 {
   ps2mouseDevice *d=(void *)kalloc(KMEM_KERNEL,sizeof(ps2mouseDevice));
   kMutex interrupts;
   enter(DBIO,"ps2mouse::attachDevice");
+  sign("preparing device datastructure @%x",d);
   memset(d,0,sizeof(*d));
   d->dev=dev;
   d->bytes=0;
   d->hasWheel=0;
   d->head.id=*(unsigned*)dev->data;
-  sign("adding instance for inp#%i",d->head.id);
-  // anykey();
+
+  sign("preparing interrupts, ");
   kSysLock(&interrupts);
   mouse_reset(d) ;
   mouse_enable();
   irqSetHandler(irq(12),&mouseHandler,_mouseHandler,(void*)d,IRQ_ACTIVE|IRQ_LEVELBLOCK,IRQ_PNORMAL);
   kSysUnlock(&interrupts);
+
+  sign("adding instance for inp#%i",d->head.id);
   ioAddInstance(policy_ptr, (ioDriver*) d, server_ptr);
   kprintc(&(banners[1]),"%C.:has mouse:.",CON_GOTO(42,0),d->port);
   return intleave(SUCCESS);
@@ -328,10 +333,8 @@ kStatus init()
 {
   enter(DBIO,"ps2mouse::init");
   anykey();
-  /*  if (!(inpService=kdsLookup(NULL,"services.dev.input",NULL).ptr))
-      {
-      kprint("failed to find services.dev.input\n") ;
-      return intleave(FAIL);
-      }*/
+  /* remember: driver filese are supposed to return a driver control structure
+   *  that the iobroker will use to attach devices that reclaim the driver :)
+   */
   return intleave((kStatus) &driver);
 }

@@ -16,17 +16,26 @@
 #define WORD(__w) (__w[0]+256*__w[1]+65536*__w[2]+65536*256*__w[3])
 
 #define OPEN 1
+#define THISPROCESS 0
+#define newKSRV(itfname, prefs) syscall4(THISPROCESS,OPEN, WORD("KSRV"),STR(itfname),prefs)
+#define newKNAM(where) syscall3(THISPROCESS,OPEN,WORD("KNAM"),STR(where))
+
+
+#define newPort() syscall1(THISPROCESS,OPEN,WORD("port"))
+#define PORT_GETID 1
+#define portID(resource) syscall1(resource,PORT_GETID,0)
+
 
 void init()
 {
-  unsigned video=
-    syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
-  unsigned mouse=
-    syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
-  unsigned modes=
-    syscall3(0,OPEN,WORD("KNAM"),STR("system.device.display.pci.vga0.config.modes"));
-  unsigned mport,mportres=
-    syscall1(0,OPEN,WORD("port"));  
+  unsigned video=newKSRV("dev.display:modes",1);
+     //    syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
+  unsigned mouse=newKSRV("dev.input:pointing",1);
+     //    syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
+  unsigned modes=newKNAM("system.device.display.pci.vga0.config.modes");
+  //    syscall3(0,OPEN,WORD("KNAM"),STR("system.device.display.pci.vga0.config.modes"));
+  unsigned mport,mportres=newPort();
+  //    syscall1(0,OPEN,WORD("port"));  
 
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
@@ -42,7 +51,7 @@ void init()
   if (!video || !mouse || !modes) *((unsigned*)0xdeadbeaf)=1;
 
   /** asks for the port id under the given 'port' resource */
-  mport=syscall1(mportres,1,0);
+  mport=portID(mportres);
 
 
   /** attempt to get the video mode for '800x600x24' or '800x600x32' using

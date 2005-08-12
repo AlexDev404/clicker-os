@@ -50,6 +50,47 @@ static unsigned _write_available(ksBox *box)
 }
 
 
+
+//! expunge pages from a receiver window
+/*! this method notifies the receiver window that the first _nb_ pages 
+ *  it is currently mapping can be recycled. If the writing side is
+ *  waiting for pages, ksDismiss will deliver a system message announcing
+ *  the availability of new pages.
+ */
+unsigned ksDismiss(ksBox *box, ksWin *win, mmPages_t nb)
+{
+  
+  if (win->size < nb || nb<1) {
+    /* EPARAM: we're trying to dismiss more than what's mapped !?
+     */
+  }
+
+  /* slide the mapped pages by _nb_ (if any of them are left) */
+  pgMap(win->vaddr, win->vaddr + win->size*PG_SIZE, NULL, PGMAP_UNMAP);
+  win->size -= nb;
+  
+  if (box->sread + win->size < box->size) {
+    /* the whole window use contiguous page numbers in the box */
+    pgMap(win->vaddr, win->vaddr + win->size*PG_SIZE,
+	  box->pages + box->sread, PGMAP_READONLY);
+  } else {
+    unsigned split = box->size - box->sread;
+    /* we have to wrap around the array border */
+    pgMap(win->vaddr, win->vaddr + split*PG_SIZE, 
+	  box->pages+box->sread, PGMAP_READONLY);
+    pgMap(win->vaddr + split*PG_SIZE, win->vaddr+ win->size*PG_SIZE,
+	  box->pages, PGMAP_READONLY);
+  }
+  box->sread+=nb;
+  if (box->status & KSBOX_STALLED) {
+    struct _Msg morepages={};
+    kpSend(box->emitter, &morepages);
+  }
+  return nb;
+}
+
+
+
 //! make sure there is at least _space_ bytes in the writing window.
 /*! returns the offset of that space in the writing window
  *  check if we still have that space in the window. If not, gather
@@ -73,7 +114,7 @@ unsigned ksPrepare(ksBox *box, ksWin *win, unsigned space)
   ksysLock(box->changing);
 
   while (_write_available(box)*PG_SIZE < space) {
-    struct _Msg morepages
+    struct _Msg morepages;
     sign("waiting for more pages free in box@%x (r=%i, w=%i, t=%i)",
 	 box,_read_available(box), _write_available(box), box->size);
     box->status |= KSBOX_STALLED;
