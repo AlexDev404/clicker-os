@@ -70,6 +70,8 @@ typedef enum kError {
   KERR_BADPORT=80, //!< target port cannot receive messages
   KERR_STREAM_WINSIZE,
   KERR_STREAM_BOXSIZE,
+  KERR_STREAM_NORECEIVER,
+  KERR_STREAM_NOWRITER,
   //---- multitasking errors (0x60..0x7f) ----
   KERR_PROC=96, //!< (see sys/process.h and sys/thread.h)
   //---- i/o subsystem errors (0x80 .. 0xff) ----

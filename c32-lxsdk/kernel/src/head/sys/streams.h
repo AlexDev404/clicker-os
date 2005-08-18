@@ -7,50 +7,39 @@
  ** reading endpoint.                               **
  *****************************************************/
 
+#include <mem/paging.h>
+#include <mem/memmap.h>
+#include <sys/ports.h>
 
-//! the structure of a stream.
-/*! note that in order to create a stream, we also need to allocate virtual
- *  memory from some pool (e.g. user area) and a collection of physical pages
- */
-typedef struct kStream {
-  kPort reader;
-  kPort writer;
-
-  unsigned nextread;
-  unsigned nextwrite;
-  
-  mmPages_t nbpages;
-  vaddr_t writer;
-  vaddr_t reader;
-
-  //! pointer to user-exported memory 
-  struct kStreamStatus *stat;
-  //! pointer to user-controlled memory
-  struct kStreamControl *ctl;
-  mmAddr_t pool[0];
+enum ksBoxStatus {
+  KSBOX_HASRECEIVER=1,
+  KSBOX_HASEMITTER=2,
+  KSBOX_STALLED=4,      //!< the emitter is waiting for more free pages.
+  KSBOX_NODATA=8,       //!< the receiver is waiting for more data pages.
 };
 
-
-//! requests memory to be prepared
-/*! the user process will call this when it wants to use directly stream
- *  memory to write the message. A certain amount of physical pages are
- *  selected and they're mapped in the caller's address space.
+//! the emitter box
+/*! \pre
+ *                    v sread       v swrite
+ *  [ . . . . . . . . # # # # # # # . . ]
  */
-void ksPrepare(mmPages_t npages);
+typedef struct ksBox {
+  kMutex changing;   //!< just make sure nothing odd occurs, right ?
+  mmPages_t size;    //!< how many pages are we playing with ?
+  unsigned sread;        //!< data to be read (index in pages[])
+  unsigned swrite;       //!< pages available for writing new data.
+  unsigned eread;        //!< how far can we retrieve data to be read.
+  unsigned status;
+  kPort emitter,receiver;
+  mmAddr_t *pages;   //!< points to an array holding all the pages
+} ksBox;
 
+//! the transcieving window
+typedef struct ksWin {
+  ksBox *pages;     //!< point to an array holding all the pages
+  kProcess *owner;
+  vaddr_t vaddr;    //!< where in this address space does the writing window stand
+  unsigned size;    //!< how much pages do we have in the window
+  unsigned mapped;     //!< and how much are currently valid.
+} ksWin;
 
-//! deliver a collection of pages to the reader
-/*! the writer process will call this after it has _prepare_d a message
- *  and wants it transmitted over the stream.
- *  Consumed pages will be replaced by 'fresh' pages if some are still
- *  available.
- */
-void ksTransmit(mmPages_t npages);
-
-//! deliver a collection of user pages to the reader
-/*! this is intended to transmit information that the caller already
- *  has available somewhere in its address space straight to the 
- *  reader process. 
- *  
- */
-void ksDeliver(mmPages_t npages, vaddr_t from);

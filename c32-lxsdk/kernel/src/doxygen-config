@@ -4,9 +4,9 @@
 # General configuration options
 #---------------------------------------------------------------------------
 PROJECT_NAME           = Clicker32Kernel
-PROJECT_NUMBER         = 0.8.18
+PROJECT_NUMBER         = 0.9.4
 OUTPUT_DIRECTORY       = ../../docs/
-OUTPUT_LANGUAGE        = english
+OUTPUT_LANGUAGE        = English
 USE_WINDOWS_ENCODING   = NO
 EXTRACT_ALL            = YES
 EXTRACT_PRIVATE        = NO
@@ -66,7 +66,11 @@ INPUT                  = core \
                          mods/memobjs \
                          mods/user \
                          kernel/mtask \
-                         kernel/mem
+                         kernel/mem \
+                         mods/io \
+                         mods/io/manager \
+                         mods/io/pci \
+                         mods/io/ata
 FILE_PATTERNS          = *.c \
                          *.h
 RECURSIVE              = YES

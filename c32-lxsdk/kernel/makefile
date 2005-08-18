@@ -46,7 +46,7 @@ KdsObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 
 TaskObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/thread.o bin/dispatch.o bin/defsched.o bin/process.o\
-	bin/schshare.o bin/mrhyde.o bin/ports.o)
+	bin/schshare.o bin/mrhyde.o bin/ports.o bin/streams.o)
 #bin/resource.o
 
 kernelobjs=$(AsmObjs) $(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \

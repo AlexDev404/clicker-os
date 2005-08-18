@@ -250,8 +250,9 @@ group "ksyms.events" {
 	ok=_temp_deposit(kp, msg);
 	break;
       default:
-	kaStep(KERR_BADPORT,"msg not sent: port %i in state %i",
-	    kp-kpPorts, kp->state);
+	seterrno(KERR_BADPORT);
+	kaStep("msg not sent: port %i in state %i",
+	       kp-kpPorts, kp->state);
 	break;
       }
       kSysUnlock(&kpMutex);    
@@ -286,8 +287,8 @@ group "ksyms.events" {
 	ok=_sender_deposit(kp, msg);
 	break;
       default:
-	kaStep(KERR_BADPORT,"msg dropped: port %i in state %i",
-	    kp-kpPorts, kp->state);
+	seterrno(KERR_BADPORT);
+	kaStep("msg dropped: port %i in state %i", kp-kpPorts, kp->state);
 	break;
       }
       kSysUnlock(&kpMutex);
@@ -301,8 +302,9 @@ group "ksyms.events" {
 			kPort recvfrom, struct _Msg *reply)
     {
       kThread *self=getSysGlocals()->thread;
-      kPort notused;
+      kPort notused=NIL_KPORT;
       kMutex interrupts;
+      (void)interrupts;
       kSysLock(&interrupts);
       if (recvfrom==NIL_KPORT) recvfrom=kpDefault();
       if (self!=kpPorts[recvfrom].owner)
