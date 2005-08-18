@@ -115,7 +115,10 @@ pgfList* export("listpush") pgListPush(pgfList *list, mmAddr_t frame, unsigned n
 }
 
 
-// insert a table of frames to a list
+//! insert a table of frames to a list
+/*! this will allocate a new 'pgfList' entry that will be chained to _list_.
+ *  if this is not what you wish, consider using PGHERETABLE instead.
+ */
 pgfList* export("listpushtbl") pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n)
 {
   pgfList *pred;

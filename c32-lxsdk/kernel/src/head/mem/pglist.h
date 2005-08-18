@@ -64,8 +64,9 @@ pgfList *pgListPushTbl(pgfList *list, mmAddr_t *data, unsigned n);
 //! creates a compact element with items coming from a koList, which is then discarded.
 pgfList *pgListPackTbl(pgfList *list, koList *frames);
 
+
 #define PGHERELIST(f,t) (struct pgfList[]){{from:f, to:t, next:NULL}}
-#define PGHERETABLE(n,ary) (struct pgfListTable[]) {{nnb:-n, frames:ary, next:NULL}}
+#define PGHERETABLE(n,ary) (struct pgfList*)(struct pgfListTable[]) {{nnb:-n, frames:ary, next:NULL}}
 #define PGHERESINGLE(x) (struct pgfList[]){{from:x, to:x+1, next:NULL}}
 
 
