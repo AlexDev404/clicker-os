@@ -43,3 +43,12 @@ typedef struct ksWin {
   unsigned mapped;     //!< and how much are currently valid.
 } ksWin;
 
+unsigned ksCheck(ksBox *box, ksWin *win, mmPages_t nb);
+kStatus  ksWaitFor(ksBox *box, ksWin *win, mmPages_t nb);
+unsigned ksDismiss(ksBox *box, ksWin *win, mmPages_t nb);
+kStatus  ksSubmit(ksBox *box, ksWin *win, mmPages_t nb);
+unsigned ksPrepare(ksBox *box, ksWin *win, mmPages_t nb);
+
+ksBox* ksCreateBox(mmPages_t poolsize);
+ksWin* ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
+ksWin* ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
