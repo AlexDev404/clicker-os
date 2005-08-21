@@ -33,5 +33,68 @@ kStatus init()
   swin=ksAttachWriter(swin_va,4,box,KPORT_INVALID);
   log(KLOG_DEBUG,0,"emitter  at %x using window @%x",swin,swin->vaddr);
   if (!swin) return FAIL;
+
+
+  {
+    char* sbuf=a2l(swin_va);
+    char* rbuf=a2l(rwin_va);
+
+    enter(DBINIT,"streams test");
+    skiplevel=-1;
+    DbPid=kCurrentTask();
+    sign("ready to perform streams test @%x->@%x\n",swin->vaddr,rwin->vaddr);
+    anykey();
+    seterrno(0);
+    for (i=0;i<16;i++) {
+      if (ksPrepare(box, swin, 3)!=3) break;
+      sign("- prepared 3 pages @%x [%i:%i:%i]\n",swin->vaddr,
+	   box->swrite,box->sread, box->eread);
+      anykey();
+      strcpy(sbuf,"hello");
+      strcpy(sbuf+PG_SIZE,"world");
+      strcpy(sbuf+PG_SIZE*2," ^_^ ");
+      sign("- wrote data\n");
+      anykey();
+      if (!ksSubmit(box,win,3)) break;
+      sign("- submitted 3 pages: [%i:%i:%i]\n",
+	   box->swrite,box->sread, box->eread);
+      anykey();
+      if (ksCheck(box,rwin,2)) break;
+      switch (i%3) {
+      case 0:
+	if (strcmp(rbuf,"hello")) 
+	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf,"hello");
+	if (strcmp(rbuf+PG_SIZE,"world")) 
+	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf,"world");
+	break;
+      case 1:
+	if (strcmp(rbuf," ^_^ ")) 
+	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf," ^_^ ");
+	if (strcmp(rbuf+PG_SIZE,"hello")) 
+	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf,"hello");
+	break;
+      case 2:
+	if (strcmp(rbuf+PG_SIZE,"world")) 
+	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf,"world");
+	if (strcmp(rbuf+PG_SIZE," ^_^ ")) 
+	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf," ^_^ ");
+	break;
+      }
+      sign("- check'd 2 pages: [%i:%i:%i]\n",
+	   box->swrite,box->sread, box->eread);
+      anykey();
+      
+      if (!ksDismiss(box,rwin,2)) break;
+      sign("- dismissed 2 pages: [%i:%i:%i]\n",
+	   box->swrite,box->sread, box->eread);
+      anykey();
+
+    }
+  }
+
+  log(KLOG_DEBUG,0,"done with errno=%i [%i:%i:%i]",
+      errno,box->swrite,box->sread, box->eread);
+
+
   return SUCCESS;
 }
