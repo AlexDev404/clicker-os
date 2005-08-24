@@ -22,6 +22,8 @@ kStatus init()
   vaddr_t rwin_va=_get_window(4);
   ksBox *box;
   ksWin *rwin, *swin;
+  int i;
+
   log(KLOG_DEBUG,0,"windows at %x(r) and %x(s)",rwin_va,swin_va);
   box=ksCreateBox(12);
 
@@ -39,9 +41,11 @@ kStatus init()
     char* sbuf=a2l(swin_va);
     char* rbuf=a2l(rwin_va);
 
-    enter(DBINIT,"streams test");
+
     skiplevel=-1;
     DbPid=kCurrentTask();
+
+    enter(DBINIT,"streams test");
     sign("ready to perform streams test @%x->@%x\n",swin->vaddr,rwin->vaddr);
     anykey();
     seterrno(0);
@@ -55,7 +59,7 @@ kStatus init()
       strcpy(sbuf+PG_SIZE*2," ^_^ ");
       sign("- wrote data\n");
       anykey();
-      if (!ksSubmit(box,win,3)) break;
+      if (!ksSubmit(box,swin,3)) break;
       sign("- submitted 3 pages: [%i:%i:%i]\n",
 	   box->swrite,box->sread, box->eread);
       anykey();
@@ -92,9 +96,10 @@ kStatus init()
     }
   }
 
-  log(KLOG_DEBUG,0,"done with errno=%i [%i:%i:%i]",
-      errno,box->swrite,box->sread, box->eread);
-
-
-  return SUCCESS;
+  log(KLOG_DEBUG,0,"done %i swaps with errno=%i [%i:%i:%i]",
+      i,errno,box->swrite,box->sread, box->eread);
+  sign("done %i swaps with errno=%i [%i:%i:%i]",
+       i,errno,box->swrite,box->sread, box->eread);
+  anykey();
+  return intleave((errno==0)?SUCCESS:FAIL);
 }

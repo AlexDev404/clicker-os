@@ -15,9 +15,16 @@ static unsigned _read_available(ksBox *box)
 
 static unsigned _write_available(ksBox *box)
 {
-  if (box->sread < box->swrite)
-    return box->size-(box->swrite - box->sread);
-  else return (box->swrite - box->sread);
+  sign("writable? [r@%i:w@%i]#%i",box->sread,box->swrite,box->size);
+  if (box->sread <= box->swrite) {
+    sign(" => %i\n",box->size- (box->swrite-box->sread));
+    /*  |###r---w#####| */
+    return box->size- (box->swrite-box->sread);
+  } else {
+    /*  |--w#######r--|  */
+    sign("==> %i\n",(box->swrite - box->sread));
+    return (box->swrite - box->sread);
+  }
 }
 
 
@@ -65,6 +72,9 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
   pgLockMap();
   if (box->swrite + win->mapped < box->size) {
     PGLOCALTABLE(pl,win->mapped,box->pages+box->swrite);
+
+    sign("map write single: |0..[%i..%i]..%i|",
+	 box->swrite,box->swrite+win->mapped,box->size);
     /* the whole window use contiguous page numbers in the box */
     ok=pgSetMap(win->vaddr, win->vaddr + win->mapped*PG_SIZE,
 		    pl, PGMAP_READWRITE);
@@ -72,6 +82,9 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
     unsigned split = box->size - box->swrite;
     PGLOCALTABLE(plhi,split,box->pages+box->swrite);
     PGLOCALTABLE(pllo,win->mapped - split,box->pages);
+    sign("map write double: |0..%i]..[%i..%i| (box#%i, mapped#%i)",
+	 box->swrite+win->mapped%box->size, box->swrite, split, box->size, win->mapped);
+
     /* we have to wrap around the array border */
     ok=pgSetMap(win->vaddr, win->vaddr + split*PG_SIZE, 
 		    pllo, PGMAP_READWRITE) 
@@ -79,6 +92,7 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
 		    plhi, PGMAP_READWRITE);
   }
   pgUnlockMap();
+  if (ok) sign("ok\n"); else sign("oops\n");
   return ok;
 }
 
@@ -127,6 +141,7 @@ kStatus public ksWaitFor(ksBox *box, ksWin *win, mmPages_t nb)
   while (_read_available(box) < nb) {
     struct _Msg moredata;
     box->status|=KSBOX_NODATA;
+    sign("kswaitfor: waiting for more data... (%i<%i)\n",_read_available(box),nb);
     kpReceive(box->receiver,&moredata);
   }
   win->mapped+=nb;
@@ -197,7 +212,7 @@ kStatus public ksSubmit(ksBox *box, ksWin *win, mmPages_t nb)
 /*! This automatically makes the writing window to be moved past the 
  *  already submitted pages.
  */
-unsigned public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
+int public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
 {
 
   if (win->size < nb) {
@@ -205,26 +220,33 @@ unsigned public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
      */
     errka(KERR_STREAM_WINSIZE,"required to use %x pages on window@%x that only has %x",
 	     nb,win,win->size);
-    return FAIL;
+    return -1;
   }
 
   kSysLock(&box->changing);
   _unmap_window(box,win);
-  box->swrite=box->eread+1;
+
+  //! warning: assumes eread == first page you _cannot_ read.
+  /*! this means sread==eread => channel is empty for the reader.
+   */
+  box->swrite=box->eread;
   if (box->swrite > box->size) box->swrite-=box->size;
 
   while (_write_available(box)<nb) {
     struct _Msg morepages;
     box->status|=KSBOX_STALLED;
-    if (!(box->status&KSBOX_HASRECEIVER)) 
-      errka(KERR_STREAM_NORECEIVER,
-	    "try to wait for available pages without receiver on stream@%x",box);
+    if (!(box->status&KSBOX_HASRECEIVER)) {
+      log(KLOG_ERROR,KERR_STREAM_NORECEIVER,
+	  "try to wait for available pages without receiver on stream@%x",box);
+      return -1;
+    }
+    sign("ksprepare: waiting for more pages... (%i<%i)\n",_write_available(box),nb);
     kpReceive(box->receiver,&morepages);
   }
-  win->size=nb;
+  win->mapped=nb;
   _map_wwindow(box,win);
   kSysUnlock(&box->changing);
-  return SUCCESS;
+  return nb;
 }
 
 //! create a box for a new stream.
@@ -250,6 +272,7 @@ ksBox* public ksCreateBox(mmPages_t poolsize)
   box->status=0;
   box->emitter=NIL_KPORT;
   box->receiver=NIL_KPORT;
+  box->size=poolsize;
 
   for (i=0;i<poolsize;i++)
     box->pages[i]=pgListNext(pl);
