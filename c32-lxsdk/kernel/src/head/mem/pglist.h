@@ -15,6 +15,7 @@ struct pgfList {
   mmAddr_t from;
   mmAddr_t to; //!< optional. if non null the frames [frame..to] are the argument;
   struct pgfList *next; //!< optional: if non nul, more frames follow at -> next.
+  unsigned unused;
 };
 
 //! frame list item consisting of a table of frames
@@ -25,6 +26,7 @@ typedef struct pgfListTable {
   int nnb; //!< 0 - the amount of frames stored in the table.
   mmAddr_t *frames;
   struct pgfList *next;
+  mmAddr_t *tofree;
 } pgfListTable;
 
 //! returns the amount of frames described by pf (successors not included)
@@ -38,8 +40,6 @@ static inline int pgListCount(pgfList* pf)
 //! returns the next unused frame in this frame list.
 /*! note that this modifies the current farg item, so if you planned to keep
  * it untouched, copy it first and call next() on the copy.
- * When using a 'table' list item, the frames are returned in reverse table
- * order so that no pointer manipulation is required.
  */
 static inline mmAddr_t pgListNext(pgfList* pg)
 {
@@ -47,8 +47,9 @@ static inline mmAddr_t pgListNext(pgfList* pg)
   if (((int)pg->from) <0) {
     pgfListTable *pff=(pgfListTable*)pg;
     sign("extracting #%i",1-pff->nnb);
-    frm=pff->frames[-pff->nnb-1];
+    frm=*pff->frames;
     if (!++pff->nnb) pff->nnb=0x80000000; // indicates an empty table.
+    pff->frames++; // advance to the next entry.
   } else {
     frm=pg->from++;
   }

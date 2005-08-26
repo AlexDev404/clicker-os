@@ -165,7 +165,7 @@ void processExcList(excCpuState *state)
   if (nestedexc>NESTED_EXCEPTIONS_THRESHOLD) {
 	SOS_print("KERNEL PANIC: too much exceptions\n");
 	SOS_show(1);
-	SOS_exit();
+	SOS_crash();
   }
   nestedexc++;
   parano((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]) {

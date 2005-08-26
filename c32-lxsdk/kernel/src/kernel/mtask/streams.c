@@ -10,21 +10,35 @@ static unsigned _read_available(ksBox *box)
 {
   if (box->eread < box->sread) 
     return box->size-(box->sread - box->eread);
-  else return (box->sread - box->eread);
+  else /* includes box->eread == box->sread -> readable=0 */
+    return (box->sread - box->eread);
 }
 
 static unsigned _write_available(ksBox *box)
 {
-  sign("writable? [r@%i:w@%i]#%i",box->sread,box->swrite,box->size);
-  if (box->sread <= box->swrite) {
+  /*
+    sign("writable? [r@%i:w@%i]#%i",box->sread,box->swrite,box->size);
+    if (box->sread <= box->swrite) {
     sign(" => %i\n",box->size- (box->swrite-box->sread));
-    /*  |###r---w#####| */
+    //  |###r---w#####|
     return box->size- (box->swrite-box->sread);
-  } else {
-    /*  |--w#######r--|  */
+    } else {
+    //  |--w#######r--|  
     sign("==> %i\n",(box->swrite - box->sread));
     return (box->swrite - box->sread);
-  }
+    }
+    }
+  */
+  return box->writable;
+}
+
+static void _init_box(ksBox *box)
+{
+  box->swrite=0;
+  box->writable=box->size;
+  box->sread=0;
+  box->eread=0;
+  return;
 }
 
 
@@ -49,6 +63,9 @@ static kStatus _map_rwindow(ksBox *box, ksWin *win)
   pgLockMap();
   if (box->sread + win->mapped < box->size) {
     PGLOCALTABLE(pl,win->mapped,box->pages+box->sread);
+
+    sign("map read single: |0..[%i..%i].%i.%i|",
+	 box->sread,box->sread+win->mapped,box->eread,box->size);
     /* the whole window use contiguous page numbers in the box */
     ok=pgSetMap(win->vaddr, win->vaddr + win->mapped*PG_SIZE, 
 		pl, PGMAP_READONLY);
@@ -56,13 +73,18 @@ static kStatus _map_rwindow(ksBox *box, ksWin *win)
     unsigned split = box->size - box->sread;
     PGLOCALTABLE(plhi,split,box->pages+box->sread);
     PGLOCALTABLE(pllo,win->mapped - split,box->pages);
+
+    sign("map read double: |0..%i]..[%i..%i| (box#%i, mapped#%i)",
+	 box->sread+win->mapped%box->size, box->sread, split, box->size, win->mapped);
+
     /* we have to wrap around the array border */
     ok=pgSetMap(win->vaddr, win->vaddr + split*PG_SIZE, 
 		    plhi, PGMAP_READONLY)
       &&   pgSetMap(win->vaddr + split*PG_SIZE, win->vaddr+ win->mapped*PG_SIZE,
 		    pllo, PGMAP_READONLY);
   }
-  pgUnlockMap();
+    pgUnlockMap();
+    sign(ok?"ok\n":"oops\n");
   return ok;
 }
 
@@ -82,14 +104,14 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
     unsigned split = box->size - box->swrite;
     PGLOCALTABLE(plhi,split,box->pages+box->swrite);
     PGLOCALTABLE(pllo,win->mapped - split,box->pages);
-    sign("map write double: |0..%i]..[%i..%i| (box#%i, mapped#%i)",
-	 box->swrite+win->mapped%box->size, box->swrite, split, box->size, win->mapped);
-
+    sign("map write double: |0..%i]..[%i+%i| (box#%i, mapped#%i)",
+	 win->mapped-split, box->swrite, split, box->size, win->mapped);
+    sign("\nplhi#%i pages, pllo#%i",pgListCount(plhi), pgListCount(pllo));
     /* we have to wrap around the array border */
     ok=pgSetMap(win->vaddr, win->vaddr + split*PG_SIZE, 
-		    pllo, PGMAP_READWRITE) 
+		    plhi, PGMAP_READWRITE) 
       &&   pgSetMap(win->vaddr + split*PG_SIZE, win->vaddr+ win->mapped*PG_SIZE,
-		    plhi, PGMAP_READWRITE);
+		    pllo, PGMAP_READWRITE);
   }
   pgUnlockMap();
   if (ok) sign("ok\n"); else sign("oops\n");
@@ -104,7 +126,7 @@ group "ksyms.events" {
  * as argument. Note that asking for more pages than the window's size is 
  * an error. see ksWaitFor if you want blocking scheme. 
  */ 
-  unsigned public ksCheck(ksBox *box, ksWin *win, mmPages_t nb)
+int public ksCheck(ksBox *box, ksWin *win, mmPages_t nb)
 {
   kSysLock(&box->changing);
   if (win->mapped + nb > win->size) {
@@ -122,10 +144,10 @@ group "ksyms.events" {
     nb = box->size - box->sread + box->eread;
   }
 
-  if (nb==0) return 0;
   win->mapped+=nb;
   kSysUnlock(&box->changing);
-  _map_wwindow(box,win);
+  if (nb==0) return 0;
+  _map_rwindow(box,win);
 
   return nb;
 }
@@ -146,7 +168,7 @@ kStatus public ksWaitFor(ksBox *box, ksWin *win, mmPages_t nb)
   }
   win->mapped+=nb;
   kSysUnlock(&box->changing);
-  _map_wwindow(box,win);
+  _map_rwindow(box,win);
   return SUCCESS;
 }
 
@@ -158,7 +180,7 @@ kStatus public ksWaitFor(ksBox *box, ksWin *win, mmPages_t nb)
  *  waiting for pages, ksDismiss will deliver a system message announcing
  *  the availability of new pages.
  */
-unsigned public ksDismiss(ksBox *box, ksWin *win, mmPages_t nb)
+int public ksDismiss(ksBox *box, ksWin *win, mmPages_t nb)
 {
   if (win->mapped < nb || nb<1) {
     seterrno(KERR_PARAM);
@@ -170,6 +192,7 @@ unsigned public ksDismiss(ksBox *box, ksWin *win, mmPages_t nb)
   win->mapped -= nb;
   _map_rwindow(box,win);
   box->sread+=nb;
+  box->writable+=nb;
   if (box->sread>box->size) box->sread -= box->size;
 
   if (box->status & KSBOX_STALLED) {
@@ -212,16 +235,28 @@ kStatus public ksSubmit(ksBox *box, ksWin *win, mmPages_t nb)
 /*! This automatically makes the writing window to be moved past the 
  *  already submitted pages.
  */
-int public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
+int public ksPrepare(ksBox *box, ksWin *win, mmPages_t advance, mmPages_t tomap)
 {
 
-  if (win->size < nb) {
+  {
+    /** convert swrite and eread to a 'comparable' reference system */
+    unsigned realend = (box->swrite<=box->eread)?box->eread:box->eread+box->size;
+    if (box->swrite+advance > realend) {
+      log(KLOG_ERROR,KERR_PARAM,"try to advance (%i+%i) over readable limit (%i)",
+	  box->swrite,advance, realend);
+      return -1;
+    }
+  }
+
+  if (win->size < tomap) {
     /* EPARAM: we're trying to prepare more page than window can hold.
      */
     errka(KERR_STREAM_WINSIZE,"required to use %x pages on window@%x that only has %x",
-	     nb,win,win->size);
+	     tomap,win,win->size);
     return -1;
   }
+
+  
 
   kSysLock(&box->changing);
   _unmap_window(box,win);
@@ -230,9 +265,9 @@ int public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
   /*! this means sread==eread => channel is empty for the reader.
    */
   box->swrite=box->eread;
-  if (box->swrite > box->size) box->swrite-=box->size;
-
-  while (_write_available(box)<nb) {
+  if (box->swrite >= box->size) box->swrite-=box->size;
+  box->writable-=advance;
+  while (_write_available(box)<tomap) {
     struct _Msg morepages;
     box->status|=KSBOX_STALLED;
     if (!(box->status&KSBOX_HASRECEIVER)) {
@@ -240,13 +275,14 @@ int public ksPrepare(ksBox *box, ksWin *win, mmPages_t nb)
 	  "try to wait for available pages without receiver on stream@%x",box);
       return -1;
     }
-    sign("ksprepare: waiting for more pages... (%i<%i)\n",_write_available(box),nb);
+    sign("ksprepare: waiting for more pages... (%i<%i)\n",_write_available(box),tomap);
     kpReceive(box->receiver,&morepages);
   }
-  win->mapped=nb;
+  win->mapped=tomap;
+
   _map_wwindow(box,win);
   kSysUnlock(&box->changing);
-  return nb;
+  return tomap;
 }
 
 //! create a box for a new stream.
@@ -277,9 +313,13 @@ ksBox* public ksCreateBox(mmPages_t poolsize)
   for (i=0;i<poolsize;i++)
     box->pages[i]=pgListNext(pl);
 
+  _init_box(box);
+
   return box;
 }
 
+
+/*!\todo: check there is not a reader attached already */
 ksWin* public ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port)
 {
   mmAddr_t frames[size];
@@ -292,6 +332,7 @@ ksWin* public ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   pgLockMap();
   if (pgFilter(&va, upto,PGMAP_SYSTEM,0)<upto) {
     log(KLOG_ERROR,KERR_PARAM,"we have system pages in window [%x .. %x]",where, upto);
+    kfree(reader);
     return NULL;
   }
   va=where;
@@ -310,14 +351,13 @@ ksWin* public ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   reader->size=size;
   reader->mapped=0;
   kSysLock(&box->changing);
-  box->sread=0;
-  box->eread=0;
   box->status|=KSBOX_HASRECEIVER;
   box->receiver=port;
   kSysUnlock(&box->changing);
   return reader;
 }
 
+/*! \todo: check there is no writer attached already */
 ksWin* public ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort port)
 {
   mmAddr_t frames[size];
@@ -330,10 +370,12 @@ ksWin* public ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   pgLockMap();
   if (pgFilter(&va, upto,PGMAP_SYSTEM,0)<upto) {
     log(KLOG_ERROR,KERR_PARAM,"we have system pages in window [%x .. %x]",where, upto);
+    kfree(writer);
     return NULL;
   }
   if (pgFilter(&va, upto,PGMAP_READONLY,0)<upto) {
     log(KLOG_ERROR,KERR_PARAM,"we have system pages in window [%x .. %x]",where, upto);
+    kfree(writer);
     return NULL;
   }
   va=where;
@@ -352,7 +394,6 @@ ksWin* public ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   writer->size=size;
   writer->mapped=0;
   kSysLock(&box->changing);
-  box->swrite=0;
   box->status|=KSBOX_HASEMITTER;
   box->emitter=port;
   kSysUnlock(&box->changing);

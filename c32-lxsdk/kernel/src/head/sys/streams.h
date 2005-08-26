@@ -22,6 +22,10 @@ enum ksBoxStatus {
 /*! \pre
  *                    v sread       v swrite
  *  [ . . . . . . . . # # # # # # # . . ]
+ * the 'readable' portion spans [sread,eread[
+ * the 'writable' portion spans [swrite,swrite+writable[
+ * sread==eread thus means nothing to be read 
+ * writable==0  thus means no place to write.
  */
 typedef struct ksBox {
   kMutex changing;   //!< just make sure nothing odd occurs, right ?
@@ -29,6 +33,7 @@ typedef struct ksBox {
   unsigned sread;        //!< data to be read (index in pages[])
   unsigned swrite;       //!< pages available for writing new data.
   unsigned eread;        //!< how far can we retrieve data to be read.
+  unsigned writable; //!< on how many page can we write ?
   unsigned status;
   kPort emitter,receiver;
   mmAddr_t *pages;   //!< points to an array holding all the pages
@@ -43,11 +48,11 @@ typedef struct ksWin {
   unsigned mapped;     //!< and how much are currently valid.
 } ksWin;
 
-unsigned ksCheck  (ksBox *box, ksWin *rwin, mmPages_t nb);
+int ksCheck  (ksBox *box, ksWin *rwin, mmPages_t nb);
 kStatus  ksWaitFor(ksBox *box, ksWin *rwin, mmPages_t nb);
-unsigned ksDismiss(ksBox *box, ksWin *rwin, mmPages_t nb);
+int ksDismiss(ksBox *box, ksWin *rwin, mmPages_t nb);
 kStatus  ksSubmit (ksBox *box, ksWin *swin, mmPages_t nb);
-unsigned ksPrepare(ksBox *box, ksWin *swin, mmPages_t nb);
+int ksPrepare(ksBox *box, ksWin *swin, mmPages_t advance, mmPages_t nb);
 
 ksBox* ksCreateBox(mmPages_t poolsize);
 ksWin* ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port);

@@ -25,7 +25,7 @@ kStatus init()
   int i;
 
   log(KLOG_DEBUG,0,"windows at %x(r) and %x(s)",rwin_va,swin_va);
-  box=ksCreateBox(12);
+  box=ksCreateBox(10);
 
   log(KLOG_DEBUG,0,"box created at %x",box);
   if (!box) return FAIL;
@@ -50,7 +50,7 @@ kStatus init()
     anykey();
     seterrno(0);
     for (i=0;i<16;i++) {
-      if (ksPrepare(box, swin, 3)!=3) break;
+      if (ksPrepare(box, swin, i?3:0,3)!=3) break;
       sign("- prepared 3 pages @%x [%i:%i:%i]\n",swin->vaddr,
 	   box->swrite,box->sread, box->eread);
       anykey();
@@ -63,32 +63,36 @@ kStatus init()
       sign("- submitted 3 pages: [%i:%i:%i]\n",
 	   box->swrite,box->sread, box->eread);
       anykey();
-      if (ksCheck(box,rwin,2)) break;
+      if (ksCheck(box,rwin,2)!=2) break;
+      sign("- check'd 2 pages: [%i:%i:%i]\n",
+	   box->swrite,box->sread, box->eread);
+      anykey();
+
       switch (i%3) {
       case 0:
 	if (strcmp(rbuf,"hello")) 
 	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf,"hello");
 	if (strcmp(rbuf+PG_SIZE,"world")) 
-	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf,"world");
+	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf+PG_SIZE,"world");
 	break;
       case 1:
 	if (strcmp(rbuf," ^_^ ")) 
 	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf," ^_^ ");
 	if (strcmp(rbuf+PG_SIZE,"hello")) 
-	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf,"hello");
+	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf+PG_SIZE,"hello");
 	break;
       case 2:
-	if (strcmp(rbuf+PG_SIZE,"world")) 
+	if (strcmp(rbuf,"world")) 
 	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf,"world");
 	if (strcmp(rbuf+PG_SIZE," ^_^ ")) 
-	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf," ^_^ ");
+	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf+PG_SIZE," ^_^ ");
 	break;
       }
-      sign("- check'd 2 pages: [%i:%i:%i]\n",
-	   box->swrite,box->sread, box->eread);
+      sign("- data read ok\n");
       anykey();
+
       
-      if (!ksDismiss(box,rwin,2)) break;
+      if (ksDismiss(box,rwin,2)!=2) break;
       sign("- dismissed 2 pages: [%i:%i:%i]\n",
 	   box->swrite,box->sread, box->eread);
       anykey();

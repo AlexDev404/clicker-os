@@ -128,6 +128,7 @@ pgfList* export("listpushtbl") pgListPushTbl(pgfList *list, mmAddr_t *data, unsi
     nnb:n?-n:0x80000000,
     frames:data,
     next:NULL,
+    tofree:data,
   };
     
   for (pred=list;pred && pred->next;pred=pred->next);
@@ -162,7 +163,8 @@ void export("listdrop") pgListDrop(pgfList *list)
   while (list) {
     item=list; list=list->next;
     if (((int)item->from)<0) {
-      kfree(((pgfListTable*)item)->frames);
+      pgfListTable *plt=(pgfListTable*)item;
+      if (plt->tofree) kfree(plt->tofree);
     }
     kfree(item);
   }
@@ -206,12 +208,13 @@ kStatus export("mapSet") pgSetMap(vaddr_t from, vaddr_t to, pgfList *frames, pgA
     int covered=(to-from)/PG_SIZE;
     pgEntry *check=pte;
     pgfList *provided=frames;
-    sign("checking for page frames argument availability");
+    sign("checking for %i page frames argument availability", covered);
     
     for (provided=frames;provided;provided=provided->next) {
       int count=pgListCount(provided);
       covered-=count;
       check+=count;
+      sign("(%i provided)",count);
     }
 
     sign("%i pages will not have frames\n",covered);
