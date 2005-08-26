@@ -152,6 +152,54 @@ int public ksCheck(ksBox *box, ksWin *win, mmPages_t nb)
   return nb;
 }
 
+
+//! uses a collection of pre-existing pages and send them within the channel
+/*! the pages to be used are given at _replace_ and there are _nb_ of them.
+ *  this call will identify their frame numbers and store them in the channel
+ *  (they will be mapped by the window too). pages that have been removed 
+ *  from the channel are returned to memmap service.
+ *  Pages from the _replace_ area will become invalid after this call. 
+ *  Each page will be probed first to ensure it's not swapped out or something.
+ */
+ int public ksImport(ksBox *box, ksWin *win, vaddr_t replace, mmPages_t nb)
+   {
+     mmAddr_t frames[nb];
+     unsigned i;
+     
+     if (nb > win->size) {
+       log(KLOG_ERROR,KERR_PARAM,"try to replace more than the window (%i>%i)",
+	   nb,win->size);
+       return -1;
+     }
+
+     pgLockMap();
+     _unmap_window(box,win);
+
+     {
+       void* addr=a2l(replace);
+       for(i=0;i<nb;i++,addr+=PG_SIZE) (void)(*addr);
+     }
+
+     pgGetMap(replace,replace+nb*PG_SIZE,frames);
+     pgSetMap(replace,replace+nb*PG_SIZE,NULL,PGMAP_UNMAPPED);
+     kSysLock(&box->changing);
+
+     /*! \todo: this should only be possible if we have submitted all those pages,
+      *  that is if current "swrite + win->mapped == eread".
+      */
+
+     for (i=0;i<nb;i++) {
+       mmPage(box->pages[box->swrite+i],MM_FREE,MM_PAGED);
+       box->pages[box->swrite+i]=frames[i];
+     }
+     _map_wwindow(box,win);
+     kSysUnlock(&box->changing);
+     pgUnlockMap();
+     return nb;
+   }
+ 
+
+
 //! load pages in the receiver window and wait until they're available.
 kStatus public ksWaitFor(ksBox *box, ksWin *win, mmPages_t nb)
 {
