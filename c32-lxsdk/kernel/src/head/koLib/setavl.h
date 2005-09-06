@@ -80,7 +80,7 @@ extern void* (*avlFind)(avlTree *me,void *key);
 extern avlcursor_object* (*avlMap)(avlTree *me);
 #endif
 #else
-#define avlNew setAvlClass.new
+#define avlNew setAvlClass.ctor
 #define avlKill setAvlClass.kill
 #define avlAdd setAvlClass.add
 #define avlDel setAvlClass.del

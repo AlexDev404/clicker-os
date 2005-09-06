@@ -177,7 +177,7 @@ kStatus kdsOWkill(struct kdsObjectWrapper* ow) {
 
 xset_class xsetKdsObjectWrapperClass = {
   flag:SET_COPY,
-  new: (set_constructor*)kdsOWunimplemented,
+  ctor: (set_constructor*)kdsOWunimplemented,
   kill: (set_destructor*) kdsOWkill,
   add:  (xset_addMethod*)  kdsOWunimplemented,
   del:  (xset_delMethod*)  kdsOWunimplemented,

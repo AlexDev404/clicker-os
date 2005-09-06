@@ -83,7 +83,7 @@ typedef struct setcursor_object* (set_mapMethod)(set_object *me);
 typedef struct set_class{
   int id;               /* class identifier */
   //  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
-  set_constructor *new;
+  set_constructor *ctor;
   set_destructor *kill;
   //  void (*kill)(struct set_object *me);
 
@@ -99,7 +99,7 @@ typedef struct set_class{
 //! sets the structure of the generic part of a sub-class
 #define set_subclass(__x) \
   int id;                 \
-  __x##_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); \
+  __x##_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2)); \
   void (*kill)(struct __x##_object *me); \
   setFlags flag;   \
   kStatus (*add)(__x##_object *me,void *item,void *key); \
@@ -178,7 +178,7 @@ typedef kStatus (xset_updateMethod)(xset_object *me,void *item);
  *///========================================================================
 typedef struct xset_class{
   int id;               /* class identifier */
-  set_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
+  set_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2));
   void (*kill)(struct set_object *me);
   
   setFlags flag;        /* general infos about the sub-classes */
@@ -198,7 +198,7 @@ typedef struct xset_class{
 
 #define xset_subclass(__x) \
   int id; \
-  __x##_object* (*new)(int isize, int ksize,int (*cmp)(void *k1, void *k2));\
+  __x##_object* (*ctor)(int isize, int ksize,int (*cmp)(void *k1, void *k2));\
   void (*kill)(__x##_object *me);\
   setFlags flag; \
   xset_addMethod *add;\

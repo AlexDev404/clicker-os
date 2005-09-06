@@ -186,7 +186,7 @@ kStatus vsetsKdsSetup()
   kprint("preparing koLib.set.class");
   anykey();
   kdsRegister(class,"ID",offset(KDSA_INT,id));
-  kdsRegister(class,"NEW",offset(KDSA_POINTER,new));
+  kdsRegister(class,"NEW",offset(KDSA_POINTER,ctor));
   kdsRegister(class,"KILL",offset(KDSA_POINTER,kill));
   kdsRegister(class,"flags",offset(KDSA_INT,flag));
   kdsRegister(class,"add",offset(KDSA_POINTER,add));

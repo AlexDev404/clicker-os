@@ -30,10 +30,6 @@ using "sys.process":pidTable as pid;
 
 typedef void (postjobType)(int,void*,void*,void*);
 
-#define avlNew setAvlClass.new
-#define avlMap setAvlClass.map
-
-
 kPid lastpid=1;
 
 kProcess* procTable[MAXPID];

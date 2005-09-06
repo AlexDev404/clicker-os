@@ -51,11 +51,9 @@ static inline void sysGlocalsInit(sysGlocals* sg, struct kThread * t,
 				  struct pgSpace *spce) 
 {
   memset(sg,0,sizeof(sysGlocals));
-  *sg=(sysGlocals) {
-    thread:t,
-    space:spce,
-    _DbTop:1,
-  };
+  sg->thread=t;
+  sg->space=spce;
+  sg->_DbTop=1;
 }
 
 

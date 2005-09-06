@@ -208,11 +208,12 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
   sign("found\nbuilding server %s...",s->id.name);
   anykey();
 #ifdef __KDS_SERVER_INSTANCE__
-  if (s->private) errlog(KLOG_WARNING,0,"server give obsolete private data!\n");
+  if (s->_private) 
+    errlog(KLOG_WARNING,0,"server give obsolete private data!\n");
 #endif
   me=kdsServerCtor(svc->dom,s->id.name,mod,
 #ifndef __KDS_SERVER_INSTANCE__
-		   s->private,
+		   s->_private,
 #endif
 		   s->open, s->close,
 		   s->respawn,s->wk,s->slp);

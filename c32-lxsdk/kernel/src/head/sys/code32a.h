@@ -17,7 +17,7 @@
 */
 static __inline__ vaddr_t l2a(void *p)
 {
-  return (vaddr_t) (p+(unsigned)code32a);
+  return (vaddr_t) ((char*)p+(unsigned)code32a);
 }
 
 static

@@ -29,7 +29,7 @@ extern struct cmObject *kolistCellProvider;
 static __inline__
 koList *lCons(void *item, koList* l)
 {
-  koList *me=cmNew(kolistCellProvider);
+  koList *me=(koList*)cmNew(kolistCellProvider);
   me->next=l;
   me->data=item;
   return me;

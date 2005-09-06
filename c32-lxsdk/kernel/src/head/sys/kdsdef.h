@@ -87,7 +87,7 @@ typedef struct kdefServer {
     char *name;
     kdsService *ptr;
   } service;            //!< target service identification
-  void *private;        //!< private datas
+  void *_private;        //!< private datas
   kStatus(*open)(); /*!< this method will be called to start the server on 
 		      it's way. */
   kStatus(*close)(); /*!< this method will be called to stop the server before

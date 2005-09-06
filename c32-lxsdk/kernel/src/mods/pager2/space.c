@@ -725,7 +725,7 @@ kStatus spaceInit()
   ok=ok && hydeRegisterJob("killSpace",killSpaceJob);
 
   sign("creating a new AVL tree for address spaces (avlNew=%x)...\n",
-	avlNew);
+       avlNew);
   if (ok) {
     addressSpaces=avlNew(sizeof(pgSpace),sizeof(dword),setIntCompare);
     if (addressSpaces) avlAdd(addressSpaces,pgCurrSpace(),NULL);

@@ -1,5 +1,8 @@
 #ifndef __IO_ERROR_H
 #define __IO_ERROR_H
+
+#include <c32/errcodes.h>
+
 typedef enum ioError {
   KERR_IO_OK,
   //! attempt to use an inexistent device
