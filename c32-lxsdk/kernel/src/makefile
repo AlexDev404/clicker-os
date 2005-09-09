@@ -3,7 +3,7 @@ d2u=dos2unix
 autoinit=$(bin)/autoinit.o
 exports=$(bin)/exports.o
 
-cflags=-I head/ -I core/head/ -fno-builtin -O2 -g
+cflags=-I $(CLICKER)/include -I head/ -I core/head/ -fno-builtin -O2 -g
 
 subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
 	kernel/mtask kernel/display

@@ -2,7 +2,7 @@
 # make all internal kernel Objects 
 include ../makefile.$(OSTYPE)
 aflags=-fcoff -i ../head/
-cflags=$(extracflags) -I ../head/ -fno-builtin -O4 -g -Wall
+cflags=$(extracflags) -I $(CLICKER)/include -I ../head/ -fno-builtin -O4 -g -Wall
 rulebody=rule.mak
 
 objects=$(bin)/$(RECODE)setAvl.o $(bin)/$(RECODE)saCursor.o \
@@ -24,10 +24,15 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
+
+#%.d:	%.c
+#	@echo 'dependencies for $< . . .'
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter2) "bin" $@ $(rulebody) >$@
+#	@$(cc) -M $< $(cflags)\
+#	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
 
 -include $(sources:.c=.d)
 

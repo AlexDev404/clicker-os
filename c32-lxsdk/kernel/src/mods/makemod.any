@@ -4,6 +4,7 @@
 export module
 export CMSYMBOLS_EXPORT_FILE=./.exports
 unexport CMSYMBOLS_OPTIONS
+cflags:=-I $(CLICKER)/include $(cflags)
 
 %.bin: %.asm
 	$(asm) -fbin $< -o $@

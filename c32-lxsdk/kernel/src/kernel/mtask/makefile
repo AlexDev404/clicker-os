@@ -3,7 +3,7 @@
 include ../../makefile.$(OSTYPE)
 
 aflags=-fcoff -i ../../head/
-cflags=$(extracflags) -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall
+cflags=$(extracflags) -I $(CLICKER)/include -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall
 rulebody=../rule.mak
 
 objects=$(patsubst %,$(bin)/$(RECODE)%, \
