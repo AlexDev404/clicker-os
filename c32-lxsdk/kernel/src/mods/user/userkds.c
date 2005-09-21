@@ -3,7 +3,9 @@
  **--------------------------------------------------------------**
  ** Initial release: pype, not released yet.                     **
  *****************************************************************/
-@plugin "resource.pl","list.pl"
+@plugin "resource.pl","list.pl","client.pl"
+
+using "sys.binterpreter":program as prog;
 
 #include <sys/kds.h>
 #include <mem/import.moh>
@@ -35,7 +37,7 @@ kStatus _ensureImporter() {
 @resource kdsStub as "KSRV" {
 
   private {
-    kdsClient *client;
+    kdsClient *myclient;
     kdsService *svc;
   };
 
@@ -60,39 +62,39 @@ kStatus _ensureImporter() {
     anykey();
 
     DbMsk|=DBKDS;
-    client=kdsAddClient(svc,itfname,NULL,NULL);
-    if (!client) fatal("couldn't get a client for user request");
+    myclient=kdsAddClient(svc,itfname,NULL,NULL);
+    if (!myclient) fatal("couldn't get a client for user request");
     sign("setting preferences for client %x on itf %x to %i...\n",
-	 client, client?(dword)client->itf:-1, preferences);
+	 myclient, myclient?(dword)myclient->itf:-1, preferences);
     anykey();
-    client->preferences=(void*)preferences;
+    myclient->preferences=(void*)preferences;
     sign("refreshing client (policy = %x, select= %x)\n",
-	 client->itf?(dword)client->itf->svc->policy:-1, 
-	 (client->itf&&client->itf->svc->policy)
-	 ?(dword)client->itf->svc->policy->select:-1);
+	 myclient->itf?(dword)myclient->itf->svc->policy:-1, 
+	 (myclient->itf&&myclient->itf->svc->policy)
+	 ?(dword)myclient->itf->svc->policy->select:-1);
 
     anykey();
-    kdsClientRefresh(client);
-    sign("client %x ready ^_^\n",client);
+    kdsClientRefresh(myclient);
+    sign("client %x ready ^_^\n",myclient);
 
     /* hack: we don't know the number of methods at compile-time so we create a new
      *   class at ctor-time which will have all methods pointing towards the stub ;)
      */
     {
       kresClass* newclass=kalloc(KMEM_USER,sizeof(kresClass)+
-				 (client->itf->nbmethods+1)*sizeof(void*));
+				 (myclient->itf->nbmethods+1)*sizeof(void*));
       int i;
       sign("preparing new class in %x with %i methods\n",
-	   newclass, client->itf->nbmethods);
+	   newclass, myclient->itf->nbmethods);
       anykey();
       *newclass=(kresClass) {
 	id:        svcpath,
-	nbMethods: client->itf->nbmethods+1,
+	nbMethods: myclient->itf->nbmethods+1,
 	new:       NULL,
 	kill:      __resource->_class->kill,
       };
       newclass->method[0]=NULL;
-      for (i=1;i<=client->itf->nbmethods;i++) {
+      for (i=1;i<=myclient->itf->nbmethods;i++) {
 	newclass->method[i]=__resource->_class->method[0];
 	sign("[%x]",newclass->method[i]);
       }
@@ -104,11 +106,11 @@ kStatus _ensureImporter() {
 
   destroy() {
     kfree(__resource->_class);
-    kdsUnregisterClient(client);
+    kdsUnregisterClient(myclient);
   }
 
   method wrapper(@user(void*) msg) {
-    return kdsInvoque(client, __params->mid, msg);
+    return kdsInvoque(myclient, __params->mid, msg);
   }
 }
 

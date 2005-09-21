@@ -18,20 +18,12 @@ using "sys.binterpreter":program as prog;
 #include <sys/process.h>
 #include <syscall.h>
 #include "noexport.h"
+/*
+  extern struct kresClass __kr_kdsName_class;
+  extern struct kresClass __kr_kdsStub_class;
 
-extern struct kresClass __kr_kdsName_class;
-extern struct kresClass __kr_kdsStub_class;
-
-kStatus init()
-{
-  kStatus ok=FAIL;
-
-  enter(DBINIT,"userlevel::init");
-  ok=progDoInit() && binDoInit();
-
-  kresClassRegister("KNAM", &__kr_kdsName_class);
-  kresClassRegister("KSRV", &__kr_kdsStub_class);
-
-  return intleave(ok);
-
-}
+  @init {
+  return kresClassRegister("KNAM", &__kr_kdsName_class)
+  &&   kresClassRegister("KSRV", &__kr_kdsStub_class);
+  }
+*/

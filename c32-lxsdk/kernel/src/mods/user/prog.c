@@ -247,10 +247,12 @@ kStatus progHandler(moClass *class, moObject *it, moMessage msg)
   return FAIL;
 }
 /*! @} */
-kStatus progDoInit()
-{
-  enter(DBINIT,"prog::init");
 
+
+
+@init {
+  enter(DBINIT,"prog::init");
+  
   sign("registering the class...\n");
   anykey();
   if (moRegisterClass((moClass*)&progCoreClass)) {

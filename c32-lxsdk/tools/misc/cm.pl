@@ -148,6 +148,7 @@ foreach my $in (@input) {
   # this function also handles 
   while (defined $_) {
     my ($prefix,$insert,$suffix)=&parse_input($_);
+    $context->{lineno}=$fhin->input_line_number;
     &process($prefix,("#line ",$fhin->input_line_number,"\"$nicein\""));
     push @running, {type=>'LITT', content=>$insert} if $insert;
     do {

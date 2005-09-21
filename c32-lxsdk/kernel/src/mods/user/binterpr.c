@@ -402,10 +402,8 @@ kresClass programResourceClass={
 
 /*! @} */
 
-kStatus binDoInit()
-{
+@init {
   enter(DBINIT,"binterpreter::init");
-  //  if (!kolistCellProvider || !kolistCellProvider->new) return intleave(FAIL);
   return intleave(kresClassRegister("prog",&programResourceClass));
 }
 

@@ -110,6 +110,29 @@ foreach (@files) {
 print OUT "   {KDSX_END}\n";
 
 print OUT "\n};\n\n";
+
+
+
+@initializers=grep {/^init-/} keys %exports;
+if (@initializers) {
+  print STDERR "writing module init function for ". ($#initializers+1). 
+    "initializers\n";
+
+  foreach $f (@files) {
+    foreach (split /@@@/,$exports{"init-decl-$f"}) {
+      print OUT "$_\n" if defined;
+    }
+  }
+
+  print OUT "kStatus init() {\n";
+  foreach $f (@files) {
+    foreach (split /@@@/,$exports{"init-$f"}) {
+      print OUT "\tif (! $_ ) return FAIL;\n";
+    }
+  }
+  print OUT "\treturn SUCCESS;\n}\n";
+}
+
 close OUT;
 
 if ($exports{__target_filename}) {

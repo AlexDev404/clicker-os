@@ -1,6 +1,6 @@
 use Tokens::Filter;
 use Tokens::Context;
-
+use Tokens::Initialize;
 
 $ENV{C32QUIET} or print STDERR "[resource.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
@@ -36,9 +36,10 @@ sub resource_block_hook {
   $context->{naked} = 'resource';
   $code->content(0,'','','','');
 
-  push @{$context->{init}}, 
-    "#define $context->{resource_name}_init() ".
-      "kresClassRegister($context->{resource_shortname}, &__kr_$context->{resource_name}_class)";
+# this is no longer needed : we have automatic init() of the class at module init time.
+#  push @{$context->{init}}, 
+#    "#define $context->{resource_name}_init() ".
+#      "kresClassRegister($context->{resource_shortname}, &__kr_$context->{resource_name}_class)";
   
   $context->{whendone} = \&write_resource_structure;
 }
@@ -199,6 +200,14 @@ sub write_resource_structure {
 	      "}",
 	      "};"
 	     );
+
+  $ctx->write(0,"kStatus __kr_$context->{resource_name}_classinit() {",
+	      "   return kresClassRegister($context->{resource_shortname},",
+	      "                            &__kr_$context->{resource_name}_class);",
+	      "}"
+	     );
+  Tokens::Initialize::insert("__kr_$context->{resource_name}_classinit()",
+			     "kStatus __kr_$context->{resource_name}_classinit();");
 }
 
 

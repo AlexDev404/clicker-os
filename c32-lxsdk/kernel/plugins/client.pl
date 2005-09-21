@@ -3,6 +3,7 @@
 
 use Tokens::Filter;
 use Tokens::Context;
+use Tokens::Initialize;
 
 $ENV{C32QUIET} or print STDERR "[client.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
@@ -19,6 +20,7 @@ my $ctx=new Tokens::Context('CLIENT');
 $ctx->sethook(\&client_using_hook,'using');
 $ctx->sethook(\&client_declaration_hook,'client');
 $ctx->sethook(\&server_hook,'server');
+$ctx->sethook(\&module_initialize,'@init');
 $ctx->terminator(\&write_back_exports);
 
 # lists the clients we've met. 
@@ -29,7 +31,6 @@ $ctx->terminator(\&write_back_exports);
 
 # for each service, what's the list of interface used.
 %kdefService=();
-
 true;
 
 sub write_back_exports {
@@ -40,6 +41,13 @@ sub write_back_exports {
   dbmopen %exports, $export_file_name, 0600;
 
   $QUIET or print STDERR "writing exports for $context->{name}\n";
+
+  my @inits=Tokens::Initialize::listall();
+  if (@inits) {
+    $exports{"init-$context->{name}"}=join '@@@', @inits;
+    $exports{"init-decl-$context->{name}"}=join '@@@', 
+      Tokens::Initialize::listall_decls();
+  }
 
   $exports{"clients-$context->{name}"}=join ',', keys %kdefClient;
   $exports{"servers-$context->{name}"}=join ',', keys %kdefServer;
@@ -364,4 +372,21 @@ sub client_declaration_hook {
     die "invalid construct with 'client'\n";
   }
   return 1;
+}
+
+sub module_initialize {
+  my ($mode, $tagname)=@_;
+  my $code=new Tokens::Filter((@_)[2,3]);
+
+  die "$tagname in context $context->{upper}->{name} is not allowed"
+    if exists $context->{upper}->{upper};
+  die "$tagname not allowed in $mode mode"
+    if $mode ne "BLOCK";
+  if ($code->match(0,qw(THIS SBLK))) {
+    $filename=$context->{upper}->{name};
+    $filename=~ s/\./_/g;
+    $code->content(0,"kStatus $filename\_$context->{upper}->{lineno}_init()");
+  }
+  Tokens::Initialize::insert("$filename\_$context->{upper}->{lineno}_init()",
+			    "kStatus $filename\_$context->{upper}->{lineno}_init();");
 }
