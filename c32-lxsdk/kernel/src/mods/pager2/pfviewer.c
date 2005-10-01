@@ -9,7 +9,7 @@
  ** Initial release : pype - 11.07.01 - need it for aspace    **
  ** Last Change : pype - 4.3.4 - moved to moclass framework   **
  ***************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","error.pl"
 
 using "sys.paging":multiFrameViewer as pfv;
 #include <mem/moclass.h>
@@ -146,8 +146,6 @@ server "sys.paging" {
 //! get an alias on a physical page frame.
 /*! this implementation is limitted to single frame mapping.
  */
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
 method map(void *s, message m)
 {
   unsigned free=PG_NIL;
@@ -174,15 +172,15 @@ method map(void *s, message m)
 
   pgUnlockMap();
   return intleave(KDSE_OK);
-
- fail:
-  if (free!=PG_NIL) {
-    pfvTable[free].h.next=firstFreePage;
-    firstFreePage=free;
+  @error=(errno);
+  @error {
+    if (free!=PG_NIL) {
+      pfvTable[free].h.next=firstFreePage;
+      firstFreePage=free;
+    }
+    pgUnlockMap();
+    m->mapped=INV_VADDR;
   }
-  pgUnlockMap();
-  m->mapped=INV_VADDR;
-  return errno;
 }
 
 
@@ -217,9 +215,10 @@ method unmap(void *s, message m)
   sign("all done\n");
   
   return intleave(KDSE_OK);
- fail:
-  pgUnlockMap();
-  return errno;
+  @error=(errno);
+  @error {
+    pgUnlockMap();
+  }
 }
 
 method replace(void *s, message m)
@@ -271,11 +270,12 @@ method replace(void *s, message m)
   pgUnlockMap();
   return intleave(KDSE_OK);
 
- fail:
-  if (frame!=MM_NOTFOUND) mmPage(frame,MM_FREE,MM_PAGED);
-  pgUnlockMap();
-  m->old=MM_NOTFOUND;
-  return errno;
+  @error=(errno);
+  @error {
+    if (frame!=MM_NOTFOUND) mmPage(frame,MM_FREE,MM_PAGED);
+    pgUnlockMap();
+    m->old=MM_NOTFOUND;
+  }
 }
 
 
@@ -312,13 +312,14 @@ method rangeMap(void *s, message m)
   pgUnlockMap();
   return intleave(KDSE_OK);
 
- fail:
-  if (free!=PG_NIL) {
-    pgFreeZone(&pfvAlloc,free,m->nb);
+  @error=(errno);
+  @error {
+    if (free!=PG_NIL) {
+      pgFreeZone(&pfvAlloc,free,m->nb);
+    }
+    pgUnlockMap();
+    m->mapped=INV_VADDR;
   }
-  pgUnlockMap();
-  m->mapped=INV_VADDR;
-  return errno;
 }
 
 //! creates a mapping for a list of pages.
@@ -360,13 +361,13 @@ method listMap(void *s, message m)
   pgUnlockMap();
   return intleave(KDSE_OK);
 
- fail:
-  if (free!=PG_NIL) {
-    pgFreeZone(&pfvAlloc,free,nb);
+  @error(errno) {
+    if (free!=PG_NIL) {
+      pgFreeZone(&pfvAlloc,free,nb);
+    }
+    pgUnlockMap();
+    m->mapped=INV_VADDR;
   }
-  pgUnlockMap();
-  m->mapped=INV_VADDR;
-  return errno;
 }
 
 //! removes a collection of pages from the frameviewer mapping.
@@ -399,20 +400,20 @@ method munmap(void *s, message m)
   sign("all done\n");
   
   return intleave(KDSE_OK);
- fail:
-  pgUnlockMap();
-  return errno;
+  @error(errno) {
+    pgUnlockMap();
+  }
 
 
 }
 }
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
+/*//#!!
+  #undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) return x  //#
+  #undef __FAIL_LEAVE(x)  //#
+  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+*/
 /*! @} */
 
 //! initializes frame viewer service.

@@ -27,6 +27,7 @@ client "sys.error":log as log;
 #include "modman.h"
 #include <sys/kds.h>
 #include <koLib/cursor.h>
+#include <mem/paging.h>
 
 /*! \defgroup modmodman modules.modman
  *  Interactive pannel for loading and removing modules 
@@ -122,6 +123,9 @@ void modmanEventLoop()
     kmsgGet(messages,&m,NULL);
     log(KLOG_LOG,0,"modman:> received one message with code %i\n",m.code);
     enter(DBSUB,"modman::eventLoop");
+
+    sign("sysglocals @ %x, currspace @ %x\n",getSysGlocals(), pgCurrSpace());
+
     switch(m.code) {
     case MM_NONE:
       sign("-none- message received\n");

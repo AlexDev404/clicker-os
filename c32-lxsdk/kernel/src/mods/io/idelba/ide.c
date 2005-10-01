@@ -10,7 +10,7 @@
  ** Last Change: Pype @ 29.06.03 : asynchronous calls need  **
  **    a pre-generated IO buffer.                           **
  *************************************************************/
-@plugin "client.pl","symbols.pl","driver.pl"
+@plugin "client.pl","symbols.pl","driver.pl","error.pl"
 
 using "dev.disk":block as io;
 client "dev.disk":schedule as ioq;
@@ -173,8 +173,8 @@ group "system.device.disk" {
 
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 
 //! callback function for starting a read request.
 /*! this function will be called by the controller when it is ready
@@ -196,6 +196,7 @@ group "system.device.disk" {
  */
 kStatus _issueRead(void *c, struct ioDiskRequest* r)
 {
+  @error=(SUCCESS);
   ioAtaController *ctrl=c;
   ioAtaDataRequest *request=(ioAtaDataRequest*)r;
   ataDevice *device=request->dev;
@@ -213,19 +214,18 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   if (!ataSetup(ctrl, addr, CMD_READ, request->count)) errsign(0,"setup failed");
   
   log(KLOG_LOG, 0, "issued read command to %s",ctrl->pname);
-
   return intleave(SUCCESS);
 
- fail:
-  ctrl->needReset++;
-  kpSend2(request->header.replyport,HDD_FAILED,
-	  ctrl->status+request->count*256, request->header.block);
-  return SUCCESS;
+  @error {
+    ctrl->needReset++;
+    kpSend2(request->header.replyport,HDD_FAILED,
+	    ctrl->status+request->count*256, request->header.block);
+  }
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
-
+/*//#!!
+  #undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) return x  //#
+*/
 
 //! completes a read request.
 /*! Check the status of the controller and read the data if everything is 
@@ -262,8 +262,8 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 
 #ifndef __ATA_READ_ONLY__
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 
 //! callback function for starting a write request.
 /*! this function will be called by the controller when it is ready
@@ -308,16 +308,16 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
   log(KLOG_LOG, 0, "issued write command to %s",ctrl->pname);
 	   
   return intleave(SUCCESS);
-
- fail:
+  @error=(SUCCESS);
+  @error {
   ctrl->needReset++;
   kpSend2(request->header.replyport,HDD_FAILED,
 	    ctrl->status+request->count*256, request->header.block);
-  return SUCCESS;
+  }
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
+/*//#!!
+  #undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) return x  //#*/
 
 
 //! completes a write request.

@@ -9,7 +9,7 @@
 
 vaddr_t _get_window(unsigned size)
 {
-  static moObject mo={&moDefaultClass};
+  static moObject mo={&moStreamWindowClass};
   pgAreaInfo *area=pgaAlloc(NULL,size*PG_SIZE,NULL,&mo);
   if (area && pgaSize(area)==size*PG_SIZE) return pgaBase(area);
   else return INV_VADDR;

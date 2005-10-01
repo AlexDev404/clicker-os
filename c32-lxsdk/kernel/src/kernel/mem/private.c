@@ -10,9 +10,9 @@
  **   which must survive the Flush.                           **
  ***************************************************************/
 //#include <sys/global.h>
-
+@plugin "error.pl"
 //#error "suspended code : cannot compile until ported to moclass"
-
+#include <sys/global.h>
 #include <mem/blocman.h>
 #include <mem/ppos.h>
 #include <slang.h>
@@ -142,8 +142,8 @@ kStatus ppoPreClone()
   } else return intleave(SUCCESS);
 }
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 //! restores objects from the last clone.
 kStatus ppoCloneAll()
 {
@@ -169,10 +169,10 @@ kStatus ppoCloneAll()
   }
   ksemSignal(cloning);
   return intleave(SUCCESS);
- fail:
-  ksemSignal(cloning);
-  return FAIL;
+  @error {
+    ksemSignal(cloning);
+  }
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
+/*//#!!
+  #undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) return x  //#*/

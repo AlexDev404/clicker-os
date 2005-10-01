@@ -12,7 +12,7 @@
 #define MAX_KPORTS 32768
 #define MAX_KHOLDERS 4096
 
-@plugin "symbols.pl","client.pl"
+@plugin "symbols.pl","client.pl","error.pl"
 
 extern client "sys.scheduler":events as thread;
 #include <sys/global.h>
@@ -251,8 +251,7 @@ group "ksyms.events" {
 	break;
       default:
 	seterrno(KERR_BADPORT);
-	kaStep("msg not sent: port %i in state %i",
-	       kp-kpPorts, kp->state);
+	kaStep("msg not sent: port %i in state %i", kp-kpPorts, kp->state);
 	break;
       }
       kSysUnlock(&kpMutex);    
@@ -423,17 +422,19 @@ group "ksyms.events" {
    */
   kPort public kpPrepare(kPort kpid, kPid allowed)
     {
-      if (kpPorts[kpid].owner->pnfo == getSysGlocals()->thread->pnfo) {
-	enter(DBEVENT,"kp::prepare");
-	kSysLock(&kpMutex);
-	kpPorts[kpid].state=KPORT_BUSY;
-	kpPorts[kpid].allowed=allowed;
-	kpPorts[kpid].owner=getSysGlocals()->thread;
-	kaStep("port %i enters state %i, allow %i",
-	       kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
-	kSysUnlock(&kpMutex);
-	return intleave(kpid);
-      } else 
-	return NIL_KPORT;
+      @error=(NIL_KPORT);
+      enter(DBEVENT,"kp::prepare");
+      if (kpPorts[kpid].owner->pnfo != getSysGlocals()->thread->pnfo)
+	errka(KERR_NOTOWNER,"only owner process (%i) can prepare port %x",
+	      kpPorts[kpid].owner->pnfo,kpid);
+      
+      kSysLock(&kpMutex);
+      kpPorts[kpid].state=KPORT_BUSY;
+      kpPorts[kpid].allowed=allowed;
+      kpPorts[kpid].owner=getSysGlocals()->thread;
+      kaStep("port %i enters state %i, allow %i",
+	     kpid, kpPorts[kpid].state, kpPorts[kpid].allowed);
+      kSysUnlock(&kpMutex);
+      return intleave(kpid);
     }
 }

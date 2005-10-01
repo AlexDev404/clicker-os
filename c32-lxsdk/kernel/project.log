@@ -2636,3 +2636,12 @@ yeah	I now got video server back with the 'kdsDomain' feature enabled.
 	- system freezes when hover 'features' of some PCI device ...
 	  (nothing shows on logs)
 
+01.10.05
+Hmm	Back from holiday with a couple of (hopefully) good ideas about
+	codemonkey'ing stuffs, better KDS & IPCs, etc.
+	However, i now have a patched kernel to make use of @error, but
+	it has GPFs. E.g.
+
+	pgareas:290 when loading wrwdemo.
+	It appears that pgCurrSpace()' returned a nul value ... something
+	odd, no wonder.

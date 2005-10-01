@@ -309,6 +309,8 @@ void _stackPrepare(kThread *t, kProcess *pnfo,ktFlags present, ktInit *params)
     gp->__sys=((sysGlocals*)glocals)-1;
     sign("system glocals @ %x\n",gp->__sys);
     // just make sure it is wiped out ;)
+    if (!pnfo || !pnfo->space)
+      log(KLOG_ERROR,0,"no address space for target process %x",pnfo);
     sysGlocalsInit(gp->__sys,t,pnfo->space);
 
     ctx->esp=glocals-sizeof(sysGlocals)-4;
@@ -498,6 +500,9 @@ kThread* export("create") threadCreate(kProcess *pnfo,void *entry, ktFlags prese
 
   sign("preparing stacks...");
   _stackPrepare(me,pnfo,present,params);
+  if (!me->sg || !me->sg->space) 
+    log(KLOG_ERROR,0,"thread %x without address space (curr=%x)",me, pgCurrSpace());
+
 
   if (present & KT_MAKECPUSTATE) {
     me->stat|=KT_TSSOWNER;

@@ -320,8 +320,8 @@ server "sys.iobroker" {
   }
 }
 
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) goto fail
+/*#undef __FAIL_RETURN
+  #define __FAIL_RETURN(x) goto fail*/
 
 //---------------------------------------------------------------------
 //! decode a driver information (from the driver file itself).
@@ -417,15 +417,15 @@ kStatus _addDriver(struct kdrv_header* raw, char* modname, int size) {
   bus->drivers=drv;
   log(KLOG_LOG,0,"successfully added info for driver [%s]",drv->name);
   return intleave(SUCCESS);
- fail:
-  sign("something got wrong. recovering ...");
-  if (tank) kfree(tank);
-  if (drv) kfree(drv);
-  return intleave(FAIL);
+  @error{
+    sign("something got wrong. recovering ...");
+    if (tank) kfree(tank);
+    if (drv) kfree(drv);
+  }
 }
 
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) return x
+/*#undef __FAIL_RETURN
+  #define __FAIL_RETURN(x) return x*/
 
 
 //---------------------------------------------------------------------

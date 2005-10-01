@@ -393,8 +393,8 @@ extern int initLevel;
  *  \ingroup kds
  *///-----------------------------------------------------------
 
-#undef __FAIL_RETURN(x)
-#define __FAIL_RETURN(x) { toret= x; goto moveout;}
+/*#undef __FAIL_RETURN(x)
+  #define __FAIL_RETURN(x) { toret= x; goto moveout;}*/
 kStatus modLoad(char *name, kdsModule **target)
 {
   int toret=FAIL;
@@ -524,20 +524,21 @@ kStatus modLoad(char *name, kdsModule **target)
 
   if (target) *target=mod;
   return intleave(initialized);
- moveout:
-  sign("something went wrong : recovering ...");
-  kCancelAction();
-
-  if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
-  if (mod && mod->name) kdsDiscard(kdsModules->dom,mod->name);
-  /* XXX: we should have a rmodDel() too ... */
-  if (mod) kfree(mod);
-  if (placed) kfree(placed);
-  if (!target) ksemSignal(moduleSemaphore);
-  return toret;
+  /* moveout:*/
+  @error {
+    sign("something went wrong : recovering ...");
+    kCancelAction();
+    
+    if (registered) kdsUnregister(_kds("system.modules").set,mod->name);
+    if (mod && mod->name) kdsDiscard(kdsModules->dom,mod->name);
+    /* XXX: we should have a rmodDel() too ... */
+    if (mod) kfree(mod);
+    if (placed) kfree(placed);
+    if (!target) ksemSignal(moduleSemaphore);
+  }
 }
-#undef __FAIL_RETURN(x)
-#define __FAIL_RETURN(x) return x
+/*#undef __FAIL_RETURN(x)
+  #define __FAIL_RETURN(x) return x*/
 
 
 //-------------------------------------------------------------

@@ -57,3 +57,5 @@ int ksPrepare(ksBox *box, ksWin *swin, mmPages_t advance, mmPages_t nb);
 ksBox* ksCreateBox(mmPages_t poolsize);
 ksWin* ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
 ksWin* ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
+
+extern struct moClass moStreamWindowClass;

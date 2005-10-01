@@ -28,7 +28,7 @@
  ** Last Change:                                                  **
  **   pype - 2.2.5 - pgsCreate transmits value from init() function*
  *******************************************************************/
-@plugin "client.pl"
+@plugin "client.pl","error.pl"
 
 using "sys.paging":space as pgSpace;
 client "sys.paging":frameViewer as pgViewer=KDS_DEFER_LINK;
@@ -47,8 +47,8 @@ client "sys.paging":frameViewer as pgViewer=KDS_DEFER_LINK;
 //! tree holding every address space descriptor
 avlTree *addressSpaces;
 
-#undef __FAIL_RETURN(x)
-#define __FAIL_RETURN(x) return x
+/*#undef __FAIL_RETURN(x)
+  #define __FAIL_RETURN(x) return x*/
 
 //! restore singleton classes in the current address space.
 /*! those singleton classes may offer memory management required
@@ -228,8 +228,8 @@ server "sys.paging" {
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+    /*#undef __FAIL_RETURN(x)  //#
+      #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 
     method create(void *s, message m) {
       pgEntry* newtbl=NULL;
@@ -253,7 +253,7 @@ server "sys.paging" {
 	errlog(KLOG_ERROR,0,"cannot map %x in virtual memory");
       sign(" mapped@%x\n",newtbl);
       
-      if (!(lock=kownNew())) goto fail;
+      if (!(lock=kownNew())) errsign(0,"cannot create lock");
       
       sign("copying existing directory...");
       memcpy(newtbl,pgCurrSpace()->directory,PG_SIZE);
@@ -287,11 +287,11 @@ server "sys.paging" {
       return intleave(KDSE_OK);
       
       //--- failure recovery code
-    fail:
-      log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
-      if (lock) kownKill(lock);
-      if (dirframe!=MM_NOTFOUND) mmPage(dirframe,MM_FREE,MM_PAGED);
-      return intleave(errno);
+      @error(errno) {
+	log(KLOG_ERROR,KERR_NOMEM,"cannot create new address space");
+	if (lock) kownKill(lock);
+	if (dirframe!=MM_NOTFOUND) mmPage(dirframe,MM_FREE,MM_PAGED);
+      }
     }
 
 
@@ -325,8 +325,8 @@ server "sys.paging" {
   }
 }
 
-#undef __FAIL_RETURN //#
-#define __FAIL_RETURN(x) {x; goto fail;} //#!error
+/*#undef __FAIL_RETURN //#
+  #define __FAIL_RETURN(x) {x; goto fail;} //#!error*/
 
 //! prepares the address space to be cloned.
 /*! an area of moSerialized structures is built by asking
@@ -338,8 +338,7 @@ server "sys.paging" {
  *  purposes.
  *  The amount of entries is written in *count.
  */
-moSerialized * //#!type
-_prepareAddressSpace(pgSpace *from, int copymode, int *count)
+moSerialized* _prepareAddressSpace(pgSpace *from, int copymode, int *count)
 {
   moSerialized *mos=NULL;
   struct pga_internal_ad *area=NULL;
@@ -395,14 +394,14 @@ _prepareAddressSpace(pgSpace *from, int copymode, int *count)
   
   return xleave(mos);    
 
- fail:
-  if (mos) kfree(mos);
-  return NULL;
+  @error {
+    if (mos) kfree(mos);
+  }
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-
+/*//#!!
+  #undef __FAIL_LEAVE(x)  //#
+  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+*/
 
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
@@ -496,17 +495,17 @@ kStatus newSpaceJob(struct kMsg *job)
     return intleave(ok);
   }
 
- fail:
-  if (mos) kfree(mos);
-  if (pgCurrSpace()==newSpace) pgSwitchSpace(parent->space);
-  if (newSpace->areas) 
-    log(KLOG_WARNING,0,"no function to delete the areas tree");
-  return FAIL;
+  @error {
+    if (mos) kfree(mos);
+    if (pgCurrSpace()==newSpace) pgSwitchSpace(parent->space);
+    if (newSpace->areas) 
+      log(KLOG_WARNING,0,"no function to delete the areas tree");
+  }
 }
-
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) return x
-
+/*
+  #undef __FAIL_RETURN
+  #define __FAIL_RETURN(x) return x
+*/
 
 
 //! Do the real job of killing a process.
@@ -693,8 +692,6 @@ kStatus killSpaceJob(struct kMsg *job)
 	   proc->space,proc);
       kownKill(proc->space->lock);
       kfree(proc->space);
-#ifdef __PORTED__
-#endif
       sign("all done\n");
     }
   }

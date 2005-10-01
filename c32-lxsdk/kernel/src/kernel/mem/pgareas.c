@@ -12,7 +12,7 @@
  **-----------------------------------------------------------------**
  ** Initial Release : Pype 03.09.03                                 **
  *********************************************************************/
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 
 #define __KERNEL_PG_AREAS_C
@@ -218,8 +218,9 @@ int pgaCompareByAddr(void *key1, void *key2)
  
 group "ksyms.pg" {
      
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+  /*#undef __FAIL_RETURN(x)  //#
+    #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error */
+
 //! builds an area manager.
 /*! the area set is ready to be filled with pgaSetup() and has the
  *  correct cell allocator and access synchronizer.
@@ -250,19 +251,19 @@ pgAreaSet* export("areaCreate") pgAreaSetCreate() {
  
  return xleave(me);
  
- error:
- // if (i) kownSignal(space->lock);
- if (me->byAddr) avlKill(me->byAddr);
- if (me->bySize) avlKill(me->bySize);
- if (me->lock) kownKill(me->lock);
- if (me) kfree(me);
- return NULL;
+ @error {
+   // if (i) kownSignal(space->lock);
+   if (me->byAddr) avlKill(me->byAddr);
+   if (me->bySize) avlKill(me->bySize);
+   if (me->lock) kownKill(me->lock);
+   if (me) kfree(me);
+ }
 }
 
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error*/
      //! 'allocates' an area from a given pool and assign it to the requestor
      /*! unlike pgaSetup, we simply request a size here (in bytes) and let the
       *  system decide where it finds a fitting region. 
@@ -358,9 +359,9 @@ pgAreaInfo* export("areaAlloc") pgaAlloc(pgAreaSet *set, dword size, moObject *p
   parano_dump(set);
 
   return xleave(created);
- error:
-  kownSignal(set->lock);
-  return NULL;
+  @error{
+    kownSignal(set->lock);
+  }
 }
 
 
@@ -400,9 +401,8 @@ export("areaLookup") pgaLookup(pgAreaSet* set, vaddr_t at)
 
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
-
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error*/
 //! returns an area to a pool.
 kStatus export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t limit, moObject *owner, moObject *pool)
 {
@@ -497,9 +497,10 @@ kStatus export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t 
   parano_dump(set);
 
   return intleave(SUCCESS);
- error:
-  kownSignal(set->lock);
-  return FAIL;
+
+  @error {
+    kownSignal(set->lock);
+  }
 }
 
 
@@ -508,8 +509,8 @@ kStatus export ("areaRelease") pgaRelease(pgAreaSet *set, vaddr_t base, vaddr_t 
 
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto error;} //#!error*/
 
 //! defines the usage of a given area.
 /*! modifies the set->byAddr and set->bySize so that [base..limit] is
@@ -525,6 +526,8 @@ pgAreaInfo * export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t 
 {
   pgAreaInfo *nfo=NULL;
   enter(DBPAGING,"pga::setup");
+
+  if (!pgCurrSpace()) log(KLOG_WARNING,0,"thread has no address space defined !?");
 
   if (!set) set=pgCurrSpace()->areas;
   if (!owner) owner=&moDefaultPool;
@@ -580,11 +583,11 @@ pgAreaInfo * export("areaSetup") pgaSetup(pgAreaSet* set, vaddr_t base, vaddr_t 
   sign("all done\n");
   return xleave(nfo);
 
- error:
-  sign("failure in pgasetup");
-  if (nfo) cmFree(set->alloc,nfo);
-  kownSignal(set->lock);
-  return NULL;
+  @error {
+    sign("failure in pgasetup");
+    if (nfo) cmFree(set->alloc,nfo);
+    kownSignal(set->lock);
+  }
 }
 
 }

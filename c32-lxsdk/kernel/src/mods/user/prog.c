@@ -58,8 +58,8 @@ moClass progPoolClass={
 };
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 //======================================================================
 //! "program" segment builder.
 // ---------------------------------------------------------------------
@@ -191,13 +191,13 @@ moObject* progCreate(moClass *class,struct progInit *params)
   log(KLOG_DEBUG,0,"adding memory object PROG (%x).",me);
   
   return xleave(me);
- fail:
-  if (area) 
-    pgaRelease(NULL, pgaBase(area), pgaLimit(area), (moObject*)me, NULL);
-  if (me) kfree(me);
-  if (csel) segFree(params->ldt,csel);
-  if (dsel) segFree(params->ldt,dsel);
-  return NULL;
+  @error {
+    if (area) 
+      pgaRelease(NULL, pgaBase(area), pgaLimit(area), (moObject*)me, NULL);
+    if (me) kfree(me);
+    if (csel) segFree(params->ldt,csel);
+    if (dsel) segFree(params->ldt,dsel);
+  }
 }
 
 //===============================================================

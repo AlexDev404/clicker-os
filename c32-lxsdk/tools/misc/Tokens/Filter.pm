@@ -78,7 +78,7 @@ sub show {
     if ($_->{type} eq 'LIST') {
       $name.="LIST:[".&main::makeflat($_->{content})."] ";
     } else {
-      $name.="$_->{type}:$_->{content} ";
+      $name.=($_->{content})?"$_->{type}:$_->{content} ":"$_->{type} ";
     }
   }
   $name.="]";

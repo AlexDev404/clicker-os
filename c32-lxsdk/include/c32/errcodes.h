@@ -46,6 +46,7 @@ typedef enum kError {
   KERR_LOCK,
   //---- IPC errors ------------------
   KERR_BADPORT=80, //!< target port cannot receive messages
+  KERR_NOTOWNER,   //!< trying to operate on an IPC item that you don't own.
   KERR_STREAM_WINSIZE,
   KERR_STREAM_BOXSIZE,
   KERR_STREAM_NORECEIVER,

@@ -85,8 +85,8 @@ bmClass btupClass={
 bmObject *btup=NULL;
 
 
-/** Persistent Private Objects storage (PPO) **/
-#include "private.c"
+
+
 
 // extern moObject shMO; extern moObject *uhMO;
 extern bmObject sysHeap, *esysHeap;

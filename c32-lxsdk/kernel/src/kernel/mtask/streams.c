@@ -176,7 +176,7 @@ int public ksCheck(ksBox *box, ksWin *win, mmPages_t nb)
      _unmap_window(box,win);
 
      {
-       void* addr=a2l(replace);
+       char* addr=a2l(replace);
        for(i=0;i<nb;i++,addr+=PG_SIZE) (void)(*addr);
      }
 
@@ -447,4 +447,16 @@ ksWin* public ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   kSysUnlock(&box->changing);
   return writer;
 }
+}
+
+group "system.moclass" {
+struct moClass export("stream") moStreamWindowClass = {
+  pname:"kstream_window",
+  size: sizeof(struct moClass),
+  mode: MOCLASS_KREFERENCE,
+  super: &moRootClass,
+  handler: NULL,
+  create: NULL,
+  destroy: NULL,
+};
 }

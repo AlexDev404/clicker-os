@@ -12,6 +12,7 @@
  **   Pype - 9.10.3 - moving to KDS2                                        **
  ** Last debug: none							    **
  ****************************************************************************/
+@plugin "error.pl"
 #include <api/kernel.api>
 #include <sys/global.h>
 #include <mem/stack.h>
@@ -53,8 +54,8 @@ stkClass systkClass=(stkClass) {
  *********************************************************************/
 
 
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 //======================================================================
 //! system stack builder.
 // ---------------------------------------------------------------------
@@ -133,21 +134,19 @@ stkObject * systkCreate(stkClass *class,systkInit *params)
     me->selector=sel;
     me->ldt=params->ldt;
   }
-  leave();
-  return me;
- fail:
-  sign("undo!\n");
-  if (me) kfree(me);
-  if (sel) segFree(params->ldt,sel);
-  seterrno(KERR_NOMEM);
-  leave();
-  return NULL;
+  return xleave(me);
+  @error {
+    sign("undo!\n");
+    if (me) kfree(me);
+    if (sel) segFree(params->ldt,sel);
+    seterrno(KERR_NOMEM);
+  }
 }
-//#!!
-#undef __FAIL_RETURN(x)  //#
-#define __FAIL_RETURN(x) return x  //#
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
+/*//#!!
+  #undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) return x  //#
+  #undef __FAIL_LEAVE(x)  //#
+  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#*/
 
 //===============================================================
 //! Kills-a-system-stack
