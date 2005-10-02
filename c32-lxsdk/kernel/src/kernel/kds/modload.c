@@ -268,7 +268,7 @@ kStatus modKextMdep(struct kmodExtension *kext, kdefModule *def, kdsModule *mod)
   char *name;
   kdsModule* installed;
   byte type;
-  enter(DBKDS|DBMISC,"mod::kext::mdep");
+  enter(DBINIT|DBMISC,"mod::kext::mdep");
   
   name=(char*)kext->data;
   installed=kdsLookup(kdsModules,name,&type).ptr;

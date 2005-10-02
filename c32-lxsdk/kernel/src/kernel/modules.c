@@ -393,8 +393,6 @@ extern int initLevel;
  *  \ingroup kds
  *///-----------------------------------------------------------
 
-/*#undef __FAIL_RETURN(x)
-  #define __FAIL_RETURN(x) { toret= x; goto moveout;}*/
 kStatus modLoad(char *name, kdsModule **target)
 {
   int toret=FAIL;
@@ -524,7 +522,6 @@ kStatus modLoad(char *name, kdsModule **target)
 
   if (target) *target=mod;
   return intleave(initialized);
-  /* moveout:*/
   @error {
     sign("something went wrong : recovering ...");
     kCancelAction();
@@ -537,8 +534,6 @@ kStatus modLoad(char *name, kdsModule **target)
     if (!target) ksemSignal(moduleSemaphore);
   }
 }
-/*#undef __FAIL_RETURN(x)
-  #define __FAIL_RETURN(x) return x*/
 
 
 //-------------------------------------------------------------

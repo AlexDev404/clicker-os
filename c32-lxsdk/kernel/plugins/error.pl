@@ -91,7 +91,7 @@ sub handle_error_block {
 
   $code->content(0,"__errorpl_handler:");
   $ctx->wrinit($fdepth-1,"#undef __FAIL_RETURN(x)\n".
-	      "#define __FAIL_RETURN(x) goto __errorpl_handler");
+	      "#define __FAIL_RETURN(x) do {(void)x; goto __errorpl_handler;} while(0)");
   $ctx->wrfini($fdepth-1,"#undef __FAIL_RETURN(x)\n".
 	       "#define __FAIL_RETURN(x) return x\n");
   $ctx->wrfini(0,"return __FAIL;");

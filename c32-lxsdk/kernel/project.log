@@ -2655,3 +2655,6 @@ Doh ?	It looks like the error was due to a mistake in the way memset is
 	Everything seems fine except it looks like i'm no longer able to
 	load the "syscall-test" module !? All it says is that "module loading
 	failed", and that's all ... period.
+
+	Okay, i made a mistake with @error {} block. now it's fixed and i 
+	can see there's something wrong with the linking of 'scalltst' module.
