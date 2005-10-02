@@ -7,6 +7,7 @@
  **-----------------------------------------------------------------**
  ** initial release: PYPE -- 08/00 : IA32 specific                  **
  ** last debug:      PYPE -- 15.10.00: registers preserving         **
+ **  02.10.05 -- make sure registers and memory spills are observed **
  ** last changes:    PYPE -- 12/09/00: generic version added.       **
  ** pype - 21.04.02  void fpoke so that C++ compilers don't complain**
  **      - 23.04.02  separating :: so that C++ ...                  **
@@ -99,17 +100,18 @@ static __inline__ dword fpeek(void *off)
 /*! copies N bytes of SRC to DEST (please, no overlap) */
 __inline__ void memcpy(void* dest,const void* src, size_t n)
 {
-  asm volatile ("cld;rep;movsb":
-		:"D"(dest),"S"(src),"c"(n));
-  asm ("": : :"%ecx","%edi","%esi");
+  asm volatile ("cld;rep;movsb":"=D"(dest),"=S"(src),"=c"(n)
+		:"0"(dest),"1"(src),"2"(n):"memory");
+  //  asm volatile ("": : :"%ecx","%edi","%esi","memory");
 }
 
 /*! sets N bytes of DEST to character C */
 __inline__ void memset(void* dest,int c,int n)
 {
-  asm volatile("cld;rep;stosb":
-	       :"D"(dest),"c"(n),"a"(c));
-  asm("": : :"%edi","%ecx");
+  asm volatile("cld;rep;stosb":"=D"(dest),"=c"(n)
+	       :"0"(dest),"1"(n),"a"(c)
+	       :"memory");
+  //  asm volatile("": : :"%edi","%ecx","memory");
 }
 
 /*! goes forward (a max of n positions) looking for character c in src) */
@@ -117,8 +119,8 @@ __inline__ void* memscan(const void* src,int c,int n)
 {
   void *ret;
   asm volatile("cld;repnz;scasb"
-	       :"=D"(ret)
-	       :"0"(src),"a"(c),"c"(n));
+	       :"=D"(ret),"=c"(n)
+	       :"0"(src),"a"(c),"1"(n));
   return ret;
 }
 

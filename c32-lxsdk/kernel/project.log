@@ -2645,3 +2645,13 @@ Hmm	Back from holiday with a couple of (hopefully) good ideas about
 	pgareas:290 when loading wrwdemo.
 	It appears that pgCurrSpace()' returned a nul value ... something
 	odd, no wonder.
+
+02.10.05
+Doh ?	It looks like the error was due to a mistake in the way memset is
+	implemented: optimization of the code lead to something like 
+	gp->space = spce ; memset(gp,0,sizeof(gp)); while the opposite
+	order should of course have been observed :P
+
+	Everything seems fine except it looks like i'm no longer able to
+	load the "syscall-test" module !? All it says is that "module loading
+	failed", and that's all ... period.
