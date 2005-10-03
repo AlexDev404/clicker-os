@@ -60,6 +60,8 @@ void _dropLog(kAction *action)
 }
 
 /*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
+ *  this function is 'manually' called at various points such as irqDefaultHandler
+ *  or debugHandler by the mean of _dumpLog(kGetAction());
  */
 void _dumpLog(kAction *toLog)
 {
@@ -84,13 +86,19 @@ void _dumpLog(kAction *toLog)
   leave();
 }
 
+
+//! give a 'logger' to the current action.
+/*! this is automatically called by kaStep() if it detects there's no logger or if
+ *  the current logger is no longer large enough to contain the next message.
+ *  the loggers are chained together to offer the whole action log.
+ */
 void _attachLogger(kAction *current, unsigned reqsize)
 {
   kStringBuffer *sb=cmNew(logsProvider);
   enter(DBNFO,"tracking::attachlog");
   if(current->logger)
-      sign(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
-	   current->pname, current->logger, sb, current->prev);
+    log(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
+	current->pname, current->logger, sb, current->prev);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
     max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
@@ -102,6 +110,7 @@ void _attachLogger(kAction *current, unsigned reqsize)
   leave();
 }
 
+//! sweeps a list of kOperations, freeing each cell.
 void _discardOperations(@list(kOperation*) list)
 {
   while(list) {
@@ -114,6 +123,12 @@ void _discardOperations(@list(kOperation*) list)
   }
 }
 
+
+//! sweeps a list of kOperation and perform them all. 
+/*!  the list of 'cleaner' operations is performed when one completes the action
+ *   and the list of 'undo' operations is performed when the action is cancelled
+ *   each 'performed' operation actually invoke the 'fct(item)' of the kOperation.
+ */
 void _performOperations(@list(kOperation*) lst)
 {
   while(lst) {

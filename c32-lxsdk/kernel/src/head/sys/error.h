@@ -101,7 +101,7 @@ void logBackTrace();
 //! changes "errno", and add record in kernel log, then fail the function
 #define errlog(l,c,f, args...) do { log(l,c,f, ## args); err(c);} while(0)
 
-#define errka(c,f, args...) do {if(c) seterrno(c); kaStep(f, ## args); __FAIL_RETURN (__FAIL_LEAVE(FAIL)); } while (0)
+#define errka(c,f, args...) do {if(c) {seterrno(c); kaPushError(c,__FUNCTION__);} sign(f, ## args); kaStep(f, ## args); __FAIL_RETURN (__FAIL_LEAVE(FAIL)); } while (0)
 
 #define errkancel(c,f, args...) do {if(c) seterrno(c); kaStep(f, ## args); kCancelAction(); __FAIL_RETURN (__FAIL_LEAVE(FAIL)); } while (0)
 

@@ -167,11 +167,11 @@ kdefService* modServiceLoad(kdefService *def)
     
     sign("building up service.\n");
     p=(kdsPolicy*)kdsLookup(kdsPolicies,def->policy,NULL).ptr;
-    if (!p) errsign(KERR_MODPOLICY,"unkonwn policy\n");
+    if (!p) errka(KERR_MODPOLICY,"unkonwn policy\n");
     interned=kdsIntern(kdsPolicies->dom,def->name);
     if (!(svc=kdsSvcCtor(interned,p))) {
       kdsDiscard(kdsPolicies->dom, interned);
-      fail("cannot build\n");
+      errka(0,"cannot build\n");
     }
     kdsValidate(kdsPolicies->dom, interned);
     sign("service built\n");
@@ -183,7 +183,7 @@ kdefService* modServiceLoad(kdefService *def)
     sign("[%x]",iname);
     anykey();
     if(!(iname=modCheckInterfaces(svc,iname))) {
-      errsign(0,"trouble with interface #%i",i);
+      errka(0,"trouble with interface #%i",i);
     } else sign(".");
     anykey();
   }
@@ -246,11 +246,12 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
       if (!modRegisterOneClient(clnt)) {
 	@list(kdsClient*) w;
 	sign("failed! removing existing clients");
-	log(KLOG_ERROR,errno,"Failed to register client \"%s:%s\" \nfor module %s%s (reason: %i)",
-	    clnt->service, clnt->interface, mod->name, 
-	    locals?"(self)":"(extern)",
-	    errno
-	    );
+	kaPushError(errno,"Failed to register client");
+	kaStep("client \"%s:%s\" \nfor module %s%s (reason: %i)",
+	       clnt->service, clnt->interface, mod->name, 
+	       locals?"(self)":"(extern)",
+	       errno
+	       );
 	
 	anykey();
 	for (w=registered;w;w=lCdr(w)) {
@@ -259,13 +260,13 @@ kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals)
 	  kdsClientDtor(svc->dom,w[0]);
 	  sign(".");
 	}
-	fail("impossible to register :(\n");
+	errka(0,"impossible to register :(\n");
       }
       sign("ok\n");
       anykey();
       registered=lCons(*(clnt->target),registered);
     } else if (clnt->target==KDS_LOCAL_LINK) 
-      log(KLOG_DEBUG,0,"delaying LOCAL client %s:%s",clnt->service, 
+      kaStep("delaying LOCAL client %s:%s",clnt->service, 
 	  clnt->interface);
     sign("advancing to next definition");
     for (nextptr=clnt->names;*nextptr;nextptr++)
@@ -416,8 +417,8 @@ kStatus modLoad(char *name, kdsModule **target)
   mapped=sfsMap(name,&fullsize);
 
   sign("mapped @ %x\n",mapped);
-  if (!mapped) errlog(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
-  if (!(modtype=modCheck(mapped))) { fail("bad module\n");}
+  if (!mapped) errka(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
+  if (!(modtype=modCheck(mapped))) { errka(0,"bad module\n");}
   else {
     sfsHeader *sfs=(sfsHeader*)mapped;
     modHeader *head=(modHeader*)(mapped+sizeof(sfsHeader));
@@ -433,7 +434,7 @@ kStatus modLoad(char *name, kdsModule **target)
       }
 
     }
-    if (!(placed=modPlace(mapped,modtype))) fail("cannot place\n");
+    if (!(placed=modPlace(mapped,modtype))) fail(0,"cannot place\n");
 
     sign("placed @ %x\n",placed);
     sign("sfs header @ %x -- mod header @ %x\n",sfs,head);
@@ -441,7 +442,7 @@ kStatus modLoad(char *name, kdsModule **target)
     sign("link informations @ %x\n",link);
     anykey();
     if (strncmp(link->magic,MOD_LINK_MAGIC,4)) 
-      errsign(KERR_MODSTRUCT,"bad module");
+      errka(KERR_MODSTRUCT,"bad module");
 
     //---[3]---> new module declaration <----------------------
     sign("creating module descriptor");
@@ -471,14 +472,14 @@ kStatus modLoad(char *name, kdsModule **target)
     anykey();
     if (!kdsRegister(_kds("system.modules").set,mod->name,
 		     KDS_OBJECT,(kdsValue){ptr:mod})) 
-      fail("cannot register new module :(");
+      errka(0,"cannot register new module :(");
     registered=SUCCESS;
 
     if (head->body>=sizeof(modHeader)+sizeof(sfsHeader))
       if (!modProcessKexts(mapped+sizeof(modHeader)+sizeof(sfsHeader),
 			  mapped+head->body,
 			  link,
-			  mod)) fail("kext error");
+			  mod)) errka(0,"kext error");
     
     //---[4]---> Installation & linking <---------------------
     sign("installing... ");
@@ -486,7 +487,7 @@ kStatus modLoad(char *name, kdsModule **target)
     rmodAdd(mod);
 
     if (!modLink(link,mod,modtype)) {
-      fail("link failed");
+      errka(0,"link failed");
     } else {
       @list(kdsServer*) servers;
       kStatus (*init)()=NULL;

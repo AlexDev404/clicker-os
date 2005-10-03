@@ -1,6 +1,7 @@
 @plugin "symbols.pl","moclass.pl","error.pl"
 
 #include <sys/global.h>
+#include <sys/tracking.h>
 #include <mem/moclass.h>
 #include <mem/paging.h>
 #include <mem/pgareas.h>
