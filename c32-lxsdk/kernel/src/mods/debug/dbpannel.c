@@ -71,7 +71,17 @@ void dbSidePannel(console *con) {
 void dbStack(console *con)
 {
   int i;
-  kprintc(con,"%C names @ %x[0]=%x",CON_GOTO(3,22),DbNam,DbNam[0]);
+  struct kAction* current=kGetAction();
+  if (current) {
+    struct kAction* prev=current->prev;
+    int depth=0;
+    for (;prev;prev=prev->prev,depth++);
+    kprintc(con,"%C current action[%i]:%s %C %s(%x)",
+	    CON_GOTO(3,22),depth,current->pname,
+	    CON_GOTO(3,23),current->_class, current->object);
+  } else {
+    kprintc(con,"%C -- no action pending --",CON_GOTO(3,22));
+  }
   for (i=0;i<20;i++)
     if (i<DbTop)
       kprintc(con,"%C%C%s (%4x)",CON_GOTO(3,4+i),

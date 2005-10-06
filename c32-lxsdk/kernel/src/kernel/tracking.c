@@ -59,32 +59,7 @@ void _dropLog(kAction *action)
   leave();
 }
 
-/*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
- *  this function is 'manually' called at various points such as irqDefaultHandler
- *  or debugHandler by the mean of _dumpLog(kGetAction());
- */
-void _dumpLog(kAction *toLog)
-{
-  struct ActionLogEntry *ale;
-  if (!toLog) return;
-  enter(DBNFO,"tracking::dumpLog");
-  log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
-      toLog->_class?toLog->_class:"<init>", toLog->pname, 
-      toLog->object, errno); 
-  while (toLog->logger) {
-    kStringBuffer *logger=toLog->logger;
-    ale=(struct ActionLogEntry*) sString(logger);
-    while ((char*)ale < sHere(logger)) {
-      if(ale->_errno) 
-	log(KLOG_CONT,0,"%s!%i>  %s",toLog->pname,ale->_errno, ale->msg);
-      else log(KLOG_CONT,0,"%s>  %s",toLog->pname,ale->msg);
-      ale=(struct ActionLogEntry*)((char*)(ale+1)+ale->size);
-    }
-    toLog->logger=logger->prev;
-    cmFree(logsProvider,logger);
-  }
-  leave();
-}
+
 
 
 //! give a 'logger' to the current action.
@@ -151,6 +126,34 @@ void _performOperations(@list(kOperation*) lst)
 
 
 group "ksyms.kAction" {
+  
+  /*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
+   *  this function is 'manually' called at various points such as irqDefaultHandler
+   *  or debugHandler by the mean of _dumpLog(kGetAction());
+   */
+  void public kaDumpLog(kAction *toLog)
+    {
+      struct ActionLogEntry *ale;
+      if (!toLog) return;
+      enter(DBNFO,"tracking::dumpLog");
+      log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
+	  toLog->_class?toLog->_class:"<init>", toLog->pname, 
+	  toLog->object, errno); 
+      while (toLog->logger) {
+	kStringBuffer *logger=toLog->logger;
+	ale=(struct ActionLogEntry*) sString(logger);
+	while ((char*)ale < sHere(logger)) {
+	  if(ale->_errno) 
+	    log(KLOG_CONT,0,"%s!%i>  %s",toLog->pname,ale->_errno, ale->msg);
+	  else log(KLOG_CONT,0,"%s>  %s",toLog->pname,ale->msg);
+	  ale=(struct ActionLogEntry*)((char*)(ale+1)+ale->size);
+	}
+	toLog->logger=logger->prev;
+	cmFree(logsProvider,logger);
+      }
+      leave();
+    }
+
   //! this defines a new 'current action' descriptor.
   /*! the current action has no 'undo' operation and chains back to
    *  the former current action.

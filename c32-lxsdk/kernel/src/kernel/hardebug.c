@@ -43,7 +43,7 @@ kStatus debugHandler(int code, void* data)
       /* for some odd reason, INT 01 was called and no debug register is set... */
       log(KLOG_PANIC,0,"DEBUG exception with detects=%x, config=%x",
 	  getDebugDetects(),getDebugConfig());
-      _dumpLog(kGetAction());
+      kaDumpLog(kGetAction());
       return intleave(FAIL);
     }
 

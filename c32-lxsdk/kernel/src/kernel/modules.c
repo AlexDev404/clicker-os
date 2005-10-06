@@ -150,7 +150,7 @@ kStatus modCreateDefaultSets()
  *///----------------------------------------------------------------
 kdefService* modServiceLoad(kdefService *def)
 {
-  
+  @error=(NULL);
   kdsService *svc=NULL;
   char **iname=NULL;
   int i;
@@ -182,6 +182,7 @@ kdefService* modServiceLoad(kdefService *def)
   for (i=0,iname=&(def->interfaces->name); i<def->nbitf; i++) {
     sign("[%x]",iname);
     anykey();
+    kaStep("processing interface %s:%s",svc->name,*iname);
     if(!(iname=modCheckInterfaces(svc,iname))) {
       errka(0,"trouble with interface #%i",i);
     } else sign(".");
@@ -417,7 +418,7 @@ kStatus modLoad(char *name, kdsModule **target)
   mapped=sfsMap(name,&fullsize);
 
   sign("mapped @ %x\n",mapped);
-  if (!mapped) errka(KLOG_ERROR,KERR_MODMAP,"cannot map\n");
+  if (!mapped) errka(KERR_MODMAP,"cannot map\n");
   if (!(modtype=modCheck(mapped))) { errka(0,"bad module\n");}
   else {
     sfsHeader *sfs=(sfsHeader*)mapped;

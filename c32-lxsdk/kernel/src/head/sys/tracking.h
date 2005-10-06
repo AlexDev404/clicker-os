@@ -73,6 +73,7 @@ void kCancelAction(void);
 //! report a step in the action
 void kaStep(char* format, ...);
 
+void kaDumpLog(struct kAction*action);
 
 
 #ifndef __EXPORTS_C

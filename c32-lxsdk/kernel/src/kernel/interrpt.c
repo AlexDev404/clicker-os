@@ -404,7 +404,7 @@ int irqDefaultHandler (int no, void *data)
 	if ((((excCpuState*)no)->cs&3)==0)
 	  logBackTrace(((excCpuState*)no)->ebp);
 	
-	_dumpLog(kGetAction());
+	kaDumpLog(kGetAction());
 
 	fatal("unexpected interrupt");
 	return intleave(SUCCESS); // just to make the compiler quiet.

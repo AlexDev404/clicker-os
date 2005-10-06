@@ -81,6 +81,8 @@ void kinit()
   int stage=1;
   int i;
 
+  struct kAction kernel_init;
+
   if (getSysGlocals()!=&systemGlocals) {
     SOS_print(KERROR "invalid glocals pointer");
     SOS_exit();
@@ -117,6 +119,8 @@ void kinit()
 
 
   DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
+  
+  kSetAction(&kernel_init,"system initialization");
 
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
@@ -199,6 +203,8 @@ void kinit()
   log(KLOG_LOG,0,"System Initialisation %Ccomplete%C",
 		CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok.\n");
+
+  kCompleteAction();
 
 #ifdef __SYNCHRONIZED_EXIT__
   kprint("--\n"

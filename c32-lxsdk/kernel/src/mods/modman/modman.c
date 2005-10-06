@@ -132,14 +132,19 @@ void modmanEventLoop()
       break;
     case MM_LOAD: {
       char *name=(char*)m.data[0];
+      kAction loading;
+      kSetAction(&loading,"modman: loading request");
       sign("-load-%s- message received\n",name);
       anykey();
       modmanStatus("loading ",name);
       anykey();
       threadShield();
       if (ModulesLoad(name)) modmanStatus("Module load Successfull",NULL);
-      else modmanStatus("Module load failed: ",
-			loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
+      else {
+	modmanStatus("Module load failed: ",
+		     loadfailmsg[(errno<32 || errno>64)?0:errno-32]);
+	kaDumpLog(&loading);
+      }
       threadUnshield();
       modmanRefreshList();
       modmanDisplay(PannelConsole);
