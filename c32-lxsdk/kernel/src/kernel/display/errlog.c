@@ -48,6 +48,7 @@ char *logClass[]={
   "Warning: ",
   "",
   "\x2\x08",
+  "\x2\x08",
 };
 
 extern int nestedexc;
