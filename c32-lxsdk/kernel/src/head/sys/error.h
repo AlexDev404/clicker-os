@@ -26,6 +26,21 @@
 
 #include <c32/errcodes.h>
 
+//! encoding of log priorities ...
+/*! for now, this is just for messages tagging, but in a near future, 
+ *  we should allow filtering (with a more evoluted log server :)
+ */
+typedef enum kErrlevel {
+  KLOG_CONT=-1,    //!< KLOG_LOG, but simply continuing previous entry
+  KLOG_PANIC=0,    //!< This is reserved for system crash reports.
+  KLOG_SEVERE,     //!< used to report a dangerous condition 
+  KLOG_SECURITY,   //!< will be used to report security warnings
+  KLOG_ERROR,      //!< used to report abnormal conditions like bad parameters
+  KLOG_WARNING,    //!< reports some internal weirdness
+  KLOG_LOG,        //!< just adds an entry in the log
+  KLOG_DEBUG,      //!< if you're lost in enter/signs/leaves ...
+  KLOG_LOGDEBUG,   //!< debug about the logs itself (useless unless you debug loggers)
+} kErrlevel;
 
 #ifndef __FLAT_STACK__
 static __inline__ 

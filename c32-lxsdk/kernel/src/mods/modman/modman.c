@@ -148,6 +148,7 @@ void modmanEventLoop()
       threadUnshield();
       modmanRefreshList();
       modmanDisplay(PannelConsole);
+      kCompleteAction();
       break;
     }
     case MM_REMOVE: {

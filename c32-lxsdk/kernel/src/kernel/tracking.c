@@ -46,9 +46,17 @@ struct ActionLogEntry {
   char msg[0];
 };
 
+
+//! all the pages containing the log are returned 
+/*! by invoking this, the action's log is cleared. Note that if the 
+ *  action is nested into another one, 'log pages' from the nesting
+ *  action might get damaged too.
+ */
 void _dropLog(kAction *action)
 {
   enter(DBNFO,"tracking::dropLog");
+
+  log(KLOG_LOGDEBUG,0,"dropping log of %s@%x",action->pname,action->logger);
   while (action->logger) {
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
@@ -72,8 +80,9 @@ void _attachLogger(kAction *current, unsigned reqsize)
   kStringBuffer *sb=cmNew(logsProvider);
   enter(DBNFO,"tracking::attachlog");
   if(current->logger)
-    log(KLOG_DEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
+    log(KLOG_LOGDEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
 	current->pname, current->logger, sb, current->prev);
+  else log(KLOG_LOGDEBUG,0,"new log %x attached to %s",sb,current->pname);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
     max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
@@ -149,7 +158,9 @@ group "ksyms.kAction" {
 	  ale=(struct ActionLogEntry*)((char*)(ale+1)+ale->size);
 	}
 	toLog->logger=logger->prev;
+	log(KLOG_LOGDEBUG,0,"done with logger %x. freeing",logger);
 	cmFree(logsProvider,logger);
+
       }
       leave();
     }
@@ -161,19 +172,20 @@ group "ksyms.kAction" {
   void export("setup") kSetAction(struct kAction *action, char *pname) 
     {
       struct sysGlocals *sg=getSysGlocals();
+      kAction *previous=sg->action;
       enter(DBNFO,"tracking::setaction");
-      action->prev=sg->action;
+      action->prev=previous;
       action->pname=pname;
       action->undo=NULL;
       action->cleaner=NULL;
       action->_class=NULL;
       action->flags=0;
-      if (action->prev) {
-	action->logger=action->prev->logger;
-	action->listen=action->prev->listen;
+      if (previous) {
 	kaStep("[starting %s]",pname);
-	sign("set up action %s@%x, nested in %x with logger %x\n",
-	     pname,action,action->prev,action->logger);
+	action->logger=previous->logger;
+	action->listen=previous->listen;
+	log(KLOG_LOGDEBUG,0,"set up '%s'@%x(log=%x), nested in %s (log=%x)",
+	    pname,action,action->logger,previous?previous->pname:"(noname)",previous->logger);
 	if (action->logger) action->flags=KACTION_NESTED;
       } else {
 	action->logger=NULL;
@@ -227,13 +239,28 @@ group "ksyms.kAction" {
       _discardOperations(current->undo);
       _performOperations(current->cleaner);
 
-      if (current->logger) kaStep("[%s done]",current->pname);
 
       kDropAction();
       previous=kGetAction();
+      /**
+       * note: if the action is nested, what we actually should do is 
+       * rolling back to the state _prior_ the action's start and post the
+       * 'done' message.
+       */
       if (!(current->flags&KACTION_NESTED))
 	_dropLog(current);
-      else previous->logger=current->logger;
+      else {
+	// here we _should_ have previous != NULL 
+	log(KLOG_LOGDEBUG,0,"keeping log of completed [%s] for [%s]",current->pname,previous->pname);
+	while (current->logger!=previous->logger) {
+	  kStringBuffer *logger=current->logger;
+	  current->logger=logger->prev;
+	  sign("action %x still has logger %x",current, current->logger);
+	  cmFree(logsProvider,logger);
+	}
+	if (previous->logger) kaStep("[%s done]",current->pname);
+      }
+
     }
 
 

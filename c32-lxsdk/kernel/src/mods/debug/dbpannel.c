@@ -46,6 +46,7 @@ char * logClasses[]={
   "WARNING ",
   "LOG     ",
   "DEBUG   ",
+  "LOGDEBUG",
 };
 
 int selected=0;
