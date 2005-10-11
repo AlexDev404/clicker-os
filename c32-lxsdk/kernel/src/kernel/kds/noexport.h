@@ -52,6 +52,10 @@ kStatus modUnload(kdsModule *mod);
 kStatus modUnlink(kdsModule *mod);
 kStatus modLink(kdefModule *def, kdsModule *mod, modType type);
 
+kdefService* modServiceLoad(kdefService *def);
+kStatus modRegisterClients(kdsModule *mod,kdefClient *c,int locals);
+kStatus modLoadServer(kdsModule *mod,kdefServer *s);
+
 typedef struct kQueue* (queueCtor)();
 void kdsAsyncServerLoop();
 kStatus modAsyncServer(kdsModule *mod, kdefServer *srv);
@@ -76,6 +80,17 @@ void* _kds_alloc_tree(unsigned size);
 
 kdsBinding *kdsMakeBinding(char *name, dword value, kdsBindingFlag f, 
 			   kdsBinding *tgt);
+
+extern kdsNamer* kdsModules;
+
+#ifdef __DEBUG__
+#define dump_def(x) _dump_def(x)
+#define dump_mod(x) _dump_mod(x)
+#else
+#define dump_def(x)
+#define dump_mod(x)
+#endif
+
 
 #endif
 

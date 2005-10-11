@@ -22,16 +22,18 @@ using "hello":default as hello;
 
 server "hello" {
   on open() {
+    enter(DBINIT,"hello::open");
     kprint("\n\nhello server starting\n");
     kprint("Welcome to %s %i.%i.%i\n",sysname,
 	   sysver,sysev,sysrel);
     if (oldhello) hello=oldhello;
     if (oldbye) bye=oldbye;
-    return SUCCESS;
+    return intleave(SUCCESS);
   }
   on close() {
+    enter(DBINIT,"hello::close");
     kprint("hello server closing\n");
-    return SUCCESS;
+    return intleave(SUCCESS);
   }
 
   implements default {

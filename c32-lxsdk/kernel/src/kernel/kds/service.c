@@ -87,11 +87,9 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
     }
   } else sign("cannot find a target-namer\n");
   if (target && me) kdsFree(target->dom,me);
-  errlog (KLOG_ERROR,KDSE_NOPATH,"cannot find a target-namer for service %s\n",
-	  path);
+  errka(KDSE_NOPATH,"cannot find a target-namer for service %s\n",path);
 }
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(X) __FAIL_DEFAULT(X)
+
 //------------------------------------------------------------------------
 //! Adds an interface to a service
 /*! Makes the binding between "name" and "itf" in the interfaces set of 
@@ -129,8 +127,8 @@ kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode)
     case KDSS_RELEASEREAD: kReleaseRead(&(itf->sharer)); break;
     case KDSS_GETWRITE: 
       /*      log(KLOG_DEBUG,0,"(wr)itf: {okread=%i, okwrite=%i, reading=%i, writing=%i}",
-	  itf->sharer.okread.cnt, itf->sharer.okwrite.cnt,
-	  itf->sharer.readers, itf->sharer.writing);
+	      itf->sharer.okread.cnt, itf->sharer.okwrite.cnt,
+	      itf->sharer.readers, itf->sharer.writing);
       */
       kAccessWrite(&(itf->sharer)); break;
     case KDSS_RELEASEWRITE: kReleaseWrite(&(itf->sharer)); break;

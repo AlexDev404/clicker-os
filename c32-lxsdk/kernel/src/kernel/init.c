@@ -118,10 +118,8 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|/*DBKDS|*/DBALLOC|DBPAGING);
   
-  kSetAction(&kernel_init,"system initialization");
-
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
 
@@ -151,6 +149,7 @@ void kinit()
   while (initLevel<INIT_AFTER) {
     for (i=0;modinitTab[i].modname;i++) {
       if (modinitTab[i].priority==initLevel && modinitTab[i].init) {
+	kSetAction(&kernel_init,"system initialization");
 	kprint ("o %s ...",modinitTab[i].modname);
 	anykey();
 	if (!modinitTab[i].init(initLevel)) {
@@ -159,10 +158,10 @@ void kinit()
 	  error("modinit failure");
 	}
 #ifdef __PARANOIA__
-    if (getSysGlocals()->_DbTop!=1) {
-      kprint(KERROR "unbalanced enter/leave\n");
-      fatal("bad init: unbalanced enter/leave");
-    }
+	if (getSysGlocals()->_DbTop!=1) {
+	  kprint(KERROR "unbalanced enter/leave\n");
+	  fatal("bad init: unbalanced enter/leave");
+	}
 #endif
 	if (modinitTab[i].check) {
 	  kprint(" testing ...");
@@ -173,15 +172,17 @@ void kinit()
 	  }
 	}
 #ifdef __PARANOIA__
-    if (getSysGlocals()->_DbTop!=1) {
-      kprint(KERROR "unbalanced enter/leave\n");
-      fatal("bad init: unbalanced enter/leave");
-    }
+	if (getSysGlocals()->_DbTop!=1) {
+	  kprint(KERROR "unbalanced enter/leave\n");
+	  fatal("bad init: unbalanced enter/leave");
+	}
 #endif
+	kCompleteAction();
 	kprint("%Cdone%C.\n",CON_COLOR(LGREEN,BLACK),CON_COLOR(LGREY,BLACK));
       }
     }
     
+
     //    paranoia_init_check();
 
     initLevel=_minLevel(initLevel);
@@ -204,7 +205,6 @@ void kinit()
 		CON_COLOR(LCEYLAN,BLACK),CON_COLOR(LGREY,BLACK));
   sign("ok.\n");
 
-  kCompleteAction();
 
 #ifdef __SYNCHRONIZED_EXIT__
   kprint("--\n"

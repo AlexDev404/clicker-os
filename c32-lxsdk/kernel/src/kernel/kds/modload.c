@@ -8,11 +8,14 @@
  ** pype -11.8.3 : MDEP kext handler added, including no-loop safeguard.
  ** pype -28.1.4 : mrhyde notification for thread kills.
  *****************************************************************************/
-#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
-#define __SYS__SCHEDULER_EVENTS_PREFIX(x) thread##x
-#include <api/kthread.api>
+@plugin "client.pl"
+extern client "sys.scheduler":events as thread;
+extern client "sys.files":map as sfs;
+#include <sys/modules.h>
 #include <sys/kalloc.h>
-#define __KDS2__
+#include <sys/kds.h>
+
+#include "noexport.h"
 
 //--------------------------------------------------------------
 //! Check this is truly a module
@@ -106,8 +109,7 @@ void *modPlace(void *file, modType type)
   return xleave(target);
 }
 
-#ifdef __DEBUG__
-void static _dump_def(kdefModule *def)
+void _dump_def(kdefModule *def)
 {
    sign("--- kdefModule @ %x ---\n",def);
    if (def) {
@@ -124,9 +126,7 @@ void static _dump_def(kdefModule *def)
 
 }
 
-#define dump_def(x) _dump_def(x)
-
-void static _dump_mod(kdsModule *mod)
+void _dump_mod(kdsModule *mod)
 {
     sign("--- kdsModule @ %x ---\n",mod);
     if (mod) {
@@ -143,12 +143,6 @@ void static _dump_mod(kdsModule *mod)
     }
 
 }
-
-#define dump_mod(x) _dump_mod(x)
-#else
-#define dump_def(x)
-#define dump_mod(x)
-#endif
 //---------------------------------------------------------------------------
 //! removes the symbols exported by this module.
 /*! sorry, folks: if you planned to use KDS for TSR informations, you'll

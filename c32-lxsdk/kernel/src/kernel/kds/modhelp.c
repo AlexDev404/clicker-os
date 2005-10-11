@@ -304,10 +304,10 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
     anykey();
     for(j=0,mname=iname+2;j<itf->nbmethods && *mname;j++,mname++)
       if(!kdsGetMethod(itf,*mname)) {
-	errsign(KERR_MODMTHD,"bad method %s\n",*mname);
+	errka(KERR_MODMTHD,"bad method %s\n",*mname);
       } else sign(".");
     if (j<itf->nbmethods || *mname) 
-      errsign(KERR_MODMTHD,"wrong methods count\n");
+      errka(KERR_MODMTHD,"wrong methods count\n");
   }
   else {
     kdsInterface *up;
@@ -325,11 +325,11 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
       up=kdsGetInterface(svc,*(iname+1),KDSS_NONE);
       sign("checking %x...\n",up);
       if (!up) 
-	errsign(KERR_MODBASEITF,"cannot find %s\n",*(iname+1));
+	errka(KERR_MODBASEITF,"cannot find %s\n",*(iname+1));
     } else up=NULL;
 
     if (!(itf=kdsInterfaceCtor(j,up)))
-      errsign(KERR_MODUNKNOWN,"cannot create interface\n");
+      errka(KERR_MODUNKNOWN,"cannot create interface\n");
 
     sign("interface created: adding methods");
     for(mname=iname+2,j=0;*mname;mname++) {
@@ -344,7 +344,7 @@ char **modCheckInterfaces(kdsService *svc,char **iname)
     sign("\nadding to service\n");
     interned=kdsIntern(svc->dom,*iname);
     if (!kdsAddInterface(svc,interned,itf)) 
-      errsign(KERR_MODUNKNOWN,"something wrong :(\n");
+      errka(KERR_MODUNKNOWN,"something wrong :(\n");
 
     kdsValidate(svc->dom,interned);
   }

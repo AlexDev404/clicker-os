@@ -116,8 +116,8 @@ void* export("userAddress") userAddress(word selector, dword target, int size, i
 	   selector, target, target+size-1, l);
   sign("translated to %x\n",offset+target);
   
-  leave();
-  return (void*) offset+target;
+  
+  return xleave((void*) offset+target);
 
 }
 #undef __FAIL_LEAVE

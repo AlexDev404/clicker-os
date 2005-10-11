@@ -167,7 +167,7 @@ kdefService* modServiceLoad(kdefService *def)
     
     sign("building up service.\n");
     p=(kdsPolicy*)kdsLookup(kdsPolicies,def->policy,NULL).ptr;
-    if (!p) errka(KERR_MODPOLICY,"unkonwn policy\n");
+    if (!p) errka(KERR_MODPOLICY,"unknown policy\n");
     interned=kdsIntern(kdsPolicies->dom,def->name);
     if (!(svc=kdsSvcCtor(interned,p))) {
       kdsDiscard(kdsPolicies->dom, interned);
@@ -182,7 +182,7 @@ kdefService* modServiceLoad(kdefService *def)
   for (i=0,iname=&(def->interfaces->name); i<def->nbitf; i++) {
     sign("[%x]",iname);
     anykey();
-    kaStep("processing interface %s:%s",svc->name,*iname);
+    sign("processing interface %s:%s",svc->name,*iname);
     if(!(iname=modCheckInterfaces(svc,iname))) {
       errka(0,"trouble with interface #%i",i);
     } else sign(".");
@@ -372,7 +372,7 @@ kStatus modInit()
   return intleave(ok);
 }
 
-#include "kds/modload.c"
+//#include "kds/modload.c"
 
 extern int initLevel;
 
