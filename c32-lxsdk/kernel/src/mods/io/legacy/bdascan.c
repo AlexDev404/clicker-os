@@ -10,6 +10,7 @@
 @plugin "client.pl","driver.pl","list.pl"
 
 client "sys.iobroker":manager as io;
+using "dev.input":events as basic_input;
 
 
 #include <sys/io.h>

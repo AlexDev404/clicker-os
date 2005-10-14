@@ -11,6 +11,7 @@
 @plugin "client.pl"
 extern client "sys.scheduler":events as thread;
 extern client "sys.files":map as sfs;
+
 #include <sys/modules.h>
 #include <sys/kalloc.h>
 #include <sys/kds.h>
@@ -84,6 +85,7 @@ void *modPlace(void *file, modType type)
 
 #ifdef __MOD_V1_1__
   memcpy(target,file+head->body,sfs->lsize);
+#error "using obsolete KMOD-1.1 format "
 #else
   memcpy(target,file+head->body,head->bodysz);
   memset(target+head->bodysz,0,head->runsize-head->bodysz);
@@ -355,12 +357,10 @@ kStatus modLink(kdefModule *def, kdsModule *mod, modType type)
     anykey();
   }
 
-#ifdef __KDS2__
   sign("processing automatic importations");
   anykey();
   if (def->autosyms && !modExportSymbols(mod,def->autosyms,KMOD_STAGE_AUTO))
     return intleave(FAIL);
-#endif
 
   sign("registering clients (starting @ %x...)\n",def->clients);
   dump_def(def);
