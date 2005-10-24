@@ -13,6 +13,13 @@ my $outname=".exports";
 $outname=$ENV{CMSYMBOLS_EXPORT_FILE} if 
   exists $ENV{CMSYMBOLS_EXPORT_FILE};
 
+# note: the service declaration will behave differently depending on whether
+#  'recursive' appears in CMSYMBOLS_OPTIONS environment variable or not.
+#  for instance, within the kernel, it's interesting to have base interface
+#  declared automatically, while a module that just wants to use the interface
+#  and expects base declarations to be already there might be happy with the
+#  declaration of the sole interface it will use.
+
 open OUT,">$outname.c" or die "cannot create exports.c";
 
 my @files=@ARGV;
@@ -251,9 +258,10 @@ sub write_services {
     push @structure, "   kdefService h$svc;";
 
     # from the collection of interfaces in $all_services{$s}, we need to extract a list
-    # of interfaces we will declare (recursing base classes if needed.    
+    # of interfaces we will declare (recursing base classes if needed).
     my @interfaces=();
     if (!($ENV{CMSYMBOLS_OPTIONS}=~/recursive/)) {
+      print STDERR "services recursion disabled by CMSYMBOLS_OPTIONS\n";
       @interfaces=(keys %{$all_services{$s}});
     } else {
       foreach $i (keys %{$all_services{$s}}) {
@@ -270,16 +278,16 @@ sub write_services {
 
     push @values,    "   h$svc\: { name:\"$s\", policy:\"$policy\", ".
       ($#interfaces+1)."},";
-
-
-
+    
+    
+    
     foreach $i (@interfaces) {
       my $base=$kdsidl{"base-$s:$i"};
-
+      
       push @structure, "    kdefInterface i$svc\_$itf;";
       push @values,    "    i$svc\_$itf : {\"$i\", ".($base?"\"$base\"":'NULL')." },";
       my @methods=split /,/,$kdsidl{"$s:$i"};
-
+      
       # recurse through the description of base interfaces
       # and arranges the methods list so that top-level interface appears first.
       # note that we will *only* do that if we aren't declaring services recursively

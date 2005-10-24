@@ -40,16 +40,15 @@ kStatus kresCheck(kresSegment *seg,word rid)
   kStatus ok=FAIL;
   kResource *r;
   if ((rid >= seg->avl) || !(seg->handle[rid].state & KRES_USED)) {
-    log (KLOG_LOG,0,"asked for rid=%x in resource segment %x while max is %x\n"
-	"resource state is %s", (int)rid,seg,(int)seg->avl,
-	(rid<seg->avl)?"unused":"illegal"
-	 );
+    seterrno(KERR_NOENT);
+    kaStep("asked for rid=%x in resource segment %x while max is %x\n"
+	   "resource state is %s", (int)rid,seg,(int)seg->avl,
+	   (rid<seg->avl)?"unused":"illegal");
     sign("asked for rid=%x in resource segment %x while max is %x\n"
-	"resource state is %s", (int)rid,seg,(int)seg->avl,
-	(rid<seg->avl)?"unused":"illegal"
+	 "resource state is %s", (int)rid,seg,(int)seg->avl,
+	 (rid<seg->avl)?"unused":"illegal"
 	 );
     anykey();
-    seterrno(KERR_NOENT);
   }
   else {
     r=seg->handle+rid;
@@ -69,31 +68,33 @@ kStatus kresCheck(kresSegment *seg,word rid)
  *///-----------------------------------------------------------------
 kStatus kresCallHandler(kresParams *p)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) intleave(-1)
-
+  @error=(-1);
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
   kresClass *_class;
   kAction syscall;
   kStatus result;
 
   enter(DBMISC|DBSCALL,"kResource::sysCallHandler");
+  kSetAction(&syscall,"syscall");
+  kaStep("SYSCALL resource %i, method %i:",p->rid,p->mid);
   
-  sign("SYSCALL resource %i, method %i:",p->rid,p->mid);
-
-  if (!kresCheck(seg,p->rid)) errlog(KLOG_LOG,0,"resource check failed");
-
+  if (!kresCheck(seg,p->rid)) errka(0,"resource check failed");
   _class=seg->handle[p->rid]._class;
   sign("target rid %i of class %s\n",p->rid,_class?_class->id:"<no class>");
   if (!_class || _class->nbMethods <= p->mid) 
-    errlog(KLOG_LOG,KERR_MCODE,"invalid mID %i (max=%i) for resource %i",
-	   p->mid,_class->nbMethods,p->rid);
+    errka(KERR_MCODE,"invalid mID %i (max=%i) for resource %i",
+	  p->mid,_class->nbMethods,p->rid);
+  
   sign("calling method %i[%x] on object %x",
        p->mid, _class->method[p->mid], seg->handle[p->rid].descr);
-  kSetAction(&syscall,"syscall");
+  
   result=_class->method[p->mid](seg->handle+p->rid,p);
   kCompleteAction();
   return intleave(result);
+
+  @error {
+    kCancelAction();
+  }
 }
 
 group "ksyms" {
