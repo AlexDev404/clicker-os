@@ -18,34 +18,37 @@ vaddr_t _get_window(unsigned size)
 
 kStatus init()
 {
+  kAction streams_test;
   vaddr_t swin_va=_get_window(4);
   vaddr_t rwin_va=_get_window(4);
   ksBox *box;
   ksWin *rwin, *swin;
   int i;
 
-  log(KLOG_DEBUG,0,"windows at %x(r) and %x(s)",rwin_va,swin_va);
+  enter(DBINIT,"streams test");
+
+  kaSetAction(&streams_test, "kernel streams test");
+  kaStep("windows at %x(r) and %x(s)",rwin_va,swin_va);
   box=ksCreateBox(10);
 
-  log(KLOG_DEBUG,0,"box created at %x",box);
-  if (!box) return FAIL;
-  rwin=ksAttachReader(rwin_va,4,box,KPORT_INVALID);
-  log(KLOG_DEBUG,0,"receiver at %x using window @%x",rwin,rwin->vaddr);
-  if (!rwin) return FAIL;
-  swin=ksAttachWriter(swin_va,4,box,KPORT_INVALID);
-  log(KLOG_DEBUG,0,"emitter  at %x using window @%x",swin,swin->vaddr);
-  if (!swin) return FAIL;
+  if (!box || !rwin || !swin) errkancel(0,"couldn't create a box");
+  kaStep("box created at %x",box);
 
+  rwin=ksAttachReader(rwin_va,4,box,KPORT_INVALID);
+  if (!rwin) errkancel(0,"couldn't attach rwin %x to box %x",rwin, box);
+  kaStep("receiver at %x using window @%x",rwin,rwin->vaddr);
+  
+  swin=ksAttachWriter(swin_va,4,box,KPORT_INVALID);
+  if (!swin) errkancel(0,"couldn't attach swin %x to box %x",swin, box);
+  kaStep("emitter  at %x using window @%x",swin,swin->vaddr);
 
   {
     char* sbuf=a2l(swin_va);
     char* rbuf=a2l(rwin_va);
 
-
     skiplevel=-1;
     DbPid=kCurrentTask();
 
-    enter(DBINIT,"streams test");
     sign("ready to perform streams test @%x->@%x\n",swin->vaddr,rwin->vaddr);
     anykey();
     seterrno(0);
@@ -71,21 +74,21 @@ kStatus init()
       switch (i%3) {
       case 0:
 	if (strcmp(rbuf,"hello")) 
-	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf,"hello");
+	  kaStep("data mismatch (+0): '%s' <> '%s'",rbuf,"hello");
 	if (strcmp(rbuf+PG_SIZE,"world")) 
-	  log(KLOG_ERROR,0,"data mismatch (+0): '%s' <> '%s'",rbuf+PG_SIZE,"world");
+	  kaStep("data mismatch (+0): '%s' <> '%s'",rbuf+PG_SIZE,"world");
 	break;
       case 1:
 	if (strcmp(rbuf," ^_^ ")) 
-	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf," ^_^ ");
+	  kaStep("data mismatch (+1): '%s' <> '%s'",rbuf," ^_^ ");
 	if (strcmp(rbuf+PG_SIZE,"hello")) 
-	  log(KLOG_ERROR,0,"data mismatch (+1): '%s' <> '%s'",rbuf+PG_SIZE,"hello");
+	  kaStep("data mismatch (+1): '%s' <> '%s'",rbuf+PG_SIZE,"hello");
 	break;
       case 2:
 	if (strcmp(rbuf,"world")) 
-	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf,"world");
+	  kaStep("data mismatch (+2): '%s' <> '%s'",rbuf,"world");
 	if (strcmp(rbuf+PG_SIZE," ^_^ ")) 
-	  log(KLOG_ERROR,0,"data mismatch (+2): '%s' <> '%s'",rbuf+PG_SIZE," ^_^ ");
+	  kaStep("data mismatch (+2): '%s' <> '%s'",rbuf+PG_SIZE," ^_^ ");
 	break;
       }
       sign("- data read ok\n");
@@ -100,8 +103,8 @@ kStatus init()
     }
   }
 
-  log(KLOG_DEBUG,0,"done %i swaps with errno=%i [%i:%i:%i]",
-      i,errno,box->swrite,box->sread, box->eread);
+  kaStep("done %i swaps with errno=%i [%i:%i:%i]",
+	 i,errno,box->swrite,box->sread, box->eread);
   sign("done %i swaps with errno=%i [%i:%i:%i]",
        i,errno,box->swrite,box->sread, box->eread);
   anykey();
