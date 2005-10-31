@@ -92,6 +92,14 @@ sub handle_error_block {
   $code->content(0,"__errorpl_handler:");
   $ctx->wrinit($fdepth-1,"#undef __FAIL_RETURN(x)\n".
 	      "#define __FAIL_RETURN(x) do {(void)x; goto __errorpl_handler;} while(0)");
+  ## \todo:
+  ## retrieve some 'onerror' information from the context dictionnary and
+  ## outputs it at fini of the @error block. E.g. the 'resource.pl' plugin
+  ## might want to have 'if (this) kfree(this)' on create method errors...
+  ## It might also want to know whether such a code block has been issued
+  ## (because of user-typed @error {...}), or if it should request the block
+  ## to be written.
+
   $ctx->wrfini($fdepth-1,"#undef __FAIL_RETURN(x)\n".
 	       "#define __FAIL_RETURN(x) return x\n");
   $ctx->wrfini(0,"return __FAIL;");

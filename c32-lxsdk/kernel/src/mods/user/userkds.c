@@ -98,10 +98,12 @@ kStatus _ensureImporter() {
 	newclass->method[i]=__resource->_class->method[0];
 	sign("[%x]",newclass->method[i]);
       }
+      /** explicitly altering CM variable due to the nature of kdsstub */
       __resource->_class=newclass;
       
     }
     sign("all done ^-^\n");
+    leave();
   }
 
   destroy() {
