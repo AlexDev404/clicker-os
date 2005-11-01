@@ -17,26 +17,28 @@
 
 # errsign(...), errlog(...)
 #   leave a message on the debug/log console and branch to error code
-
+use strict;
 use Tokens::Filter;
 use Tokens::Context;
+use Tokens::Onerror;
 
 $ENV{C32QUIET} or print STDERR "[error.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+my $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
 
+my ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup)=Tokens::Onerror::import();
 
 my $ctx=new Tokens::Context('error');
 $ctx->sethook(\&onerror,'@error');
 $ctx->sethook(\&justexit,'xleave');
-
-true;
+$ctx->sethook(\&useonerror,'errsign','errka','errkancel','errlog');
+return 1;
 
 my $err_id=1;
 
 sub retrieve_function_context {
   my $tagname=shift;
   my $d=$ctx->depth();
-  $QUIET or print STDERR "context '$context->{name}' has depth $d\n";
+  $QUIET or print STDERR "context '$main::context->{name}' has depth $d\n";
   $d or die "cannot have '$tagname' at toplevel!\n";
 
   my $function=$ctx->depth($d-1);
@@ -48,6 +50,14 @@ sub retrieve_function_context {
     $QUIET or print STDERR "[$d] was naked: $function->{naked}";
   }
   return ($d, $function);
+}
+
+
+sub useonerror {
+  
+  print STDERR "[error.pl] \@error block is now requested by @_\n";
+  Tokens::Onerror::useit();
+  return 1;
 }
 
 
@@ -89,9 +99,9 @@ sub handle_error_block {
 
   $QUIET or print STDERR "\@error used to define error handling block on ".$code->show." \n";
 
-  $code->content(0,"__errorpl_handler:");
-  $ctx->wrinit($fdepth-1,"#undef __FAIL_RETURN(x)\n".
-	      "#define __FAIL_RETURN(x) do {(void)x; goto __errorpl_handler;} while(0)");
+  print STDERR "[error.pl]target=$FailReturnTarget\n";
+  $code->content(0,"$FailReturnTarget:");
+  $ctx->wrinit($fdepth-1,$FailReturnSetup);
   ## \todo:
   ## retrieve some 'onerror' information from the context dictionnary and
   ## outputs it at fini of the @error block. E.g. the 'resource.pl' plugin
@@ -99,9 +109,13 @@ sub handle_error_block {
   ## It might also want to know whether such a code block has been issued
   ## (because of user-typed @error {...}), or if it should request the block
   ## to be written.
+  if (Tokens::Onerror::getstate() ne 'none') {
+    print STDERR "[error.pl]: pasting prepared error recovery code\n";
+    $ctx->write(0,Tokens::Onerror::listall());
+  }
 
-  $ctx->wrfini($fdepth-1,"#undef __FAIL_RETURN(x)\n".
-	       "#define __FAIL_RETURN(x) return x\n");
+  
+  $ctx->wrfini($fdepth-1,$FailReturnCleanup);
   $ctx->wrfini(0,"return __FAIL;");
   return 1;
 }
@@ -116,7 +130,7 @@ sub onerror {
   if ($mode eq 'INSTR') {
     if ($code->match(0,qw(THIS OPER:= LIST))) {
 
-      $QUIET or print STDERR "@error used to set error value on";
+      $QUIET or print STDERR "\@error used to set error value on";
       &seterrval($code->content(2),@f);
       $code->content(0,'','','');
       return 0;

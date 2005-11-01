@@ -6,6 +6,7 @@
 #include <sys/streams.h>
 #include <mem/paging.h>
 #include <mem/pgareas.h>
+#include <sys/tracking.h>
 
 vaddr_t _get_window(unsigned size)
 {
@@ -27,7 +28,7 @@ kStatus init()
 
   enter(DBINIT,"streams test");
 
-  kaSetAction(&streams_test, "kernel streams test");
+  kSetAction(&streams_test, "kernel streams test");
   kaStep("windows at %x(r) and %x(s)",rwin_va,swin_va);
   box=ksCreateBox(10);
 

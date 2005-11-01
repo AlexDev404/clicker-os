@@ -1,6 +1,7 @@
 use Tokens::Filter;
 use Tokens::Context;
 use Tokens::Initialize;
+use Tokens::Onerror;
 
 $ENV{C32QUIET} or print STDERR "[resource.pl]";
 $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
@@ -9,8 +10,10 @@ my $ctx=new Tokens::Context('RESOURCE');
 
 $ctx->sethook(\&resource_block_hook,'@resource');
 $ctx->wrinit(0,"#include <api/kernel.api>","#include <sys/global.h>",
+	     "#include <api/process.sym>",
 	     "#include <syscall.h>","#include <sys/resource.h>",
 	    "#include <sys/kalloc.h>");
+my ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup)=Tokens::Onerror::import();
 
 return true;
 
@@ -141,7 +144,28 @@ sub return_hook {
   }
 }
 
+sub terminate_resource_ctor {
+  my $state=Tokens::Onerror::getstate();
+  print STDERR "[resource.pl] onerror state is $state at end of resource ctor.\n";
+  if ($state eq 'requested') {
+    print STDERR "resource ctor has unwritten 'onerror' data.\n";
+    $ctx->wrinit(0,$FailReturnSetup);
+    $ctx->wrfini(0,$FailReturnCleanup);
+    $ctx->wrfini(0,$FailReturnTarget.":{",
+		 &Tokens::Onerror::listall(),
+		 "return NULL;","}");
+  } else {
+    print STDERR "resource ctor's onerror data already written (or useless).\n";
+  }
+  
+  $ctx->wrfini(0,"}", "__resource->state=KRES_USED; __resource->descr=this;",
+	       "return this;")
+    if defined $context->{upper}->{resource_private};
+}
 
+# called for @resource:create() function's block. 
+# prepare the resource object, setup aliases for private members
+# and write code to access user-passed arguments.
 sub resource_ctor {
   my ($mode, $tagname)=@_;
   my $code=new Tokens::Filter((@_)[2,3]);
@@ -157,7 +181,7 @@ sub resource_ctor {
   if (defined $private) {
     $ctx->wrinit(0,"$private *this=kalloc(KMEM_USER,sizeof($private));");
     $ctx->write(0,"if (!this) return NULL;"," else {","\n");
-    $ctx->wrfini(0,"}", "__resource->state=KRES_USED; __resource->descr=this;","return this;");
+#    $ctx->wrfini(0,"}", "__resource->state=KRES_USED; __resource->descr=this;","return this;");
   }
 
 
@@ -167,6 +191,9 @@ sub resource_ctor {
 		 "(kResource* __resource, kresParams* __params)");
   $ctx->disable('create','destroy','private','method');
   $resource->{resource_ctor}='yes';
+
+  &Tokens::Onerror::insert('/* resource.pl cleanup */','if (this) kfree(this);');
+  $context->{whendone}=\&terminate_resource_ctor;
 }
 
 sub resource_dtor {

@@ -3,7 +3,7 @@
  **--------------------------------------------------------------**
  ** Initial release: pype, not released yet.                     **
  *****************************************************************/
-@plugin "resource.pl","list.pl","client.pl"
+@plugin "resource.pl","list.pl","client.pl","error.pl"
 
 using "sys.binterpreter":program as prog;
 
@@ -26,7 +26,7 @@ kStatus _ensureImporter() {
   if (!getImporter()) {
     if ((cl=moFindClass("import"))) {
       moImportInit params={size:512};
-      moImportObject *importer=cl->create(cl,&params);
+      moImportObject *importer=(moImportObject*)cl->create(cl,&params);
       
       return importer!=NULL;
     } else return FAIL;
@@ -187,6 +187,7 @@ kStatus _ensureImporter() {
 	case KDS_SERIAL:
 	case KDS_ATOMIC|KDSA_POINTER:
 	  target=val.i;
+	  len=0;
 	  break;
 	case KDS_ATOMIC|KDSA_ALPHA:
 	  // we assume we received a mapping of the remote string
@@ -201,11 +202,19 @@ kStatus _ensureImporter() {
 	case KDS_SET:
 	  // now, if the user wishes, we can enter the set later.
 	  child=val.set;
+	  target=0;
+	  len=0;
 	  break;
 	case KDS_OBJECT:
 	  // we should store the recognizer or something alike :P
+	  target=0;
+	  len=0;
 	  break;
-	default:break;
+
+	default:
+	  target=0;
+	  len=0;
+	  break;
 	  
        }
      leave();
