@@ -2,23 +2,33 @@
 
 #include <sys/streams.h>
 
-enum kernelStreamModes {
+enum ksModes {
     KS_BUILDING=0, //!< if we want to attach to existing vaddr.
     KS_READER=1,
     KS_WRITER=2,
 };
 
-enum kernelReadStreamOps {
-  KS_CHECK=1,
-  KS_DISMISS=2,
-  KS_PREPARE=4,
-  KS_SUBMIT=8,
-  KS_WAIT=16,
+
+enum ksCommonOps {
+  KS_NOOP=0,
+  KS_SEND=1,    //!< delivers a message on the port
+  KS_RECV=2,    //!< receive a message through the port
+  KS_READING=4,
+  KS_WRITING=8,
+  KS_OPERATION=0x0f,
 };
 
-enum kernelWriteStreamOps {
+enum ksReadOps {
+  KS_CHECK=4,   //!< check more pages
+  KS_WAIT4=5,   //!< wait for more pages
+  KS_DISMISS=6, //!< dismiss pages
+  KS_EXPORT=7,  //!< not yet available.
+};
 
-}
+enum ksWriteOps {
+  KS_PREPARE=8,
+  KS_SUBMIT=9,
+};
 
 vaddr_t _get_window(unsigned size)
 {
@@ -77,4 +87,58 @@ kPort _retrieve_port(unsigned port_resource_port)
       }
     }
   }
+
+
+  /*! return value will be a pointer into args on the 'failed' instruction,
+   *  or the value of args.length if all the operations completed succesfully.
+   */
+  method unsigned reading(unsigned operations, @uout(unsigned*) args,
+			  @out kPort replyto)
+    {
+      @error=(i);
+      unsigned i=0;
+      enter(DBSCALL,"kstream::read");
+      sign("operating on box@%x, win@%x",box,win);
+      if (mode!=KS_READER) errka(KERR_STREAM_WRONGMODE,"not reader");
+      while(operations) {
+	sign("to do: %x (%i/%i)",operations,i,args.length);
+	switch(operations&KS_OPERATION) {
+	case KS_NOOP:
+	  break;
+	case KS_SEND:
+	  if (args.length-i < 4) 
+	    errka(KERR_PARAM,"only %i args left for KS_SEND",args.length-i);
+	  if (!kpSend(port,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
+	  i+=4;
+	  break;
+	case KS_RECV:
+	  if (args.length-i < 4) 
+	    errka(KERR_PARAM,"only %i args left for KS_RECV",args.length-i);
+	  replyto=kpReceive(port,(struct _Msg*)args+i);
+	  i+=4;
+	  break;
+	case KS_CHECK:
+	  if (args.length-i<2) errka(KERR_PARAMS,"no args left for KS_CHECK");
+	  if ((args[i+1]=ksCheck(box,win,args[i]))==-1) errka(0,"KS_CHECK failed");
+	  i+=2;
+	  break;
+	case KS_WAIT4:
+	  if (args.length-i<1) errka(KERR_PARAMS,"no args left for KS_WAIT4");
+	  if (!ksWaitFor(box,win,args[i])) errka(0,"KS_WAIT4 failed");
+	  i++;
+	  break;
+	case KS_DISMISS:
+	  if (args.length-i<1) errka(KERR_PARAMS,"no args left for KS_DISMISS");
+	  if (ksDismiss(box,win,args[i])==-1) errka(0,"KS_DISMISS failed");
+	  i++;
+	  break;
+	default:
+	  errka(KERR_WRONGMODE,"unsupported action %1x in reader mode",
+		operations&KS_OPERATION);
+	}
+	operations=operations >> 4;
+      }
+      return intleave(i);
+    }
+  
 }
