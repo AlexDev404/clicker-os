@@ -5,8 +5,7 @@ use Tokens::Filter;
 use Tokens::Context;
 use Tokens::Initialize;
 
-$ENV{C32QUIET} or print STDERR "[client.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+$QUIET=main::quiet("client.pl");
 
 my $export_file_name=".exports";
 $export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}

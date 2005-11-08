@@ -26,8 +26,7 @@
 use Tokens::Filter;
 use Tokens::Context;
 
-$ENV{C32QUIET} or print STDERR "[list.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+$QUIET=main::quiet("list.pl");
 
 my $ctx=new Tokens::Context("LIST");
 

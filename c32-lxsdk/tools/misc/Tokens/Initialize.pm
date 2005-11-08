@@ -19,7 +19,7 @@ my @declarations=();
 return 1;
 
 sub import {
-  $ENV{C32QUIET} or print STDERR "[Tokens::Initialize]";
+  main::quiet("Tokens::Initialize");
 }
 
 sub insert {

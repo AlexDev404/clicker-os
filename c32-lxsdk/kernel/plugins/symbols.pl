@@ -3,8 +3,8 @@
 use Tokens::Filter;
 use Tokens::Context;
 
-$ENV{C32QUIET} or print STDERR "[symbol.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+
+$QUIET=main::quiet("symbols.pl");
 
 my $ctx=new Tokens::Context('symbols');
 $ctx->sethook(\&group_block_hook,'group');

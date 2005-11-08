@@ -11,6 +11,7 @@
 #include <mem/momsg.h>
 #include <koLib/bitfield.h>
 
+
 typedef enum moClassMode {
   MOCLASS_SINGLETON,  //!< no cloning of any kind. single class structure system wide
   /*!< singleton classes are usually used by system memory class such as

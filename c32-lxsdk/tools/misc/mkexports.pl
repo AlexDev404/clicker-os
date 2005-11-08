@@ -182,7 +182,8 @@ sub write_implements {
       $i =~ /([^:]*):(.*)/;
       my ($svc,$itf,$base)=($1,$2,$kdsidl{"base-$i"});
 
-      print STDERR "(server $s) $i uses base '$base'\n";
+      print STDERR "(server $s) $i uses base '$base'\n"
+	if $base;
       while ($base) {
 	print STDERR "processing base interface $base for server $s $i\n";
 	unshift @methods,split /,/,$kdsidl{"$svc:$base"};
@@ -251,8 +252,9 @@ sub write_services {
 
   foreach $s (@services) {
     my $itf=1;
-    print STDERR "policy for $s is '". $kdsidl{"policy-$s"}."'\n";
     my $policy=$kdsidl{"policy-$s"};
+    print STDERR "[mkexport] policy for $s is '$policy'\n" 
+      if $policy ne 'default';
 
     $policy='default' if !$policy;
     push @structure, "   kdefService h$svc;";
@@ -261,7 +263,7 @@ sub write_services {
     # of interfaces we will declare (recursing base classes if needed).
     my @interfaces=();
     if (!($ENV{CMSYMBOLS_OPTIONS}=~/recursive/)) {
-      print STDERR "services recursion disabled by CMSYMBOLS_OPTIONS\n";
+      #print STDERR "services recursion disabled by CMSYMBOLS_OPTIONS\n";
       @interfaces=(keys %{$all_services{$s}});
     } else {
       foreach $i (keys %{$all_services{$s}}) {

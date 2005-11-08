@@ -1,6 +1,7 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=$(RECODE)user.c $(RECODE)prog.c $(RECODE)binterpr.c $(RECODE)userkds.c
+modsources=$(RECODE)user.c $(RECODE)prog.c $(RECODE)binterpr.c \
+	   $(RECODE)userkds.c $(RECODE)userstrm.c
 modothers=
 module=user
 modcflags = -O3 -fno-builtin $(C32TARGET)

@@ -3,9 +3,7 @@ use Tokens::Context;
 use Tokens::Initialize;
 use Tokens::Onerror;
 
-$ENV{C32QUIET} or print STDERR "[resource.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
-
+$QUIET=main::quiet('resource.pl');
 my $ctx=new Tokens::Context('RESOURCE');
 
 $ctx->sethook(\&resource_block_hook,'@resource');
@@ -146,14 +144,15 @@ sub return_hook {
 
 sub terminate_resource_ctor {
   my $state=Tokens::Onerror::getstate();
-  print STDERR "[resource.pl] onerror state is $state at end of resource ctor.\n";
+  $QUIET or print STDERR "[resource.pl] onerror state is $state at end of resource ctor.\n";
   if ($state eq 'requested') {
-    print STDERR "resource ctor has unwritten 'onerror' data.\n";
     $ctx->wrinit(0,$FailReturnSetup);
     $ctx->wrfini(0,$FailReturnCleanup);
     $ctx->wrfini(0,$FailReturnTarget.":{",
 		 &Tokens::Onerror::listall(),
 		 "return NULL;","}");
+    $QUIET or print "'onerror' data written down for resource ctor.\n";
+
   } else {
     print STDERR "resource ctor's onerror data already written (or useless).\n";
   }
@@ -194,6 +193,9 @@ sub resource_ctor {
 
   &Tokens::Onerror::insert('/* resource.pl cleanup */','if (this) kfree(this);');
   $context->{whendone}=\&terminate_resource_ctor;
+  $context->{error_returntype}="kresDescriptor*";
+  Tokens::Onerror::write_errval($ctx,0,"(kresDescriptor*)0");
+
 }
 
 sub resource_dtor {

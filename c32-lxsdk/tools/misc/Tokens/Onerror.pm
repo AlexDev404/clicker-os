@@ -15,7 +15,7 @@ my $FailReturnCleanup="#undef __FAIL_RETURN(x)\n".
 return 1;
 
 sub import {
-  $ENV{C32QUIET} or print STDERR "[Tokens::Onerror]";
+  main::quiet("Tokens::Onerror");
   return ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup);
 }
 
@@ -81,3 +81,18 @@ sub listall {
   return @recovery;
 }
 
+sub write_errval {
+  my $ctx=shift;
+  my $depth=shift;
+  my $errval=shift;
+  $ctx->wrinit($depth,"#undef __FAIL\n".
+	       "#define __FAIL $errval\n",
+	       "#undef __FAIL_LEAVE\n".
+	       "#define __FAIL_LEAVE(x) xleave(x)\n");
+  
+  $ctx->wrfini($depth,"#undef  __FAIL\n".
+	       "#define __FAIL FAIL\n",
+	       "#undef __FAIL_LEAVE\n".
+	       "#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)\n");
+  
+}

@@ -8,7 +8,7 @@
 use IO::Handle;
 use strict;
 
-my $QUIET=! $ENV{PPP_VERBOSE};
+my $QUIET=!($ENV{PPP_VERBOSE}=~/codemonkey/);
 my $WAITK=$ENV{PPP_WAITKEY};
 my @lastlineno=();
 
@@ -645,4 +645,13 @@ sub dump_code {
     }
   }
   print stderr "]";
+}
+
+
+# test environment variable and tell if a given unit should report messages.
+sub quiet {
+  my $unit=shift;
+  print STDERR "[$unit]" if $ENV{PPP_VERBOSE}=~/loading/;
+  return 0 if $ENV{PPP_VERBOSE}=~/$unit/;
+  return 1;
 }

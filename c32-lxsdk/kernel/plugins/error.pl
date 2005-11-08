@@ -22,8 +22,7 @@ use Tokens::Filter;
 use Tokens::Context;
 use Tokens::Onerror;
 
-$ENV{C32QUIET} or print STDERR "[error.pl]";
-my $QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+my $QUIET=main::quiet("error.pl");
 
 my ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup)=Tokens::Onerror::import();
 
@@ -54,8 +53,7 @@ sub retrieve_function_context {
 
 
 sub useonerror {
-  
-  print STDERR "[error.pl] \@error block is now requested by @_\n";
+#  print STDERR "[error.pl] \@error block is now requested by @_\n";
   Tokens::Onerror::useit();
   return 1;
 }
@@ -77,16 +75,7 @@ sub seterrval {
 
   die "someone already defined the error value to $function->{error_returntype}"
     if exists $function->{error_returntype};
-  
-  $ctx->wrinit($fdepth-1,"#undef __FAIL\n".
-	       "#define __FAIL $errval\n",
-	       "#undef __FAIL_LEAVE\n".
-	       "#define __FAIL_LEAVE(x) xleave(x)\n");
-  
-  $ctx->wrfini($fdepth-1,"#undef  __FAIL\n".
-	       "#define __FAIL FAIL\n",
-	       "#undef __FAIL_LEAVE\n".
-	       "#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)\n");
+  Tokens::Onerror::write_errval($ctx,$fdepth-1,$errval);
 
   $function->{error_returntype}="typeof($errval)";
 }
@@ -99,7 +88,7 @@ sub handle_error_block {
 
   $QUIET or print STDERR "\@error used to define error handling block on ".$code->show." \n";
 
-  print STDERR "[error.pl]target=$FailReturnTarget\n";
+  $QUIET or print STDERR "[error.pl]target=$FailReturnTarget\n";
   $code->content(0,"$FailReturnTarget:");
   $ctx->wrinit($fdepth-1,$FailReturnSetup);
   ## \todo:

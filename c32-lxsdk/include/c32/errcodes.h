@@ -36,6 +36,7 @@ typedef enum kError {
   KERR_STREAM_BOXSIZE,
   KERR_STREAM_NORECEIVER,
   KERR_STREAM_NOWRITER,
+  KERR_STREAM_WRONGMODE,
   //---- multitasking errors (0x60..0x7f) ----
   KERR_PROC=96, //!< (see sys/process.h and sys/thread.h)
   //---- i/o subsystem errors (0x80 .. 0xff) ----

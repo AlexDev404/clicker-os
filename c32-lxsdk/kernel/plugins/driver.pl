@@ -2,8 +2,7 @@ use Tokens::Filter;
 use Tokens::Context;
 
 
-$ENV{C32QUIET} or print STDERR "[driver.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
+$QUIET=main::quiet("driver.pl");
 
 my $ctx= new Tokens::Context('DRIVER');
 

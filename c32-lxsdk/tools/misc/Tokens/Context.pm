@@ -6,7 +6,7 @@ use vars qw ($VERSION @ISA);
 $VERSION = '0.1';
 
 sub import {
-  $ENV{C32QUIET} or print STDERR "[Tokens::Tokens]";
+  main::quiet("Tokens::Tokens");
 }
 
 # we just receive the name of the caller ...
