@@ -57,13 +57,19 @@ int main(int argc, char* argv[]) {
     argc--;
   }
   
-  fprintf(stderr,"SOS : %i blocks, KERNEL: %i blocks, DISK.IMG: %i blocks",
+  fprintf(stderr,"SOS : %i blocks, KERNEL: %i blocks, RAMDISK: %i blocks\n",
 	 sos_size/512, kernsize/512, disksize/512);
   pos = 36+sos_size/512;
   memcpy(config.kernelname,&pos,sizeof(int));
   pos +=kernsize/512;
   memcpy(config.diskimage,&pos,sizeof(int));
   fwrite(&config, sizeof(kInitHeader),1,stdout);
+
+  if (kernsize+disksize>481*1024)
+    fprintf(stderr,
+	    "WARNING: total size is over %iK, make it smaller or upgrade to SOS-G\a\n",
+	    481);
+
   exit(0);
 }
   
