@@ -26,8 +26,9 @@ using "dev.disk":block as hdd;
 
 extern int fastClock;
 
-#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
-#define DEFAULT_CPUSPEED 10*(fastClock?:1)
+// wait 50 milliseconds for ATA to respond.
+#define ATA_STATUS_WAITTIME 50
+
 
 kdsNamer *ioFeatures;
 ioOwner ioAtaModule;
@@ -208,7 +209,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   
   sign("- checking for controller ...");
   ataReset(ctrl);
-  log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
+  log(KLOG_LOG,0,"detecting drives on %s, fastClock=%i",ctrl->pname,fastClock);
   {
     kPort port=kpDefault();
     struct _Msg msg;

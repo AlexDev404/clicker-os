@@ -154,6 +154,7 @@ static int _handler(int no, void *data)
   enter(DBINT|DBIO,"timer.c:handler");
   
   if (queue) {
+    if ((queue->deadline & 0xff)==0xff) log(KLOG_DEBUG,0,"*tick* (long delay %i remaining)",queue->deadline);
     queue->deadline--;
     while (queue && !queue->deadline) {
       sign("deadline occured for %x",queue->id);
@@ -222,20 +223,34 @@ static int _cancel(void *nul, register struct ti_cancel_msg* m)
   return intleave(KDSE_OK);
 }
 
+extern int fastClock;
+
 server "timing" {
   implements wakeup {
     method cancel (void* nul, message m) {
       return _cancel(nul,m);
     }
     method setAfter (void *nul, message m) {
+      unsigned delay;
+      /* enforces milliseconds even on systems where clock cannot run at 1KHz */
+      if (!fastClock) {
+	delay=m->delay/55;
+	if (m->delay%55) delay++;
+      } else delay=m->delay;
+
       m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
-		   m->delay,TIME_SINGLE_EVENT);
+		   delay,TIME_SINGLE_EVENT);
       return KDSE_OK;
     }
 
     method setAt(void *nul, message m) {
+      unsigned delay=m->when - *uptime;
+      if (!fastClock) {
+	if (delay%55) delay+=55;
+	delay=delay/55;
+      } 
       m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
-		   m->when - *uptime,TIME_SINGLE_EVENT);
+		   delay,TIME_SINGLE_EVENT);
       return KDSE_OK;
     }
   }
@@ -244,13 +259,25 @@ server "timing" {
       return _cancel(nul,m);
     }
     method setAfter(void *nul, message m) {
+      unsigned delay;
+      /* enforces milliseconds even on systems where clock cannot run at 1KHz */
+      if (!fastClock) {
+	delay=m->delay/55;
+	if (m->delay%55) delay++;
+      } else delay=m->delay;
+
       m->id=_setup(m->notify,getSysGlocals()->thread->pnfo,
-		   m->delay, TIME_NOTIFY);
+		   delay, TIME_NOTIFY);
       return KDSE_OK;
     }
     method setAt(void *nul, message m) {
+      unsigned delay=m->when - *uptime;
+      if (!fastClock) {
+	if (delay%55) delay+=55;
+	delay=delay/55;
+      } 
       m->id=_setup(m->notify, getSysGlocals()->thread->pnfo,
-		   m->when - *uptime, TIME_NOTIFY);
+		   delay, TIME_NOTIFY);
       return KDSE_OK;
     }
   }

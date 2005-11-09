@@ -118,7 +118,7 @@ kStatus clockInit()
   irqSetHandler(irq(0),&clockHandler,
 		_handler,NULL,
 		IRQ_ACTIVE|IRQ_LEVELBLOCK,1);
-
+  
   if (fastClock) {
     kprint("clock set at 1KHz");
     ticks=100;
