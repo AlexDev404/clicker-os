@@ -89,7 +89,11 @@ void _attachLogger(kAction *current, unsigned reqsize)
     used:0,
     prev:current->logger,
   };
-  if (current->logger == sb) fatal("introducing loop in loggers");
+  if (current->logger == sb) {
+    log(KLOG_PANIC,0,"loggers loop in %s (@%x)",current->pname, current);
+    kaDumpLog(current);
+    fatal("introducing loop in loggers");
+  }
   current->logger=sb;
   leave();
 }

@@ -2658,3 +2658,12 @@ Doh ?	It looks like the error was due to a mistake in the way memset is
 
 	Okay, i made a mistake with @error {} block. now it's fixed and i 
 	can see there's something wrong with the linking of 'scalltst' module.
+	
+	
+09.11.05
+>_<	I know, i shouldn't be click'ing, but i can't help. I just wish to
+	run the 'syscall test' once again and i get a weird 'introducing loop
+	in loggers' message ... source code doesn't seem quite explicit at
+	what actually went wrong and i can't figure what could possibly have
+	introduced a loop in that linked list ... 
+	

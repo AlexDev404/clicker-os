@@ -104,6 +104,11 @@ int  intleave(int r);
 #endif // module_helper
 
 #else            // (neither __DEBUG__ nor __DEBUG_C__)
+#undef enter(m,n)
+#undef leave()
+#undef intleave(x)
+#undef sign(s...)
+#undef anykey()
 #ifdef __TRACE__
 #define enter(m,n) {DbTop++; if (DbTop<DbLvl) {DbNam[DbTop]=n;DbStk[DbTop]=m;}}
 #define leave()     DbTop--;

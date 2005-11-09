@@ -5,10 +5,11 @@
  ** Initial release : Pype - 10.02.03                            **
  **    massively inspired from ATA.C driver of The Mobius        **
  **    Id: ata.c,v 1.16 2002/04/12 01:23:47 pavlovskii Exp       **
+ *  - known bug: on QEMU, waits too long for non-existing devices**
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
  ******************************************************************/
-@plugin "client.pl","symbols.pl","driver.pl"
+@plugin "client.pl","symbols.pl","driver.pl","error.pl"
 client "timing":wakeup as tiw;
 client "sys.iobroker":manager as io;
 using "dev.disk":block as hdd;
@@ -180,6 +181,10 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 	  msg.code, errno);
   }
   return intleave(FAIL);
+  @error {
+    if (rq) kfree(rq);
+  }
+    
 }
 
 
