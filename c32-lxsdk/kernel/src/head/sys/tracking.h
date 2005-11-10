@@ -41,6 +41,7 @@ typedef struct kAction {
     KACTION_NESTED=1,   //!< we're re-using the parent's log&listen config.
   } flags;
   char *pname;          //!< a pretty name if we need to say 'cancelled'
+  unsigned serial;      //!< serial number for the action.
   koList *undo;         //!< the list of kResumer's to be called if cancelled.
   koList *cleaner;      //!< the list of kResumer's to be called when completed.
   void *object;         //!< the 'master object' for the action.

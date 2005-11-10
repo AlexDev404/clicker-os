@@ -92,7 +92,7 @@ server "sys.error" {
 	(*p)+=sizeof(int);
 	memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
 	kformat(m->args,m->format,NULL);
-	sg->dsp_buffer[(*p)++]=0;
+	sg->dsp_buffer[(*p)++]=0; // should no longer be required
 	SOS_print(sg->dsp_buffer+start+1);
 	*p=start;
 	

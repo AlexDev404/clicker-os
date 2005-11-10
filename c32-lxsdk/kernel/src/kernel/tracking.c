@@ -34,7 +34,7 @@ client "sys.error":log as log;
 cmObject* logsProvider=NULL;
 
 cmInit logsInit={
-  KMEM_KERNEL,KMEM_KERNEL,
+  KMEM_KERNEL,KMEM_KERNEL|KMEM_DEBUG,
   DEFAULT_LOGGER_CHUNK,
   32*DEFAULT_LOGGER_CHUNK,
   8,
@@ -46,6 +46,19 @@ struct ActionLogEntry {
   char msg[0];
 };
 
+unsigned _count_avl_cells(cmObject *provider)
+{
+  unsigned count=0;
+  struct cmBlockHead *cbh=NULL;
+  for (cbh=provider->block.list;cbh;cbh=cbh->next) {
+    count+=cbh->nbcell;
+  }
+  for (cbh=provider->block.pool;cbh;cbh=cbh->next) {
+    count+=provider->block.cells;
+  }
+  return count;
+}
+
 
 //! all the pages containing the log are returned 
 /*! by invoking this, the action's log is cleared. Note that if the 
@@ -56,7 +69,7 @@ void _dropLog(kAction *action)
 {
   enter(DBNFO,"tracking::dropLog");
 
-  log(KLOG_LOGDEBUG,0,"dropping log of %s@%x",action->pname,action->logger);
+  log(KLOG_LOGDEBUG,0,"dropping log of %s#%i@%x (%i left)",action->pname,action->serial,action->logger,_count_avl_cells(logsProvider));
   while (action->logger) {
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
@@ -75,22 +88,29 @@ void _dropLog(kAction *action)
  *  the current logger is no longer large enough to contain the next message.
  *  the loggers are chained together to offer the whole action log.
  */
-void _attachLogger(kAction *current, unsigned reqsize)
+void _attachLogger(kAction *current)
 {
   kStringBuffer *sb=cmNew(logsProvider);
   enter(DBNFO,"tracking::attachlog");
+
+  if (!sb) {
+    log(KLOG_PANIC,0,"no logs memory left for %s#%i (@%x, %i left)",
+	current->pname,current->serial,logsProvider,_count_avl_cells(logsProvider));
+    fatal("no memory for loggers");
+  }
   if(current->logger)
     log(KLOG_LOGDEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
 	current->pname, current->logger, sb, current->prev);
-  else log(KLOG_LOGDEBUG,0,"new log %x attached to %s",sb,current->pname);
+  else log(KLOG_LOGDEBUG,0,"new log %x attached to %s#%i",sb,current->pname,
+	   current->serial);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
-    max:DEFAULT_LOGGER_CHUNK/*+reqsize*/,
+    max:DEFAULT_LOGGER_CHUNK,
     used:0,
     prev:current->logger,
   };
   if (current->logger == sb) {
-    log(KLOG_PANIC,0,"loggers loop in %s (@%x)",current->pname, current);
+    log(KLOG_PANIC,0,"loggers loop in %s#%i",current->pname, current->serial);
     kaDumpLog(current);
     fatal("introducing loop in loggers");
   }
@@ -149,9 +169,10 @@ group "ksyms.kAction" {
       struct ActionLogEntry *ale;
       if (!toLog) return;
       enter(DBNFO,"tracking::dumpLog");
-      log(KLOG_ERROR,0,"%s %s cancelled on %x (%i)",
-	  toLog->_class?toLog->_class:"<init>", toLog->pname, 
+      log(KLOG_ERROR,0,"%s %s#%i cancelled on %x (%i)",
+	  toLog->_class?toLog->_class:"<init>", toLog->pname, toLog->serial,
 	  toLog->object, errno); 
+
       while (toLog->logger) {
 	kStringBuffer *logger=toLog->logger;
 	ale=(struct ActionLogEntry*) sString(logger);
@@ -175,11 +196,13 @@ group "ksyms.kAction" {
    */
   void export("setup") kSetAction(struct kAction *action, char *pname) 
     {
+      static unsigned serial=1;
       struct sysGlocals *sg=getSysGlocals();
       kAction *previous=sg->action;
       enter(DBNFO,"tracking::setaction");
       action->prev=previous;
       action->pname=pname;
+      action->serial=serial++;
       action->undo=NULL;
       action->cleaner=NULL;
       action->_class=NULL;
@@ -188,14 +211,16 @@ group "ksyms.kAction" {
 	kaStep("[starting %s]",pname);
 	action->logger=previous->logger;
 	action->listen=previous->listen;
-	log(KLOG_LOGDEBUG,0,"set up '%s'@%x(log=%x), nested in %s (log=%x)",
-	    pname,action,action->logger,previous?previous->pname:"(noname)",previous->logger);
+	log(KLOG_LOGDEBUG,0,"set up '%s#%i'@%x(log=%x), nested in %s (log=%x)",
+	    pname,action->serial,
+	    action,action->logger,previous?previous->pname:"(noname)",
+	    previous->logger);
 	if (action->logger) action->flags=KACTION_NESTED;
       } else {
 	action->logger=NULL;
 	action->listen=NULL;
-	sign("set up action %s@%x (logger=%x)\n",
-	     pname,action,action->logger);
+	sign("set up action %s#%i@%x (logger=%x)\n",
+	     pname,action->serial,action,action->logger);
       }
       sg->action=action;
       leave();
@@ -217,18 +242,27 @@ group "ksyms.kAction" {
 
       va_start(args, format);
       msize=ktellsize(args,format);
-      if (msize+9>DEFAULT_LOGGER_CHUNK) {
+      if (msize+sizeof(struct ActionLogEntry)+1>DEFAULT_LOGGER_CHUNK) {
 	log(KLOG_WARNING,0,"step too long for history of action %s %s",
 	    current->_class?current->_class:"<init>", current->pname);
 	return;
       }
-      if (!current->logger) _attachLogger(current,msize+1);
-      if (sLen(current->logger)<msize+9) _attachLogger(current,msize+1);
+
+      if (!current->logger) _attachLogger(current);
+      if (sLen(current->logger)<msize+sizeof(struct ActionLogEntry)+1) 
+	_attachLogger(current);
       
       meta=(struct ActionLogEntry*)sHere(current->logger);
       *meta=(struct ActionLogEntry){errno,msize+1};
       kformat(args,format,meta->msg);
-      meta->msg[msize]=0;
+      if (strlen(meta->msg)!=msize) {
+	log(KLOG_PANIC,0,"ktellsize reported %i bytes, actual message is %i"
+	    "\nformat: %s\nmsg: %s", msize,strlen(meta->msg),format,meta->msg
+	    );
+	kaDumpLog(current);
+	fatal("ktellsize get wrong");
+      }
+      meta->msg[msize]=0; // no longer required.
       current->logger->used+=msize+1+sizeof(*meta);
     }
 
@@ -255,7 +289,7 @@ group "ksyms.kAction" {
 	_dropLog(current);
       else {
 	// here we _should_ have previous != NULL 
-	log(KLOG_LOGDEBUG,0,"keeping log of completed [%s] for [%s]",current->pname,previous->pname);
+	log(KLOG_LOGDEBUG,0,"keeping log of [done %s] for [%s] (%i left)",current->pname,previous->pname,_count_avl_cells(logsProvider));
 	while (current->logger!=previous->logger) {
 	  kStringBuffer *logger=current->logger;
 	  current->logger=logger->prev;

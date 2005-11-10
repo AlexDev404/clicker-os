@@ -14,7 +14,7 @@
  **     processExcList loops :(                              **
  *************************************************************/
 @plugin "symbols.pl"
-#define __PARANOIA__
+//#define __PARANOIA__
 
 #include <sys/global.h>
 #include <sys/interrpt.h>

@@ -171,7 +171,7 @@ static void _lesslog(console *con,char k)
 static void _morelog(console *con,char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"db::morelog");
-  if (logLevel<KLOG_DEBUG) logLevel++;
+  if (logLevel<KLOG_LOGDEBUG) logLevel++;
   logSetLevel(logLevel);
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );

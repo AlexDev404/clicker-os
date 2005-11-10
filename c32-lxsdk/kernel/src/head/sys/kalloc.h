@@ -31,6 +31,7 @@ typedef enum kmemProp {
   KMEM_PINNED=64,   //!< supports given-address allocation
   KMEM_KDS=128,     //!< Kernel Dynamix System memory
   KMEM_DOS=256,     //!< has memory below 1MB :)
+  KMEM_DEBUG=32768, //!< enter/leave as 'DBMEM', not DBMEM|DBALLOC ...
 } kmemProp;
 
 

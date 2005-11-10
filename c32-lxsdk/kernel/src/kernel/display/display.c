@@ -350,6 +350,7 @@ int kformat(va_list args, char *msg, char *target)
 	msg++;
       }
   }
+  buffer[p]=0;
   return p;
 #undef p
 }
@@ -475,7 +476,7 @@ group "ksyms" {
       (*p)+=sizeof(int);
       memcpy(sg->dsp_buffer+(*p)-sizeof(int),&j,sizeof(int));
       kformat(args,msg,NULL);
-      sg->dsp_buffer[(*p)++]=0;
+      sg->dsp_buffer[(*p)++]=0; // should no longer be required
       SOS_print(sg->dsp_buffer+start+1);
 #ifdef __PARANOIA__
       {
@@ -503,7 +504,7 @@ group "ksyms" {
       n=ktellsize(args,msg);
       if (n<=size) {
 	n=kformat(args,msg,buffer);
-	buffer[n]=0;
+	buffer[n]=0; // should no longer be required
       } else {
 	seterrno(KERR_STRTOOLONG);
 	return 0;

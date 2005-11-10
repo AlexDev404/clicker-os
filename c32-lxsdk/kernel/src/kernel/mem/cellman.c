@@ -144,7 +144,8 @@ void cmPrepareBlock(cmObject *me,cmBlockHead *b)
  *///----------------------------------------------------------------
 static void _giveBlock(cmObject *me,cmBlockHead *b)
 {
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::give");
+  enter((me && (me->prop&KMEM_DEBUG))?DBMISC:DBMEM|DBMISC|DBALLOC,
+	"cellman.block::give");
   sign("o removing from the blocks list\n");
   cmUnlinkBlock(me,b);
   sign("o unregistering\n");
@@ -165,9 +166,11 @@ static cmBlockHead* _getBlock(cmObject *me)
 {
   cmBlockHead *b;
 
-  enter(DBMEM|DBMISC|DBALLOC,"cellman.block::get");
+  enter((me && (me->prop&KMEM_DEBUG))?DBMISC:DBMEM|DBMISC|DBALLOC,
+	"cellman.block::get");
   sign("allocating a new block.");
-  if (!(b=kealloc(me->prop|KMEM_ALIGNED,me->block.size,me->block.size)))
+  if (!(b=kealloc(me->prop|KMEM_ALIGNED&~KMEM_DEBUG,
+		  me->block.size,me->block.size)))
     errlog(KLOG_SEVERE,0,"no more blocks to provide cells");
   
 #ifdef __PARANOIA__
@@ -379,25 +382,26 @@ void* cmNew(cmObject *me)
 {
   cmBlockHead *a,*b;
   cmCell *p;
-  enter(DBMEM|DBALLOC,"cellman::new");
+  enter((me && (me->prop&KMEM_DEBUG))?DBMISC:DBMEM|DBALLOC,"cellman::new");
   sign("choosing block...\n");
   sign("list head is %x and hold %i free cells\n",me->block.list,
        (me->block.list)?me->block.list->nbcell:0);
   b=(me->block.list && me->block.list->nbcell)?me->block.list:me->block.get(me);
-  sign("getting cell...\n");
+  sign("getting cell...");
   b->nbcell--;
   p=b->cells;
   b->cells=p->next;
+  sign("%x",p);
   if (b->nbcell>me->threshold || !b->nbcell) {
 #ifdef __PARANOIA__
-  sign("checking list consistency...");
-  listCheck(me->block.list);
-  sign("ok\n");
+    sign("checking list consistency...");
+    listCheck(me->block.list);
+    sign("ok\n");
 #endif
     sign((b->nbcell)?"reordering ":"pushback ");
     while ((a=b->next) && (a->nbcell > (b->nbcell<<1))) {
 #ifdef __PROFILE__
-    if (b->nbcell) reorder++; else pushback++;
+      if (b->nbcell) reorder++; else pushback++;
 #endif
       sign(".(%x:%i->%x:%i)",b,(b)?b->nbcell:-1,a,(a)?a->nbcell:-1);
       // put a (b->next) before b in the double-linked list.
@@ -411,9 +415,9 @@ void* cmNew(cmObject *me)
       a->next=b;
     }
 #ifdef __PARANOIA__
-  sign("checking list consistency...");
-  listCheck(me->block.list);
-  sign("ok\n");
+    sign("checking list consistency...");
+    listCheck(me->block.list);
+    sign("ok\n");
 #endif
   }
   return xleave(p);
@@ -434,12 +438,15 @@ void cmFree(cmObject *me,void *ptr)
 {
   cmBlockHead *a,*b;
   cmCell *c=(cmCell*)ptr;
-  enter(DBMEM|DBALLOC,"cellman::free");
+  enter((me && (me->prop&KMEM_DEBUG))?DBMISC:DBMEM|DBMISC|DBALLOC,
+	"cellman::free");
   b=_retrieve(me,ptr);
+  if (!c) fatal("trying to free a nil cell!");
   if (b) {
     b->nbcell++;
     c->next=b->cells;
     b->cells=c;
+    sign("cell %x returns to block %b",c,b);
     /** at least keep one block **/
 
     if (b->nbcell == me->block.cells) {
