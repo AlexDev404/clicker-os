@@ -33,15 +33,9 @@ client "sys.iobroker":manager as io;
 #include "noexport.h"
 
 
-extern int fastClock;
+//extern int fastClock;
 
-#define ATA_STATUS_WAITTIME 50*(fastClock?:1)
-#define DEFAULT_CPUSPEED 10
-
-
-group "system" {
-  unsigned import("hardware.cpuspeed") cpuspeed=DEFAULT_CPUSPEED;
-}
+#define ATA_STATUS_WAITTIME (delay_t)50
 
 group "ksyms.io" {
   group "ata" {

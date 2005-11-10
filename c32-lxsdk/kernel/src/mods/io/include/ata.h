@@ -266,6 +266,10 @@ typedef enum ioAtaMode {
 #define ATA_NFO_FIRMWARE_SIZE 8
 #define ATA_NFO_MODEL_SIZE 40
 
+// wait 50 milliseconds for ATA to respond.
+#define ATA_STATUS_WAITTIME (delay_t)50
+
+
 typedef struct ioAtaDeviceNfo {
   unsigned ID;   //!< unique id within this device group
   /*!< the ID is used for device identification at the service policy
@@ -327,5 +331,7 @@ kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from);
 kStatus ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
 		 byte count);
 void ataReset(ioAtaController *ctrl);
+
+
 
 #endif

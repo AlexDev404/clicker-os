@@ -24,10 +24,6 @@ using "dev.disk":block as hdd;
 
 #include "noexport.h"
 
-extern int fastClock;
-
-// wait 50 milliseconds for ATA to respond.
-#define ATA_STATUS_WAITTIME 50
 
 
 kdsNamer *ioFeatures;
@@ -209,7 +205,7 @@ kStatus ataInitController(ioAtaController *ctrl)
   
   sign("- checking for controller ...");
   ataReset(ctrl);
-  log(KLOG_LOG,0,"detecting drives on %s, fastClock=%i",ctrl->pname,fastClock);
+  log(KLOG_LOG,0,"detecting drives on %s",ctrl->pname);
   {
     kPort port=kpDefault();
     struct _Msg msg;
@@ -300,7 +296,7 @@ kStatus init()
   ataBus=ioCreateBus("ata");
 
   ataQueueInit();
-  log(KLOG_DEBUG,0,"detecting ATA drives (fastClock=%i)\n",fastClock);
+  log(KLOG_DEBUG,0,"detecting ATA drives");
   sign("initializing...\n");
   anykey();
   ok|=ataInitController(&ataPrimary);

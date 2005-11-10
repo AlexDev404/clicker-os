@@ -175,7 +175,7 @@ server "showers" {
       struct _Msg msg;
 
       seterrno(0);
-      tiSetAfter(100,port);
+      tiSetAfter(1000,port);
       log(KLOG_LOG,0,"timing test planned on port %i",port);
       kpReceive(port, &msg);
       kprintc(con,"%C test successful",CON_GOTO(2,22));
@@ -195,7 +195,7 @@ server "showers" {
       
       seterrno(0);
       for (i=0;i<3;i++)
-	tiSetAfter(100+i,port);
+	tiSetAfter(1000*(i+1),port);
       log(KLOG_LOG,0,"burst test planned on port %i",port);
       while (i) {
 	kpReceive(port, &msg);

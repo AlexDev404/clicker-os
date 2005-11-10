@@ -223,7 +223,23 @@ static int _cancel(void *nul, register struct ti_cancel_msg* m)
   return intleave(KDSE_OK);
 }
 
+
 extern int fastClock;
+
+//! translate milliseconds delay into something we can wait for.
+/*! on machines unable to sustain a rate of 1KHz (e.g. bochs), 
+ *  timer is kept at 18.2Hz, which means instead of waiting 1000
+ *  millisecond, we wait 18.2 'ticks' (55 times less)
+ */
+static unsigned _millis_to_ticks(delay_t delay)
+{
+  if (!fastClock) {
+    // make sure we at least wait the requested time.
+    if (delay%55) delay+=55;
+    return delay/55;
+  } else return delay;
+}
+
 
 server "timing" {
   implements wakeup {
@@ -231,26 +247,15 @@ server "timing" {
       return _cancel(nul,m);
     }
     method setAfter (void *nul, message m) {
-      unsigned delay;
-      /* enforces milliseconds even on systems where clock cannot run at 1KHz */
-      if (!fastClock) {
-	delay=m->delay/55;
-	if (m->delay%55) delay++;
-      } else delay=m->delay;
-
+      if (!m->delay) return KERR_PARAM;
       m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
-		   delay,TIME_SINGLE_EVENT);
+		   _millis_to_ticks(m->delay),TIME_SINGLE_EVENT);
       return KDSE_OK;
     }
 
     method setAt(void *nul, message m) {
-      unsigned delay=m->when - *uptime;
-      if (!fastClock) {
-	if (delay%55) delay+=55;
-	delay=delay/55;
-      } 
       m->id=_setup(m->port,getSysGlocals()->thread->pnfo,
-		   delay,TIME_SINGLE_EVENT);
+		   _millis_to_ticks(m->when - *uptime),TIME_SINGLE_EVENT);
       return KDSE_OK;
     }
   }
@@ -259,25 +264,13 @@ server "timing" {
       return _cancel(nul,m);
     }
     method setAfter(void *nul, message m) {
-      unsigned delay;
-      /* enforces milliseconds even on systems where clock cannot run at 1KHz */
-      if (!fastClock) {
-	delay=m->delay/55;
-	if (m->delay%55) delay++;
-      } else delay=m->delay;
-
       m->id=_setup(m->notify,getSysGlocals()->thread->pnfo,
-		   delay, TIME_NOTIFY);
+		   _millis_to_ticks(m->delay), TIME_NOTIFY);
       return KDSE_OK;
     }
     method setAt(void *nul, message m) {
-      unsigned delay=m->when - *uptime;
-      if (!fastClock) {
-	if (delay%55) delay+=55;
-	delay=delay/55;
-      } 
       m->id=_setup(m->notify, getSysGlocals()->thread->pnfo,
-		   delay, TIME_NOTIFY);
+		   _millis_to_ticks(m->when - *uptime), TIME_NOTIFY);
       return KDSE_OK;
     }
   }
