@@ -35,7 +35,7 @@ client "sys.iobroker":manager as io;
 
 //extern int fastClock;
 
-#define ATA_STATUS_WAITTIME (delay_t)50
+
 
 group "ksyms.io" {
   group "ata" {
