@@ -446,7 +446,7 @@ void cmFree(cmObject *me,void *ptr)
     b->nbcell++;
     c->next=b->cells;
     b->cells=c;
-    sign("cell %x returns to block %b",c,b);
+    sign("cell %x returns to block %x",c,b);
     /** at least keep one block **/
 
     if (b->nbcell == me->block.cells) {

@@ -34,7 +34,7 @@ client "sys.error":log as log;
 cmObject* logsProvider=NULL;
 
 cmInit logsInit={
-  KMEM_KERNEL,KMEM_KERNEL|KMEM_DEBUG,
+  KMEM_KERNEL,KMEM_KERNEL,
   DEFAULT_LOGGER_CHUNK,
   32*DEFAULT_LOGGER_CHUNK,
   8,
@@ -254,16 +254,27 @@ group "ksyms.kAction" {
       
       meta=(struct ActionLogEntry*)sHere(current->logger);
       *meta=(struct ActionLogEntry){errno,msize+1};
+
       kformat(args,format,meta->msg);
-      if (strlen(meta->msg)!=msize) {
-	log(KLOG_PANIC,0,"ktellsize reported %i bytes, actual message is %i"
-	    "\nformat: %s\nmsg: %s", msize,strlen(meta->msg),format,meta->msg
-	    );
-	kaDumpLog(current);
-	fatal("ktellsize get wrong");
-      }
-      meta->msg[msize]=0; // no longer required.
+
+      /* PARANOIA
+	 if (strlen(meta->msg)!=msize) {
+	 kaDumpLog(current);
+	 log(KLOG_PANIC,0,"ktellsize reported %i bytes, actual message is %i"
+	 "\nformat: %s\nmsg: %s", msize,strlen(meta->msg),format,meta->msg
+	 );
+	 fatal("ktellsize get wrong");
+	 }
+      */
       current->logger->used+=msize+1+sizeof(*meta);
+      /* PARANOIA
+	 if (sLen(current->logger)<0) {
+	 kaDumpLog(current);
+	 log(KLOG_PANIC,0,"off by %i bytes in log"
+	 "\nformat: %s\nmsg: %s", -sLen(current->logger),format,meta->msg);
+	 fatal("log overflow");
+	 }
+      */
     }
 
   //! removes the current action and discards the whole undo list
