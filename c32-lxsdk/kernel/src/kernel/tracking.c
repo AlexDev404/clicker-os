@@ -32,6 +32,7 @@ client "sys.error":log as log;
 #define DEFAULT_LOGGER_CHUNK 2048
 
 cmObject* logsProvider=NULL;
+kSemaphore *providersLock=NULL;
 
 cmInit logsInit={
   KMEM_KERNEL,KMEM_KERNEL,
@@ -46,18 +47,50 @@ struct ActionLogEntry {
   char msg[0];
 };
 
+#define panic(x,y...) do { log(KLOG_PANIC,0,##y); logBackTrace(0); fatal(x); } while(0)
+
+
+
 unsigned _count_avl_cells(cmObject *provider)
 {
   unsigned count=0;
   struct cmBlockHead *cbh=NULL;
   for (cbh=provider->block.list;cbh;cbh=cbh->next) {
+    cmCell* c=cbh->cells;
+    unsigned crosscheck;
     count+=cbh->nbcell;
+    for (crosscheck=0;c;c=c->next) 
+      if ((void*)c > (void*)cbh && (void*)c < ((void*)cbh)+
+	  provider->block.cells*provider->block.size)
+	crosscheck++;
+      else panic("cells address","cell %x listed by block %x is out of range",
+		 c,cbh);
+    if (crosscheck!=cbh->nbcell) 
+      panic("cells count","expected %i cells in block %x, but only %i found",
+	    cbh->nbcell,cbh,crosscheck);
   }
   for (cbh=provider->block.pool;cbh;cbh=cbh->next) {
+    /* these blocks are in the pool so all the cells are available */
     count+=provider->block.cells;
   }
   return count;
 }
+
+void _releaseLogger(kStringBuffer *logger)
+{
+  vaddr_t aligned=l2a(logger)-sizeof(cmBlockHead);
+
+  log(KLOG_LOGDEBUG,0,"releasing %x (alignment %x)",
+      logger,aligned&(logsProvider->cellsize-1));
+  _count_avl_cells(logsProvider);
+  ksemWait(providersLock);
+  cmFree(logsProvider,logger);
+  ksemSignal(providersLock);
+  log(KLOG_LOGDEBUG,0,"released %x",logger);
+  _count_avl_cells(logsProvider);
+
+}
+
 
 
 //! all the pages containing the log are returned 
@@ -74,11 +107,12 @@ void _dropLog(kAction *action)
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
     sign("action %x still has logger %x",action, action->logger);
-    cmFree(logsProvider,logger);
+    _releaseLogger(logger);
   }
   action->logger=NULL;
   leave();
 }
+
 
 
 
@@ -90,14 +124,17 @@ void _dropLog(kAction *action)
  */
 void _attachLogger(kAction *current)
 {
-  kStringBuffer *sb=cmNew(logsProvider);
+  kStringBuffer *sb;
   enter(DBNFO,"tracking::attachlog");
 
-  if (!sb) {
-    log(KLOG_PANIC,0,"no logs memory left for %s#%i (@%x, %i left)",
+  ksemWait(providersLock);
+  sb=cmNew(logsProvider);
+  ksemSignal(providersLock);
+
+  if (!sb)
+    panic("no memory","no logs memory left for %s#%i (@%x, %i left)",
 	current->pname,current->serial,logsProvider,_count_avl_cells(logsProvider));
-    fatal("no memory for loggers");
-  }
+ 
   if(current->logger)
     log(KLOG_LOGDEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
 	current->pname, current->logger, sb, current->prev);
@@ -105,15 +142,13 @@ void _attachLogger(kAction *current)
 	   current->serial);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
-    max:DEFAULT_LOGGER_CHUNK,
+    max:DEFAULT_LOGGER_CHUNK-sizeof(kStringBuffer),
     used:0,
     prev:current->logger,
   };
-  if (current->logger == sb) {
-    log(KLOG_PANIC,0,"loggers loop in %s#%i",current->pname, current->serial);
-    kaDumpLog(current);
-    fatal("introducing loop in loggers");
-  }
+  if (current->logger == sb) 
+    panic("loggers loop","loggers loop in %s#%i",current->pname, current->serial);
+  
   current->logger=sb;
   leave();
 }
@@ -184,8 +219,7 @@ group "ksyms.kAction" {
 	}
 	toLog->logger=logger->prev;
 	log(KLOG_LOGDEBUG,0,"done with logger %x. freeing",logger);
-	cmFree(logsProvider,logger);
-
+	_releaseLogger(logger);
       }
       leave();
     }
@@ -300,12 +334,13 @@ group "ksyms.kAction" {
 	_dropLog(current);
       else {
 	// here we _should_ have previous != NULL 
-	log(KLOG_LOGDEBUG,0,"keeping log of [done %s] for [%s] (%i left)",current->pname,previous->pname,_count_avl_cells(logsProvider));
+	log(KLOG_LOGDEBUG,0,"keeping log of [done %s] for [%s] (%i left)",
+	    current->pname,previous->pname,_count_avl_cells(logsProvider));
 	while (current->logger!=previous->logger) {
 	  kStringBuffer *logger=current->logger;
 	  current->logger=logger->prev;
 	  sign("action %x still has logger %x",current, current->logger);
-	  cmFree(logsProvider,logger);
+	  _releaseLogger(logger);
 	}
 	if (previous->logger) kaStep("[%s done]",current->pname);
       }
@@ -340,6 +375,8 @@ kStatus kActionInit()
 {
   moObject *it;
   enter(DBMISC,"kAction::init()");
+  if (!( providersLock=ksemNew(1) )) return intleave(FAIL);
+
   if(( it=cmCoreClass._.create(&(cmCoreClass._),&logsInit) )){
     sign("okay, got the memory object...\n");
     logsProvider=(cmObject*)it;
