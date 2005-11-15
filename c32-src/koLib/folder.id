@@ -1,415 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/koLib directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/koLib </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="BtreeRec.c">BtreeRec.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-nfo,, 
-src,, 
-pos,, 
-, 
-recMove(), 
-nfo,, 
-, 
-, 
-void, 
-nfo,, 
-, 
-recWrt(), 
-, 
-kStatus, 
-, 
-recIns(), 
-int, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="compare.c">compare.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>group(), 
-export(), 
-setIntCompare(), 
-export(), 
-setWordCompare(), 
-export(), 
-setByteCompare(), 
-export(), 
-setStrCompare(), 
-end, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="compare.d">compare.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="folder.id">folder.id</a></td>
-<td> .id fichier </td>
-</tr>
-<tr valign="top"><td><a href="krefs.c">krefs.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-symbols, 
-group(), 
-group(), 
-export(), 
-krt_new(), 
-, 
-export(), 
-krt_kill(), 
-, 
-export(), 
-krtRegister(), 
-, 
-export(), 
-krtUnregister(), 
-, 
-end, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="krefs.d">krefs.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="list.c">list.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>cmControl, 
-cmInit, 
-, 
-koListInit(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="list.d">list.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="msgq.c">msgq.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-group(), 
-group(), 
-export(), 
-kmsgNew(), 
-, 
-export(), 
-kmsgKill(), 
-, 
-export(), 
-kmsgGet(), 
-, 
-export(), 
-kmsgPut(), 
-, 
-end, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="msgq.d">msgq.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="mutex.c">mutex.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-klockA(), 
-, 
-kLock(), 
-, 
-kUnlock(), 
-, 
-, 
-readers, 
-writers, 
-sharers, 
-void, 
-void, 
-void, 
-void, 
-void, 
-, 
-kStatus, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="mutex.d">mutex.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="rule.dep">rule.dep</a></td>
-<td> .dep fichier </td>
-</tr>
-<tr valign="top"><td><a href="rule.mak">rule.mak</a></td>
-<td> .mak fichier </td>
-</tr>
-<tr valign="top"><td><a href="rwshare.c">rwshare.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-readEpilog(), 
-rwReadResume(), 
-, 
-rwActiveReaderResume(), 
-, 
-rwWriteResume(), 
-, 
-void, 
-, 
-, 
-readEpilog(), 
-, 
-void, 
-, 
-void, 
-, 
-group(), 
-export(), 
-rwshare_class, 
-end, 
-, 
-void, 
-, 
-rwshare_class, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="rwshare.d">rwshare.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="saCursor.c">saCursor.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-avlcMove(), 
-avlcDtor(), 
-avlcCtor(), 
-setcursor_class, 
-cursorCellProvider, 
-avlCursor, 
-, 
-void, 
-, 
-avlNode, 
-, 
-void, 
-, 
-, 
-avlcInit(), 
-, 
-intCompare(), 
-, 
-typedef, 
-, 
-avlcTest(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="sacursor.d">sacursor.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="sbCursor.c">sbCursor.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-typedef, 
-bCursor, 
-btcDtor(), 
-btcMove(), 
-setcursor_class, 
-setcursor_init(), 
-(), 
-(), 
-, 
-(), 
-, 
-bCursor, 
-, 
-btcDtor(), 
-, 
-btcMove(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="sbcursor.d">sbcursor.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="sem.c">sem.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-ksemResume(), 
-, 
-symbols, 
-group(), 
-export(), 
-ksemWait(), 
-, 
-export(), 
-ksemTry(), 
-, 
-export(), 
-ksemSignal(), 
-, 
-export(), 
-ksemNew(), 
-, 
-export(), 
-ksemKill(), 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="sem.d">sem.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="setArray.c">setArray.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td></td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="setAvl.c">setAvl.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-, 
-, 
-, 
-_avlSeek(), 
-symbols, 
-export(), 
-setAvlClass, 
-avlAdd,, 
-(), 
-, 
-(), 
-end, 
-avlTree, 
-, 
-void, 
-, 
-_avlSeek(), 
-, 
-avlFind(), 
-, 
-avlAdd(), 
-, 
-avlNode, 
-, 
-_avlBalance(), 
-, 
-, 
-avlMap(), 
-, 
-, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="setBtree.c">setBtree.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-bTree, 
-x), 
-btCtor(), 
-btDtor(), 
-btFind(), 
-btAdd(), 
-btDel(), 
-btreecursor_object, 
-btUpdate(), 
-btree_class, 
-btAdd,, 
-btFind,, 
-btXCtor,, 
-, 
-, 
-void, 
-, 
-btNodeCtor(), 
-, 
-btXCtor(), 
-, 
-btCtor(), 
-void, 
-, 
-enum, 
-enum, 
-, 
-, 
-btSearch(), 
-, 
-btUpdate(), 
-, 
-kStatus, 
-, 
-kStatus, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="setavl.d">setavl.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="setbtree.d">setbtree.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="string.c">string.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>symbols, 
-export(), 
-strcmp(), 
-, 
-export(), 
-strncmp(), 
-, 
-export(), 
-strcpy(), 
-, 
-end, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="string.d">string.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="vsets.c">vsets.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>, 
-void, 
-, 
-vsetCtor(), 
-int(), 
-isize,, 
-, 
-vsetInit(), 
-int(), 
-isize,, 
-, 
-vsetDtor(), 
-, 
-vsetConvert(), 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="vsets.d">vsets.d</a></td>
-<td> .d fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>

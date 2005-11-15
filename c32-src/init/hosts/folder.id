@@ -1,62 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/init/hosts directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/init/hosts </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="dpmi.asm">dpmi.asm</a></td>
-<td>asm program</td><td>
-<table>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="flat.asm">flat.asm</a></td>
-<td>asm program</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>entry, 
-</td></tr>
-<tr valign="top"><td><u><b>defines</b></u></td>
-<td>__PARANOIA__, 
-__DEBUG__, 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__PAGING__, 
-__ESSAI__, 
-__ESSAI__, 
-__PARANOIA__, 
-__PARANOIA__, 
-__XMS_SUPPORT__, 
-__PARANOIA__, 
-__PAGING__, 
-__IN_KERNEL__, 
-__PARANOIA__, 
-__PARANOIA__, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="folder.id">folder.id</a></td>
-<td> .id fichier </td>
-</tr>
-<tr valign="top"><td><a href="vcpi.asm">vcpi.asm</a></td>
-<td>asm program</td><td>
-<table>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__VCPI_SUPPORT__, 
-__VCPI_SUPPORT__, 
-__VCPI_SUPPORT__, 
-__VCPI_SUPPORT__, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="xms.asm">xms.asm</a></td>
-<td>asm program</td><td>
-<table>
-</table>
-</td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>
