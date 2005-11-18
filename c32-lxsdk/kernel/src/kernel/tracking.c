@@ -36,8 +36,8 @@ kSemaphore *providersLock=NULL;
 
 cmInit logsInit={
   KMEM_KERNEL,KMEM_KERNEL,
-  DEFAULT_LOGGER_CHUNK,
-  32*DEFAULT_LOGGER_CHUNK,
+  DEFAULT_LOGGER_CHUNK+sizeof(kStringBuffer),
+  32*(DEFAULT_LOGGER_CHUNK+sizeof(kStringBuffer)),
   8,
 };
 
@@ -47,11 +47,14 @@ struct ActionLogEntry {
   char msg[0];
 };
 
+
+
+#define assert(e,x,y...) if(!(e)) { log(KLOG_PANIC,0,##y); logBackTrace(0); fatal(x); }
+
+
+#ifdef __PARANOIA__
 #define panic(x,y...) do { log(KLOG_PANIC,0,##y); logBackTrace(0); fatal(x); } while(0)
-
-
-
-unsigned _count_avl_cells(cmObject *provider)
+static unsigned _count_avl_cells(cmObject *provider)
 {
   unsigned count=0;
   struct cmBlockHead *cbh=NULL;
@@ -75,20 +78,18 @@ unsigned _count_avl_cells(cmObject *provider)
   }
   return count;
 }
+#else 
+#define _count_avl_cells(provider) 1337
+#endif
 
-void _releaseLogger(kStringBuffer *logger)
+static void _releaseLogger(kStringBuffer *logger)
 {
   vaddr_t aligned=l2a(logger)-sizeof(cmBlockHead);
-
-  log(KLOG_LOGDEBUG,0,"releasing %x (alignment %x)",
-      logger,aligned&(logsProvider->cellsize-1));
-  _count_avl_cells(logsProvider);
-  ksemWait(providersLock);
-  cmFree(logsProvider,logger);
-  ksemSignal(providersLock);
-  log(KLOG_LOGDEBUG,0,"released %x",logger);
-  _count_avl_cells(logsProvider);
-
+  if ((aligned&(logsProvider->cellsize-1))==0) {
+    ksemWait(providersLock);
+    cmFree(logsProvider,logger);
+    ksemSignal(providersLock);
+  } else log(KLOG_PANIC,0,"badly aligned logger %x: release ignored");
 }
 
 
@@ -102,7 +103,8 @@ void _dropLog(kAction *action)
 {
   enter(DBNFO,"tracking::dropLog");
 
-  log(KLOG_LOGDEBUG,0,"dropping log of %s#%i@%x (%i left)",action->pname,action->serial,action->logger,_count_avl_cells(logsProvider));
+  log(KLOG_LOGDEBUG,0,"dropping log of %s#%i@%x (%i left)",action->pname,
+      action->serial,action->logger,_count_avl_cells(logsProvider));
   while (action->logger) {
     kStringBuffer *logger=action->logger;
     action->logger=logger->prev;
@@ -131,9 +133,8 @@ void _attachLogger(kAction *current)
   sb=cmNew(logsProvider);
   ksemSignal(providersLock);
 
-  if (!sb)
-    panic("no memory","no logs memory left for %s#%i (@%x, %i left)",
-	current->pname,current->serial,logsProvider,_count_avl_cells(logsProvider));
+  assert(sb,"no memory","no logs memory left for %s#%i (@%x, %i left)",
+	 current->pname,current->serial,logsProvider,_count_avl_cells(logsProvider));
  
   if(current->logger)
     log(KLOG_LOGDEBUG,0,"action %s already has logger %x (new=%x, prev=%x)",
@@ -142,12 +143,12 @@ void _attachLogger(kAction *current)
 	   current->serial);
   *sb=(kStringBuffer) {
     cbuffer:(char*)(sb+1),
-    max:DEFAULT_LOGGER_CHUNK-sizeof(kStringBuffer),
+    max:DEFAULT_LOGGER_CHUNK,
     used:0,
     prev:current->logger,
   };
-  if (current->logger == sb) 
-    panic("loggers loop","loggers loop in %s#%i",current->pname, current->serial);
+  assert(current->logger!=sb,"loggers loop","loggers loop in %s#%i",
+	 current->pname, current->serial);
   
   current->logger=sb;
   leave();
@@ -291,24 +292,7 @@ group "ksyms.kAction" {
 
       kformat(args,format,meta->msg);
 
-      /* PARANOIA
-	 if (strlen(meta->msg)!=msize) {
-	 kaDumpLog(current);
-	 log(KLOG_PANIC,0,"ktellsize reported %i bytes, actual message is %i"
-	 "\nformat: %s\nmsg: %s", msize,strlen(meta->msg),format,meta->msg
-	 );
-	 fatal("ktellsize get wrong");
-	 }
-      */
       current->logger->used+=msize+1+sizeof(*meta);
-      /* PARANOIA
-	 if (sLen(current->logger)<0) {
-	 kaDumpLog(current);
-	 log(KLOG_PANIC,0,"off by %i bytes in log"
-	 "\nformat: %s\nmsg: %s", -sLen(current->logger),format,meta->msg);
-	 fatal("log overflow");
-	 }
-      */
     }
 
   //! removes the current action and discards the whole undo list
