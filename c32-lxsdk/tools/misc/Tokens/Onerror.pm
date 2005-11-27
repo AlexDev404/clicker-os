@@ -1,3 +1,6 @@
+# last changes:
+# pype @ 21.11.05: gcc 3.x doesn't like #undef __FAIL_RETURN(x)
+
 package Tokens::Onerror;
 use strict;
 use vars qw ($VERSION @ISA);
@@ -7,9 +10,9 @@ $VERSION= '0.1';
 # this package allows one to exchange informations about error blocks
 # 
 my $FailReturnTarget="__errorpl_handler";
-my $FailReturnSetup="#undef __FAIL_RETURN(x)\n".
+my $FailReturnSetup="#undef __FAIL_RETURN\n".
   "#define __FAIL_RETURN(x) do {(void)x; goto $FailReturnTarget;} while(0)";
-my $FailReturnCleanup="#undef __FAIL_RETURN(x)\n".
+my $FailReturnCleanup="#undef __FAIL_RETURN\n".
   "#define __FAIL_RETURN(x) return x\n";
 
 return 1;

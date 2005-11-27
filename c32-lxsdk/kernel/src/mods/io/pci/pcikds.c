@@ -7,6 +7,7 @@
  ** Last Changes:                                               **
  ** pype@14.09.04 -- 'improving' class names resolution code    **
  **                - adding numbers at the end of devnames.     **
+ ** pype@21.11.05 -- making it compile under GCC 3X
  *****************************************************************/
 @plugin "client.pl"
 
@@ -55,18 +56,18 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
   dword v=0;
 
   static char *fields[]={
-  			"ID","config","pci_id",
-			"vendor","device",
-			// "command","status",
-			"revision","class","subClass","progIf",
-			"cacheLine","latency","headerType",
-  			"baseAddr0","baseAddr1","baseAddr2","baseAddr3","baseAddr4","baseAddr5",
-			"cis",
-			"subVendor","subSystem",
-			"expRomAddr",
-			"irqLine","irqPin",
-			"minGnt","maxLat","features",
-			NULL}  ;
+    "ID","config","pci_id",
+    "vendor","device",
+    // "command","status",
+    "revision","class","subClass","progIf",
+    "cacheLine","latency","headerType",
+    "baseAddr0","baseAddr1","baseAddr2","baseAddr3","baseAddr4","baseAddr5",
+    "cis",
+    "subVendor","subSystem",
+    "expRomAddr",
+    "irqLine","irqPin",
+    "minGnt","maxLat","features",
+    NULL}  ;
 
   ioPciDeviceNfo *dev=((ioDeviceNfo*)obj)->data;
   byte t=KDS_INVALID ;
@@ -129,7 +130,7 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
       sign("looking up for %s\n",path);
       anykey();
       if (strlen(path)==strlen("config")) {
-	v=dev->parent->config;
+	v=(dword)dev->parent->config;
 	t=v?KDS_SET:KDS_INVALID;
       } else {
 	
@@ -272,13 +273,11 @@ dword pciLookup(kdsRecognizer* oracle, kdsObject obj, char *path, byte *type)
 #define pciExecute NULL
 
 #define _(x...) (char**)(&(char*[]){ x })
-void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
-{
-  static struct {
+struct {
     char *classname;
     int nsub;
     char **subnames;
-  } pci_classes[]={
+} pci_classes[]={
     [0]={ "misc", 2, // pci_unclassified
 	  _("any/","leg-vga/")},
     [1]={ "disk", 5, // pci_massStorage
@@ -308,6 +307,9 @@ void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
     [0x10]={ "misc", 0 }, // pci encryption class not supported.
     [0x11]={ "misc", 2, _("dsp_dpio/","dsp_perf/") },
   };
+void resolveStrings(unsigned _class, unsigned subclass, char** c, char** d)
+{
+  
 
   if (_class <= 0x11) {
     *c=pci_classes[_class].classname;
@@ -343,11 +345,11 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   static ioFeature devclass={mode:IOF_REQUEST,description:"Device class",extra:5};
 
 
-  char *vendorid = "pcivendor-xxxx";
-  char *deviceid = "pcidevice-xxxx";
+  static char vendorid[]= "pcivendor-xxxx";
+  static char deviceid[]= "pci--xxxx-xxxx";
   char *classname = NULL;
   char *devname   = NULL;
-  unsigned class ;
+  //  unsigned class ;
   koList *features=NULL;
   kdsNamer *where ;
 
@@ -355,6 +357,8 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   vendor.serial=kdsRegister(ioFeatures,vendorid,KDS_REUSE|KSERIAL());
   features=lCons(&vendor,features);
 
+  /* device id is pointless without vendor id */
+  kprints(deviceid+5,4,"%4x",pci_nfo->vendor);
   kprints(deviceid+10,4,"%4x",pci_nfo->device) ;
   device.serial=kdsRegister(ioFeatures,deviceid,KDS_REUSE|KSERIAL());
   features=lCons(&device,features);

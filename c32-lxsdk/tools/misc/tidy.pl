@@ -16,17 +16,23 @@
 
 
 #$QUIET=$ENV{QUIET} or $ENV{C32_QUIET} or $ENV{C32_TOOLS_QUIET};
-$QUIET=0;
+$QUIET=1;
+$QUIET=0 if $ENV{C32_VERBOSE}=~/tidy\.pl/;
 
 $mode=0;
+$QUIET or print "tidy'ing @ARGV\n";
 
-dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0644
+dbmopen %dbm, "$ENV{CLICKER}/.kdsidl",0666
   or die "cannot access/create $ENV{CLICKER}/.kdsidl DBM";
 
 open (OUT,">$ARGV[0]") or die("cannot create output file $ARGV[0]");
 select OUT;
 $outname=shift @ARGV;
 $outname=~ s:.*/([^/]+)$:$1:;
+
+
+$QUIET or print STDERR "$ENV{CLICKER}/.kdsidl dbm created : ".(stat "$ENV{CLICKER}/.kdsidl.pag")[2]."\n";
+-w "$ENV{CLICKER}/.kdsidl.pag" or die "won't have write access to kdsidl DBM";
 
 
 print STDERR "cleaning up $outname:".$dbm{"<api/$outname>"}."\n";

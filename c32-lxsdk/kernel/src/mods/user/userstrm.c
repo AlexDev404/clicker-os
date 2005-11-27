@@ -79,7 +79,7 @@ kPort _retrieve_port(unsigned port_resource_port)
       if ((port=_retrieve_port(slot))==NIL_KPORT)
           errka(0,"unable to retrieve port from resource %i", slot);
       if ((win_va=_get_window(window_size))==INV_VADDR)
-          errka(0,"unable to create a %iK stream window",window_size/1024);
+	errka(0,"unable to create a %iK stream window",window_size/1024);
       
       if (mode==KS_READER) {  
         win=ksAttachReader(win_va,4,box,port);

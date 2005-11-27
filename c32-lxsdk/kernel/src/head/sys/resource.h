@@ -1,3 +1,12 @@
+/* structures for writing system resources for user programs
+ *
+ * initial release: pype, dunno when
+ * last debug:
+ * pype@21.11.05 - switched to AUTOSIZE for GCC3
+ */
+
+
+
 #ifndef __RESOURCE_H
 #define __RESOURCE_H
 #include <sys/mutex.h>
@@ -30,7 +39,7 @@ typedef struct kresClass {
   int nbMethods;
   kresDescriptor* (*new)(struct kResource*, kresParams*);
   kStatus (*kill)(struct kResource*);
-  kresMethod *method[0];
+  kresMethod *method[AUTOSIZE];
 } kresClass;
 
 typedef struct kResource {

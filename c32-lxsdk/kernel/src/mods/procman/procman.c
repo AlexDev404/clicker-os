@@ -388,6 +388,7 @@ server "showers" {
 	  displaySpacePannel(con);
 	  break;
 	default:
+	  break;
 	}
       }
       return KDSE_OK;

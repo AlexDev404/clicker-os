@@ -5,7 +5,7 @@
  ** Initial Release: PYPE - a long time ago                                **
  ** Last Change    : PYPE - 13-9-00 : __TRACE__ mode added                 **
  ** Pype - 15.6.1  : added FAIL_RETURN to simplify exit hooks              **
- ** Last Debug     : --nope--                                              **
+ ** Last Debug     : PYPE@21.11.05 : no arguments for #undef with GCC3     **
  ***************************************************************************/
 #ifndef __DEBUG_H
 #define __DEBUG_H
@@ -104,11 +104,11 @@ int  intleave(int r);
 #endif // module_helper
 
 #else            // (neither __DEBUG__ nor __DEBUG_C__)
-#undef enter(m,n)
-#undef leave()
-#undef intleave(x)
-#undef sign(s...)
-#undef anykey()
+#undef enter
+#undef leave
+#undef intleave
+#undef sign
+#undef anykey
 #ifdef __TRACE__
 #define enter(m,n) {DbTop++; if (DbTop<DbLvl) {DbNam[DbTop]=n;DbStk[DbTop]=m;}}
 #define leave()     DbTop--;
