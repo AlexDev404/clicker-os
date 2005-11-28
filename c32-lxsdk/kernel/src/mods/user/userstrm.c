@@ -14,17 +14,17 @@ enum ksModes {
 
 enum ksCommonOps {
   KS_NOOP=0,
-  KS_SEND=1,    //!< delivers a message on the remote port
-  KS_RECV=2,    //!< receive a message through the local port
+  KS_SEND=1,    //!< delivers a message on the remote port (4 operands required)
+  KS_RECV=2,    //!< receive a message through the local port (4 operands required)
   KS_READING=4,
   KS_WRITING=8,
   KS_OPERATION=0x0f,
 };
 
 enum ksReadOps {
-  KS_CHECK=4,   //!< check more pages
-  KS_WAIT4=5,   //!< wait for more pages
-  KS_DISMISS=6, //!< dismiss pages
+  KS_CHECK=4,   //!< check more pages (2 operands #pages, #returned)
+  KS_WAIT4=5,   //!< wait for more pages (1 operand: #pages)
+  KS_DISMISS=6, //!< dismiss pages (1 operand: #pages)
   KS_EXPORT=7,  //!< not yet available.
 };
 
@@ -95,6 +95,56 @@ kPort _retrieve_port(unsigned port_resource)
     }
     leave();
   }
+
+
+  method writing(unsigned operations, @uout(unsigned*) args,
+		 @out kPort replyto)
+    {
+      @error=(i);
+      unsigned i=0;
+      replyto=NIL_KPORT;
+      enter(BDSCALL,"kstream::write");
+      sign("operating on box@%x, win@%x",box,win);
+      if (mode!=KS_WRITER) errka(KERR_STREAM_WRONGMODE,"not writer");
+      while(operations) {
+	sign("to do: %x (%i/%i)",operations,i,args.length);
+	switch(operations&KS_OPERATION) {
+	case KS_NOOP:
+	  break;
+	case KS_SEND:
+	  if (args.length-i < 4) 
+	    errka(KERR_PARAM,"only %i args left for KS_SEND",args.length-i);
+	  if (!kpSend(port,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
+	  i+=4;
+	  break;
+	case KS_RECV:
+	  if (args.length-i < 4) 
+	    errka(KERR_PARAM,"only %i args left for KS_RECV",args.length-i);
+	  replyto=kpReceive(port,(struct _Msg*)args+i);
+	  i+=4;
+	  break;
+	case KS_PREPARE:
+	  if (args.length-i < 3)
+	    errka(KERR_PARAM,"only %i args left for KS_PREPARE",args.length-i);
+	  if ((args[i+2]=ksPrepare(box,win,args[i],args[i+1]))==-1) 
+	    errka(0,"KS_PREPARE failed");
+	  i+=3;
+	  break;
+	case KS_SUBMIT:
+	  if (args.length-i < 1)
+	    errka(KERR_PARAM,"only %i args left for KS_SUBMIT",args.length-i);
+	  if (!ksSubmit(box,win,args[i])) errka("KS_SUBMIT failed");
+	  i++;
+	  break;
+	default:
+	  errka(KERR_STREAM_WRONGMODE,"unsupported action %1x in reader mode",
+		operations&KS_OPERATION);
+	}
+	operations=operations >> 4;
+      }
+      return intleave(i);
+    }
+
 
 
   /*! return value will be a pointer into args on the 'failed' instruction,

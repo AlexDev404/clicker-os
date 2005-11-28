@@ -590,6 +590,12 @@ extern UINT namecount,namemin,
 extern int buildDll;
 extern PUCHAR stubName;
 
+/*#if (sizeof(int) != sizeof(long))
+  #error "code seems to assume int==long"
+  #endif
+*/
+
+
 #ifdef __MS__
 #define PATH_CHAR '\\'
 #else

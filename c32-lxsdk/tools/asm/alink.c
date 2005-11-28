@@ -818,7 +818,7 @@ void processArgs(int argc,char **argv)
 void matchExterns()
 {
     long i,j,k,old_nummods;
-    int n;
+    //unused int n;
     PSORTENTRY listnode;
     PCHAR name;
     PPUBLIC pubdef;
@@ -828,7 +828,7 @@ void matchExterns()
 	for(i=0;i<expcount;i++)
 	{
 	    if(expdefs[i].pubdef) continue;
-	    if(listnode=binarySearch(publics,pubcount,expdefs[i].int_name))
+	    if((listnode=binarySearch(publics,pubcount,expdefs[i].int_name)))
 	    {
 		for(k=0;k<listnode->count;k++)
 		{
@@ -847,7 +847,7 @@ void matchExterns()
 	    /* as they override all others */
 	    if(externs[i].flags==EXT_MATCHEDPUBLIC) continue;
 	    externs[i].flags=EXT_NOMATCH;
-	    if(listnode=binarySearch(publics,pubcount,externs[i].name))
+	    if((listnode=binarySearch(publics,pubcount,externs[i].name)))
 	    {
 		for(k=0;k<listnode->count;k++)
 		{
@@ -904,7 +904,7 @@ void matchExterns()
 			strupr(name);
 		    }
 		
-		    if(listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name))
+		    if((listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name)))
 		    {
 			loadlibmod(k,listnode->count);
 			break;
@@ -925,7 +925,7 @@ void matchExterns()
 			strupr(name);
 		    }
 		
-		    if(listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name))
+		    if((listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name)))
 		    {
 			loadlibmod(k,listnode->count);
 			break;
@@ -940,7 +940,7 @@ void matchExterns()
 	    {
 		pubdef=(PPUBLIC)publics[i].object[k];
 		if(!pubdef->aliasName) continue;
-		if(listnode=binarySearch(publics,pubcount,pubdef->aliasName))
+		if((listnode=binarySearch(publics,pubcount,pubdef->aliasName)))
 		{
 		    for(j=0;j<listnode->count;j++)
 		    {
@@ -963,7 +963,7 @@ void matchExterns()
 			strupr(name);
 		    }
 		
-		    if(listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name))
+		    if((listnode=binarySearch(libfiles[k].symbols,libfiles[k].numsyms,name)))
 		    {
 			loadlibmod(k,listnode->count);
 			break;
@@ -979,11 +979,11 @@ void matchExterns()
 
 void matchComDefs()
 {
-    int i,j,k;
-    int comseg;
-    int comfarseg;
-    PSORTENTRY listnode;
-    PPUBLIC pubdef;
+  int i,j; // unused ,k;
+  int comseg;
+  int comfarseg;
+  PSORTENTRY listnode;
+  PPUBLIC pubdef;
 
     if(!comcount) return;
 
@@ -1014,7 +1014,7 @@ void matchComDefs()
     for(i=0;i<comcount;i++)
     {
 	if(!comdefs[i]) continue;
-	if(listnode=binarySearch(publics,pubcount,comdefs[i]->name))
+	if((listnode=binarySearch(publics,pubcount,comdefs[i]->name)))
 	{
 	    for(j=0;j<listnode->count;j++)
 	    {
@@ -1150,7 +1150,7 @@ void matchComDefs()
 	pubdef->grpnum=-1;
 	pubdef->typenum=0;
 	pubdef->aliasName=NULL;
-	if(listnode=binarySearch(publics,pubcount,comdefs[i]->name))
+	if((listnode=binarySearch(publics,pubcount,comdefs[i]->name)))
 	{
 	    for(j=0;j<listnode->count;++j)
 	    {
@@ -1188,7 +1188,7 @@ void matchComDefs()
     for(i=0;i<expcount;i++)
     {
 	if(expdefs[i].pubdef) continue;
-	if(listnode=binarySearch(publics,pubcount,expdefs[i].int_name))
+	if((listnode=binarySearch(publics,pubcount,expdefs[i].int_name)))
 	{
 	    for(j=0;j<listnode->count;j++)
 	    {
@@ -1204,7 +1204,7 @@ void matchComDefs()
     for(i=0;i<extcount;i++)
     {
 	if(externs[i].flags!=EXT_NOMATCH) continue;
-	if(listnode=binarySearch(publics,pubcount,externs[i].name))
+	if((listnode=binarySearch(publics,pubcount,externs[i].name)))
 	{
 	    for(j=0;j<listnode->count;j++)
 	    {
@@ -1596,7 +1596,7 @@ void generateMap()
 	fprintf(afile,"\n %li exports:\n",expcount);
 	for(i=0;i<expcount;i++)
 	{
-	    fprintf(afile,"%s(%i)=%s\n",expdefs[i].exp_name,expdefs[i].ordinal,expdefs[i].int_name);
+	  fprintf(afile,"%s(%i)=%s\n",expdefs[i].exp_name,expdefs[i].ordinal,expdefs[i].int_name);
 	}
     }
     if(impcount)
