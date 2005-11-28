@@ -1,7 +1,7 @@
 use Tokens::Filter;
 use Tokens::Context;
 
-my $QUIET=main::quiet('moclass.pl')
+my $QUIET=main::quiet('moclass.pl');
 my $ctx=new Tokens::Context("MEMOBJ");
 
 $ctx->sethook(\&moclass_declaration_hook,'@moclass');

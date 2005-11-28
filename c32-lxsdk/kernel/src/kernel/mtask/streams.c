@@ -1,4 +1,4 @@
-@plugin "symbols.pl"
+@plugin "symbols.pl","error.pl"
 
 #include <sys/global.h>
 #include <sys/kalloc.h>
@@ -339,31 +339,31 @@ int public ksPrepare(ksBox *box, ksWin *win, mmPages_t advance, mmPages_t tomap)
  */
 ksBox* public ksCreateBox(mmPages_t poolsize)
 {
-
   ksBox *box=kalloc(KMEM_KERNEL,sizeof(*box)+poolsize*sizeof(mmAddr_t));
   pgfList *pl=mmAllocMulti(MM_PAGED, poolsize);
   int i;
 
-  if (!box) {
-    if (pl) mmList(pl,MM_FREE,MM_PAGED);
-    return NULL;
-  }
-  if (!pl) {
-    kfree(box);
-    return NULL;
-  }
+  enter(DBEVENT,"kstream::createbox");
+  if (!box) errka(KERR_PARAM,"no kernel memory for the %i-pool",poolsize);
+  if (!pl) errka(0,"cannot allocate %i frames for to fill the pool",poolsize);
+  sign("preparing pool status\n");
   box->pages=(mmAddr_t*)(box+1);
   box->status=0;
   box->emitter=NIL_KPORT;
   box->receiver=NIL_KPORT;
   box->size=poolsize;
 
+  sign("filling pool structure\n");
   for (i=0;i<poolsize;i++)
     box->pages[i]=pgListNext(pl);
 
   _init_box(box);
 
-  return box;
+  return xleave(box);
+  @error {
+    if (pl) mmList(pl,MM_FREE,MM_PAGED);
+    if (box) kfree(box);
+  }
 }
 
 

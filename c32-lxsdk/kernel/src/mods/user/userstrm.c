@@ -36,8 +36,8 @@ enum ksWriteOps {
 vaddr_t _get_window(unsigned size)
 {
   static moObject mo={&moStreamWindowClass};
-  pgAreaInfo *area=pgaAlloc(NULL,size*PG_SIZE,NULL,&mo);
-  if (area && pgaSize(area)==size*PG_SIZE) return pgaBase(area);
+  pgAreaInfo *area=pgaAlloc(NULL,size,NULL,&mo);
+  if (area && pgaSize(area)==size) return pgaBase(area);
   else return INV_VADDR;
 }
 
@@ -71,7 +71,7 @@ kPort _retrieve_port(unsigned port_resource)
     if (window_size & PG_SIZE) window_size=(window_size & ~PG_SIZE)+PG_SIZE;
 
     if (pool_size & PG_SIZE) pool_size=(pool_size & ~PG_SIZE)+PG_SIZE;
-    if (!(box=ksCreateBox(pool_size))) 
+    if (!(box=ksCreateBox(pool_size/PG_SIZE))) 
       errka(0,"unable to create a %iK stream box",pool_size/1024);
 
     if (mode>KS_INVALID)
