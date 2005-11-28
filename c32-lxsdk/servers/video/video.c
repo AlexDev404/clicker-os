@@ -37,6 +37,14 @@ void init()
   unsigned mport,mportres=newPort();
   //    syscall1(0,OPEN,WORD("port"));  
 
+  unsigned logstream=syscall5(0,OPEN,WORD("STRM"),
+			      32768, /* window size = 32K */
+			      65536, /* pool size = 64K */
+			      1, /* mode = reader */
+			      NIL_KPORT /* auto-allocate port */
+			      );
+
+
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
   unsigned videomode=0;

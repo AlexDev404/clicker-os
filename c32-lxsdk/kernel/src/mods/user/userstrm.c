@@ -8,13 +8,14 @@ enum ksModes {
     KS_BUILDING=0, //!< if we want to attach to existing vaddr.
     KS_READER=1,
     KS_WRITER=2,
+    KS_INVALID=3,
 };
 
 
 enum ksCommonOps {
   KS_NOOP=0,
-  KS_SEND=1,    //!< delivers a message on the port
-  KS_RECV=2,    //!< receive a message through the port
+  KS_SEND=1,    //!< delivers a message on the remote port
+  KS_RECV=2,    //!< receive a message through the local port
   KS_READING=4,
   KS_WRITING=8,
   KS_OPERATION=0x0f,
@@ -40,9 +41,9 @@ vaddr_t _get_window(unsigned size)
   else return INV_VADDR;
 }
 
-kPort _retrieve_port(unsigned port_resource_port)
+kPort _retrieve_port(unsigned port_resource)
 {
-   if (port_resource_port!=NIL_KPORT) {
+   if (port_resource!=NIL_KPORT) {
    // locate the resource segment
    // check port_resource_port is a valid entry
    // check it is a PORT resource
@@ -56,7 +57,7 @@ kPort _retrieve_port(unsigned port_resource_port)
 @resource kernelStream as "STRM" {
   
   private {
-    kPort port;
+    kPort port; // my own port
     ksBox *box;
     ksWin *win;
     unsigned mode;
@@ -73,6 +74,8 @@ kPort _retrieve_port(unsigned port_resource_port)
     if (!(box=ksCreateBox(pool_size))) 
       errka(0,"unable to create a %iK stream box",pool_size/1024);
 
+    if (mode>KS_INVALID)
+      errka(0,"invalid mode %i for kstream",mode);
     mode=rwmode;
 
     if (mode) {
@@ -97,12 +100,11 @@ kPort _retrieve_port(unsigned port_resource_port)
   /*! return value will be a pointer into args on the 'failed' instruction,
    *  or the value of args.length if all the operations completed succesfully.
    */
-  method reading(unsigned operations, @uout(unsigned*) args,
-			  @out kPort replyto)
+  method reading(unsigned operations, @uout(unsigned*) args)
     {
       @error=(i);
       unsigned i=0;
-      replyto=NIL_KPORT;
+      //      replyto=NIL_KPORT;
       enter(DBSCALL,"kstream::read");
       sign("operating on box@%x, win@%x",box,win);
       if (mode!=KS_READER) errka(KERR_STREAM_WRONGMODE,"not reader");
@@ -114,13 +116,14 @@ kPort _retrieve_port(unsigned port_resource_port)
 	case KS_SEND:
 	  if (args.length-i < 4) 
 	    errka(KERR_PARAM,"only %i args left for KS_SEND",args.length-i);
-	  if (!kpSend(port,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
+	  if (!kpSend(box->emitter,(struct _Msg*)args+i)) 
+	    errka(0,"KS_SEND failed");
 	  i+=4;
 	  break;
 	case KS_RECV:
 	  if (args.length-i < 4) 
 	    errka(KERR_PARAM,"only %i args left for KS_RECV",args.length-i);
-	  replyto=kpReceive(port,(struct _Msg*)args+i);
+	  kpReceive(port,(struct _Msg*)args+i);
 	  i+=4;
 	  break;
 	case KS_CHECK:
@@ -146,5 +149,4 @@ kPort _retrieve_port(unsigned port_resource_port)
       }
       return intleave(i);
     }
-  
 }

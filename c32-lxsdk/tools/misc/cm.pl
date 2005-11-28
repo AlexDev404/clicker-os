@@ -165,7 +165,7 @@ foreach my $in (@input) {
   }
 
   foreach (@{$context->{terminators}}) {
-    $ENV{C32QUIET} or print STDERR "[/$_->[0]]";
+    print STDERR "[/$_->[0]]" if $ENV{PPP_VERBOSE}=~/loading/;
     &{$_->[1]}('TERMINATED');
   }
 

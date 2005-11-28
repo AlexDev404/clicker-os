@@ -36,6 +36,37 @@ using "dev.input":pointing as in;
 #define M_MID_DN  0x6
 #define M_MID_UP  0x5
 
+// http://www.win.tue.nl/~aeb/linux/kbd/scancodes-12.html
+enum mouseCommands {
+  GET_ID=0xf2, /* only supported on some systems. */
+  SET_SAMPLERATE=0xf3,
+  /* correct values: 10,20,40,60,80,100,200 - ack/nack */
+  ENABLE=0xf4,
+  /* enter stream mode */
+  DISABLE=0xf5,  
+  /* leave stream mode */
+  SET_DEFAULTSETTINGS=0xf6,
+  
+  RESET=0xff,
+};
+
+// possible replies to 'GET_ID'
+enum mouseIds {
+  LEGACY_MOUSE=0,
+  BALLPOINT=2,
+  INTELLIMOUSE=3,
+  EXPLORERMOUSE=4,
+  MOUSE4D=6,
+  MOUSE4DPLUS=8,
+};
+
+enum mouseReplies {
+  SELFTEST_PASS=0xaa,
+  ACKNOWLEDGE=0xFA,
+  NACK=0xfe,
+  ERROR=0xfc,
+};
+
 #define ENABLE              0xF4
 #define RESET               0xFF
 #define SELFTEST_PASS       0xAA
@@ -46,7 +77,7 @@ using "dev.input":pointing as in;
 #define SET_RESOLUTION      0xE8
 #define GET_STATUS          0xE9
 #define GET_ID              0xF2
-#define ACKNOWLEDGE         0xFA
+
 
 
 typedef union ps2mousePacket{

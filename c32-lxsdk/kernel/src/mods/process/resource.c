@@ -114,8 +114,9 @@ kStatus public kresRegister(char *shortid, kresParams *p)
 {
   kresClass *_class;
   struct kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
-  int no=0;
   static char* state_pname[]={"free","used","nokill","killin"};
+  int no=0;
+  @error=(no);
 
   enter(DBSCALL,"kResource::register");
   _class=(kresClass*)kdsLookup(kresClasses,shortid,NULL).ptr;
@@ -131,7 +132,7 @@ kStatus public kresRegister(char *shortid, kresParams *p)
     sign("created resource %i = %s:%s\n",no,seg->handle[no]._class->id,
 	 state_pname[seg->handle[no].state]);
     
-  }
+  } else errka(KERR_NOENT,"no such resource class");
   //  kSysUnlock(seg->lock);
   return intleave(no);
 }
@@ -251,8 +252,6 @@ kresSegment* public kresSegmentCtor(int size)
 }
 }
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 extern kresClass processResourceClass;
 extern kresClass memobjResourceClass;
 extern kresClass programResourceClass;
@@ -296,12 +295,18 @@ int _openCall(kProcess* proc, kresParams *p)
     dword id;
   } _class;
   int id;
+  kAction syscall;
 
+  kSetAction(&syscall,"syscreate");
   _class.id=KPARAM1(p);
   _class.str[4]=0;
+  kaStep("create new resource %s",_class.str);
   id=kresRegister(_class.str,p);
-  if (!id) log(KLOG_ERROR,0,"failed to create resource of class '%s'",
-		  _class.str);
+  if (!id) {
+    kaStep("failed to create resource of class '%s'",_class.str);
+    kaDumpLog(&syscall);
+  }
+  kCompleteAction();
   return id;
 }
 

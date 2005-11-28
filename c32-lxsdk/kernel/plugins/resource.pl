@@ -3,8 +3,12 @@ use Tokens::Context;
 use Tokens::Initialize;
 use Tokens::Onerror;
 
-$QUIET=main::quiet('resource.pl');
+my $QUIET=main::quiet('resource.pl');
 my $ctx=new Tokens::Context('RESOURCE');
+
+my $export_file_name=".exports";
+$export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}
+  if exists $ENV{CMSYMBOLS_EXPORT_FILE};
 
 $ctx->sethook(\&resource_block_hook,'@resource');
 $ctx->wrinit(0,"#include <api/kernel.api>","#include <sys/global.h>",
@@ -13,9 +17,25 @@ $ctx->wrinit(0,"#include <api/kernel.api>","#include <sys/global.h>",
 	    "#include <sys/kalloc.h>");
 my ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup)=Tokens::Onerror::import();
 
+$ctx->terminator(\&write_back_inits);
+$QUIET or print STDERR "[resource] ready for operations\n";
+
 return true;
 
+sub write_back_inits {
+  my @inits=Tokens::Initialize::listall();
+  $QUIET or print STDERR "[resource] writing inits for $context->{name} (@inits)\n";
 
+  if (@inits) {
+    
+    dbmopen %exports, $export_file_name, 0600;
+
+    $exports{"init-$context->{name}"}=join '@@@', @inits;
+    $exports{"init-decl-$context->{name}"}=join '@@@', 
+      Tokens::Initialize::listall_decls();
+    dbmclose %exports;
+  }
+}
 
 # the resource block, consisting of @resource <type> as 'PNAME' { ... }
 # within this block, we allow 'create', 'destroy', 'private' and 'public'.
@@ -41,8 +61,10 @@ sub resource_block_hook {
 #  push @{$context->{init}}, 
 #    "#define $context->{resource_name}_init() ".
 #      "kresClassRegister($context->{resource_shortname}, &__kr_$context->{resource_name}_class)";
+  $QUIET or print STDERR "entered [resource] mode on $code\n";
   
   $context->{whendone} = \&write_resource_structure;
+
 }
 
 # process the 'private' block which defines instance variables.
@@ -237,6 +259,7 @@ sub write_resource_structure {
 	     );
   Tokens::Initialize::insert("__kr_$context->{resource_name}_classinit()",
 			     "kStatus __kr_$context->{resource_name}_classinit();");
+  $QUIET or print STDERR "[resource] $context->{resource_name} initializer pushed for later use\n";
 }
 
 

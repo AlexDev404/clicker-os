@@ -1,9 +1,7 @@
 use Tokens::Filter;
 use Tokens::Context;
 
-$ENV{C32QUIET} or print STDERR "[moclass.pl]";
-$QUIET=exists $ENV{C32QUIET}?$ENV{C32QUIET}:1;
-
+my $QUIET=main::quiet('moclass.pl')
 my $ctx=new Tokens::Context("MEMOBJ");
 
 $ctx->sethook(\&moclass_declaration_hook,'@moclass');
