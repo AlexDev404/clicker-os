@@ -177,9 +177,6 @@ kdsNamer* ataRegisterFeatures() {
   
   return xleave(ioFeatures);
 }
-//#!!
-#undef __FAIL_LEAVE(x)  //#
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
 
 kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 {

@@ -97,13 +97,11 @@ kPort _retrieve_port(unsigned port_resource)
   }
 
 
-  method writing(unsigned operations, @uout(unsigned*) args,
-		 @out kPort replyto)
+  method writing(unsigned operations, @uout(unsigned*) args)
     {
       @error=(i);
       unsigned i=0;
-      replyto=NIL_KPORT;
-      enter(BDSCALL,"kstream::write");
+      enter(DBSCALL,"kstream::write");
       sign("operating on box@%x, win@%x",box,win);
       if (mode!=KS_WRITER) errka(KERR_STREAM_WRONGMODE,"not writer");
       while(operations) {
@@ -114,13 +112,13 @@ kPort _retrieve_port(unsigned port_resource)
 	case KS_SEND:
 	  if (args.length-i < 4) 
 	    errka(KERR_PARAM,"only %i args left for KS_SEND",args.length-i);
-	  if (!kpSend(port,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
+	  if (!kpSend(box->receiver,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
 	  i+=4;
 	  break;
 	case KS_RECV:
 	  if (args.length-i < 4) 
 	    errka(KERR_PARAM,"only %i args left for KS_RECV",args.length-i);
-	  replyto=kpReceive(port,(struct _Msg*)args+i);
+	  kpReceive(port,(struct _Msg*)args+i);
 	  i+=4;
 	  break;
 	case KS_PREPARE:
@@ -133,7 +131,7 @@ kPort _retrieve_port(unsigned port_resource)
 	case KS_SUBMIT:
 	  if (args.length-i < 1)
 	    errka(KERR_PARAM,"only %i args left for KS_SUBMIT",args.length-i);
-	  if (!ksSubmit(box,win,args[i])) errka("KS_SUBMIT failed");
+	  if (!ksSubmit(box,win,args[i])) errka(0,"KS_SUBMIT failed");
 	  i++;
 	  break;
 	default:
