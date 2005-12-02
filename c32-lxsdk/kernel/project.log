@@ -2667,3 +2667,11 @@ Doh ?	It looks like the error was due to a mistake in the way memset is
 	what actually went wrong and i can't figure what could possibly have
 	introduced a loop in that linked list ... 
 	
+03.12.05
+bnty	I need some new mechanism to support connection of DataStream~s. 
+	The ports could probably be used to transfer messages 'CX_REQUEST'
+	'CX_RESET' and 'CX_ACK', provided that we reserve some of the 
+	messages code to the kernel use (e.g. userlevel process won't be
+	allowed to use those messages).
+	It will still need kstream code to be adapted since 'attachReader'
+	and 'attachWriter' functions are doing too much things atm.

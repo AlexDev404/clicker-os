@@ -16,19 +16,6 @@ static unsigned _read_available(ksBox *box)
 
 static unsigned _write_available(ksBox *box)
 {
-  /*
-    sign("writable? [r@%i:w@%i]#%i",box->sread,box->swrite,box->size);
-    if (box->sread <= box->swrite) {
-    sign(" => %i\n",box->size- (box->swrite-box->sread));
-    //  |###r---w#####|
-    return box->size- (box->swrite-box->sread);
-    } else {
-    //  |--w#######r--|  
-    sign("==> %i\n",(box->swrite - box->sread));
-    return (box->swrite - box->sread);
-    }
-    }
-  */
   return box->writable;
 }
 
@@ -128,12 +115,15 @@ group "ksyms.events" {
  */ 
 int public ksCheck(ksBox *box, ksWin *win, mmPages_t nb)
 {
-  kSysLock(&box->changing);
+  /* NOTE: only window stuff are checked here, so we don't need
+   *  the lock on 'box->changing' 
+   */
   if (win->mapped + nb > win->size) {
-    /* EPARAM : we're trying to check a too large area ... */
     seterrno(KERR_PARAM);
     return -1;
   }
+
+  kSysLock(&box->changing);
 
   if ((box->eread >= box->sread) && (box->eread - box->sread < nb)) {
     /* ooops ... we're trying to check more page than available */
@@ -367,6 +357,25 @@ ksBox* public ksCreateBox(mmPages_t poolsize)
 }
 
 
+
+/*
+  @synchronizer<paging> as pgmap;
+  @synchronizer<sys> as struct ksBox.changing;
+  
+  synchronized(box->changing) { ... }
+*/
+
+ksBox* ksAccept(ksWin* win, kPort local, unsigned mode)
+{
+    struct _Msg cx_req;
+    struct ksBox *kb;
+    kPort calling=kpRecv(local,&cx_req);
+    if (calling.code==KSTR_CXREQUEST) {
+	kb=calling.d[0];
+	if (mode==KS_READER) ksAttachReader(
+    } else kaStep("received unexpected message %x",calling.code);
+}
+
 /*!\todo: check there is not a reader attached already */
 ksWin* public ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port)
 {
@@ -404,6 +413,11 @@ ksWin* public ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort por
   kSysUnlock(&box->changing);
   return reader;
 }
+
+/* -- note: this is doing too much. creating the window is not part
+ *    of 'attach' the window ... 
+ */
+
 
 /*! \todo: check there is no writer attached already */
 ksWin* public ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort port)
