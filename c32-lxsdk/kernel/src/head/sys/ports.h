@@ -7,6 +7,7 @@
 #define __EVENTS_PORTS_H
 
 #define NIL_KPORT  (unsigned)-1
+#define SYSTEM_MESSAGE 0x80000000
 
 //! tells the state of a port.
 /*! we're organizing it such that stat&=~KPORT_LISTENING

@@ -4,14 +4,6 @@
 #include <mem/pgareas.h>
 #include <sys/tracking.h>
 
-enum ksModes {
-    KS_BUILDING=0, //!< if we want to attach to existing vaddr.
-    KS_READER=1,
-    KS_WRITER=2,
-    KS_INVALID=3,
-};
-
-
 enum ksCommonOps {
   KS_NOOP=0,
   KS_SEND=1,    //!< delivers a message on the remote port (4 operands required)
@@ -33,13 +25,6 @@ enum ksWriteOps {
   KS_SUBMIT=9,
 };
 
-vaddr_t _get_window(unsigned size)
-{
-  static moObject mo={&moStreamWindowClass};
-  pgAreaInfo *area=pgaAlloc(NULL,size,NULL,&mo);
-  if (area && pgaSize(area)==size) return pgaBase(area);
-  else return INV_VADDR;
-}
 
 kPort _retrieve_port(unsigned port_resource)
 {
@@ -65,7 +50,7 @@ kPort _retrieve_port(unsigned port_resource)
 
   create(unsigned window_size, unsigned pool_size, unsigned rwmode,
          unsigned slot) {
-    vaddr_t win_va=INV_VADDR;
+    //    vaddr_t win_va=INV_VADDR;
     enter(DBSCALL,"stream::create");
     /* sizeup the window to an integer number of pages */
     if (window_size & PG_SIZE) window_size=(window_size & ~PG_SIZE)+PG_SIZE;
@@ -81,15 +66,15 @@ kPort _retrieve_port(unsigned port_resource)
     if (mode) {
       if ((port=_retrieve_port(slot))==NIL_KPORT)
           errka(0,"unable to retrieve port from resource %i", slot);
-      if ((win_va=_get_window(window_size))==INV_VADDR)
+      if (!(win=ksCreateWindow(window_size)))
 	errka(0,"unable to create a %iK stream window",window_size/1024);
       
       if (mode==KS_READER) {  
-        win=ksAttachReader(win_va,4,box,port);
+        win=ksAttachReader(win,box,port);
         if (!win) errkancel(0,"couldn't attach rwin %x to box %x",win, box);
       } 
       if (mode==KS_WRITER) {
-        win=ksAttachWriter(win_va,4,box,port);
+        win=ksAttachWriter(win,box,port);
         if (!win) errkancel(0,"couldn't attach swin %x to box %x",win, box);
       }
     }

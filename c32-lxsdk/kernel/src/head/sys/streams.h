@@ -18,6 +18,21 @@ enum ksBoxStatus {
   KSBOX_NODATA=8,       //!< the receiver is waiting for more data pages.
 };
 
+enum ksMessages {
+  KSTR_CXREQUEST=SYSTEM_MESSAGE|1,
+  KSTR_CXACK,
+  KSTR_CXRESET,
+};
+
+enum ksModes {
+    KS_BUILDING=0, //!< if we want to attach to existing vaddr.
+    KS_READER=1,
+    KS_WRITER=2,
+    KS_INVALID=3,
+};
+
+
+
 //! the emitter box
 /*! \pre
  *                    v sread       v swrite
@@ -55,7 +70,8 @@ kStatus  ksSubmit (ksBox *box, ksWin *swin, mmPages_t nb);
 int ksPrepare(ksBox *box, ksWin *swin, mmPages_t advance, mmPages_t nb);
 
 ksBox* ksCreateBox(mmPages_t poolsize);
-ksWin* ksAttachReader(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
-ksWin* ksAttachWriter(vaddr_t where, mmPages_t size, ksBox *box,kPort port);
+ksWin* ksCreateWin(mmPages_t winsize);
+kStatus ksAttachReader(ksWin* win, ksBox *box,kPort port);
+kStatus ksAttachWriter(ksWin* win, ksBox *box,kPort port);
 
 extern struct moClass moStreamWindowClass;
