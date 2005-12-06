@@ -9,6 +9,8 @@
 
 
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 #include <sys/types.h>
 
 int extract(char *file, char* start, char endchar, char *replace)

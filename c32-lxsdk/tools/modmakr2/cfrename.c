@@ -1,4 +1,5 @@
 #ifdef __USING_COFF__
+#include <stdlib.h>
 #include "global.h"
 #include "coff.h"
 #include "modmaker.h"
@@ -102,6 +103,7 @@ main(int argc, char *argv[])
 }
 #else
 #include <stdio.h>
+#include <stdlib.h>
 main(int argc, char *argv[])
 {
   fprintf(stderr,"no renaming feature is necessary for this ABI\n");

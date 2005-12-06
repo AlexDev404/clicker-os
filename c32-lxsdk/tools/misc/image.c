@@ -11,6 +11,9 @@
  **                   05.03.01 : automatically recognize KMOD files    **
  ***********************************************************************/
 
+#include <stdlib.h>
+#include <string.h>
+
 #include "image.h"
 #include "global.h"
 

@@ -9,6 +9,7 @@
 #define __NEEDS_AOUT_HEADER__
 #define __NO_STD_TYPES__
 #include <stdlib.h>
+#include <strings.h>
 #define AUTOSIZE 0
 #include "global.h"
 #include <sys/kdsdef.h>

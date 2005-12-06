@@ -19,6 +19,8 @@
 #define __DEBUG_C__
 
 #include <stdarg.h>
+#include <string.h>
+#include <stdlib.h>
 #include <errno.h>
 #include "global.h"
 #ifdef __NETWORK__
@@ -187,7 +189,8 @@ void sign(char *s,...)
 	  s+=2;
 	  break;
 	case 'c':
-	  fprintf(stdebug,"%c",va_arg(para,char));
+	  /* char is promoted to int when passed through ... */
+	  fprintf(stdebug,"%c",va_arg(para,int));
 	  s+=2;
 	  break;
 	case 'i':                      /* integer */

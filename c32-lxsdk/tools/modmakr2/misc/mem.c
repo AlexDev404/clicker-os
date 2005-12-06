@@ -6,6 +6,7 @@
  ** Initial Release : KRIS (last year)                                 **
  ************************************************************************/
 #define DEFBSIZE 256 
+#include <stdlib.h>
 #include <stdio.h>
 
 

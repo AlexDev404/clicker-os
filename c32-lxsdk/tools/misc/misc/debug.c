@@ -14,6 +14,8 @@
  *****************************************************************************/
 #include <stdarg.h>
 #include <errno.h>
+#include <stdlib.h>
+#include <string.h>
 #include "global.h"
 #ifdef _NETWORK_
 #ifndef __M00N__

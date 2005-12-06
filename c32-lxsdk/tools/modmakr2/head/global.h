@@ -9,7 +9,7 @@
 
 #include <stdio.h>         // gestion des fichiers, E/S
 #include <stdlib.h>
-#include <strings.h>
+#include <string.h>
 #include "debug.h"         // gestion des messages de mise au point
 #include "clp.h"           // gestion de la ligne de commandes.
 

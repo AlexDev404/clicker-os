@@ -9,7 +9,7 @@
  ** pype@8.3.1 : detecting unresolved (misspelled) symbols.
  *********************************************************************/
 
-
+#include <string.h>
 #include "global.h"
 #include "coff2sfs.h"
 #include "summary.h"

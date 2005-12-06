@@ -1,6 +1,6 @@
 /********* debug.h ** MODULE: DEBUG *******************************************
- ** BUT: Permettre l'affichage de messages de mise au point sous certaines   **
- **      condition (par exemple, en filtrant les messages selont leur source **
+ ** GOAL: conditionnal display of debugging messages, e.g. based on categories*
+ **    or depth                                                              **
  **--------------------------------------------------------------------------**
  ** Initial Release: PYPE - a long time ago                                  **
  ** Last Change    : --nope--                                                **
@@ -9,12 +9,12 @@
 
 
 //====== PARAMETRES ==========================================================
-// DebugMaxDepth: nombre maximal de routines imbriquées où les messages de
-//    mise au point peuvent être émis.
+// DebugMaxDepth: maximum depth of nested functions that can display debug
+// messages
 #define DEBUGMAXDEPTH 32      
 
-// DebugMasks : sources de messages possibles. un bit est assigné à chaque
-//    source. Une source peut correspondre à un ensemble de bits.
+// DebugMasks : available message sources. Each 'source' corresponds to a 
+//  bit in the mask and each function can use a subset of all sources.
 enum debugmasks 
 { DBMAIN=1,DBSUB=2,DBFILE=4,DBMISC=8,DBHND=16,DBCOMM=32};
 

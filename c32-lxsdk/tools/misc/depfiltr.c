@@ -18,6 +18,7 @@
    */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /** wipes out with spaces any word that still contains a columns in instr. **/
