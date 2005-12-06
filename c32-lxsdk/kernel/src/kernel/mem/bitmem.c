@@ -60,7 +60,7 @@ mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
   if (!_state) {
     sign("allocating memory for state & bitmap\n");
     anykey();
-    _state=kalloc(KMEM_KERNEL,sizeof(bitmemState));
+    state=kalloc(KMEM_KERNEL,sizeof(bitmemState));
     bits=kalloc(KMEM_KERNEL,bitsize);
   } else {
     bits=_state->bits;

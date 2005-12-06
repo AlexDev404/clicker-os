@@ -37,6 +37,7 @@
 //#define __NO_DEBUG__
 #define __INSIDE_KDS__
 #include <sys/global.h>
+#include <sys/memops.h>
 #include <sys/kds.h>
 #include <mem/cellman.h>
 #include <koLib/setBtree.h>

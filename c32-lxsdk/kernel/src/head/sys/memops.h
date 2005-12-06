@@ -11,6 +11,7 @@
  ** last changes:    PYPE -- 12/09/00: generic version added.       **
  ** pype - 21.04.02  void fpoke so that C++ compilers don't complain**
  **      - 23.04.02  separating :: so that C++ ...                  **
+ **      - 06.12.05  making memset & memcpy stdlib-compliant        **
  *********************************************************************/
 
 
@@ -22,11 +23,19 @@
 #undef memset
 #undef strlen
 
+/* we want a copy of those functions emitted in string.o 
+ * so that we can link against gcc's generated code...
+ */
+#ifdef __STRING_C__
+#define __STATIC
+#else
+#define __STATIC static
+#endif
 
-static void memcpy(void* dest,const void* src, size_t n);
-static void memset(void* dest,int c,int n);
-static void* memscan(const void* src,int c,int n);
-static int strlen(const char *s);
+__STATIC void* memcpy(void* dest,const void* src, size_t n);
+__STATIC void* memset(void* dest,int c,int n);
+__STATIC void* memscan(const void* src,int c,int n);
+__STATIC int strlen(const char *s);
 
 
 //! absolute address for logical address 0 is stored in code32a.
@@ -45,7 +54,7 @@ extern void *code32a__5ksyms;
 //! reads a 32bits word located in sel:off (check your Intel Manuals)
 /*! \note this function temporarily change the "Extended Segment" register
  */
-static __inline__ dword peek(word sel,void *off)
+__STATIC __inline__ dword peek(word sel,void *off)
 {
   dword ret;
   asm("push %%es;mov %1,%%es;"
@@ -57,7 +66,7 @@ static __inline__ dword peek(word sel,void *off)
 //! writes a 32bits word located in sel:off (check your Intel Manuals)
 /*! \note this function temporarily change the "Extended Segment" register
  */
-static __inline__ void poke(word sel, void *off, dword v)
+__STATIC __inline__ void poke(word sel, void *off, dword v)
 {
   asm("push %%es; mov %0,%%es;"
       "mov %2,%%es:(%1);"
@@ -73,7 +82,7 @@ static __inline__ void poke(word sel, void *off, dword v)
  *    fseg(old_fs)
  *  </code>
  */
-static __inline__ word fseg(word sel)
+__STATIC __inline__ word fseg(word sel)
 {
   word ret;
   asm ("mov %%fs,%0":"=g"(ret));
@@ -82,13 +91,13 @@ static __inline__ word fseg(word sel)
 }
 
 //! write a 32bits word into the alternate segment.
-static __inline__ void fpoke(void *off,dword v)
+__STATIC __inline__ void fpoke(void *off,dword v)
 {
   asm("mov %0,%%fs:(%1)": :"r"(v),"r"(off));
 }
 
 //! reads a 32bits word from the alternate segment.
-static __inline__ dword fpeek(void *off)
+__STATIC __inline__ dword fpeek(void *off)
 {
   dword ret;
   asm("mov %%fs:(%1),%0":"=r"(ret):"r"(off));
@@ -98,24 +107,26 @@ static __inline__ dword fpeek(void *off)
 
 
 /*! copies N bytes of SRC to DEST (please, no overlap) */
-__inline__ void memcpy(void* dest,const void* src, size_t n)
+__STATIC __inline__ void* memcpy(void* dest,const void* src, size_t n)
 {
   asm volatile ("cld;rep;movsb":"=D"(dest),"=S"(src),"=c"(n)
 		:"0"(dest),"1"(src),"2"(n):"memory");
   //  asm volatile ("": : :"%ecx","%edi","%esi","memory");
+  return dest;
 }
 
 /*! sets N bytes of DEST to character C */
-__inline__ void memset(void* dest,int c,int n)
+__STATIC __inline__ void* memset(void* dest,int c,int n)
 {
   asm volatile("cld;rep;stosb":"=D"(dest),"=c"(n)
 	       :"0"(dest),"1"(n),"a"(c)
 	       :"memory");
+  return dest;
   //  asm volatile("": : :"%edi","%ecx","memory");
 }
 
 /*! goes forward (a max of n positions) looking for character c in src) */
-__inline__ void* memscan(const void* src,int c,int n)
+__STATIC __inline__ void* memscan(const void* src,int c,int n)
 {
   void *ret;
   asm volatile("cld;repnz;scasb"
@@ -125,7 +136,7 @@ __inline__ void* memscan(const void* src,int c,int n)
 }
 
 //! reads the current data segment selector.
-static
+__STATIC
 __inline__ word currsegment()
 {
   word ret;
@@ -135,7 +146,7 @@ __inline__ word currsegment()
 
 
 //! reads the current local descriptor table selector.
-static
+__STATIC
 __inline__ word currtable()
 {
   word ret;
@@ -146,14 +157,16 @@ __inline__ word currtable()
 
 #else  /* IA32 */
 /* Generic Implementation */
-__inline__ void memcpy(void* dest,const void* src, size_t n)
+__inline__ void* memcpy(void* dest,const void* src, size_t n)
 {
   for (;n;n--) *(dst++)=*(src++);
+  return dest;
 }
 
-__inline__ void memset(void* dest,int c,int n)
+__inline__ void* memset(void* dest,int c,int n)
 {
   for (;n;n--) *(dst++)=c;
+  return dest;
 }
 
 __inline__ void* memscan(const void* src,int c,int n)

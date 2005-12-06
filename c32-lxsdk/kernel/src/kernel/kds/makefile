@@ -2,7 +2,8 @@
 # make all internal memory objects (C-part of the kernel)
 include ../../makefile.$(OSTYPE)
 
-cflags=$(extracflags) -I $(CLICKER)/include -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall -fno-strict-aliasing
+cflags=$(extracflags) -I $(CLICKER)/include -I ../../head/ -I../../core/head/ -O2 -g -Wall -fno-strict-aliasing
+# -fno-builtin does no good ...
 #rulebody=../rule.mak
 
 objects=$(patsubst %.o,$(bin)/$(RECODE)%.o,\

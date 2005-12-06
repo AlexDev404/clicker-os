@@ -139,7 +139,7 @@ static inline kOperation* kaPushCleaner(void *item, kResumeFct *resume) {
  *  Due to co-hosting with undo actions, only 4095 first 
  *  error codes are available.
  */
-static inline void kaPushError(int erno, char *message) {
+static inline void kaPushError(int erno, const char *message) {
   struct sysGlocals *sg=getSysGlocals();
   if (erno<PG_SIZE) {
     koList *operation=lCons((void*)erno,(koList*)message);
