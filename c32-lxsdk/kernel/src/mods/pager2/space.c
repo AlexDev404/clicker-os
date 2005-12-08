@@ -138,9 +138,9 @@ kStatus _restoreOthers(moSerialized *mos, pgSpace *newSpace, int nbmos,
        *  areas is to 'release' it, but this implies that it must first
        *  belong to the tree under an object.
        **/
-      static moClass tmpc={pname:"tmp" __FUNCTION__ };
+      static moClass tmpc={pname:"tmp_restoreOthers"};
       static moObject tmpo={_class:&tmpc};
-
+      
       if (!(pgaSetup(newSpace->areas,mos[i].base,mos[i].base+mos[i].size, &tmpo))
 	  || !(pgaRelease(newSpace->areas,mos[i].base,mos[i].base+mos[i].size,
 			  &tmpo, NULL)))
@@ -717,7 +717,7 @@ kStatus spaceInit()
   kStatus ok;
   enter(DBINIT,"space::init");
   sign("registering newSpace job for ProcessManager...\n");
-  if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
+  //if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
   ok=hydeRegisterJob("newSpace",newSpaceJob);
   ok=ok && hydeRegisterJob("killSpace",killSpaceJob);
 

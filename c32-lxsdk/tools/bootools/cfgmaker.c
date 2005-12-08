@@ -5,6 +5,7 @@
 // small trick to avoid "redifining LOG" error messages.
 #define __ERROR_H
 #define __TOOLS__
+#include <stdlib.h>
 #include <sys/ktypes.h>
 #include <sys/sos.h>
 #include <stdio.h>

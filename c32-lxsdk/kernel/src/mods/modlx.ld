@@ -27,5 +27,7 @@ SECTIONS {
   /DISCARD/ : {
 	*(.stab)
 	*(.stabstr)
+	*(.note*)
+	*(.debug*)
   }
 }

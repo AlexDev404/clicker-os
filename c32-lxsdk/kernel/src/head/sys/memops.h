@@ -23,14 +23,8 @@
 #undef memset
 #undef strlen
 
-/* we want a copy of those functions emitted in string.o 
- * so that we can link against gcc's generated code...
- */
-#ifdef __STRING_C__
-#define __STATIC
-#else
 #define __STATIC static
-#endif
+
 
 __STATIC void* memcpy(void* dest,const void* src, size_t n);
 __STATIC void* memset(void* dest,int c,int n);
