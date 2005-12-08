@@ -309,6 +309,8 @@ group "ksyms.kAction" {
   void export("complete") kCompleteAction(void)
     {
       kAction *current=kGetAction(),*previous;
+      log(KLOG_LOGDEBUG,0,"complete: %x, undo@%x, clean@%x",current,
+	  current->undo, current->cleaner);
       _discardOperations(current->undo);
       _performOperations(current->cleaner);
 

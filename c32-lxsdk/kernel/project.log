@@ -2675,3 +2675,9 @@ bnty	I need some new mechanism to support connection of DataStream~s.
 	allowed to use those messages).
 	It will still need kstream code to be adapted since 'attachReader'
 	and 'attachWriter' functions are doing too much things atm.
+
+08.12.05
+cl0ne	Fixed something wrong in the test streams module: if you don't 
+w4rs	complete a locally-created 'action', expect nasty things to occur
+	such as having invalid state when the (supposed-to-be) nested action
+	will complete.

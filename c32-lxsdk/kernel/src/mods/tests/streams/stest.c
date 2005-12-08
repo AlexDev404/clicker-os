@@ -8,6 +8,8 @@
 #include <mem/pgareas.h>
 #include <sys/tracking.h>
 
+/** this is now covered by ksCreateWindow().
+ 
 vaddr_t _get_window(unsigned size)
 {
   static moObject mo={&moStreamWindowClass};
@@ -15,37 +17,39 @@ vaddr_t _get_window(unsigned size)
   if (area && pgaSize(area)==size*PG_SIZE) return pgaBase(area);
   else return INV_VADDR;
 }
-
+*/
 
 kStatus init()
 {
   kAction streams_test;
-  vaddr_t swin_va=_get_window(4);
-  vaddr_t rwin_va=_get_window(4);
-  ksBox *box;
-  ksWin *rwin, *swin;
+  /*  vaddr_t swin_va=_get_window(4);
+      vaddr_t rwin_va=_get_window(4);*/
+  ksBox *box=NULL;
+  ksWin *rwin=NULL, *swin=NULL;
   int i;
 
   enter(DBINIT,"streams test");
 
   kSetAction(&streams_test, "kernel streams test");
-  kaStep("windows at %x(r) and %x(s)",rwin_va,swin_va);
   box=ksCreateBox(10);
+  rwin=ksCreateWindow(4);
+  swin=ksCreateWindow(4);
+  kaStep("windows at %x(r) and %x(s)",rwin->vaddr,swin->vaddr);
 
   if (!box || !rwin || !swin) errkancel(0,"couldn't create a box");
   kaStep("box created at %x",box);
 
-  rwin=ksAttachReader(rwin_va,4,box,KPORT_INVALID);
-  if (!rwin) errkancel(0,"couldn't attach rwin %x to box %x",rwin, box);
+  if (!ksAttachReader(rwin,box,KPORT_INVALID)) 
+    errkancel(0,"couldn't attach rwin %x to box %x",rwin, box);
   kaStep("receiver at %x using window @%x",rwin,rwin->vaddr);
   
-  swin=ksAttachWriter(swin_va,4,box,KPORT_INVALID);
-  if (!swin) errkancel(0,"couldn't attach swin %x to box %x",swin, box);
+  if (!ksAttachWriter(swin,box,KPORT_INVALID))
+    errkancel(0,"couldn't attach swin %x to box %x",swin, box);
   kaStep("emitter  at %x using window @%x",swin,swin->vaddr);
 
   {
-    char* sbuf=a2l(swin_va);
-    char* rbuf=a2l(rwin_va);
+    char* sbuf=a2l(swin->vaddr);
+    char* rbuf=a2l(rwin->vaddr);
 
     skiplevel=-1;
     DbPid=kCurrentTask();
@@ -109,5 +113,6 @@ kStatus init()
   sign("done %i swaps with errno=%i [%i:%i:%i]",
        i,errno,box->swrite,box->sread, box->eread);
   anykey();
+  kCompleteAction();
   return intleave((errno==0)?SUCCESS:FAIL);
 }
