@@ -5,8 +5,9 @@
  ** a namer that describes the structure of the object .         **
  **--------------------------------------------------------------**
  ** Initial release: pype - 27.04.02                             **
+ ** Last Debug : pype - 1.7.3 : me=kalloc()                      **
  ******************************************************************/
-
+@plugin "error.pl"
 /*! \addtogroup KDS2
  *\@{
  */
@@ -15,12 +16,11 @@
 #include <sys/kds.h>
 #include <sys/kdsobj.h>
 #include <koLib/strbuff.h>
-
+#include <sys/display.h>
 
 char *kdsStdToString(kdsStdRecognizer *oracle, 
 		     kdsObject  obj)
 {
-  int n;
   char *buf;
   kStringBuffer *sb=sCurrent();
 
@@ -29,7 +29,7 @@ char *kdsStdToString(kdsStdRecognizer *oracle,
 
   buf=sb->cbuffer+sb->used;
   sb->used+=kprints(buf,sb->max-sb->used,"%s@%x",oracle->_class,obj);
-  return xleave(char*, buf);
+  return xleave(buf);
 }
 
 typedef dword (kdsStdGetFct)(kdsObject  obj);
@@ -37,7 +37,7 @@ typedef dword (kdsStdSetIDFct)(kdsObject, int);
 dword kdsStdLookup(kdsStdRecognizer *oracle, kdsObject obj, 
 		   char *action, byte *type)
 {
-  dword v;
+  dword v=0;
   byte tp;
   kdsValue getter;
 
@@ -88,8 +88,6 @@ void kdsStdSetId(kdsStdRecognizer *me, kdsObject obj, int serial)
 /* \@} */
 
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdsStdRecognizer* , NULL)
 //! builds a standard recognizer based on a given set.
 /*! \ingroup KDS2 
  */
@@ -102,11 +100,11 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
   kdsStdRecognizer *me;
 
   enter(DBKDS|DBALLOC,"kds::setclass");
-  if (!namer || type!=KDS_SET && type!=KDS_OBJECT)
+  if (!namer || (type!=KDS_SET && type!=KDS_OBJECT))
     errlog(KLOG_WARNING,KDSE_BADTYPE,
 	   "attempt to use [%s] as class description for [%s]",
 	   classpath,targetpath);
-  kalloc(KMEM_KDS,sizeof(kdsStdRecognizer));
+  me=kalloc(KMEM_KDS,sizeof(kdsStdRecognizer));
   *me=(kdsStdRecognizer){
     _class:classpath,
     tostring:(tostring)?tostring:(kdsToStringFct*)kdsStdToString,
@@ -117,8 +115,8 @@ kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
   };
 
   if (kdsRegister(kdsLookup(NULL,targetpath,NULL).set,"?",KPTR(me)))
-    return xleave(kdsStdRecognizer*,me);
-  else return xleave(kdsStdRecognizer*, NULL);
+    return xleave(me);
+  else return xleave(NULL);
 }
 
 void kdsOWunimplemented()
@@ -136,8 +134,7 @@ struct setcursor_object* kdsOWmap(struct kdsObjectWrapper* ow)
 {
   enter(DBKDS|DBSTORE,"kdsObjectWrapper::map");
   sign("creating a cursor");
-  return xleave(struct setcursor_object*,
-		ow->oracle->lookup(ow->oracle,ow->object,"*",NULL));
+  return xleave(ow->oracle->lookup(ow->oracle,ow->object,"*",NULL));
 }
 
 
@@ -170,7 +167,7 @@ kStatus kdsOWfind(struct kdsObjectWrapper* ow,
   } return intleave(FAIL);
 }
 
-kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
+kStatus kdsOWkill(struct kdsObjectWrapper* ow) {
   enter(DBKDS|DBSTORE,"kdsObjectWrapper::~kdsObjectWrapper");
 
   if (ow) kfree(ow);
@@ -181,12 +178,12 @@ kStatus kdsOWdtor(struct kdsObjectWrapper* ow) {
 xset_class xsetKdsObjectWrapperClass = {
   flag:SET_COPY,
   ctor: (set_constructor*)kdsOWunimplemented,
-  dtor: (set_destructor*) kdsOWdtor,
+  kill: (set_destructor*) kdsOWkill,
   add:  (xset_addMethod*)  kdsOWunimplemented,
   del:  (xset_delMethod*)  kdsOWunimplemented,
   find: (xset_findMethod*) kdsOWfind,
   map:  (xset_mapMethod*)  kdsOWmap,
-  xctor: (xset_constructor*) kdsOWunimplemented,
+  xnew: (xset_constructor*) kdsOWunimplemented,
   update:  (xset_updateMethod*) kdsOWunimplemented,
 };
 
@@ -217,14 +214,11 @@ kdsNamer* kdsWrapObject(kdsNamer *holder, kdsObject obj)
     wrapper->oracle=holder->oracle;
     wrapper->object=obj;
     sign("returning namer\n");
-    return xleave(kdsNamer *,me);
+    return xleave(me);
   }
   if (me) kfree(me);
   if (myvstore) kfree(myvstore);
   if (wrapper) kfree (wrapper);
-
+  return xleave(NULL);
 }
 
-
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

@@ -24,7 +24,7 @@ doslink=echo "No DOS linker for this environment"
 # where is PKZIP?
 zip=zip
 
-
+RECODE=.
 
 # main pathes:
 # where did you put the sources ??
@@ -39,7 +39,7 @@ objextension=elf
 
 main: all
 
-sos:
-	@echo "cannot build SOS.EXE from $(OSTYPE) platform."
-	@echo "please get a pre-compiled version of SOS in a binary release"
-	@echo "at sourceforge.net/projects/clicker/"
+#sos:
+#	@echo "cannot build SOS.EXE from $(OSTYPE) platform."
+#	@echo "please get a pre-compiled version of SOS in a binary release"
+#	@echo "at sourceforge.net/projects/clicker/"

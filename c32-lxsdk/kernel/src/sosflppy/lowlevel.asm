@@ -5,6 +5,9 @@ SECTORS_PER_TRACK equ 18
 HEADS equ 2
 CYLINDERS equ 80
 
+; Make the AMD bios happy ... make the available space smaller :(
+BUFFERSEG equ 0x9020
+
 %include "lowlevel.ash"
 
 ; here do come all low-level functions that are host-specific, like sectors
@@ -93,6 +96,11 @@ ReadSector:
 	; retrying up to 3 times.
 
 	mov	[cs:num_retries], byte 0
+	push es
+	push 0xb800
+	pop es
+	mov word [es:0],'- '
+	pop es
 
 .again:
 	mov	ax, [bp+6]		; dest segment...
@@ -112,6 +120,11 @@ ReadSector:
 
 	; Call the BIOS Read Diskette Sectors service
 	int	0x13
+	push es
+	push 0xb800
+	pop es
+	inc word [es:0]
+	pop es
 
 	; If the carry flag is NOT set, then there was no error
 	; and we're done.
@@ -139,11 +152,25 @@ ReadSector:
 
 	;; read2buffer(logical_sector)
 %macro read2buffer 1	
-	push word %1
-	push word 0x7c0
+
+
+       push word %1
+	push word BUFFERSEG
 	push word 0
+
+	push es
+	push 0xb800
+	pop es
+	mov word [es:0],'/ '
+	pop es
 	call ReadSector
 	add esp,6
+	push es
+	push 0xb800
+	pop es
+	mov word [es:0],'\ '
+	pop es
+
 %endmacro
 
 ;; read (logical_sector, seg target, off target)
@@ -175,10 +202,16 @@ _buff2mem:
 	push es
 
 	mov ax,ds
-	mov bx,0x7c0
+	mov bx,BUFFERSEG
 	mov es,ax
 	mov ds,bx
 
+	cld
+	push es
+	push 0xb800
+	pop es
+	mov word [es:0],'| '
+	pop es
 	rep movsb
 
 	pop es

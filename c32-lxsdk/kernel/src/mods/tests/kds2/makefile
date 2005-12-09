@@ -7,13 +7,13 @@ moddir=../..
 modothers=namespce.o
 modname=KDS2-tester
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
-
-slang-extra=-dblevel 0
+modtype=kernal --x-auto
+#-dblevel 15 -dbmask 255
+#slang-extra=-dblevel 0
 
 %.o: %.cpp
 	@echo compiling C++ $<
-	@gcc -c $< $(CFLAGS) -I$(moddir)/../head/ -O3
+	@$(cc) -c $< $(CFLAGS) -I$(moddir)/../head/ -O3
 include ../../makemod.$(OSTYPE)
 
 all: $(targetdir)/$(module).kmd

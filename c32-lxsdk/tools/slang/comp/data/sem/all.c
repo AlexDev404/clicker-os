@@ -189,7 +189,7 @@ void SemRout_text_1(void) {
 	tt_node *sons[1];
 	enter(DBSUB," SemRout:text_1 ");
 	FROMSTACK (sons[1 - 1],0);
-	ttCREATE_MODEL("{}};\n\nkdefServer export_servers[]={%1",GC_TEXT,sons[0],ptr_main);
+	ttCREATE_MODEL("{}};\n\nkdefServer export_servers[]={%1,",GC_TEXT,sons[0],ptr_main);
 	REDUCE_STACK(1-1,GC_TEXT,ptr_main);
 	leave();
 }
@@ -594,6 +594,23 @@ declare(ttGetLitteral(sons[1]),XSYM);
 	REDUCE_STACK(7-1,GC_XPORT,ptr_main);
 	leave();
 }
+// <...> objexp ( "..." ) <nom> <...>
+void SemRout_objxport_1(void) {
+	tt_node *ptr_main=NULL;
+	tt_node *sons[2];
+	enter(DBSUB," SemRout:objxport_1 ");
+	FROMSTACK (sons[2 - 1],1);
+	FROMSTACK (sons[2 - 2],3);
+	ttSIBLING_LINK (sons[1-1],sons[1]);
+declare(ttGetLitteral(sons[1]),XSYM);
+	ttCREATE_MODEL("{KDSX_SYMBOL|(KDS_OBJECT<<8),%1,&%2}",GC_OBJXPORT,sons[0],ptr_main);
+ 	DISCARD((6 - 1) - 0);
+ 	DISCARD((6 - 1) - 1);
+ 	DISCARD((6 - 1) - 3);
+ 	DISCARD((6 - 1) - 5);
+	REDUCE_STACK(6-1,GC_OBJXPORT,ptr_main);
+	leave();
+}
 // export ( "..." ) <nom> <...>
 void SemRout_xport_2(void) {
 	tt_node *ptr_main=NULL;
@@ -609,6 +626,23 @@ declare(ttGetLitteral(sons[1]),XSYM);
  	DISCARD((6 - 1) - 3);
  	DISCARD((6 - 1) - 5);
 	REDUCE_STACK(6-1,GC_XPORT,ptr_main);
+	leave();
+}
+// objexp ( "..." ) <nom> <...>
+void SemRout_objxport_2(void) {
+	tt_node *ptr_main=NULL;
+	tt_node *sons[2];
+	enter(DBSUB," SemRout:objxport_2 ");
+	FROMSTACK (sons[2 - 1],1);
+	FROMSTACK (sons[2 - 2],3);
+	ttSIBLING_LINK (sons[1-1],sons[1]);
+declare(ttGetLitteral(sons[1]),XSYM);
+	ttCREATE_MODEL("{KDSX_SYMBOL|(KDS_OBJECT<<8),%1,&%2}",GC_OBJXPORT,sons[0],ptr_main);
+ 	DISCARD((6 - 1) - 0);
+ 	DISCARD((6 - 1) - 1);
+ 	DISCARD((6 - 1) - 3);
+ 	DISCARD((6 - 1) - 5);
+	REDUCE_STACK(6-1,GC_OBJXPORT,ptr_main);
 	leave();
 }
 void SemRout_xport_3(void) {
@@ -736,6 +770,28 @@ void SemRout_symbols_bloc_6(void) {
  	DISCARD((7 - 1) - 4);
  	DISCARD((7 - 1) - 6);
 	REDUCE_STACK(7-1,GC_SYMBOLS_BLOC,ptr_main);
+	leave();
+}
+// <sb> ::= <ox>
+void SemRout_symbols_bloc_7(void) {
+	tt_node *ptr_main=NULL;
+	tt_node *sons[1];
+	enter(DBSUB," SemRout:symbols_bloc_7 ");
+	FROMSTACK (sons[1 - 1],0);
+	ttCREATE_STANDARD(GC_SYMBOLS_BLOC,sons[0],ptr_main);
+	REDUCE_STACK(1-1,GC_SYMBOLS_BLOC,ptr_main);
+	leave();
+}
+// <sb> ::= <sb> <ox>
+void SemRout_symbols_bloc_8(void) {
+	tt_node *ptr_main=NULL;
+	tt_node *sons[2];
+	enter(DBSUB," SemRout:symbols_bloc_8 ");
+	FROMSTACK (sons[2 - 1],0);
+	FROMSTACK (sons[2 - 2],1);
+	ttSIBLING_LINK (sons[1-1],sons[1]);
+	ttCREATE_MODEL("%1,\n%2",GC_SYMBOLS_BLOC,sons[0],ptr_main);
+	REDUCE_STACK(2-1,GC_SYMBOLS_BLOC,ptr_main);
 	leave();
 }
 /**

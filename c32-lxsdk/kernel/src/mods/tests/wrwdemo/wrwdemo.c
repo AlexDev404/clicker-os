@@ -1,4 +1,3 @@
-/* -- slang -- */
 /******************************************************************************
  ** Threads testing...                                                       **
  **--------------------------------------------------------------------------**
@@ -14,30 +13,24 @@
  ** KDS naming system for sharing datas                                      **
  **--------------------------------------------------------------------------**
  ** Initial release : pype - 18.06.01                                        **
+ ** Last Change : pype - 28.01.04 : notified of thread operations by mrHyde()**
  *****************************************************************************/
+@plugin "client.pl","symbols.pl"
 
-#include <api/kernel.api>
 #include <api/koshare.api>
 
-#include <sys/global.h>
+client "sys.scheduler":default as thread;
+
 #include <sys/display.h>
 #include <koLib/share.h>
 #include <sys/sched.h>
 #include <glocals.h>
 
-#include <slang.h>
 
-
-
-symbols group("ksyms")
-     group("demo")
-     group("rw")
-     import("status") struct rwStatus *rw=NULL;
-     import("writers") int nb=5;
-     end //rw
-     end //demo
-     end //ksyms
-     end
+group "ksyms.demo.rw" {
+  struct rwStatus* import("status") rw=NULL;
+  int import("writers") nb=5;
+}
 
 kThread *threads[20];
 
@@ -93,18 +86,23 @@ kStatus init()
   log(KLOG_ERROR,0,"rW-demo: Something went wrong (%i threads ready)",i);
   sign("killing existing threads");
   for (;i>=0;i--) {
-    threadKill(threads[i]->id);
+    threadKill(threads[i]->id,HYDE_SYNC);
     sign(".");
   }
   return intleave(FAIL);
 }
 
-reset()
+kStatus reset()
 {
   int i;
-  log(KLOG_LOG,0,"rW-demo: closing...");
-  for (i=0;i<nb;i++) threadKill(threads[i]->id);
-  log(KLOG_LOG,0,"rW-demo: all done.");
+  hydeContext hc=hydeContextInit();
+
+  log(KLOG_LOG,0,"Rw-demo: closing...");
+  for (i=0;i<nb;i++) threadKill(threads[i]->id,&hc);
+  log(KLOG_LOG,0,"Rw-demo: wait for threads to die...");
+  hydeWaitJobs(&hc);
+  log(KLOG_LOG,0,"Rw-demo: all done.");
+  hydeContextRelease(&hc);
+  return SUCCESS;
 }
 
-client("sys.scheduler","default") SchedulerClient;

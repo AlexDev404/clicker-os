@@ -8,11 +8,11 @@
  ** by lostzone MUST have a size that is a multiple of sizeof(LZZONE)(16)*
  **                                                                     **
  ** If you suspect something with lostZone module, turn on the __PARANO-**
- ** -IA__ flag: it will make calls to lzCheck() before and after every  **
+ ** -IA__ flag: it will make calls to _lz_check() before and after every  **
  ** operation, checking consistency of internal state.                  **
  **---------------------------------------------------------------------**
  ** Initial release : pype - 24.03.02 - replacement for lostzone.asm    **
- ** Last changes : pype - 26.03.02 - lzCheck() function                 **
+ ** Last changes : pype - 26.03.02 - _lz_check() function                 **
  ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.  **
  *************************************************************************/
 //#define __PARANOIA__
@@ -22,11 +22,7 @@
 #include <mem/lostzone.h>
 
 #ifdef __PARANOIA__
-#define ERROR(cause , args...) \
-{ log(KLOG_ERROR,0,"lzCheck(%x, %s) [%i: @%x #%x] " cause,\
-    me, message, i, me->box[i].first, me->box[i].max, ##args);\
-  fatal("assertion failed");\
-}
+#define ERROR(cause , args...) { log(KLOG_ERROR,0,"_lz_check(%x, %s)\n %i GETs and %i ADDs\n [%i: @%x #%x] " cause, me, message, me->nbget, me->nbadd, i, me->box[i].first, me->box[i].max, ##args); fatal("assertion failed");}
 //! internal checker.
 /*! Perform extensive checks on the internal state and validate it:
  *  + check each BOX only holds cells of its box (no external memory
@@ -36,23 +32,24 @@
  *  + check the advertised MAX size of each box matches with reality
  *  - don't check overlaps between zones :(
  */
-static void lzCheck(lzObject *me, char* message)
+static void _lz_check(lzObject *me, char* message)
 {
    int i;
    enter(DBMEM|DBALLOC|DBMISC,"lostzone::check");
    sign("checking allocator @ %x (%i boxes from %x)",me,
 	me->nbBoxes, me->base);
+   sign("%i zone requests, %i zones add\n",me->nbget, me->nbadd);
    for (i=0;i<me->nbBoxes;i++) {
 	int max=0;
         lzZone *z,*zp;
-	sign("[%i: @%x #%x]",i,me->box[i].first,me->box[i].max);
+	//	sign("[%i: @%x #%x]",i,me->box[i].first,me->box[i].max);
 	for(zp=me->box[i].first,z=zp->next;z;zp=z,z=z->next) {
-	  sign("<%ac>",sizeof(lzZone), z);
+	  //sign("<%ac>",sizeof(lzZone), z);
 	  if (startBoxOf(z)<i || startBoxOf(z)>me->nbBoxes)
  		ERROR("zone %x not in box[%i]",z,i);
 	  if (startBoxOf(z)>i) break;
 	  if (z->magic.id!=ZONE_MAGIC)
-		ERROR("found [%ac] instead of magic ID",4,&(z->magic.id));
+		ERROR("found [%x] instead of magic ID",(z->magic.id));
 	  if (z->prev!=zp) 
 		ERROR("zone %x has bad previous pointer %x (should be %x)",
 		    z,z->prev,zp);
@@ -66,6 +63,8 @@ static void lzCheck(lzObject *me, char* message)
    }
    leave();
 }
+#else
+#define _lz_check(obj, msg)
 #endif
 
 
@@ -96,7 +95,7 @@ lzZone *lzMerge(lzObject *me, lzZone *lower, lzZone *upper)
   lower->size+=upper->size;
   sign("result: %x:%x\n",lower,lower->size);
   anykey();
-  return xleave(lzZone*,lower);
+  return xleave(lower);
     
 }
 
@@ -112,8 +111,10 @@ void *lzGet(lzObject *me, dword size)
   void *ret;
   
   enter(DBMEM|DBALLOC,"lost::get");
+
+  _lz_check(me,"before entering lost::get");
 #ifdef __PARANOIA__
-  lzCheck(me,"before entering lost::get");
+  me->nbget++;
 #endif
   anykey();
   for (i=0; i<me->nbBoxes; i++) {
@@ -122,7 +123,7 @@ void *lzGet(lzObject *me, dword size)
   }
   if (i==me->nbBoxes) {
     sign("no box found :(");
-    return xleave(void*,NULL);
+    return xleave(NULL);
   } else sign("\n");
   sign("allocating in box #%i (max = %x, req = %x)\n",i,me->box[i].max,size);
   anykey();
@@ -210,12 +211,12 @@ void *lzGet(lzObject *me, dword size)
     } 
     else ret = NULL;
   }
-#ifdef __PARANOIA__
-  lzCheck(me,"lost::get done");
-#endif
+
+  _lz_check(me,"lost::get done");
+
   anykey();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
 //----------------------------------------------------------------------
@@ -229,12 +230,18 @@ lzZone* lzAdd(lzObject *me, void* pos, dword size)
   int boxnum;
 
   enter(DBMEM|DBALLOC,"lost::add");
+
+  _lz_check(me,"entering lost::add");
 #ifdef __PARANOIA__
-  lzCheck(me,"entering lost::add");
+  me->nbadd++;
 #endif
   anykey();
-  z->magic.id=ZONE_MAGIC;
-  z->size=size;
+  *z=(lzZone) {
+    magic:{id:ZONE_MAGIC},
+    size: size,
+    prev:NULL,
+    next:NULL,
+  };
   
   boxnum=startBoxOf(pos);
 #ifdef __PARANOIA__
@@ -339,7 +346,7 @@ lzZone* lzAdd(lzObject *me, void* pos, dword size)
 	    }
 	    break;
 	  }
-	  sign(".");
+	  sign("(%x)",upper);
 	  upper=upper->next;
 	}
 	sign("done\n");
@@ -353,9 +360,9 @@ lzZone* lzAdd(lzObject *me, void* pos, dword size)
       if (me->box[sbox].max<z->size) me->box[sbox].max=z->size;
     }
   }
-#ifdef __PARANOIA__
-  lzCheck(me,"leaving zone::add");
-#endif
+
+  _lz_check(me,"leaving zone::add");
+
   anykey();
   leave();
   return z;
@@ -373,7 +380,8 @@ lzObject* lzSetup(lzObject *setup, int box, dword base)
   int i;
 
   enter(DBMEM,"lostZone::lostZone");
-  sign("initializing lzObject\n");
+  sign("initializing lzObject @ %x\n",setup);
+  anykey();
   *setup=(lzObject){
     first:(lzZone){
       magic:(kid32){id:ZONE_MAGIC},
@@ -393,7 +401,9 @@ lzObject* lzSetup(lzObject *setup, int box, dword base)
       max:0,
     };
 
-  return xleave(lzObject*, setup);
+  _lz_check(setup, "lost::setup");
+
+  return xleave(setup);
 }
 
 
@@ -427,5 +437,5 @@ kStatus lzInit()
 }
 
 /**** modinit ****
- {"clock",INIT_STAGE1|INIT_CORE,clockInit},
+ {"LostZone",INIT_STAGE1|INIT_CORE,lzInit},
 *****************/

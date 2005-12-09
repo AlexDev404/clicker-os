@@ -2,6 +2,8 @@
  ** Lire et traiter automatiquement la ligne de commande **
  ** sur base de filtres pour les options.                **
  **********************************************************/
+#include <stdlib.h>
+#include <string.h>
 #include "global.h"
 #ifdef __NETWORK__
 #include "sdbc.h"

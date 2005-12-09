@@ -53,7 +53,7 @@ void stkPop(stkElem *elem)
   leave();
 }
 
-// recevoir un pointeur vers le iø ‚l‚ment de la pile (la r‚f‚rence 0
+// recevoir un pointeur vers le i,Ax(B ‚l‚ment de la pile (la r‚f‚rence 0
 // d‚signe l'objet en tˆte de pile, 1 l'‚l‚ment qui a ‚t‚ push‚ avant
 // lui, etc.
 stkElem *stkRef(int idx)
@@ -120,6 +120,7 @@ void stkDump(void)
     if (ISCLASS(t->token)) sign("<%s>",TokenName[t->token]);
     else if (ISSYMBOL(t->token)) sign("'%s'",TokenName[t->token]);
     else sign("##UNKNOWN SYMBOL##");
+    if (t->fileno) sign("\t\t(@%x--%s:%i",t->fileno,t->fileno,t->lineno);
     sign("\n");
   }
   top=stkRef(0);
@@ -129,11 +130,15 @@ void stkDump(void)
 }
 #endif
 
+extern int lineNo;
+
 // construire un ‚l‚ment de pile. Si celui-ci doit ˆtre conserv‚, il 
 // faudra le copier: un autre appel … stkMakeElem d‚truira cet objet.
 stkElem *stkMakeElem(ushort token,tt_node *tree)
 {
   temporary_stack_elem.token=token;
   temporary_stack_elem.node=tree;
+  temporary_stack_elem.lineno=lineNo;
+  temporary_stack_elem.fileno=toCompile->filename;
   return &temporary_stack_elem;
 };

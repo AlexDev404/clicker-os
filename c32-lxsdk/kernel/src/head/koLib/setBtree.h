@@ -15,6 +15,7 @@
 #include <koLib/sets.h>
 #include <koLib/bitfield.h>
 #include <koLib/cursor.h>
+#include <koLib/mempool.h>
 
 
 //! general informations about a node
@@ -60,7 +61,8 @@ typedef struct setBtInfos{
    *  should return 'k1-k2' -> positive if k1 > k2, nul if k1==k2 ...
    */
 
-  void* (*newnode)(int size);
+  kPool* newnode;
+  //  void* (*newnode)(int size);
   //!< specific node allocator (null = kalloc(USER))
   /*!< the size is given so that you can reuse the same allocator for
    * several type of sets, but it's previsible :
@@ -110,7 +112,7 @@ typedef struct btCursor{
 struct btXinit {
   setBtInfos *nodenfo; //!< defines comparator, allocator and sizes for index nodes
   setBtInfos *leafnfo; //!< defines comparator, allocator and sizes for leaf nodes
-  void* (*newtree)(int size); //!< function for allocating a new tree.
+  void* (*newtree)(unsigned size); //!< function for allocating a new tree.
 };
 
 typedef struct btree_object bTree;

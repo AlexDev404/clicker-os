@@ -1,0 +1,131 @@
+------------------
+ Who is Mr Hyde ?
+------------------
+
+	Mr Hyde is some kind of evil beast that get out of Dr. Jekil
+	when he absorb a special chemical of his invention. Mr Hyde
+	does every dirty job Dr. Jekill couldn't even think of and 
+	has a tendency for murder ...
+
+	I could have called this "Buffy" as one of mrHyde() is to be
+	the dead-thread slayer, but mrHyde() does a lot more ...
+	I could also have called it "Q", as it has the ability to move
+	freely accross address spaces (like Q in Star Trek), but it 
+	would be hard to recognize as a prefix.
+
+--------------------
+ What is mrHyde() ?
+--------------------
+
+	There are things that threads (even system threads) cannot do
+	by themselves. Killing other threads is one of those things,
+	initializing address space is another one and i'll certainly
+	find plenty other examples while i'll develop Clicker ...
+
+	So i made a small "special" thread which stack is viewable in
+	every process (in system mode, of course) but which is not bound
+	to a specific process ... therefore this thread (named 'mrHyde'
+	so far) has the ability to move from one process to another,
+	performing actions its clients couldn't do ...
+
+	mrHyde() also has a dedicated TSS, so it's not dependent of a 
+	kProcess structure and can invoque a 'killProcess' freely.
+
+
+	mrHyde() is made of an command-watching loop that takes 'jobs'
+	descriptors in a kQueue and execute them. Each job is made of
+	- a job code (id to be resolved against kds://system.procman.jobs)
+	  which indicates the code to be executed
+	- jobs data which are passed transparently to the handler
+
+	#note:
+	# a 'job complete' event id which is sent to the requestor of
+	# the job when the handler returns would be fine. So far, there's
+	# a parallel queue of semaphores which should be signal'ed,
+	# however, building/releasing semaphores is non-trivial stuff 
+	# and it doesn't allow you to do as much things as events would do.
+
+
+	Note that 'regular' message queues are limited to 4 dwords per msg.
+	if we have
+	- one dword for job & event ids
+	- one dword for the sender process id (required to send an event back)
+	- one dword for the target address space 
+
+(process ?)
+	it just leaves one dword for a custom message content ...
+
+-----------------------------
+ What uses mrhyde() so far ?
+-----------------------------
+
+	- kernel/mtask/process:procRemoveThread() when KPROC_DONTKEEPZOMBIES
+	  flag is set. 
+	# to fix:
+	# It does so by directly writing to the message queue and it does
+	# not wait for the action to be performed. This should be fixed.
+
+
+	- mods/pgdebug: to display the content of an address space different
+	  from the interrupting context (iirc).
+	- mods/test/semdemo: to kill threads at the end of the demo...
+		(rwdemo and wrdemo should do the same but they don't,
+		 which certainly explains why they tend to have weird
+		 behaviours from times to times ...)
+	
+
+----------------------------------
+ How to submit jobs to mrHyde() ?
+----------------------------------
+
+	
+----------------------------------------
+ How can i know when mrHyde() is done ?
+----------------------------------------
+
+	mrHyde() uses 3 system glocal variables to be able to notify
+	requestors from job completion: 
+	- sg->pending_ops_mask, which tells, for each possible message
+	  whether a notification is wished or not by this thread
+
+	- sg->pending_ops_counts, which tells how many non-acknowledged
+	  jobs are in mrHyde's queue for this thread
+
+	- sg->pending_ops, which is a semaphore used by mrHyde to inform
+	  the client about jobs completion.
+
+	When you submit a job, mrHyde() checks if it should notify you
+	from the job's completion (using pending_ops_mask). If so, it
+	will retrieve the pending_ops semaphore and places it in the
+ 	alternative queue that comes with the message queue. The semaphore
+	is created on demand by hydePostJob().
+
+	Everytime a job is completed, mrHyde()'s main loop check if the
+	message carries the HYDE_SIGNALWHENDONE flag, and if so, it will
+	use the notifier (from the alt queue) to ksemSignal() it.
+
+	The client can call hydeWaitJobs() to insert a wait point. This
+	function will wait on the notifier semaphore as long as 
+	sg->pending_ops_count is non-null. 
+
+	# note:
+	# the system glocals variable sounds a bit hackish... it makes 
+	# quite complicated to write a synchronous call for a single
+	# event. It imposes that thread-killing function release that
+	# semaphores, and things alike.
+	#
+	# Having it for the 'mask' is bothersome. I would prefer something
+	# like
+	#   hydePostJob(code,options, HYDE_NOWAIT);
+	# for pure asynchronous calls, 
+	#   hydePostJob(code, options, HYDE_SYNC);
+	# for pure synchronous calls (or 0 as HYDE_SYNC), and
+	# 
+	#   hydeContext hc=hydeContextInit();
+	#   for (i=0;i<n;i++) hydePostJob(code, options[i], &hc);
+	#   hydeWaitJobs(hc);
+	# 
+	# to wait for a collection of jobs to be done.
+
+
+	

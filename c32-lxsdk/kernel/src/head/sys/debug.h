@@ -5,7 +5,7 @@
  ** Initial Release: PYPE - a long time ago                                **
  ** Last Change    : PYPE - 13-9-00 : __TRACE__ mode added                 **
  ** Pype - 15.6.1  : added FAIL_RETURN to simplify exit hooks              **
- ** Last Debug     : --nope--                                              **
+ ** Last Debug     : PYPE@21.11.05 : no arguments for #undef with GCC3     **
  ***************************************************************************/
 #ifndef __DEBUG_H
 #define __DEBUG_H
@@ -39,9 +39,11 @@ enum debugmasks
   DBSCALL=2048, // system call
   DBSYNC=4096, // process synchronisation
   DBALLOC=8192, // resource allocation (mem, etc.)
+  DBEVENT=16384, //!< event processing.
+  DBIO=32768, //!< input/output subsystem.
 };
 
-#define DEBUG_NBCLASSES 14
+#define DEBUG_NBCLASSES 16
 
 //====== VARIABLES ===========================================================
 #ifndef __MODULE__
@@ -51,6 +53,7 @@ extern int DbPid;    //!< thread currently having the debug display
 extern int DbTop;    //!< actual debug depth
 extern int DbStk[];  //!< masks stack
 extern char *DbNam[];//!< function names stack
+extern int skiplevel;
 #else
 #ifndef __MODULE_HELPER__
 extern int *DbMsk;
@@ -101,6 +104,11 @@ int  intleave(int r);
 #endif // module_helper
 
 #else            // (neither __DEBUG__ nor __DEBUG_C__)
+#undef enter
+#undef leave
+#undef intleave
+#undef sign
+#undef anykey
 #ifdef __TRACE__
 #define enter(m,n) {DbTop++; if (DbTop<DbLvl) {DbNam[DbTop]=n;DbStk[DbTop]=m;}}
 #define leave()     DbTop--;
@@ -117,8 +125,8 @@ int  intleave(int r);
 #endif // debug
 
 
-#define xleave(__type,x) (__type)intleave((int)x)
-#define fail(fmt, args...) {sign(fmt, ## args); __FAIL_RETURN (__FAIL_LEAVE(FAIL));}
+#define xleave(x) (__typeof__(x))intleave((int)x)
+#define fail(fmt, args...) {sign(fmt, ## args); __FAIL_RETURN (__FAIL_LEAVE(__FAIL));}
 #define __FAIL_RETURN(x) return x
 #define __FAIL_DEFAULT(x) intleave(x)
 #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)

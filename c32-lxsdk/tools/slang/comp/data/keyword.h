@@ -12,6 +12,7 @@ struct KeyWordEntry KeyWords[]={
   {"import",GS_IMPORT},
   {"interface",GS_INTERFACE},
   {"method",GS_METHOD},
+  {"objexp",GS_OBJEXP},
   {"server",GS_SERVER},
   {"service",GS_SERVICE},
   {"symbols",GS_SYMBOLS}

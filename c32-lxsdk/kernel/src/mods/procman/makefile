@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=procman.c ../shwr.c ../threads.c ../process.c ../memory.c
+modsources=$(RECODE)procman.c
 module=procman
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -8,7 +8,7 @@ moddir=..
 
 modname=ProcessManager
 modtarget=0x200000
-modtype=system
+modtype=system --x-mihdr MDEP process
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0

@@ -16,6 +16,12 @@
 #define __NAMING_H
 #define __VIRTUAL_SETS__
 #include <koLib/sets.h>
+#ifdef __CLICKER__
+#include <sys/tracking.h>
+#include <sys/kalloc.h>
+#endif
+
+extern struct kdsDomain kdsMain;
 
 #define KDS_BINDINGS_NUMBER 20
 #define KDS_BINDINGS_BITS 2
@@ -30,7 +36,25 @@ typedef enum kdsBindingFlag {
   KDS_OBJECT=1,             //!< the value is an OBJECT reference
   KDS_SET=2,                //!< the value is a subset
   KDS_SERIAL=3,             //!< the value is some serial number ...
+
+  /** these values are not kept in the binding and are useful only 
+   *  when calling kdsRegister
+   */
   KDS_SERIAL_REQUEST=16,    //!< generate a serial number for an object.
+  KDS_REUSE=32,             //!< don't fail if the object already exist
+  /*!< when KDS_SERIAL|KDS_REUSE is given to kdsRegister(), the call
+   *   will not fail in case of an existent key: it will return the 
+   *   already-registered value.
+   */
+
+  /** these values are not stored in the binding and are only meaningful
+   *  when returning the result of a lookup
+   */
+  KDS_REMOTE=64,           //!< the value is in another storage
+  KDS_NOLOCAL=32,  //!< a remote value cannot be imported. (no local storage)
+  /*!< this should be distinguished from KDS_REMOTE|KDS_INVALID which says
+   *   the target namer is in another domain *and* there was no such key in that domain
+   */
 } kdsBindingFlag;
 
 //! tells sub-types for ATOMIC values
@@ -38,6 +62,7 @@ typedef enum kdsAtomsTags {
   KDSA_POINTER=0,           //!< pointer to unknown-structured
   KDSA_INT=1,               //!< integer (32 bits)
   KDSA_ALPHA=2,             //!< pointer to a characters string
+  KDSA_RAW=3,               //!< pointer to a raw datastructure
 } kdsAtomsTags;
 
 //! possible types for a value in KDS.
@@ -53,11 +78,16 @@ typedef union {
 ** shortcuts for fast types definitions when registering **
 **********************************************************/
 
+#define KRAW_MAGIC_TAG id('K','R','A','W')
+
+#define KRAW(x) KDS_ATOMIC|KDSA_RAW,(kdsValue){ptr:(void*)x-8}
 #define KINT(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){i:x}
 #define KSTR(x) KDS_ATOMIC|KDSA_ALPHA,(kdsValue){str:x}
 #define KPTR(x) KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:x}
 #define KSET(x) KDS_SET,(kdsValue){set:x}
+#define KMKSET(flags, sizehint) KDS_SET,(kdsValue){i:(sizehint<<8)|((flags)&0xff)}
 #define KOBJ(x) KDS_OBJECT,(kdsValue){ptr:x}
+#define KSERIAL() KDS_SERIAL,(kdsValue){}
 #define kdsNil (kdsValue){i:0}
 
 //! define a key for a binding (the symbolic name)
@@ -80,6 +110,7 @@ typedef struct kdsBinding{
 } kdsBinding;
 
 
+//! structure for an entry in the reverse index (for rLookup).
 typedef struct kdsReverseBinding{
   dword value;
 #ifdef __OLD_REVERSED_BINDING__
@@ -113,20 +144,27 @@ typedef enum kdsNamerFlags {
 
   KDS_HAS_REVERSE_INDEX=4, //!< do we have a reverse (value->key) index?
   KDS_COMMON_SERIALS=8,    //!< Single "SERIALS" manager for all subsets
+  KDS_WRAPPED=0x20,        //!< this kdsNamer is just a wrapper.
+  KDS_MOUNTED=0x40,
   KDS_UNIFORM=0x80         //!< All objects have the same structure
   /*!< this is implied if you register an Objects Recognizer... */
 } kdsNamerFlags;
 
+typedef unsigned kdsSerial;
+
 #define kdsGetGlobalType(pnamer) ((pnamer->flags & 0x70)>>4)
+
 
 //! structure of the bindings-registerer (the Namer)
 typedef struct kdsNamer {
   char *name; //!< identifier of this namer in 
   struct kdsNamer *parent; //!< namer we're attached to.
+  struct kdsDomain *dom;  //!< the domain this namer belongs to.
   kdsNamerFlags flags;    //!< namer options and access rights
   vset_object *store;          //!< which is the main (name->value) set
   vset_object *reverse;        //!< the reverse (serial->name) set if any
-  int serial;             //!< highest SERIAL registered
+  kdsSerial serial;             //!< highest SERIAL registered
+  kdsSerial max_serial;         //!< the high-bound for serials.
   struct kdsNamer* serializer; //!< which namer does handle serial numbers?
   /*!< If you build a subset from a namer that has KDS_COMMON_SERIALS flag,
    *   then this field is set to the first set that defined COMMON_SERIALS
@@ -136,6 +174,44 @@ typedef struct kdsNamer {
   struct kdsRecognizer* oracle;
 } kdsNamer;
 
+typedef union kdsWrapped {
+  struct kdsNamer namer;
+  struct {
+    char *name;
+    void *reserved0;        //!< the 'parent' field is invalid for wrappers
+    struct kdsDomain *dom;  
+    kdsNamerFlags flags;
+    unsigned reference;     //!< the reference for remote/oracle.
+    union kOperation *attach;     //!< the operation that created the wrapper.
+    unsigned nbitems;
+  } wrapper;
+} kdsWrapped;
+
+#ifdef __CLICKER__
+static inline unsigned kdsCountItems(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kdsWrapped *w=(kdsWrapped*)n;
+    return w->wrapper.nbitems;
+  } else {
+    return n->store->items;
+  }
+}
+
+static inline kdsNamer* kdsCaptureWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kdsWrapped *w=(kdsWrapped*)n;
+    w->wrapper.attach->d.fct=NULL;
+    w->wrapper.attach=NULL;
+  }
+  return n;
+}
+
+static inline void kdsReleaseWrapper(kdsNamer* n) {
+  if (n->flags&KDS_WRAPPED) {
+    kfree(n);
+  }
+}
+#endif
 
 //------------------------------------------------------------------------
 //! characters defining the end of a path item.
@@ -176,10 +252,10 @@ kdsValue kdsLookup(kdsNamer *n, char *path, byte *type);
 char* kdsRLookup(kdsNamer *n, char *path,int uid, byte *type);
 kStatus kdsUpdate(kdsNamer *n, char *path, kdsValue val);
 kStatus kdsUnregister(kdsNamer *n, char *path);
-
-char *kdsIntern(char *ext);
-char* kdsValidate(char *i);
-void kdsDiscard(char*i);
+kdsNamer* kdsNamerNew(struct kdsDomain* dom, kdsNamerFlags rights, int hintsize);
+char *kdsIntern(struct kdsDomain*, char *ext);
+char* kdsValidate(struct kdsDomain*, char *i);
+void kdsDiscard(struct kdsDomain*, char* i);
 #endif
 #endif
 
@@ -188,4 +264,3 @@ void *kdsDoCheck(char *path);
 #endif
 
 #define kdsCheck(_ptr,place) if (!_ptr) _ptr=kdsDoCheck(place)
-

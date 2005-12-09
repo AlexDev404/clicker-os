@@ -6,7 +6,7 @@
  ** -ger than 4Mo, but you can get several of them.             **
  ** The two "flavours" of clusters are:                         **
  ** - auto-expand (get new tables when memory lacks)            **
- ** - fiwed-region (only use a set of tables defined a priori)  **
+ ** - fixed-region (only use a set of tables defined a priori)  **
  **-------------------------------------------------------------**
  ** NOTE that current extension does not fully support BOTTOM-UP**
  ** and TOP_DOWN allocations, even if it's possible to set the  **
@@ -17,18 +17,18 @@
  ** pype - 16.02.02 - errors in "undo" of pgClusterRegion       **
  *****************************************************************/
 #define __CLUSTER_C
-#define __MODULE__
 #define __PAGER2__
 
 //#define __DEBUG__
-
+#include <api/kernel.api>
 #include <sys/global.h>
+#include <api/paging.h>
+
 #include <sys/kalloc.h>
 #include <koLib/list.h>
 #include <sys/error.h>
-#include <usemod.h>
 #include <mem/pager2.h>
-#include <api/paging.h>
+
 
 int _magnitude(register int size)
 {

@@ -3,6 +3,8 @@
 include ../makefile.$(OSTYPE)
 d2u=dos2unix
 
+autoapi=$(filter-out api/kernel.api api/koshare.api,$(wildcard api/*.api))
+
 clean:
 	@-$(clean_backup)
 	@-cd sys ; $(clean_backup)
@@ -10,6 +12,7 @@ clean:
 	@-cd koLib ; $(clean_backup)
 	@-cd x86 ; $(clean_backup)
 	@-cd file ; $(clean_backup)
+	@-$(rm) api/*.sym $(autoapi)
 
 all:
 	@$(MAKE) -C core

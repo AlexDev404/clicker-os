@@ -1,0 +1,31 @@
+# -*- makefile -*-
+# this is the generic configuration common to all targets.
+# it should be included by makefile.$(OSTYPE), which
+# - exports EXE_SUFFIX
+# - exports $srcpath, $toolpath and $apipath
+
+# rule for sources re-coding using the CodeMonkey
+RECODE=.
+export CMSYMBOLS_EXPORT_FILE=$(srcpath)/src/.exports
+$(RECODE)%.c: %.c $(CLICKER)/tools/misc/cm.pl
+	@ echo "transcoding $< using $(CMSYMBOLS_EXPORT_FILE)"
+	perl $(CLICKER)/tools/misc/cm.pl $< out $@
+
+# debugging rule for generating asm sources.
+
+%.s: %.c
+	@ $(cc) -S -o $@ $< -I ../../../head/
+
+
+# describes where building tools are ...
+
+filter=$(toolpath)/misc/depfiltr$(EXE_SUFFIX)
+filter2=$(toolpath)/misc/dpfiltr2$(EXE_SUFFIX)
+mkinit=$(toolpath)/misc/mkinit$(EXE_SUFFIX)
+verfltr=$(toolpath)/misc/verfltr$(EXE_SUFFIX)
+slang=$(toolpath)/slang/slang$(EXE_SUFFIX)
+slangfilter=$(toolpath)/misc/slangflt$(EXE_SUFFIX)
+modmaker=$(toolpath)/modmakr2/modmaker$(EXE_SUFFIX)
+modlist=$(toolpath)/misc/modlist$(EXE_SUFFIX)
+coffrenamer=$(toolpath)/modmakr2/cfrename$(EXE_SUFFIX)
+progmk=$(toolpath)/pmk/progmk$(EXE_SUFFIX)

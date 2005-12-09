@@ -1,0 +1,29 @@
+/* -*- C -*- */
+/**********************
+ ** Describes access to IO driver broker.
+ ** ----
+ ** Last change: 
+ **    Pype - 08.09.04 : class name included in addDevice.
+ */
+declare {
+#include <drivers.h>
+#ifndef __SYMBOLS_PROVIDES_IOMAN
+#include <api/ioman.sym>
+#endif
+} end
+
+service sys.iobroker {
+  interface manager {
+    ioDeviceNfo* addDevice(char* busname; char* devname; void* data; koList* features) dev;
+    ioBusNfo* createBus(char* busname) bus;
+    kdsNamer* tellWhere(char* classname; char* subname;) namer;
+  }
+
+  interface resolver {
+    ioDriverNfo* getByBus(char *bus) list;
+  }
+
+  interface ondemand  {
+    ioDriverNfo* load(char* svcname; int device) driver;
+  }
+}

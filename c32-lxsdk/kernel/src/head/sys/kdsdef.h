@@ -6,6 +6,33 @@
  ** \sa kds.h modules.c modload.c
  **************************************************************************/
 
+#ifndef __KDSDEF_H
+#define __KDSDEF_H
+
+#include <file/kmod.h>
+
+#ifndef __KDS_H
+/* we could be called from a tool that needs access to kmod structures :) */
+
+/*******************************************************************
+ *** Structures names declarations                               ***
+ *******************************************************************/
+typedef void kdsImplement;
+typedef void kdsInterface;
+typedef void kdsService;
+typedef void kdsServer;
+typedef void kdsPolicy;
+typedef void kdsMethod;
+typedef void kdsClient;
+typedef void kdsModule;
+typedef void kdsMessage;
+typedef void (kdsActivityCallback)(kdsImplement *,...);
+typedef void (kdsProcPtr)(void* server, void* msg);
+#endif
+
+//! for SLANG compatibility
+typedef kdsActivityCallback kdefActivity;
+
 //! describe a method for a server
 /*! Methods are grouped together in a table to make the kdefImplement ation
  *  the server provides. 
@@ -46,7 +73,6 @@ typedef struct kdefImplement {
 
 
 typedef kStatus (kdefInit)();
-typedef void (kdefActivity)(kdsImplement *);
 
 //!< Informations needed to add a new server
 /*! This structure has all the datas you need to call kdsServerCtor() and
@@ -61,7 +87,7 @@ typedef struct kdefServer {
     char *name;
     kdsService *ptr;
   } service;            //!< target service identification
-  void *private;        //!< private datas
+  void *_private;        //!< private datas
   kStatus(*open)(); /*!< this method will be called to start the server on 
 		      it's way. */
   kStatus(*close)(); /*!< this method will be called to stop the server before
@@ -132,7 +158,7 @@ typedef enum kdefSymbolType {
 } kdefSymbolType;
 
   //! decodes the type of a kdefSymbolType.
-#define kdsExportType(defsym) (((defsym)>>8)&KDSX_TYPEMASK)?(((defsym)>>8)&KDSX_TYPEMASK):(KDS_ATOMIC|KDSA_POINTER)
+#define kdsExportType(defsym) (((defsym)>>8)&KDS_TYPEMASK)?(((defsym)>>8)&KDS_TYPEMASK):(KDS_ATOMIC|KDSA_POINTER)
 
   //! entry of the import/export symbol table of the module.
 typedef struct kdefSyms{
@@ -148,7 +174,7 @@ typedef struct kdefClient{
   char *service; //!< identifies the service we'd like to receive.
   char *interface; //!< what interface are we interrested in ?
   kdsClient **target; //!< where should we store the result ?
-  char *names[0]; //!< NULL-terminated list of the requested methods.
+  char *names[AUTOSIZE]; //!< NULL-terminated list of the requested methods.
   /*!< if names is NULL, then the whole interface is used by the client
    *  and the method order is the one of interface definition (this is
    *  mainly used for WELL_KNOWN interfaces).
@@ -156,9 +182,9 @@ typedef struct kdefClient{
 } kdefClient;
 
 #define MOD_LINK_MAGIC "LINK"
-#define MOD_INIT_MAGIC "_init"
-#define MOD_RESET_MAGIC "_reset"
-
+/*#define MOD_INIT_MAGIC "_init"
+  #define MOD_RESET_MAGIC "_reset"
+*/
 //! description of the whole module. 
 /*! This is the structure you'll find at entry point of a KMOD file.
  */
@@ -181,3 +207,12 @@ typedef enum kdefLoadingStage {
   KMOD_STAGE_AUTO, //!< modExportSymbols used for automatic symbol imports.
   KMOD_STAGE_UNLOAD, //!< modExportSymbols used for removing symbol exported.
 } kdefLoadingStage;
+
+struct kdsModule;
+
+typedef kStatus (kmodExtensionHandler)(struct kmodExtension*, 
+				       struct kdefModule*, 
+				       struct kdsModule*);
+
+
+#endif

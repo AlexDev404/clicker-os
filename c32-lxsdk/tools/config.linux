@@ -10,7 +10,8 @@
 # autoexec.bat and prepare your DJGPP environment.
 # gnu tools (gcc, ld ...) will be assumed to be in your PATH.
 
-cc=gcc
+#cc=gcc
+cc=$(CC)
 ld=ld
 
 # assembler used. I suggest nasm 0.98 - patched to support INCLUDEs
@@ -35,7 +36,11 @@ srcpath=$(CLICKER)/kernel
 toolpath=$(CLICKER)/tools
 
 # where is global environment located ?
-envcflags= 
+envcflags=-I$(GCC_EXEC_PREFIX)/include/
+include-path=$(GCC_EXEC_PREFIX)/include
+lib-path=$(GCC_EXEC_PREFIX)
 RM=rm
 CLEANUP=rm *~
 
+objformat=elf
+objextension=elf

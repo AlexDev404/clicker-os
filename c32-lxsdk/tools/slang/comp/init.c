@@ -103,8 +103,11 @@ void init()
     output=fopen("out.c","w");
     if(!output) error("cannot create output file\a!\n");
   }
-  if(!toCompile)
-    error ("no input files");
+  if(!toCompile) {
+    fprintf(stderr,"no input files");
+    exit(0);
+  }
+
   sign("compiling \"%s\"",toCompile->filename);
   fdesc=iOpen(toCompile->filename);
   if (!fdesc) error("cannot find input file!");

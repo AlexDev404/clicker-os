@@ -30,37 +30,32 @@
  ** Last Changes: Pype 4/12/00: Supports services policy & sharing   **
  **                    9/12/00: Interface Extension for add/del imps **
  ** Pype - 09.07.01 - new implements has a NULL message queue        **
+ ** Last Debug : Pype 20/01/04: *me={} for easy structures expansion **
+ **   Pype 18/01/05: makes no sense to remove from null implist ...  **
  **********************************************************************/
 
 //#define __NO_DEBUG__
 #define __INSIDE_KDS__
 #include <sys/global.h>
+#include <sys/memops.h>
 #include <sys/kds.h>
 #include <mem/cellman.h>
 #include <koLib/setBtree.h>
 #include <sys/error.h>
-
-//! provides cells allocation for interfaces
-cmControl *cProvider;
-
-//! allocates a "cell"
-#define new() (kdsInterface*)kalloc(KMEM_KDS,sizeof(kdsInterface))
-
-//! free a "cell"
-#define delete(x) kfree(x);
+#include "noexport.h"
 
 int kdsNextSize(int currsize);
 int kdsCompareKeys(kdsBinding *k1, kdsBinding *k2);
-void* _kds_alloc(int);
+
 
 setBtInfos kdsMethodsNodeNfo={
-  16,sizeof(kdsMethod),0,(comparer*)kdsCompareKeys,_kds_alloc
+  16,sizeof(kdsMethod),0,(set_compareFct*)kdsCompareKeys,&kdsMain.pool
 };
 
 struct btXinit kdsMethodsBtInit={
 	&kdsMethodsNodeNfo,
 	&kdsMethodsNodeNfo,
-	_kds_alloc
+	_kds_alloc_tree,
 };
 
 vset_class kdsMethodsClass={
@@ -85,18 +80,20 @@ kdsInterface* kdsInterfaceCtor(int nbMethods, kdsInterface *extends)
   enter(DBKDS,"interface::interface");
   sign("checking base interface's readyness...\n");
   if (extends && extends->stat<KDS_IREADY) 
-    return xleave(kdsInterface*,NULL);
-  sign("allocating...\n");
-  me=new();
-  sign("initializing...\n");
+    return xleave(NULL);
+  sign("allocating (using %x)...\n",kdsMain.pool.alloc);
+  me=kdsAlloc(&kdsMain,sizeof(kdsInterface));
+  sign("initializing %x ...\n",me);
   *me=(kdsInterface){
     stat:KDS_IEMPTY,
     nbmethods:extends?extends->nbmethods:0,
     extends:extends,
-    implist:NULL
+    implist:NULL,
+    pname: "unknown",
   };
+  sign("creating methods set\n");
   vsetInit(&(me->methods),kdsItfVsetClass,nbMethods,kdsNextSize,
-	   sizeof(kdsMethod),sizeof(kdsMethod),(comparer*)kdsCompareKeys);
+	   sizeof(kdsMethod),sizeof(kdsMethod),(set_compareFct*)kdsCompareKeys);
 
   sign("sharing...\n");
   krwInit(&(me->sharer));
@@ -117,7 +114,7 @@ void kdsInterfaceDtor(kdsInterface *me)
   kAccessWrite(&(me->sharer));
   sign("releasing methods\n");
   vsetUninit(&(me->methods));
-  delete(me);
+  kdsFree(&kdsMain,me);
   leave();
 }
 
@@ -153,7 +150,7 @@ int kdsAddMethod(kdsInterface *itf, char *method)
   int n;
   kStatus ok;
   enter(DBKDS,"interface::addMethod");
-  if (n=kdsGetMethod(itf,method)) return intleave(n);
+  if ( (n=kdsGetMethod(itf,method)) ) return intleave(n);
   else if (itf->stat<KDS_IREADY) {
     kdsMethod m={++itf->nbmethods,kdsHash(method),method};
     sign("trying to insert new method\n");
@@ -214,7 +211,7 @@ kStatus __kdsAddImplement(kdsInterface *itf,kdsImplement *imp)
  *  from the same interface than the one that has been used in
  *  kdsAddImplement
  *///-----------------------------------------------------------------
-kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
+kStatus kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
 {
   enter(DBKDS,"interface::Unimplement");
   kAccessWrite(&(itf->sharer));
@@ -224,7 +221,7 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
     log(KLOG_WARNING,0,"interface should be removed");
   }
   kReleaseWrite(&(itf->sharer));
-  leave();
+  return intleave(SUCCESS);
 }
 
 
@@ -237,12 +234,14 @@ kdsDelImplement(kdsInterface *itf, kdsImplement *imp)
  *///------------------------------------------------------------------
 kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[])
 {
-  int i,j;
+  int i;
   kdsImplement *me=(kdsImplement*)kalloc(KMEM_KDS,sizeof(kdsImplement)+(nb+1)*4);
   enter(DBKDS,"implement::implement");
-  me->itf=itf;
-  me->clients=NULL;
-  me->messages=NULL;
+  *me=(kdsImplement){
+    itf:itf,
+    clients:NULL,
+    messages:NULL,
+  };
   sign("reordering table");
   for (i=0;i<nb;i++)
     me->methods[mth[i].id.no]=mth[i].proc;
@@ -283,7 +282,7 @@ void kdsUnregisterClient(kdsClient *me)
 {
   enter(DBKDS,"client::unregister");
   kAccessRead(&(me->itf->sharer)); 
-  if (me->stat!=KDSC_UPDATE) {
+  if (me->stat!=KDSC_UPDATE && me->imp) {
     if (me==me->imp->clients) me->imp->clients=me->next;
     else {
       kdsClient *p,*q;

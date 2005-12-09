@@ -1,0 +1,113 @@
+<html>
+<title> files in Clicker 32 /src/mods/modman directory </title>
+<body>
+<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/modman </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
+<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
+<tr valign="top"><td><a href="exports.c">exports.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>SchedulerClient, 
+boxClient, 
+nfoClient, 
+logClient, 
+ModulesClient, 
+kFilesClient, 
+, 
+, 
+moduleLinkInfos, 
+, 
+kdefClient, 
+, 
+define_services[], 
+kdefSyms, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="makefile">makefile</a></td>
+<td>unknown format</td>
+</tr>
+<tr valign="top"><td><a href="messages.c">messages.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>loadfailmsg[], 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="messages.d">messages.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="modman.c">modman.c</a></td>
+<td>C program</td><td>
+<table><tr valign="top"><td><u>symbols</u></td><td>, 
+kThread, 
+pannel, 
+int, 
+, 
+client(), 
+client(), 
+symbols, 
+import(), 
+end, 
+int, 
+, 
+void, 
+, 
+modmanLoad(), 
+, 
+modmanRemove(), 
+, 
+modmanEventLoop(), 
+, 
+int, 
+modmanCheckDirectory(), 
+, 
+nbInstalledMods, 
+modSelected, 
+modnames[20], 
+modmanRefreshList(), 
+, 
+failmessages[], 
+, 
+init(), 
+, 
+reset(), 
+, 
+fileSelected, 
+filevsmod, 
+, 
+modmanMove(), 
+, 
+modmanSend(), 
+, 
+modmanDisplay(), 
+, 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modman.d">modman.d</a></td>
+<td> .d fichier </td>
+</tr>
+<tr valign="top"><td><a href="modman.h">modman.h</a></td>
+<td>C header</td><td>
+<table>
+<tr valign="top"><td><u><b>symbols</b></u></td>
+<td>SFSdirentry, 
+modmanCodes, 
+</td></tr>
+<tr valign="top"><td><u><b>macros</b></u></td>
+<td>WORD(a,b,c,d), 
+</td></tr>
+</table>
+</td>
+</tr>
+<tr valign="top"><td><a href="modman.map">modman.map</a></td>
+<td> .map fichier </td>
+</tr>
+<tr valign="top"><td><a href="modman.mo">modman.mo</a></td>
+<td> .mo fichier </td>
+</tr>
+</table>
+<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
+</body>
+</html>

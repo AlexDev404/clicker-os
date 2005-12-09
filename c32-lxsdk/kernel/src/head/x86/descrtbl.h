@@ -16,15 +16,29 @@
 #endif
 
 #include <sys/thread.h>
-#include <mem/paging.h>
+//#include <mem/paging.h>
 #define PACKED __attribute__((packed))
 
-#define GENERAL_PROTECTION_FAILURE 0xD
-#define STACK_FAULT 0xC
+#define GENERAL_PROTECTION_FAILURE CPU_GENERAL_PROTECTION
+//#define STACK_FAULT CPU
 #define USS 0x10
 
 #define KERNEL_CODE_SEG 0x08
 #define KERNEL_DATA_SEG 0x10
+
+//! mask for keeping "Requested privilege level" field of a selector
+#define IA_RPLMASK 0x0003
+//! mask for extracting "table indicator" bit of a selector
+#define IA_TIMASK  0x0004
+//! mask for keeping "index" field of a selector
+#define IA_SELECTORMASK 0xFFF8
+
+//! structure of a (Global/Interrupt) table register cache.
+typedef struct ia32TblReg {
+  word limit;
+  vaddr_t base __attribute__((packed));
+} ia32TblReg;
+
 
 //! usual data/code segment descriptor
 /*! used for data, code, tss and ldt
@@ -178,6 +192,7 @@ dword iaSeg_offset(ia32_descriptor *d)
   return (iaSeg_isGate(d)?(d->gate.offset_lo+(d->gate.offset_hi<<16)):0);
 }
 
+#ifdef __OBSOLETE__
 //! more infos about a descriptor table
 /*! thing this is deprecated.*/
 typedef union segInfo{
@@ -185,6 +200,8 @@ typedef union segInfo{
   pgSpace *ldtSpace; //!< for an LDT entry, get it's address space
   kThread *tid; //!< for a tss, get it's thread structure
 } segInfo;
+#endif
+
 
 #ifndef __MODULE__
 kStatus segSet(word ldt,word sel, enum ia32_descrtype type,...);
@@ -195,7 +212,7 @@ kStatus segSet(word ldt,word sel, enum ia32_descrtype type,...);
  *  \param flags: more flags (avl, granularity, big bit ...)
  */
 static __inline__
-kStatus segSetSegment(word ldt,word sel, void* base, dword size,
+kStatus segSetSegment(word ldt,word sel, vaddr_t base, dword size,
 		      int type, int flags)
 {
   if ((type & IATYPE_DATA) == IATYPE_DATA)
@@ -208,7 +225,7 @@ kStatus segSetSegment(word ldt,word sel, void* base, dword size,
 
 //! builds an LDT entry.
 static __inline__
-kStatus segSetLdt(word ldt, word sel, void* base, int nbentries, pgSpace *s)
+kStatus segSetLdt(word ldt, word sel, vaddr_t base, int nbentries, struct pgSpace *s)
 {
   return segSet(ldt,sel,IATYPE_LDT,base,(nbentries*8)-1,s);
 }
@@ -224,9 +241,8 @@ kStatus segSetCallGate(word ldt, word sel, word target, int dpl, void* offset)
   return segSet(ldt,sel,IATYPE_CALLGATE,target,offset,dpl);
 }
 
-#ifndef __MODULE__
 int segGetType(word sel);
-void *segGetBase(word sel);
+vaddr_t segGetBase(word sel);
 int segGetSize(word sel);
 word segSelect(word ldt);
 kStatus segFree(word ldt, word idx);
@@ -234,8 +250,6 @@ kStatus segLock(word ldt, word sel);
 kStatus segUnlock(word ldt, word sel);
 kStatus segSet(word ldt, word sel, enum ia32_descrtype type,...);
 void segTblInit(ia32_descriptor *tbl,int nbentries);
-
-#endif
 
 
 static __inline__ void setCurrTable(word ldt)
@@ -261,5 +275,6 @@ static __inline__ word segUser()
 extern struct ia32_gateDescriptor* idtbase;
 #define IDT idtbase
 
+word createLdt(int nbentries);
 
 #endif

@@ -60,6 +60,9 @@ typedef struct kMutex{
 //#endif
 } kMutex;
 
+#define KMUTEX_AVAILABLE (kMutex){0,0}
+#define KMUTEX_LOCKED (kMutex){1,0}
+
 //! locks the CPU to prevent task switch
 /*! WARNING: you MUST pair this with kSysUnlock. consider them syntacticly
  *  as if they were brackets

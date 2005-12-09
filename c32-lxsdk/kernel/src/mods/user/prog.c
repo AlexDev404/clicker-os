@@ -1,27 +1,24 @@
 /*****************************************************************************
- ** Name:	Program        						    **
- ** Class:	Memory Object						    **
+ ** Name:	Program        						   **
+ ** Class:	Memory Object					   **
  **=========================================================================**
- ** Goal: 	This is the default program environment                     **
+ ** Goal: 	This is the default program environment                   **
  **-------------------------------------------------------------------------**
  ** Initial Release: Pype - 3.4.1 - needed to create threads...             **
- ** Last debug: none							    **
+ ** Last debug: none						   **
  ** Last Change : Pype - 6.4.1 - bottom page marked "?" to catch errors     **
  ****************************************************************************/
-//#define __MODULE__
+@plugin "client.pl","error.pl"
+
 #include <api/kernel.api>
 
 #include <sys/global.h>
 #include <sys/kds.h>
-#include <api/paging.h>
-#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <mem/prog.h>
-#include <einstein.h>
-//#define __MOD_USE_SEGMENTS__
-//#include <usemod.h>
 #include <x86/descrtbl.h>
-#include <mem/pager2.h>
 
+client "sys.paging":zero as pgZero;
 
 
 /*********************************************************************
@@ -29,42 +26,52 @@
  **-----------------------------------------------------------------**
  *********************************************************************/
 
-moObject *progNew(moClass* class,progInit *params);
-kStatus progKill(moClass* class,moObject *myMo);
-kStatus progFind(moClass* class,void *addr, moObject **res);
-kStatus progMan(moClass* class,moObject *it, moMessage msg);
+moObject *progCreate(moClass *class,struct progInit *params);
 
-/*! \addtogroup moduser
- * @{
- */
-moClass progClass=(moClass){
-	id:{name:"PROG"},
-	ver:mkVersion(0,1),
-	flags:MO_NORMAL|MO_HANDLEZERO,
-	new:(moNew*)progNew,
-	kill:progKill,
-	find:progFind,
-	handler:(moHandler*)progMan,
-	ipsize:sizeof(progInit),
-	vtable:NULL
+moDestroy progDestroy;
+moHandler progHandler;
+
+progClass progCoreClass={
+  _: {
+    pname:"prog",
+    size:sizeof(progClass),
+    ipsize:sizeof(progInit),
+    mode: MOCLASS_KREFERENCE,
+    super:&moDefaultClass,
+    handler:progHandler,
+    create: (moCreate*)progCreate,
+    destroy: progDestroy,
+    implements:{each:{
+      cmd:MOCLASS_UNPACKED(MOCMD_INITDONE,MOCMD_ZEROPAGE),
+      qry:MOCLASS_NONE,
+      err:MOCLASS_NONE,
+    }
+    }
+  }
+};
+
+moClass progPoolClass={
+  pname:"ufree",
+  size:sizeof(moClass),
+  mode: MOCLASS_POOL,
+  super: NULL,
 };
 
 
+/*#undef __FAIL_RETURN(x)  //#
+  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
 //======================================================================
 //! "program" segment builder.
 // ---------------------------------------------------------------------
 /*! we receive size of 'data' and 'code' section and the required DPL
  *  in the progInit structure. 
  *///===================================================================
-moObject *progNew(moClass *class,struct progInit *params)
+moObject* progCreate(moClass *class,struct progInit *params)
 {
-#undef __FAIL_RETURN
-#define __FAIL_RETURN(x) { leave(); goto failed;}
-  moObject *me=NULL;
-  moAlias *alias=NULL;
-  moAlias *anext=NULL;
-  pgCluster *local=NULL;
-  progController *pc=NULL;
+  progObject *me=NULL;
+  pgfList *frames=NULL;
+  pgAreaInfo *area=NULL;
+  
   word csel=0,dsel=0;
 
   enter(DBMISC,"moProg::moProg");
@@ -77,86 +84,120 @@ moObject *progNew(moClass *class,struct progInit *params)
 	params->ldt=getSysGlocals()->thread->pnfo->ldt;
   }
   sign("o allocating memory for descriptor...");
-  me=(moObject*)kalloc(KMEM_USER,sizeof(moObject));
-  alias=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
-  anext=(moAlias*)kalloc(KMEM_USER,sizeof(moAlias));
-  pc=(progController*)kalloc(KMEM_USER,sizeof(progController));
-  
+  if (!(me=(progObject*)kalloc(KMEM_USER,sizeof(progObject)))) 
+    errlog(KLOG_ERROR,KERR_NOMEM,"lacks memory for PROG control structure");
+    
   sign("got %x\n",me);
-  if (!me || !alias || !anext || !pc) {
-   errlog(KLOG_ERROR,KERR_NOMEM,"lacks memory for MO(PROG) control structure");
+  
+  me->_class=(progClass*)moFindClass("prog");
+  me->work._class=&progPoolClass;
+  
+  sign("o acquiring selectors (ldt=%x)...",params->ldt);
+  if (!(csel=segSelect(params->ldt))) errsign(KERR_STARVE,"no selectors");
+  if (!(dsel=segSelect(params->ldt))) errsign(KERR_STARVE,"no selectors");
+  sign("data = %x, code = %x\n",dsel,csel);
+  anykey();
+  
+  /** 
+   * 0..CSIZE : this is the 'text' section. should be allocated and set to
+   *            EXECUTE rights.
+   * CSIZE..PSIZE : this is the 'data&bss' section, which will be used by
+   *            the program. It is allocated and set to AUTOZERO rights
+   * PSIZE..WSIZE : this is the region where program-specific objects will
+   *            go (heap, stacks, etc). It is defined as a pool pointed
+   *            by me->work.
+   * WSIZE..ASIZE : this is what we want the PROG to have access to. It could
+   *            receive message buffers and things alike. we do nothing with
+   *            pages for this one (since it's not the responsibility of PROG
+   *            per se, but we make sure the DATA segment will be large enough
+   *            to contain it.
+   */
+
+  if (params->base==PROG_AUTOALLOC) {
+    /** we should let the system decide where the object goes */
+    sign("o searching a region for %x pages",params->wsize);
+    if (!pgaAlloc(NULL,params->wsize<<12,NULL,&(me->work)))
+      errlog(KLOG_ERROR,0,"failed to alloc %x pages for MO(PROG)", params->wsize);
+    params->base=pgaBase(me->area);
   } else {
-    dword base;
+    dword wsize=params->wsize<<12;
+    pgAreaInfo *area=pgaLookup(NULL,params->base);
+    moObject *provider = area->owner;
 
+    vaddr_t b=pgaBase(area), l=pgaLimit(area);
 
-    sign("o acquiring selectors (ldt=%x)...",params->ldt);
-    if (!(csel=segSelect(params->ldt))) errsign(KERR_STARVE,"no selectors");
-    if (!(dsel=segSelect(params->ldt))) errsign(KERR_STARVE,"no selectors");
-    sign("data = %x, code = %x\n",dsel,csel);
-
-    sign("o creating a local cluster for %x .. %x",params->base,
-	 params->base+(params->wsize<<12)-1);
-    local=pgClusterNew(class);
-    sign(" defining region ...");
-    anykey();
-    if (!pgClusterRegion(local,params->base,(params->wsize<<12)-1))
-      errlog(KLOG_ERROR,KERR_NOMEM,"cannot create region");
-    sign("ok\n");
-    anykey();
-    sign("o allocating %x pages...",params->psize);
-    pgClusterSetMode(local,PGCLUSTER_BOTTOM);
+    /** we know where the object should go. Let's make it so
+     *  Note that the range may currently be used by a pool.
+     *  - 'release' the generic-pool area to our pool.
+     *  - 'allocate' from our pool the 'extra-head' for the initial pool
+     *  - 'allocate' from our pool the 'extra-tail' for the initial pool
+     *  What is left is our zone.
+     */
+    sign("o creating a pool for [%x..%x]",params->base, params->base+wsize-1);
     anykey();
 
-    if ((base=pgClusterGet(local,params->psize))==-1) {
-      errlog(KLOG_ERROR,KERR_NOMEM,"cannot allocate %x pages for PROG (reason: %i)",
-		params->psize,errno);
-    }
-    sign("got %x\n",base);
-    pgClusterSetMode(local,PGCLUSTER_NORMAL);
-    anykey();
-
-    sign("o setting descrtbl entry (asize=%x, csize=%x)...",
-	  params->asize,params->csize);
-    segSetSegment(params->ldt, dsel, (void*)base, (params->asize<<12),
-		  IATYPE_DATA|IADATA_RW|(params->dpl*IATYPE_DPL1),
-		  IAFLAG_GRAN4K|IAFLAG_BIG);
-
-    segSetSegment(params->ldt,csel, (void*)base, (params->csize<<12),
-		  IATYPE_CODE|IACODE_READABLE|(params->dpl*IATYPE_DPL1),
-		  IAFLAG_GRAN4K|IAFLAG_BIG);
-
-    sign("unlocking...");
-    segUnlock(params->ldt,csel);
-    segUnlock(params->ldt,dsel);
-    sign("ok\n");
-
-    *pc=(progController){
-      mo: me, codesel: csel, datasel: dsel, work: local, ext: NULL,
-      limit: params->asize
-    };
-
-    sign("storing results in moObject...\n");
-    anykey();
-    *me=(moObject){
-      base:(void*)base, size:(params->wsize<<12), alist:alias,
-      controller:pc,
-    };
-    *alias=(moAlias){selector:csel, table: params->ldt, next: anext};
-    *anext=(moAlias){selector:dsel, table: params->ldt, next:NULL};
-
-    log(KLOG_DEBUG,0,"adding memory object PROG (%x).",me);
-    moAddObject(class,me);
+    if (area->owner->_class->mode != MOCLASS_POOL || pgaSize(area)<wsize)
+      errsign(KERR_INUSE,"area %s@%x cannot fit\n",area->owner->_class->pname,
+	      area->owner);
+	
+    pgaRelease(NULL,b,l,provider,&(me->work));
+    if (b<params->base) pgaAlloc(NULL,params->base-b,&(me->work),provider);
+    if (l>params->base+wsize) 
+      pgaAlloc(NULL,(params->base+wsize-l)|PGA_TOPDOWN,&(me->work),provider);
   }
-  leave();
-  return me;
- failed:
-  if (local) pgClusterKill(local);
-  if (me) kfree(me);
-  if (csel) segFree(params->ldt,csel);
-  if (dsel) segFree(params->ldt,dsel);
-  if (anext) kfree(anext);
-  if (alias) kfree(alias);
-  return NULL;
+
+  if (!(area=pgaAlloc(NULL,params->psize<<12,&(me->work),(moObject*)me)))
+    errlog(KLOG_ERROR,0,"cannot allocate %x pages in PROG.pool",
+	   params->psize<<12);
+  
+  sign("o allocating %x pages...\n",params->psize);
+  anykey();
+  {
+    vaddr_t stext=params->base;
+    vaddr_t sdata=params->base+(params->csize<<12);
+    vaddr_t _end  =params->base+(params->psize<<12);
+    
+    frames=mmAllocMulti(MM_PAGED,(sdata - stext)>>12);
+
+    sign("o mapping [%x..%x..%x]\n",stext,sdata,_end);
+    pgSetMap(stext, sdata-1,frames,PGMAP_READWRITE);
+    if (_end>sdata) pgSetMap(sdata, _end-1, NULL, PGMAP_AUTOZERO);
+    anykey();
+
+    pgListDrop(frames);
+    me->base    = stext;
+    me->codeend = sdata;
+    me->limit   = _end;    
+  }    
+  
+  sign("o setting descrtbl entry (asize=%x, csize=%x)...",
+       params->asize,params->csize);
+  segSetSegment(params->ldt, dsel, params->base, (params->asize<<12),
+		IATYPE_DATA|IADATA_RW|(params->dpl*IATYPE_DPL1),
+		IAFLAG_GRAN4K|IAFLAG_BIG);
+  
+  segSetSegment(params->ldt,csel, params->base, (params->csize<<12),
+		IATYPE_CODE|IACODE_READABLE|(params->dpl*IATYPE_DPL1),
+		IAFLAG_GRAN4K|IAFLAG_BIG);
+  
+  sign("unlocking...");
+  segUnlock(params->ldt,csel);
+  segUnlock(params->ldt,dsel);
+  sign("ok\n");
+
+  me->codesel=csel; me->datasel=dsel;
+
+  
+  log(KLOG_DEBUG,0,"adding memory object PROG (%x).",me);
+  
+  return xleave(me);
+  @error {
+    if (area) 
+      pgaRelease(NULL, pgaBase(area), pgaLimit(area), (moObject*)me, NULL);
+    if (me) kfree(me);
+    if (csel) segFree(params->ldt,csel);
+    if (dsel) segFree(params->ldt,dsel);
+  }
 }
 
 //===============================================================
@@ -166,7 +207,7 @@ moObject *progNew(moClass *class,struct progInit *params)
  *  we *must* ensure that no more threads are active in that 
  *  context before destroying it !
  *///============================================================
-kStatus progKill(moClass *class,moObject *myMo)
+kStatus progDestroy(moClass *class,moObject *myMo)
 {
   
   enter(DBMEM,"prog::~prog");
@@ -175,70 +216,49 @@ kStatus progKill(moClass *class,moObject *myMo)
   return SUCCESS;
 }
 
-//---------------------------------------------------------------
-//! Lookup for a memobj owning a given address
-/*! WARNING, you MUST set a size of 1 to handle the limit case
- *  of addr == object.base (check moCompare if u don't trust me)
- *///------------------------------------------------------------
-kStatus progFind(moClass *class,void *addr, moObject **res)
-{
-  moKey k={addr,1};
-  enter(DBMEM|DBMISC,"prog::find");
-  *res=(moObject*)moFindObject(class,&k);
-  log(KLOG_DEBUG,0,"PROG(class %x) finder result on %x: %x",class,addr,*res);
-  return intleave(res!=NULL);
-}
-
 //! PROG memory class messages handler.
 /*! It mainly handles the ZEROPAGE message (from the page fault
  *  interrupt) by allocating a page. If it resides in the "code"
  *  part, then the page is marked readonly.
  */
-kStatus progMan(moClass *class,moObject *it, moMessage msg)
+kStatus progHandler(moClass *class, moObject *it, moMessage msg)
 {
-//  pgSpace *s=pgCurrSpace();
-  progController *pc;
+  progObject *prog=(progObject*) it;
   log(KLOG_DEBUG,0,"PROG messages handler (cr3=%x, cr2=%x, mo=%x)",
-		pgGetDirectoryAddress(),pgGetPageFaultAddress(),it);
+      pgGetDirectoryAddress(),pgGetPageFaultAddress(),it);
 
-  switch(MOMSG_TYPE(msg)) {
-  case MOMSG_COMMAND:
-    if (!it) return FAIL;
-    pc=(progController*)it->controller;
+  switch((unsigned)msg.code) {
+  case MOMSG_COMMAND|MOCMD_ZEROPAGE: {
+    // make sure zero'ed pages get user-write access.
+    pgEntry *pte=((struct moFaultReportMessage*)msg.io)->pte;
+    vaddr_t addr=((struct moFaultReportMessage*)msg.io)->addr;
 
-    switch(MOMSG_CODE(msg)) {
-      case MOCMD_ZEROPAGE:
-      if ((int)msg.io < pc->codeend) {
-	log(KLOG_DEBUG,0,"allocating a code page");
-	pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER);
-      } else {
-	log(KLOG_DEBUG,0,"allocating a data page");
-	pgTake((void*)((dword)(msg.io)&0xfffff000),1,PG_USER|PG_WRITABLE);
-      }
-
-      return SUCCESS;
-      break;
+    pgZeroGet(addr);
+    pgSetMap(addr,addr+PG_SIZE,NULL,PGMAP_READWRITE);
+    return SUCCESS;
     }
+  case MOMSG_COMMAND|MOCMD_INITDONE:
+    log(KLOG_DEBUG,0,"locking memory object for user-level");
+    pgSetMap(prog->base, prog->codeend, NULL, PGMAP_EXECUTE);
+    return SUCCESS;
+  default:
+    log(KLOG_DEBUG,0,"PROG received unexpected message %x",msg.code);
   }
   return FAIL;
 }
 /*! @} */
-kStatus progDoInit()
-{
-  enter(DBINIT,"prog::init");
 
-  sign("creating an objects tree...\n");
-  anykey();
-  progClass.objects=(avlTree)setEmptySet(&setAvlClass,sizeof(moObject),
-					2*sizeof(dword),moCompare);
+
+
+@init {
+  enter(DBINIT,"prog::init");
+  
   sign("registering the class...\n");
   anykey();
-  moRegisterClass(&progClass);
-
-  if (moFindClass(progClass.id.id)==&progClass) {
-	  sign("all done!\n");
-	  log(KLOG_LOG,0,"memory class PROG sucessfully registered\n");
-	  return intleave(SUCCESS);
+  if (moRegisterClass((moClass*)&progCoreClass)) {
+    sign("all done!\n");
+    log(KLOG_LOG,0,"memory class PROG sucessfully registered\n");
+    return intleave(SUCCESS);
   }
   return intleave(FAIL);
 }

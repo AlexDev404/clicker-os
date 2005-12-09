@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  ** This modules adds the user-level support to the microkernel **
  **-------------------------------------------------------------**
@@ -9,36 +8,136 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-#include <api/kernel.api>
-#include <api/process.api>
+@plugin "client.pl","symbols.pl","resource.pl"
 
-#include <sys/global.h>
+client "sys.binterpreter":program as program;
+client "sys.paging":space as space;
+
+using "dev.display":modes as videomodes;
+using "dev.input":pointing as inpoint;
+using "sys.error":log as errlog;
+
 #include <sys/kvars.h>
 #include <file/program.h>
 #include <mem/prog.h>
-#include <mem/pager2.h>
 #include <syscall.h>
-#include <api/process.h>
 #include <sys/display.h>
 #include <sys/resource.h>
+#include <sys/streams.h>
+#include <sys/ports.h>
 
-#include <slang.h>
+extern char prog_end[] asm("_prog_end");
+extern char prog_data[] asm("_prog_data");
 
-kStatus kresClassRegister(char *shortid,kresClass* class);
-void* userAddressFct(word selector, dword target, int size, int writable);
+kPort parent_port;
+ksWin *myWin;
+kPort myPort;
+int has_listener=0;
+ksBox *myBox;
+unsigned avlbytes;
+unsigned logno;
+unsigned char *buffer;
+unsigned prepared;
 
-typedef enum syscodes{
-  SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
-  SC_PROC_EXEC,SC_PROC_GETPID
-} syscodes;
+char *logLevels[]={
+  "X_x ", // panic
+  "#_# ", // severe
+  "@_@ ", // security
+  ">_< ", // error
+  "O_o ", // Warning
+  "^_^ ", // log
+  "'.' ", // debug
+  "-.- ", // debuglog
+};
 
+#define USTR_DATA 0x1337da7a
 
+/** note: we're lacking something to 'share' the thread running a 
+ *    server with 'something else', like the connections management
+ *    here ...
+ *    as a result, we will 'test' the port on which connexions are
+ *    expected everytime a new log message pops in.
+ */
 
+server "sys.error" {
+  with thread myThread="kernal";
+  with queue  myQueue= "default";
+  implements log {
+    method log(void *s, message m) {
+      unsigned mbytes;
+      /* see if we have a incoming connection and accept it */
+      enter(DBSCALL,"user-level log wrapper");
+      if (!has_listener && 
+	  kpProbe(myPort) && 
+	  (myBox=ksAccept(myWin,myPort,KS_WRITER))) {
 
-#define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
+	/* ToDo: we should set up the writing window to be 'non-blocking',
+	   especially to ensure that we'll get what we can out of 'Prepare',
+	   but certainly don't wait for the reader to return pages.
+	 */
 
-extern char prog_end[];
-extern char prog_data[];
+	sign("we have a log listener on port %i",myBox->receiver);
+	has_listener=1;
+	// map the full 16K as a start.
+	prepared=ksPrepare(myBox,myWin,0,4);
+	avlbytes=prepared*PG_SIZE;
+	buffer=a2l(myWin->vaddr);
+	sign("prepared %iK of swindow @%x",myWin->vaddr,prepared*4);
+      }
+      
+      if (has_listener && prepared<4) {
+	prepared=ksPrepare(myBox,myWin,0,4); 
+      }
+      
+      // increment the messages count so that we can inform
+      // the listener he missed something because of too small
+      // channel (or too slow reading)
+      logno++;
+      mbytes=ktellsize(m->args,m->format);
+      sign("%i bytes of log message #%i to be written",mbytes,logno);
+      if (mbytes<avlbytes) {
+	unsigned start=4*PG_SIZE-avlbytes;
+	unsigned last_submitted=start/PG_SIZE;
+	unsigned last_used=(start+mbytes)/PG_SIZE;
+
+	/* now format the message in the buffer ... */
+	kformat(m->args,m->format,buffer+start);
+	if (last_submitted != last_used) {
+	  struct _Msg dm={ .code=USTR_DATA,
+			  .data={mbytes,logno}
+	  };
+
+	  sign("submit(%i); prepare(%i,%i)",last_used+1-last_submitted,
+	       last_used,4);
+	  ksSubmit(myBox,myWin,last_used+1-last_submitted);
+	  prepared=ksPrepare(myBox,myWin,last_used,4);
+	  kSend(myBox->receiver,&dm);
+	  if (prepared>=0) avlbytes=prepared*4;
+	}
+	sign("adjusting 'start' position: %x -> %x",start+mbytes,
+	     (start+mbytes)%PG_SIZE);
+        avlbytes-=((start+mbytes)%PG_SIZE);
+	sign("now %i bytes available for further messages",avlbytes);
+      }
+
+      return 0;
+    }
+    method backtrace(void *s, message m) {
+      return 0;
+    }
+    method actionCancelled(void *s, message m) {
+      return 0;
+    }
+    method actionDiscarded(void *s, message m) {
+      return 0;
+    }
+    
+  }
+  on open() {
+    myWin=ksCreateWindow(4);
+    myPort=kCreatePort();
+  }
+}
 
 int fakeFail()
 {
@@ -70,8 +169,8 @@ sfsFileImage fakeFile={
 };
 
 
-client("sys.binterpreter","program") programClient;
-client("sys.paging","spaces") spaceClient;
+
+
 
 /**
  * Function to be called when the new address space will be created
@@ -79,91 +178,85 @@ client("sys.paging","spaces") spaceClient;
  * process structure and then we invoque the binterpreter on a
  * memory-mapped file.
  */
-void st1init(struct kMsg *m)
+kStatus st1init(struct kMsg *m)
 {
   kProcess *newProc=NULL;
-  kThread *t;
   enter(DBMISC,"newspace test init");
+  anykey();
   log(KLOG_DEBUG,0,"new address space ready, descriptor=%x",pgCurrSpace());
 
   newProc=procCreate(NULL,"loader",KPROC_USER);
   if (newProc) {
     getSysGlocals()->thread->pnfo=newProc;
 
-    kdsInvoque(programClient,2,&fakeFile);
+    programInit(&fakeFile);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }
 
-  leave();
+  return intleave(SUCCESS);
 }
 
-/*symbols
-import ("system.uptime") int *uptime;
-import ("services-var.display.banners") console *banners;
-end*/
-
-kresClass testResourceClass;
-
+@resource test as "uts2" {
+  private {
+    console con;
+    /*struct testResourceClass {
+      kresClass _;
+      kresMethod* methods[4];
+      } testResourceClass;
+    */
+  }
 //! code to create a console resource
 /*! Seems to be buggy, though
-*/
-kresDescriptor* _concreate(kResource* res, kresParams *p)
-{
-   console *con=kalloc(KMEM_USER,sizeof(console));
-
-   con->base=banners[0].base + getSysGlocals()->thread->pnfo->pid*4;
-   con->limit=con->base+4*(banners[0].pitch);
-   con->currpos=con->base;
-   con->pitch=banners[0].pitch;
-   con->nbrows=4;
-   con->color=LGREY;
-
-   res->descr=con;
-   res->state=KRES_USED;
-
-   return con;
-}
-
-kStatus _conkill(kresDescriptor *d)
-{
-  kfree(d);
-  return SUCCESS;
-}
-
-/* what time is it, kernel ? */
-int _getuptime(console *con, kresParams *p)
-{
-  log(KLOG_DEBUG,0,"get up time response is %i",uptime);
-  return uptime;
-}
-
-/*
-symbols
-import("ksyms.kresClassRegister") kresClassRegisterFct* kresClassRegister;
-import("ksyms.userAddress") userAddressFct* userAddress;
-end
-*/
-/***
- *  Well, we still have no console, so we just use the system console
- *  for display, and the kernel itself will now what to print.
- *  it's a kind of HelloWorld(pid, systime) system call :)
  */
-int _print(console *con, kresParams *p)
-{
-  log(KLOG_DEBUG,0,"print to console %x",con);
-  kprint("%s\n",userAddress(0,KPARAM1(p),KPARAM2(p),0));
-  return 0;
-}
-
-kresClass testResourceClass={
-  "userlevel-test",3,_concreate,NULL,{
-    (kresMethod*)_print, //!< end a process
-    (kresMethod*)_getuptime, //!< create a resource handle
+//kresDescriptor* _concreate(kResource* res, kresParams *p)
+  create() {
+    con.base=banners[0].base + getSysGlocals()->thread->pnfo->pid*4;
+    con.limit=con.base+4*(banners[0].pitch);
+    con.currpos=con.base;
+    con.pitch=banners[0].pitch;
+    con.nbrows=4;
+    con.color=LGREY;
   }
-};
+  
+    /*kStatus _conkill(kresDescriptor *d)
+      {
+      kfree(d);
+      return SUCCESS;
+      }
+    */
 
-
+    /***
+     *  Well, we still have no console, so we just use the system console
+     *  for display, and the kernel itself will now what to print.
+     *  it's a kind of HelloWorld(pid, systime) system call :)
+     */
+  method print(@user(char*) message) {
+    //  log(KLOG_DEBUG,0,"print to console %x",con);
+    kprint("%s\n",/*userAddress(0,KPARAM1(p),KPARAM2(p),0)*/ message);
+    return 0;
+  }
+  
+  /* what time is it, kernel ? */
+  //int _getuptime(console *con, kresParams *p)
+  method getuptime() {
+    return uptime;
+  }
+  
+  
+  //int _createPort(console *con, kresParams *p)
+  method createPort() {
+    parent_port=kpCreate(KPORT_BUSY);
+    log(KLOG_DEBUG,0,"created port %i",parent_port);
+    return parent_port;
+  }
+  
+  //int _retrievePort(console *con, kresParams *p)
+  method retrievePort() {
+    log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
+    return parent_port;
+  }
+}
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check
  *  it's already there - and then we start a user process running the
@@ -174,33 +267,33 @@ kresClass testResourceClass={
  *  TODO: make a clean reset. For now, launching another module after having
  *  removed this one will surely crash the running demo threads.
  */
-init()
-{
-  kStatus ok=FAIL;
-  int f;
-  struct pgSNMsg mm={PG_CLEANSPACE,st1init};
-
-
+@init {
   enter(DBINIT,"userlevel::init");
-
-  if (!kresClassRegister("uts2",&testResourceClass) &&
+  /*  testResourceClass=(struct testResourceClass){
+      _:{ "userlevel-test",5,_concreate,NULL},
+      methods:{
+      (kresMethod*)_print,
+      (kresMethod*)_getuptime,
+      (kresMethod*)_createPort,
+      (kresMethod*)_retrievePort,
+      }
+      };
+  */
+  /*  if (!kresClassRegister("uts2",(kresClass*)&testResourceClass) &&
       !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
-	return intleave(FAIL);
+      return intleave(FAIL);
+  */
 
+  threadCreate(listen_stream_cx);
+  
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();
-  ok=kdsInvoque(spaceClient,1,&mm);
-
-  return intleave(SUCCESS);
+  return intleave(spaceCreate(PG_CLEANSPACE,st1init));
 
 }
 
 
 
 
-// note: we should define another policy than "default" for this service!
-service("sys.binterpreter","default")
-	interface("program",{"check","init"});
-end
 

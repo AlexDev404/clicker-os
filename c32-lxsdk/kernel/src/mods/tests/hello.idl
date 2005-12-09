@@ -1,0 +1,34 @@
+/* -*- C -*- */
+
+service hello {
+  interface default {
+    void hello(void);
+    void bye(void);
+  }
+}
+
+service test {
+  interface check {
+    void video(void);
+  }
+}
+
+service showers {
+  interface process {
+    void refresh();
+    void dokill();
+  }
+  interface iocheck {
+    void timeout();
+    void timeburst();
+    void readmbr();
+    void net();
+  }
+  interface pagercheck {
+    void pageFrameViewer();
+    void virtualCopyTable();
+    void spaceCtor();
+    void procCreate();
+    void spaceDtor();
+  }
+}

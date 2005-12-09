@@ -5,8 +5,8 @@
  **      (suivis par ENTER et LEAVE) et permet de fournir de plus amples ren-**
  **      -seignements en cas de CRASH.                                       **
  **--------------------------------------------------------------------------**
- ** REMARQUE: on estime que les appels à ENTER fournissent des pointeurs vers**
- **           des chaînes VALIDES, ce qui est généralement le cas.           **
+ ** REMARQUE: on estime que les appels ,A`(B ENTER fournissent des pointeurs vers**
+ **           des cha,An(Bnes VALIDES, ce qui est g,Ai(Bn,Ai(Bralement le cas.           **
  **--------------------------------------------------------------------------**
  ** Initial Release: PYPE - a long time ago                                  **
  ** Last Change    : PYPE -12-12-99 - indent()/unindent() added              **
@@ -19,6 +19,8 @@
 #define __DEBUG_C__
 
 #include <stdarg.h>
+#include <string.h>
+#include <stdlib.h>
 #include <errno.h>
 #include "global.h"
 #ifdef __NETWORK__
@@ -30,7 +32,6 @@
 
 #ifndef __dj_include_errno_h_
 extern int errno;
-extern const char *const sys_errlist[];
 #endif
 //====== VARIABLES ===========================================================
 int DbStk[DEBUGMAXDEPTH];    /* pile pour conserver les masques de debug */
@@ -63,8 +64,8 @@ void unindent()
      
 
 //===========================================================================
-//  Signaler l'entrée dans une procédure: affiche le nouveau niveau de DEBUG
-//  et le nom de cette procédure.
+//  Signaler l'entr,Ai(Be dans une proc,Ai(Bdure: affiche le nouveau niveau de DEBUG
+//  et le nom de cette proc,Ai(Bdure.
 //===========================================================================
 void enter(int mask, char *name)
 { 
@@ -81,7 +82,7 @@ void enter(int mask, char *name)
 }
 
 //===========================================================================
-//  Signaler la sortie d'une procédure.
+//  Signaler la sortie d'une proc,Ai(Bdure.
 //===========================================================================
 void leave()
 { 
@@ -96,7 +97,7 @@ void leave()
   else DbTop--;
 }
 //===========================================================================
-//  Signaler la sortie d'une procédure.
+//  Signaler la sortie d'une proc,Ai(Bdure.
 //===========================================================================
 int intleave(int r)
 { 
@@ -112,7 +113,7 @@ int intleave(int r)
   return r;
 }
 //===========================================================================
-//  Sous-procédure de SIGN: Afficher le contenu du fichier DESC.
+//  Sous-proc,Ai(Bdure de SIGN: Afficher le contenu du fichier DESC.
 //===========================================================================
 void dump_file(FILE *desc,int pos)
 {  
@@ -126,8 +127,8 @@ void dump_file(FILE *desc,int pos)
 }
 
 //===========================================================================
-//   Sous-procedure de SIGN. Afficher un tableau de NB éléments situé à 
-//   partir de l'adresse POS et de type TYPE (caractères ou entiers)
+//   Sous-procedure de SIGN. Afficher un tableau de NB ,Ai(Bl,Ai(Bments situ,Ai(B ,A`(B 
+//   partir de l'adresse POS et de type TYPE (caract,Ah(Bres ou entiers)
 //===========================================================================
 void dump_array(int nb,void *pos,char type)
 {  int j;
@@ -168,7 +169,7 @@ void dump_array(int nb,void *pos,char type)
 
 //===========================================================================
 //   Afficher un message de mise au point. Le format de ce message est 
-//   analogue aux messages traités par printf.
+//   analogue aux messages trait,Ai(Bs par printf.
 //===========================================================================
 void sign(char *s,...)
 { va_list para;              /* pointeur d'acces aux parametres de l'appel */
@@ -188,7 +189,8 @@ void sign(char *s,...)
 	  s+=2;
 	  break;
 	case 'c':
-	  fprintf(stdebug,"%c",va_arg(para,char));
+	  /* char is promoted to int when passed through ... */
+	  fprintf(stdebug,"%c",va_arg(para,int));
 	  s+=2;
 	  break;
 	case 'i':                      /* integer */
@@ -232,7 +234,7 @@ void sign(char *s,...)
 #ifdef _ENHANCED_
 	case 'r': 
 	  {
-	    /* Affiche un RECORD de manière récursive. */
+	    /* Affiche un RECORD de mani,Ah(Bre r,Ai(Bcursive. */
 	    void *record=(void*)va_arg(para,void*);
 	    debugRecord *template=(debugRecord*)va_arg(para,void*);
 	    int i;
@@ -319,7 +321,7 @@ void sign(char *s,...)
 	  s++;
 	  break;
 	}
-	DbNewLine=0;     // on a écrit sur cette ligne !
+	DbNewLine=0;     // on a ,Ai(Bcrit sur cette ligne !
       }
       else {
 	if (t=='\n') {
@@ -384,7 +386,7 @@ void fatal(char *cause)
 	    errno,
 	    cause,
 	    location,
-	    sys_errlist[errno]);
+	    strerror(errno));
   }
   else {
     int i;

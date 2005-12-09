@@ -5,12 +5,18 @@
  **------------------------------------------------------------**
  ** Initial release : pype @ ??.04.01                          **
  ** Last change : pype @ 30.05.02 - ready for xlr8 ?           **
+ ** pype @ 22.04.04 - moved ia32Flags to x86/cpu.h             **
  ****************************************************************/
 
 
 
 #ifndef __X86_TSS_H
 #define __X86_TSS_H
+
+#define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
+#define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
+
+#include <x86/cpu.h>
 
 typedef unsigned int bit;
 
@@ -26,23 +32,6 @@ typedef union ia32Selector {
 } ia32Selector;
 
 
-//! defines the 'machine status' flags.
-typedef enum ia32Flags {
-  IA32_INITFLAGS=2,     //!< default eFlags value
-  IA32_CARRY=1,
-  IA32_PARITY=4,
-  IA32_AUXILIARY=0x10,
-  IA32_ZERO=0x40,
-  IA32_SIGN=0x80,
-  IA32_TRAP=0x100,      //!< step by step mode
-  IA32_INTERRUPT=0x200, //!< interrupts disable
-  IA32_DIRRECTION=0x400,
-  IA32_OVERFLOW=0x800,
-  IA32_IOPL=0x3000,
-  IA32_NESTED=0x4000,   //!< nested task call (i.e. a retf or iret will switch tasks)
-  IA32_RESUME=0x10000,  
-  IA32_V86=0x20000      //!< virtual mode engaged.
-} ia32Flags;
 
 
 
@@ -82,8 +71,6 @@ typedef struct ia32Tss {
 } ia32Tss;
 
 
-#ifdef __XLR8__
-//*********** XLR8 EXTENSION - NOT YET FINISHED - DO NOT USE ****************
 /*! this structures describes what needs to be stored in a thread to 
  *  restore the execution context of that thread into a given TSS.
  */
@@ -98,7 +85,7 @@ typedef struct kCpuCtx {
  *  current CPU state into the CPU context before a task/stack switch is done
  * Only save level 0 parameters: actual registers are saved by stack_switch
  */
-static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
+static __inline__ void kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
 {
   ctx->esp0=tss->esp0;
   ctx->ss0=tss->ss0;
@@ -108,16 +95,13 @@ static __inline__ word kSaveCpuCtx(kCpuCtx *ctx, ia32Tss *tss)
  *  a CPU context into the CPU task state before a task/stack switch is done
  * Also needs to restore the actual registers parameters.
  */
-static __inline__ word kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
+static __inline__ void kRestoreCpuCtx(ia32Tss *tss, kCpuCtx *ctx)
 {
   tss->esp0=ctx->esp0;
   tss->ss0=ctx->ss0;
   tss->ss=ctx->ss;
   tss->regs.esp=ctx->esp;
 }
-
-#endif
-
 
 
 

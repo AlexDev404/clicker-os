@@ -1,29 +1,42 @@
-/* -- slang -- */
-#define __MODULE__
+/***********************************************
+ ** initialisator for memory object module.   **
+ **-------------------------------------------**
+ ** Initial release : pype @ 2001             **
+ ** Last change: pype@9.10.3 moving to KDS2   **
+ ***********************************************/
+#include <api/kernel.api>
 #include <sys/global.h>
-#include <usemod.h>
-#include <slang.h>
+#include <sys/display.h>
 
-extern struct moClass systkClass;
+#include "noexport.h"
 
 /*! \defgroup modmemobjs modules.memobjs
  *  Adds some system memory objects support: stacks, page directory, etc.
  */
 
 
-init() 
+kStatus init() 
 {
-  if (!kalloc) return FAIL;
+  kStatus ok=SUCCESS;
   enter(DBINIT,"Memory Objects::init");
   kprint("initialising imported memory objects...");
-  _init();
-  systemDoInit();
-  stkDoInit();
-  systkDoInit(&systkClass);
+  ok=ok&&stkDoInit();
+  ok=ok&&systkDoInit(&systkClass);
+
   sign("init @ %x, stkDoInit @ %x\n",init,stkDoInit);
-  stkTest();
-  systkTest();
-  return intleave(SUCCESS);
+  ok=ok&&stkTest();
+  ok=ok&&systkTest();
+  return intleave(ok);
 }
 
-client("sys.paging","cluster") clusterClient;
+/*! the memory objects module may not be removed from the system.
+ *  it is required by all the running thread's stack object for 
+ *  handling page faults, freeing memory once the thread is gone,
+ *  etc.
+ */
+
+kStatus reset()
+{
+  log(KLOG_ERROR,0,"cowardly refusing to remove memobj module");
+  return FAIL;
+}

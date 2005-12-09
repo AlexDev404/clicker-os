@@ -4,6 +4,8 @@
  **********************************************************/
 #include "global.h"
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 #ifdef __NETWORK__
 #include "sdbc.h"
 #endif

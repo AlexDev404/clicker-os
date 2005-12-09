@@ -91,7 +91,7 @@ void node2html(tt_node *me,int depth)
   if (me->heir) {
     sign("processing sons...");
     fprintf(html,"<td>-");
-    fprintf(html,"</td>\n"); // on rajoute une rang‚e pour les successeurs
+    fprintf(html,"</td>\n"); // on rajoute une rangee pour les successeurs
     node2html(me->heir,depth+1);
     //fprintf(html,"</td></tr>\n"); //fin de la table pour ce sous-arbre
     sign("done with sons\n");

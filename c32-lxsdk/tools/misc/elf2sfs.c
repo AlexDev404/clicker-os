@@ -1,12 +1,12 @@
 /******************** Clicker Kernel Making Tool  ***********************
- ** COFF to SFS converter                                              **
+ **  ELF to SFS converter                                              **
  **--------------------------------------------------------------------**
  ** Makes a .kof file (i.e. a kernel object file) out of a regular .o  **
- ** produced by DjGpp (i.e. a Common Object File Format ;)             **
+ ** produced by Linux (i.e. a Executable & Linkable Format :)          **
  **                                                                    **
  ** usage: coff2sfs <inputfile> [-o <outputfile>]                      **
  ***********************************************************************/
-
+#include <stdlib.h>
 #include "elf2sfs.h"
 
 FILE *Output;

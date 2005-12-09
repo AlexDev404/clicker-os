@@ -1,22 +1,22 @@
 ;==-*- asm -*-=======================================================
 ;== This file contains macros and constants for debugging purpose 
 ;====================================================================
-BLACK    equ  0
-BLUE     equ  1
-GREEN    equ  2
-CEYLAN   equ  3
-RED      equ  4
-MAGENTA  equ  5
-BROWN    equ  6
-LGREY    equ  7
-GREY     equ  8
-LBLUE    equ  9
-LGREEN   equ 10
-LCEYLAN  equ 11
-LRED	 equ 12
-LMAGENTA equ 13
-YELLOW	 equ 14
-WHITE    equ 15
+%define D_BLACK		00,00,00
+%define D_BLUE		00,00,32
+%define D_GREEN		00,32,00
+%define D_CEYLAN	00,32,32
+%define D_RED		32,00,00
+%define D_MAGENTA	32,00,32
+%define D_BROWN		32,32,00
+%define D_LGREY		32,32,32
+%define D_GREY		20,20,20
+%define D_LBLUE		20,20,63
+%define D_LGREEN	20,63,20
+%define D_LCEYLAN	20,63,63
+%define D_LRED		63,20,20
+%define D_LMAGENTA	63,20,63
+%define D_YELLOW	63,63,20
+%define D_WHITE		63,63,63
 
 %macro NODEBUG 0
 %ifdef __DEBUG__
@@ -59,21 +59,9 @@ WHITE    equ 15
 %ifndef __NEVER_MARKER__
 %ifdef __DEBUG__
 	save ax,dx
-	mov dx,0x03c0
-	mov al,0x31
-	out dx,al
-	inc dx
-	in al,dx
-	dec dx
 	restore ax,dx
 %elif __DEBUG_MAJOR__
 	save ax,dx
-	mov dx,0x03c0
-	mov al,0x31
-	out dx,al
-	inc dx
-	in al,dx
-	dec dx
 	restore ax,dx
 %endif
 %endif
@@ -82,24 +70,34 @@ WHITE    equ 15
 ;-----------------------------------------------------------------
 ; change the overscan color of the screen. that's the most basic
 ; debug feature i can provide
-%macro marker 1
+%macro marker 3
 %ifndef __NEVER_MARKER__
 %ifdef __DEBUG__
 	save eax,edx
-	mov dx,0x03c0
-	mov al,0x31		; overscan color, normal crt
+	mov dx,0x3c8
+	mov al,0
 	out dx,al
-	mov al,%1		; send colour value
+	inc edx
+	mov al,%1
+	out dx,al
+	mov al,%2
+	out dx	,al
+	mov al,%3
 	out dx,al
 	restore eax,edx
 %else
   %ifdef __DEBUG_MAJOR__
 	save eax,edx
-	mov dx,0x03c0
-	mov al,0x31
+	mov dx,0x3c8
+	mov al,0
 	out dx,al
+	inc edx
 	mov al,%1
 	out dx,al
+	mov al,%2
+	out dx	,al
+	mov al,%3
+	out dx,al	
 	restore eax,edx
   %endif
 %endif

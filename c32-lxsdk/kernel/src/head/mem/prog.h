@@ -11,41 +11,48 @@
 #ifndef __MEM_PROG_H
 #define __MEM_PROG_H
 
-#include <mem/memobj.h>
+#include <mem/moclass.h>
 #include <sys/kalloc.h>
+#include <mem/pgareas.h>
+#include <mem/memmap.h>   // for mmPages_t
 
+#define PROG_MAGIC "prog"
+#define PROG_AUTOALLOC (vaddr_t)-1
 
 //! parameters for new program initialisation
 typedef struct progInit {
-  int csize; //!< size of the .text section (in pages)
-  int wsize; //!< program work space (code, data, heap, stacks in pages)
-  int asize; //!< program access space (work space + library, files ... in pages)
-  int psize; //!< program initial size (code, data, bss in pages)
-  dword base; //!< target address space (-1 autolocate - NYA)
-  word ldt;     //!< Local descriptor table for selectors registering
-  byte dpl;    //!< Privilege level for this program
-  byte flags;  //!< complementary informations (NYU)
+  mmPages_t csize; //!< size of the .text section
+  mmPages_t wsize; //!< program work space (code, data, heap, stacks)
+  mmPages_t asize; //!< program access space (work space + library, files ...)
+  mmPages_t psize;  //!< program initial size (code, data, bss)
+  vaddr_t base; //!< target address space (or PROG_AUTOALLOC)
+  word ldt;   //!< Local descriptor table for selectors registering
+  byte dpl;   //!< Privilege level for this program
+  byte flags; //!< complementary informations (NYU)
 } progInit;
+
+typedef struct progClass {
+  moClass _;
+} progClass;
 
 //------------------------------------------------------------------------
 //! structure of a program controller.
 /*! this controller is intended to be stored in a process resource slot
  *  and provides a page cluster for other classes
  *///---------------------------------------------------------------------
-typedef struct progController {
-  moObject *mo;
+typedef struct progObject {
+  progClass *_class;
   word codesel,datasel;
-  int codeend; //!< define the highest address of code class
+  pgAreaInfo *area;
+  vaddr_t base;
+  vaddr_t codeend; //!< define the highest address of code class
   /*!< this address will be used by page handler to initialise page 
    * properties when kernel request a new page (like write acces)
    */
-  int limit; //!< extension of the program addressable space.
-  struct pgCluster* work; //!< local pages allocator
-  /*!< the page cluster can be used by other class that will create 
-   *  objects in the "work" space of the process (like stacks, etc.)
-   */
+  vaddr_t limit;              //!< extension of the program addressable space.
   struct progExtensions *ext; //!< reserved for future use ...
-} progController;
+  moObject work;              //!< the memory pool for this program.
+} progObject;
 
 struct progExtensions{
 };

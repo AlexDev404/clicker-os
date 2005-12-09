@@ -1,4 +1,3 @@
-/* -- slang -- */
 /**************************************************************
  ** Interruption management:                                 **
  **----------------------------------------------------------**
@@ -14,21 +13,32 @@
  ** Last Debug  : Pype - 05.03.01 -- IRQ_BLOCKLEVEL makes    **
  **     processExcList loops :(                              **
  *************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
+//#define __PARANOIA__
+
 #include <sys/global.h>
 #include <sys/interrpt.h>
 #include <sys/display.h>
 #include <sys/sos.h>
-#include <slang.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
 #include <sys/io.h>
+#include <sys/tracking.h>
 #ifdef __IA32__
 #include <x86/descrtbl.h>
+#include <x86/paging.h>
 #endif
+
+#ifdef __PARANOIA__
+#define parano(x) if (x)
+#else
+#define parano(x) if (0)
+#endif
+
 
 extern console logCon;
 extern int switching;
+extern int initLevel;
 
 kMutex irqLock;
 
@@ -46,6 +56,15 @@ int unlocked=0;
 char maskedInterrupts[2];
 void irqDumpState(excCpuState *st);
 int SystemCrash=0;
+
+
+#ifdef __PARANOIA__
+void* backup_list[48];
+#else
+void* backup_list[1];
+#endif
+
+void irqCheckEnabled(int no);
 
 
 //--------------------------------------------------------------
@@ -95,17 +114,23 @@ void processIrqList(int no)
       p=prev;
     }
     sign("priority %i @%x ",p->info.priority,p);
-
   }
-
   if (!unlocked) {
     sign("\nlate unlock of IRQs\n");
     irqUnlock(no);
   }
+  
+  if (getSysGlocals()->thread && 
+      getSysGlocals()->thread->dispatch)
+    dispatchEmergencies(getSysGlocals()->thread->dispatch);
+  
+
   interrupting--;
   leave();
 }
 
+
+extern char HexTable[16];
 
 //---------------------------------------------------------------
 /*! This function is called when an interrupt (exc-type) occurs.
@@ -130,24 +155,53 @@ void processExcList(excCpuState *state)
 	SOS_crash();
   }
 
-#ifdef __PARANOIA__
-  SOS_print("Exception occured");
-#endif
+  parano(1) {
+    char number[2]=".";
+    SOS_print("Exception occured<");
+    number[0]=HexTable[state->number];
+    SOS_print(number);
+  }
+
   if (nestedexc>NESTED_EXCEPTIONS_THRESHOLD) {
 	SOS_print("KERNEL PANIC: too much exceptions\n");
+	SOS_show(1);
 	SOS_crash();
   }
   nestedexc++;
+  parano((irqListHead(exc(state->number)))!=backup_list[exc(state->number)]) {
+    SOS_print("KERNEL PANIC : exceptions handlers modified without kernel permission!");
+    log(KLOG_PANIC,0,"exception handler %i = %x (should be %x)",
+	exc(state->number),irqListHead(exc(state->number)),
+	backup_list[exc(state->number)]);
+    //    asm volatile("hlt");
+    SOS_crash();
+  }
 
   for(p=irqListHead(exc(state->number));p;p=p->next) {
     int r=0;
-    irqFlags f=p->info.flags;
+    irqFlags f;
+
+    parano(p) {
+      if (p->pname) {
+	kprint("handler@%x:%s",p,p->pname);
+	kprint("(code = %x, info=%x)",p->code,p->info);
+      }
+      else kprint("unnamed handler @ %x",p);
+    } //else kprint("<invalid handler %x>",p);
+
+
+    f=p->info.flags;
+
     if (f & IRQ_ACTIVE) {
+      parano(1) kprint(":called(%x,%x):",(int)state,p->data);
+
       if (f & IRQ_EXCEPTION)
 	r=p->code((int)state,p->data);
       else
 	r=p->code(state->number,p->data);
+      parano(1) kprint("%i",r);
     }
+
     f=f&IRQ_BLOCKMASK;
     if ((f==IRQ_MAYBLOCK && r)|| f==IRQ_BLOCK)
       break;
@@ -158,6 +212,7 @@ void processExcList(excCpuState *state)
       p=prev;
     }
   }
+  parano(1) SOS_print(">Exception resolved--");
 
   nestedexc--;
 }   
@@ -168,12 +223,11 @@ void processExcList(excCpuState *state)
 /*! has no effect if the given handler doesn't stand in the given
  *  list. doesn't free the memory associated to that handler.
  *///----------------------------------------------------------------
-symbols
-group("ksyms")
-     export("irqRemoveHandler")
-void irqRemoveHandler(int intno,irqHandler *toset)
+group "ksyms" {
+  
+void public irqRemoveHandler(int intno,irqHandler *toset)
 {
-  irqHandler **prev;
+  irqHandler **prev=NULL;
   irqHandler *curr;
 
   kSysLock(&irqLock);
@@ -202,16 +256,20 @@ void irqRemoveHandler(int intno,irqHandler *toset)
 //! Install a handler in the list.
 /*! Note that you'll have to get your memory zone for the handler first!
 */
-export("irqSetHandler")
-void irqSetHandler(int intno, irqHandler *toset,
-		   int (*code)(int,void*),void *data,
-		   irqFlags flags, int priority)
+
+void public  irqSetHandler(int intno, irqHandler *toset,
+			   int (*code)(int,void*),void *data,
+			   irqFlags flags, int priority)
 {
 
-  irqHandler **prev;
+  irqHandler **prev=NULL;
   irqHandler *curr;
 
   enter(DBINIT,"irq::setHandler");
+  if(initLevel>INIT_STAGE1) {
+    log(KLOG_LOG,0,"adding handler %x, code=%x, info=%x for irq %i",
+	toset,code,flags,intno);
+  }
   kSysLock(&irqLock);
 
   sign("checking intno (%2x): ",intno);
@@ -240,7 +298,6 @@ void irqSetHandler(int intno, irqHandler *toset,
   sign("| code = %x | data = %x | flag = %x | pos  = %x |\n",
 	toset->code,toset->data, toset->info,toset);
   sign("+-----------------+-----------------+-----------------+-----------------+\n");
-  anykey();
 
   for (curr=*prev;curr && curr->info.priority>priority;curr=curr->next)
     prev=&(curr->next);
@@ -250,23 +307,23 @@ void irqSetHandler(int intno, irqHandler *toset,
 
   sign("prev=%x , *prev=%x\ntoset= %x , toset->next = %x\n",
 	prev,*prev,toset,toset->next);
-  anykey();
   kSysUnlock(&irqLock);
-  anykey();
+  //  anykey();
+#ifdef __PARANOIA__
+  backup_list[intno]=irqListHead(intno);
+#endif  
+
   leave();
 }
 
-export("irqDumpState")
-void irqDumpState(excCpuState *st)
+
+
+void public irqDumpState(excCpuState *st)
 {
-  dword cr0,cr2,cr3;
-  kprintc(&logCon,"-ÄÄÄ- KERNEL PANIC -ÄÄÄ-\n");
+  dword cr0,cr2;
+  kprintc(&logCon,"-\xc4\xc4\xc4- KERNEL PANIC -\xc4\xc4\xc4-\n");
   asm volatile("mov %%cr0,%0":"=r"(cr0));
   asm volatile("mov %%cr2,%0":"=r"(cr2));
-//  asm volatile("mov %%cr3,%0":"=r"(cr3));
-
-  if (switching)
-    kprintc(&logCon,"current switch level = %i\n",switching);
 
   kprintc(&logCon,"cs=%4x eip=%x eflags=%x\n",
 	st->cs,st->eip,st->flags);
@@ -279,7 +336,9 @@ void irqDumpState(excCpuState *st)
 	st->esi,st->edi,st->esp,st->ebp);
   kprintc(&logCon,"exception %2x   error code %x\n",
 	st->number,st->errcode);
-  kprintc(&logCon,"ú- -ÄÄÄÄÄÄúÄÄÄÄÄÄÄÄ-ÄÄ-ú\n");
+  kprintc(&logCon,"\xfa- -\xc4\xc4\xc4\xc4\xc4\xc4\xfa\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4-\xc4\xc4-\xfa\n");
+
+
 }
 
 
@@ -289,8 +348,8 @@ void irqDumpState(excCpuState *st)
  * called for IRQ/EXC handlers.
  * Further version will check you do not break those rulez.
  */
-export("irqInstallHandler")
-void irqInstallHandler(int no, void (*hndlr)(), int dpl)
+
+void public irqInstallHandler(int no, void (*hndlr)(), int dpl)
 {
   dword offset=(dword)hndlr;
   IDT[no]=(struct ia32_gateDescriptor) {
@@ -300,10 +359,26 @@ void irqInstallHandler(int no, void (*hndlr)(), int dpl)
     offset_lo: offset%65536,
     offset_hi: offset/65536,
   };
+  if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 }
 
-export("irqInstallTask")
-void irqInstallTask(int no, word tss)
+/*! irqInstallHandler is poorly suited for system call handler 
+ *  and the like. Prefer "irqInstallTrap for them.
+ */
+void public irqInstallTrap(int no, void (*hndlr)(), int dpl)
+{
+  dword offset=(dword)hndlr;
+  IDT[no]=(struct ia32_gateDescriptor) {
+    selector:KERNEL_CODE_SEG,
+    type:IATYPE_TRAPGATE,
+    dpl:dpl, present:1,
+    offset_lo: offset%65536,
+    offset_hi: offset/65536,
+  };
+  log(KLOG_LOG,0,"new trap gate for int%x",no);
+}
+
+void public irqInstallTask(int no, word tss)
 {
   IDT[no]=(struct ia32_gateDescriptor){
 	selector:tss,
@@ -312,9 +387,7 @@ void irqInstallTask(int no, word tss)
   };
   if (no >= 0x20 && no<0x30) irqCheckEnabled(no-0x20);
 } 
-
-end
-end
+}
 
 
 //! default handler for any exception.
@@ -328,18 +401,62 @@ int irqDefaultHandler (int no, void *data)
 	sign("EXC\n");
 	sign("caught %2x",no);
 	irqDumpState((excCpuState*)no);
-	logBackTrace(((excCpuState*)no)->ebp);
+	if ((((excCpuState*)no)->cs&3)==0)
+	  logBackTrace(((excCpuState*)no)->ebp);
+	
+	kaDumpLog(kGetAction());
 
 	fatal("unexpected interrupt");
+	return intleave(SUCCESS); // just to make the compiler quiet.
 }
 
-irqHandler irqExcDefaults={irqDefaultHandler,NULL,
-				{IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,1}};
+int JumpToZeroHandler(int no, void *data)
+{
+  excCpuState *cpu=(excCpuState*)no;
+  enter(DBMAIN,"irqJumpToZero");
+  if (!cpu->eip) log(KLOG_PANIC,0,"trying to jump@null from %x",*(dword*)(cpu+1));
+  cpu->eip = *(dword*)cpu->esp;
+  irqDumpState(cpu);
+  logBackTrace(cpu->ebp);
+  fatal("call <null> encountered");
+  return intleave(FAIL);
+}
+
+irqHandler irqJmpZero={
+  pname: "jump to zero handler",
+};
+
+irqHandler irqExcDefaults={
+  pname:"default EXC handler",irqDefaultHandler,NULL,
+  {IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,IRQ_PDEFAULT}
+};
+
+
+
+/**** modinit_h ****/
+kStatus _irqProtectJumpZero()
+{
+  irqSetHandler(exc(CPU_INVALID_OPCODE),&irqJmpZero,
+		JumpToZeroHandler, NULL,
+		IRQ_ACTIVE|IRQ_BLOCK|IRQ_EXCEPTION,IRQ_PHIGH);
+  return SUCCESS;
+}
+
+
+
+
+/**** modinit ****
+      {"no call <null>",INIT_STAGE1|INIT_CORE,_irqProtectJumpZero},
+*****************/
+
 
 void irqSetDefaults ()
 {
    int i;
-   for (i=0;i<32;i++) excHandlers[i]=&irqExcDefaults;
+   for (i=0;i<32;i++) {
+     excHandlers[i]=&irqExcDefaults;
+     parano(1) backup_list[i]=irqListHead(i);
+   }
    maskedInterrupts[0]=inb(0x21);
    maskedInterrupts[1]=inb(0xa1);
 }
@@ -349,23 +466,24 @@ void irqSetDefaults ()
  *  Note that _no_ is an IRQ number, NOT the interrption number as
  *  in the API !!
  */
-irqCheckEnabled(int no)
+void irqCheckEnabled(int no)
 {
   enter(DBINT|DBMISC,"irq::checkEnabled");
-  if (no>=0 && no<15) {
-    if (maskedInterrupts[no/8]&(1<<(no%8))) {
-      log(KLOG_LOG,0,"unmasking irq %i",no);
-      maskedInterrupts[no/8]&=~(1<<(no%8));
+  if (no>=0 && no<=15) {
+    int slave=no/8;
+    int channel=no%8;
+    
+    if (maskedInterrupts[slave]&(1<<(channel))) {
+      maskedInterrupts[slave]&=~(1<<(channel));
+      log(KLOG_LOG,0,"unmasking irq %i (mask is now %2x)",no,
+	  maskedInterrupts[slave]);
       sign("irq mask is now %x\n",maskedInterrupts[1]*256+maskedInterrupts[0]);
-      if (no/8) outb(maskedInterrupts[1],0xa1);
-      else outb(maskedInterrupts[0],0x21);
+
+      if (slave) {
+	irqCheckEnabled(2);
+	outb(0xa1,maskedInterrupts[1]);
+      } else outb(0x21,maskedInterrupts[0]);
     }
   }
   leave();
-}
-
-static push(int d,...)
-{
-  SOS_exit();
-  SOS_crash();
 }

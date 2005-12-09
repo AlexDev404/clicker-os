@@ -1,6 +1,9 @@
 /*****************************************************************
  * Centralised kernel memory allocator
  *---------------------------------------------------------------*
+ * initial release : pype @ long time ago
+ * last change : pype @ 1.8.3 : KMEM_ENV memory class.
+ *    KMEM_TRUEALN deprecated.
  */
 
 #ifndef __KALLOC_H
@@ -21,11 +24,14 @@ typedef enum kmemProp {
   KMEM_USER=2,      //!< allocates process private memory (+)
   KMEM_KERNEL=4,    //!< allocates kernel shared memory
   KMEM_ANY=6,
-  KMEM_ALIGNED=8,   //!< support aligned blocks requests
-  KMEM_TRUEALN=16,  //!< enforce true alignment
+  KMEM_ENV=8,       //!< allocates execution-environment shared memory.
+  KMEM_ALIGNED=16,   //!< support aligned blocks requests
+  //  KMEM_TRUEALN=16,  //!< enforce true alignment
   KMEM_BUFFER=32,   //!< buffer class memory (for DMA, etc.)
   KMEM_PINNED=64,   //!< supports given-address allocation
   KMEM_KDS=128,     //!< Kernel Dynamix System memory
+  KMEM_DOS=256,     //!< has memory below 1MB :)
+  KMEM_DEBUG=32768, //!< enter/leave as 'DBMEM', not DBMEM|DBALLOC ...
 } kmemProp;
 
 
@@ -41,13 +47,15 @@ typedef struct kmemManInfo {
   kmem_freeFct *free;    //!< delocation function
 } kmemManInfo;
 
+#ifdef __OBSOLETE__
 typedef struct kmemBlocHeader {
   kid32 magic;
   int size;
 } kmemBlocHeader;
+#endif
 
 //====================================================================
-// Méthodes
+// M,Ai(Bthodes
 //====================================================================
 
 #ifndef __MODULE__

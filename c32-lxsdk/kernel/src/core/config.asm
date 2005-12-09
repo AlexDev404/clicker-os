@@ -1,4 +1,4 @@
-;²-*- asm -*-²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+; -*- asm -*- =================================================================
 ;			CONFIGURATION & STARTUP  
 ;------------------------------------------------------------------------------
 ; This component ensures the initialisation of remaining low-level component
@@ -11,7 +11,7 @@
 ;   it might cause a heap jam when allocating a zone left less than 16 bytes
 ;
 ; Last Change : __OLD_MEMMAP__ flag: the memmap is no more ASM component.
-;²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+;==============================================================================
 
 ;--INCLUDES--------------------------------------------------------------------
 %include "global.ash"
@@ -30,7 +30,7 @@ banner:
 	SOS_clear
 	SOS_gotoxy 0,0
 	SOS_color WHITE,BLACK
-	db 'úú-ÄÄ-Ä Clicker Kernel booting by S.O.S. system úÄÄ-ÄúPPP Team 2001úÄÄÄÄ-Äú  ú  '
+	db '---==-= Clicker Kernel booting by S.O.S. system ---=--PPP Team 2001--===-=-  -  '
 	SOS_color LGREY,BLACK
 	SOS_gotoxy 0,1
 	db 251,' Protected mode correctly initialized',0x0d
@@ -66,7 +66,6 @@ ConfigGDT:
 ;== Expects ds:esi = the config file.                                       ==
 ;=============================================================================
 	pushad
-;	push esi
 	sign 'ConfigGdt:'
 ;----> 1. Tests <-----------------------------------------------------------
 	with esi,kinit_header
@@ -132,10 +131,10 @@ ConfigGDT:
 	ret
 
 _prepare:
-;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
-;±±  _Start
-;±±  Initialize system, prepare tables, etc.
-;±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
+;=============================================================================
+;=  _Start
+;=  Initialize system, prepare tables, etc.
+;=============================================================================
 
 	mov dword [DbCd],'Init'		;Debug Code "INITialisation"
 
@@ -168,20 +167,22 @@ _prepare:
 	call CreateIdt
 
 	mov dword [DbCd],'iMem'	;Debug Code:	Memory initialisation
+	sign 'IDT code ready.',SOSCODE_WAITKEY
 	ret
 
 
-global _setBreakPoints
-extern _modNamers
-_setBreakPoints:
-;	mov eax,_modNamers
-;	mov eax,0x7add98
-;	add eax,[code32a]
-;	mov dr0,eax
-;	mov eax,0x7aa4ac
-;	add eax,[code32a]
-;	mov dr1,eax
-;	mov eax,0x00dD0105 ;// surveiller l'‚criture d'un dword
-;	mov eax,0x000d0101
-;	mov dr7,eax
+Cglobal setBreakPoints
+setBreakPoints:
+	push ebp
+	mov ebp,esp
+	mov eax,[ebp+8]
+	add eax,[code32a]
+	mov dr0,eax
+	mov eax,[ebp+12]
+	add eax,[code32a]
+	mov dr1,eax
+	mov eax,0x00dD0105 ;// check for dword writing.
+;; 	mov eax,0x000d0101
+	mov dr7,eax
+	pop ebp
 	ret

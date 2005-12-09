@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************
  * GEneral allocator KALLOC                                     **
  * No index techniques to find addresses                        **
@@ -10,12 +9,12 @@
  *              Pype- 18.03.01 : LogFile Support                **
  *              Pype- 17.04.01 : sysLocks to protect datas      **
  *****************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
+
 #include <sys/global.h>
 #include <koLib/bitfield.h>
 #include <sys/kalloc.h>
-#include "../core/head/einstein.h"
-#include <slang.h>
+#include <mem/paging.h>
 #include <sys/error.h>
 #include <sys/mutex.h>
 
@@ -57,16 +56,15 @@ kMutex kmemLock;
  * @{
  */
 
-symbols
-group ("ksyms")
+group "ksyms" {
 //----------------------------------------------------------------
 //! Allocates a block of memory that meets some properties.
 /*! We build a bitvector that tells which manager can process this
  *  kind of request. they are then called one by one until one of
  *  them can allocate the requested memory
  *///-------------------------------------------------------------
-export("kalloc")
-void* kalloc(kmemProp p,int size)
+
+void* public kalloc(kmemProp p,int size)
 {
   dword t;//=~0;
   int i;//=KMEM_NBPROPS;
@@ -81,25 +79,27 @@ void* kalloc(kmemProp p,int size)
   p|=KMEM_USED;
   sign("checking for properties %x,",p);
 
-  for (i=0,t=~0,q=p;t && i<KMEM_NBPROPS; i++,q=q>>1)
+  for (i=0,t=~0,q=p;t && i<KMEM_NBPROPS; i++,q=q>>1) {
     if (q%2) t&=kmemPropTabs[i];
+  }
   sign("masking full managers\n");
   t&=~kmFull;
 
   sign("mask %x\n",t);
 
   for(i=0;t && !ret;i++,t=t>>1) {
+    sign("(%s has properties %x)",kmTab[i].name, kmemPropTabs[i]);    
     if (t%2)
-      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PAGEGRAN);
+      ret=kmTab[i].alloc(kmTab[i].manager,size,p,PG_SIZE);
   }
   sign("got %x\n",ret);
 
   KUNLOCK();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
-export("kealloc")
+
 //----------------------------------------------------------------
 //! Extended KALLOC
 /*! This extension make it possible to use memory properties that
@@ -112,7 +112,7 @@ export("kealloc")
  *   _align_ must be a power of 2
  * - get a block at a fixed address (KMEM_PINNED)
  *///-------------------------------------------------------------
-void* kealloc(kmemProp p,int size,int extra)
+void* public kealloc(kmemProp p,int size,int extra)
 {
   dword t;
   int i;
@@ -142,21 +142,20 @@ void* kealloc(kmemProp p,int size,int extra)
 
   KUNLOCK();
 
-  return xleave(void*,ret);
+  return xleave(ret);
 }
 
 
 
 
-export("kfree")
 //------------------------------------------------------------
 //! frees a memory block
 //------------------------------------------------------------
-kStatus kfree(void *ptr)
+kStatus public kfree(void *ptr)
 {
   kmemManInfo *man;
   enter(DBMEM|DBALLOC,"kmem::free");
-  if (man=kmFindA(ptr)) {
+  if ( (man=kmFindA(ptr)) ) {
     KLOCK();
 
     sign("%s will free %x\n",man->name,ptr);
@@ -182,10 +181,10 @@ kStatus kfree(void *ptr)
 /*! \defgroup einstein microkernel.einstein
  * Memory management */
 
-export("kmRegister")
+
 //! registers a new memory manager
 /*! \ingroup einstein */
-kStatus kmRegister(char *name, kmemProp p, 
+kStatus public kmRegister(char *name, kmemProp p, 
 		   void* base, dword size, void *manager,
 		   kmem_allocFct *alloc, kmem_freeFct *free)
 {
@@ -201,9 +200,6 @@ kStatus kmRegister(char *name, kmemProp p,
   for (i=0; i<KMEM_NBALLOC && t%2; i++,t=t>>1)    
     sign(".");
 
-
-  /*  if (i==KMEM_NBALLOC) 
-      return intleave(FAIL);*/
   if (i<KMEM_NBALLOC) {
     sign("found empty slot %i\n",i);
     for (j=0,t=1;j<KMEM_NBPROPS;j++,t=t<<1)
@@ -227,10 +223,10 @@ kStatus kmRegister(char *name, kmemProp p,
 
 
 
-export("kmSetFull")
+
 //! change a manager's "FULL" state
 /*! \ingroup einstein */
-void kmSetFull(void *man,int full)
+void public kmSetFull(void *man,int full)
 {
   int i;
   enter(DBMEM,"kmem::setfull");
@@ -245,8 +241,7 @@ void kmSetFull(void *man,int full)
   } else sign("not found");
   leave();
 }
-end //group system.call
-end //symbols
+}
 
 
 //! Find a manager for a given address
@@ -259,10 +254,9 @@ kmemManInfo *kmFindA(void* addr)
     sign(".");
     if (a>=kmTab[i].lo && a<kmTab[i].hi) break;
   }
-  if (i==KMEM_NBALLOC) return xleave(kmemManInfo *,NULL);
+  if (i==KMEM_NBALLOC) return xleave(NULL);
   sign("found\n");
-  leave();
-  return kmTab+i;
+  return xleave((kmTab+i));
 }
 
 
@@ -279,9 +273,8 @@ kmemManInfo *kmFindP(kmemProp p)
     sign("found.\n");
     for (i=0;i<KMEM_NBALLOC;i++)
       if(t>>1%2) break;
-    return xleave(kmemManInfo*,kmTab+i);
+    return xleave(kmTab+i);
   }
   sign("no match :(\n");
-  leave();
-  return NULL;
+  return xleave(NULL);
 }

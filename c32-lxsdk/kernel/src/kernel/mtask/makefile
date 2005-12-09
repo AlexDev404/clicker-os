@@ -3,11 +3,12 @@
 include ../../makefile.$(OSTYPE)
 
 aflags=-fcoff -i ../../head/
-cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
+cflags=$(extracflags) -I $(CLICKER)/include -I ../../head/ -I../../core/head/ -fno-builtin -O2 -g -Wall
 rulebody=../rule.mak
 
-objects=$(bin)/thread.o $(bin)/dispatch.o $(bin)/defsched.o $(bin)/events.o \
-	$(bin)/process.o $(bin)/schshare.o $(bin)/procman.o
+objects=$(patsubst %,$(bin)/$(RECODE)%, \
+	thread.o dispatch.o defsched.o ports.o process.o schshare.o mrhyde.o streams.o)
+
 sources=$(subst .o,.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
@@ -22,9 +23,7 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
 
 -include $(sources:.c=.d)

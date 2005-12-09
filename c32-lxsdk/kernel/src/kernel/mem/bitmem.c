@@ -11,6 +11,7 @@
  ** WARNING : this is full of BitsNbYte$                            **
  **-----------------------------------------------------------------**
  ** Initial Release : pype - 4.2.2 - memmap.asm replacement         **
+ ** Last Debug: pype - 20.1.4 - make sure *_state initializes fine. **
  *********************************************************************/ 
 
 #include <sys/global.h>
@@ -46,6 +47,7 @@
  */
 mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
   int bitsize;
+  void* bits=NULL;
   enter(DBMEM,"bitmem::init");
 
   sign("computing requested memory to manage [%x..%x]...",
@@ -58,21 +60,29 @@ mmPages_t bitmemInit(mmRegionState* state, mmRegion *r) {
   if (!_state) {
     sign("allocating memory for state & bitmap\n");
     anykey();
-    _state=kalloc(KMEM_KERNEL,sizeof(bitmemState));
-    _state->bits=kalloc(KMEM_KERNEL,bitsize);
-    r->state=_state;
+    state=kalloc(KMEM_KERNEL,sizeof(bitmemState));
+    bits=kalloc(KMEM_KERNEL,bitsize);
+  } else {
+    bits=_state->bits;
   }
+  if (!_state || !bits) 
+    errlog(KLOG_SEVERE,0,"cannot prepare bitmem region");
+  sign("filling state\n");
+  *_state=(bitmemState){
+    bits:bits,
+    lo:r->limit-r->base, // watch out! we want a empty search interval !
+    hi:0,  // so we invert the "natural" bounds .
+    last:0,
+    base:r->base,
+    nb:r->limit-r->base,
+    free:0,
+    lock:(kSemaphore)ksemInit(1),
+  };
+
+  r->state=_state;
   sign("clearing bitmap\n");
   anykey();
   memset(_state->bits,0,bitsize);
-  sign("filling state\n");
-  _state->lo=r->limit-r->base; // watch out! we want a empty search interval !
-  _state->hi=0;  // so we invert the "natural" bounds .
-  _state->last=0;
-  _state->base=r->base;
-  _state->nb=r->limit-r->base;
-  _state->free=0;
-  _state->lock=(kSemaphore)ksemInit(1);
   return intleave(0);
 }
 
@@ -120,8 +130,6 @@ mmPages_t bitmemPage(mmRegionState *state, mmAddr_t where, mmUsage_t free)
  *  We try to be efficient by using masks rather than repeating bitSet :)
  *
  */
-
-
 mmPages_t bitmemArea(mmRegionState *state, mmAddr_t from, mmPages_t n, mmUsage_t free)
 {
   register bitmemState* st=_state;
@@ -139,42 +147,7 @@ mmPages_t bitmemArea(mmRegionState *state, mmAddr_t from, mmPages_t n, mmUsage_t
   if (current==free) {
     sign("nothing to do :)");
   } else {
-    mmAddr_t sidx=from-st->base;
-    dword sstart=(sidx%dword_width);
-    mmAddr_t eidx=sidx+n;
-    dword eend=(eidx%dword_width);
-    sidx=sidx/dword_width;
-    eidx=eidx/dword_width;
-
-    sign("turning area [%x .. %x] to %s\n",from,from+n,free?"free":"used");
-    if (sidx == eidx) {
-      /* degenerated : the whole area is on a single dword. */
-      dword mask1=(0xffffffff)<<sstart;
-      dword mask2=(0xffffffff)>>(dword_width - eend);
-
-      sign("using mask [%x] on dword %i\n",mask1&mask2,sidx);
-      if (free) b[sidx]|=(mask1&mask2);
-      else b[sidx]&=(~(mask1&mask2));
-      
-    } else {
-      dword filler=(free)?0xffffffff:0x00000000;
-
-      if (sstart) {
-	dword premask=(0xffffffff)<<sstart;
-	sign("we need a premask [%x] on dword %i\n",premask,sidx);
-	if (free) b[sidx]|=premask;
-	else b[sidx]&=(~premask);
-	sidx++;
-      }
-      if (eend) {
-	dword postmask=(0xffffffff)>>(dword_width - eend);
-	sign("we need a postmask [%x] on dword %i\n",postmask,eidx);
-	if (free) b[eidx]|=postmask;
-	else b[eidx]&=(~postmask);
-      }
-      sign("filling dwords [%x .. %x[ with %x\n",sidx,eidx,filler);
-      while (sidx<eidx) b[sidx++]=filler;
-    }
+    setRangeBits(st->bits, from-st->base, from-st->base+n,free);
     
     sign("old search interval: [%x .. %x[\n",st->lo, st->hi);
     if (free) {

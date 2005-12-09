@@ -2,18 +2,19 @@
 # make all internal memory objects (C-part of the kernel)
 include ../../makefile.$(OSTYPE)
 
-aflags=-fcoff -i ../../head/
-cflags=-I ../../head/ -I../../core/head/ -fno-builtin -O2 -g
-rulebody=../rule.mak
+cflags=$(extracflags) -I $(CLICKER)/include -I ../../head/ -I../../core/head/ -O2 -g -Wall -fno-strict-aliasing -fno-builtin
 
-objects=$(bin)/naming.o $(bin)/interfce.o $(bin)/service.o $(bin)/objects.o\
-        $(bin)/interner.o $(bin)/kdsobj.o
-sources=$(subst .o,.c,$(notdir $(objects)))
+#rulebody=../rule.mak
+
+objects=$(patsubst %.o,$(bin)/$(RECODE)%.o,\
+	naming.o interfce.o service.o objects.o interner.o kdsobj.o\
+	$(RECODE)kds.c modhelp.o domains.o modload.o)
+
+sources=$(patsubst %.o,%.c,$(notdir $(objects)))
 deps=$(sources:.c=.d)
 
 
 all:	 $(sources:.c=.d) $(objects)
-#	@$(MAKE) -C mem
 	@echo "compiling kernel (kds): done"
 
 clean:
@@ -22,10 +23,7 @@ clean:
 
 %.d:	%.c
 	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
+	@$(cc) -M $< $(cflags) | $(depend) $<
 
 -include $(sources:.c=.d)
 

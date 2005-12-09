@@ -1,12 +1,12 @@
 /******************************************************************************
  ** Test des threads.                                                        **
  **--------------------------------------------------------------------------**
- ** Construit 2 nouveaux threads qui vont afficher un indicateur d'activité  **
+ ** Construit 2 nouveaux threads qui vont afficher un indicateur d'activit,Ai(B  **
  ** sur la console principale.                                               **
- ** Pour faciliter le debug, on inclut aussi un handler supplémentaire pour  **
- ** PAGE FAULT qui affiche une trace des valeurs de %eip à partir de la      **
- ** suite de liens de %ebp et qui préserve le contenu du buffer d'affichage  **
- ** (pour le cas où on aurait des difficultés avec l'afficheur, justement;)  **
+ ** Pour faciliter le debug, on inclut aussi un handler suppl,Ai(Bmentaire pour  **
+ ** PAGE FAULT qui affiche une trace des valeurs de %eip ,A`(B partir de la      **
+ ** suite de liens de %ebp et qui pr,Ai(Bserve le contenu du buffer d'affichage  **
+ ** (pour le cas o,Ay(B on aurait des difficult,Ai(Bs avec l'afficheur, justement;)  **
  **--------------------------------------------------------------------------**
  ** Remarque: on se sert directement de _pushBack pour activer les threads   **
  ** car il n'y a pas encore de scheduler disponible.                         **
@@ -27,7 +27,7 @@ char activity[]="|/-\\|/-\\";
 char activity2[]="]|[|";
 extern console logCon;
 kSemaphore *sem;
-moClass *sstkclass;
+struct moClass *sstkclass;
 
 
 void _dumpQueue(kDispatcher *d)
@@ -47,7 +47,7 @@ void _dumpTree(avlTree *tree, void (*show)(console *con,void* data))
   enter(DBSTORE|DBSUB,"dumpTree");
 
   sign("retreiving cursor...");
-  if (c=avlMap(tree)) {
+  if (( c=(avlCursor*)avlMap(tree) )) {
     void *p;
     sign("cursor = %x, class= %x, move=%x ",c,c->_class,c->_class->move);
     for(p=c->_class->move(c,SET_SEEKBOF);p;p=c->_class->move(c,SET_SEEKNEXT)) {
@@ -56,7 +56,7 @@ void _dumpTree(avlTree *tree, void (*show)(console *con,void* data))
     }
     sign("done\n");
   }
-  c->_class->dtor(c);
+  c->_class->kill(c);
   leave();
 }
 #ifdef __INLINE_TESTS__
@@ -223,7 +223,7 @@ void killer() {
 
 kThread *t1,*t2;
 
-irqHandler dispatchDebug_handler;
+irqHandler dispatchDebug_handler={pname:"dispatcher's debugger"};
 extern char dsp_buffer[];
 
 //! Handler pour la commutation preemtpive.
@@ -261,7 +261,7 @@ kStatus dispatchTest()
   t2=threadCreate(&sysProcess,test2,CPUSTATEFLAG,NULL);
 
   enter(DBINIT,"dispatcher::test");
-  sstkclass=moFindClass(((kid32){name:"SSTK"}).id);
+  sstkclass=moFindClass("systack");
 
   sign("got threads %x and %x",t1->TSS_ID,t2->TSS_ID);
   irqSetHandler(exc(0x0e),&dispatchDebug_handler,

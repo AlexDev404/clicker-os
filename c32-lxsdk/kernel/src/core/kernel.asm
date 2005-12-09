@@ -28,13 +28,13 @@ extern _prepare
 
 section .bss
 
-Cglobal Sapi
-Cglobal Sptr
+	;; Cglobal Sptr
 	
 SystemRegisters:		
-_Sapi	uninit SOSapi		;  SOS api tables.
-	
-_Sptr	resd 1			; == SOSptr.sosbase
+Sapi	uninit SOSapi		;  SOS api tables.
+	;; Cglobal Sapi			
+		
+Sptr	resd 1			; == SOSptr.sosbase
 	resd 1			; == SOSptr.code16a
 code32a	resd 1			; == SOSptr.kernelbase
 lomembase	resd 1
@@ -52,20 +52,24 @@ gdtr:	uninit IAtblreg
 DbCd:	resd 1
 ConfigFlags:  resd 1
 
-Cglobal kernelGlocals
-Cglobal systemGlocals
-kernelGlocals:	
-_errno:	      resd 1	
-_tag:	      resd 1
-
-systemGlocals:
-_thread:      resd 1
-_space:	      resd 1
-_dspbuf:      resd 1
-_dbtop:       resd 1
-
+Cextern kernelGlocals
+Cextern systemGlocals
+	;; Cglobal systemGlocals
+	;; Cglobal systemGlocalsEnd
+	;; kernelGlocals:
+	;; _errno:	      resd 1
+	;; _tag:	      resd 1
+	
+;; systemGlocals:
+;; 	_thread:      resd 1
+;; _space:	      resd 1
+;; _dspbuf:      resd 1
+;; _dbtop:       resd 1
+;;	systemGlocalsEnd:
+	
 section .data
 align 16
+
 
 HexTable db '0123456789ABCDEF'	; Hex table (for PUT)
 
@@ -84,13 +88,13 @@ kernelinit:
 ;; ================================================================
 ;; Initialize System Registers, etc.
 ;	push edx
-	SOS_copytables _Sapi,_Sptr
-	SOS_checkver _Sapi
+	SOS_copytables Sapi,Sptr
+	SOS_checkver Sapi
 	je .versionok
-	SOS_crash _Sapi
+	SOS_crash Sapi
 .versionok:
 
-	marker BLUE
+	marker D_BLUE
 	restore eax,edx
 
 ;; ------ Align some pointers to be useful ------------------------
@@ -106,13 +110,17 @@ kernelinit:
 	mov [byte ss:eax-4],eax
 	mov dword [byte ss:eax-8],kernelGlocals
 	mov dword [byte ss:eax-0xC],systemGlocals
-	mov dword [_tag],'GLOC'
+Cextern kinit_glocal_tag
+	call kinit_glocal_tag
+	mov dword [eax],'GLOC'
+Cextern kinit_dsp_buffer
 Cextern dsp_buffer
-	mov dword [_dspbuf],_dsp_buffer
+	call kinit_dsp_buffer
+	mov dword [eax],dsp_buffer
 
 Cextern toswitch
 	str ax
-	mov word [_toswitch+4],ax ; have to initialize it or ...
+	mov word [toswitch+4],ax ; have to initialize it or ...
 	call _prepare
 	sti
 
@@ -125,7 +133,11 @@ Cextern toswitch
 	mov dword [start+4],0xffffffff   ;; and then issue a 'bad OP' fault
 %else
 	mov dword [start],0xffffffff
+%ifndef __SHY_BADOP__
+	mov dword [0],0xffffffff
 %endif
+%endif
+	sign 'transferring control to C kernel',SOSCODE_WAITKEY
 
 Cextern kinit			; the kernel components initializer.
 	call kinit
@@ -139,10 +151,11 @@ Cextern kinit			; the kernel components initializer.
 Cextern dspTestKey
 	push dword 1
 .loop:
+	hlt
 	call dspTestKey
 	or al,al
 	jz .loop
-	SOS_exit _Sapi
+	SOS_exit Sapi
 
 
 ; turns paging on
@@ -151,13 +164,13 @@ Cextern dspTestKey
 Cextern sysSpace
 Cglobal enablePaging
 enablePaging:
-	marker LGREEN
-	mov eax,[_sysSpace+space.pdbr]
+	marker D_LGREEN
+	mov eax,[sysSpace+space.pdbr]
 	mov cr3,eax
 	mov eax,cr0
 	or eax,0x80000000
 	mov cr0,eax
-	marker BLACK
+	marker D_BLACK
 	ret
 
 ; "far" call, including call of another TASK

@@ -1,0 +1,23 @@
+/* -*- C -*- */
+declare {
+#include <api/ioman.sym>
+#include <sys/ports.h>
+#include <drivers.h>
+#include <ioerror.h>
+} end
+
+service dev.input using device {
+  interface events {
+    ioError listen(ioDevID dev; kPort port;) status ;
+  }
+
+  interface pointing extends events {
+    ioError setSampleRate(ioDevID dev; unsigned value;) status ;
+    ioError setResolution(ioDevID dev; unsigned value;) status ;
+    ioError setScalling(ioDevID dev; unsigned value;) status ;
+    ioError enableWheel(ioDevID dev;) status ;
+  }
+
+  interface typing extends events {
+  }
+}

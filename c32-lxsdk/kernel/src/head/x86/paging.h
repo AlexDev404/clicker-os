@@ -8,6 +8,9 @@
  **------------------------------------------------------------------**
  ** Initial release : pype - 4.3.1                                   **
  ** Last change: pype - 2.8.1 - write access modifiers.              **
+ ** pype - 1.10.3 : more comments and virtual address macros         **
+ ** pype - 22.4.4 : use x86/cpu.h for accessing cr* registers        **
+ ** pype - 31.8.4 : thanks to TimRobinson for the pgflushtlb fix     **
  *********************************************************************/
 
 
@@ -18,19 +21,54 @@
 #error "Wrong Architecture"
 #endif
 
+#include <x86/cpu.h>
 
-// Architecture dependent constants.
-#define PG_SIZE 4096
+/* PG_SIZE is now defined in ktypes (architecture) */
+
+//! amount of entries in a page table
 #define PG_TBL_ENTRIES 1024
+//! amount of entries in the page directory
+#define PG_DIR_ENTRIES 1024
+
+//! should be defined if the paging system must install an exception handler
 #define PG_HAS_EXCEPTION
-#define PG_FAULT_EXC 0xe
+//! the exception number that corresponds to the page fault
+#define PG_FAULT_EXC CPU_PAGE_FAULT
+
+#define PG_VADDR(dir,tbl,offset) (((dir)<<22)|((tbl)<<12)|offset)
+
+//! given a virtual address x, what's the directory entry that maps it ?
+#define PG_DIRIDX(x) ((x)>>22)
+
+//! given a virtual address, what's the entry in its page table that maps it ?
+#define PG_TBLIDX(x) (((x)&0x003FF000)>>12)
+
+//! given a virtual address x, what's the lowest address in the same page ?
+/*! this only makes sense in virtual addresses. No pointer here.
+ */
+#define PG_ALNDN(x) ((x)&~(PG_SIZE-1))
+
+//! what's the start address of the page that is just after (x-1)'s page ?
+#define PG_ALNUP(x) (!((x)&(PG_SIZE-1))?(x):(PG_ALNDN(x)+PG_SIZE))
+
+
+typedef enum pgUsageTags {
+  PG_ORDINARY,
+  PG_UNUSED1,
+  PG_UNUSED2,
+  PG_REPLACE,
+  PG_USEMASK=PG_REPLACE,
+
+  PG_SPECIAL=4,
+  PG_IO=4,
+} pgUsageTags;
 
 
 
 //! Intel Page Table Entry
 typedef struct IA_pte {
-  int flags:9;
-  int avl:3;
+  unsigned int flags:9;
+  unsigned int avl:3;
   unsigned int frame_addr:20;
 } IA_pte;
 
@@ -138,39 +176,28 @@ void pgFlushTlbs()
 static __inline__
 void pgFlushOneTlb(void *m)
 {
-  asm volatile("invlpg %0"::"m" (m));
+  asm volatile("invlpg %0"::"m" (*(dword*)m));
 }
 
-/*
-static __inline__
-//! définir un nouveau répertoire de pages.
-void pgSetDirectoryAddress(dword d)
-{
-  asm volatile("mov %0,%cr3"::"a"(d));
-}
-*/
+
 static __inline__
 //! get back the absolute address that led to PAGEFAULT exception
-dword pgGetPageFaultAddress()
+vaddr_t pgGetPageFaultAddress()
 {
-  dword ret;
-  asm volatile("mov %%cr2,%0":"=r"(ret));
-  return ret;
+  return rcr2();
 }
 
 static __inline__
 //! get the page directory address (physical)
 dword pgGetDirectoryAddress()
 {
-  dword ret;
-  asm volatile("mov %%cr3,%0":"=r"(ret));
-  return ret;
+  return rcr3();
 }
 
 static __inline__
 void pgSetDirectoryAddress(dword pdbr)
 {
-  asm volatile("mov %0,%%cr3"::"r"(pdbr));
+  wcr3(pdbr);
 }
 
 //=====================================================================
@@ -184,10 +211,12 @@ void pgSetDirectoryAddress(dword pdbr)
 #define pgZoneFlags(x) (pgIsFree(x)?((x).h.flags & (PG_HEAD|PG_TAIL)):(x).h.flags)
 #define pgAddress(x) (void*)(pgIsPresent(x)?((x).ia.frame_addr<<12):0)
 #define pgFrameNo(x) ((x).ia.frame_addr)
-#define pgMkEntry(flags,extra,addr) (pgEntry) {ia:{flags,extra,(addr)>>12}}
+#define pgMkEntry(flags,extra,vaddr) (pgEntry) {ia:{flags,extra,(vaddr)>>12}}
+#define pgMake(flags,extra,mmaddr) (pgEntry) {ia:{flags,extra,mmaddr}}
 #define pgWriteDisable(x) (x).raw&=(~PG_WRITABLE)
 #define pgWriteEnable(x) (x).raw|=PG_WRITABLE
 #define pgWriteProtect(x) (x).raw=((x).raw & (~PG_WRITABLE))|PG_MIRROR
 #define pgZoneSize(x) (extra(x).size)
+#define pgZoneHead(x) (x).t.head
 #define extra(x) (x).h.extra[0]
 #endif

@@ -1,0 +1,207 @@
+-----------------------------------
+Re-thinking the paging services.
+pype@23.10.03
+-----------------------------------
+
+
+Who needs virtual memory services ?
+	
+	- memory objects that perform microkernel-memory allocation
+		note that the 'in situ' technique is not perfect for
+		this usage as it require a page to be present in order
+		to store the 'free zone' information, but though, this
+		free zone descriptor is usually connex to a used region
+		which locks the rest of the page anyway
+		-> keep the lostzone.
+
+	- drivers that will reclaim buffers
+		for these, the physical memory allocation and the
+		mapping will usually occur at two distinct moments,
+		which advocates for two distinct services.
+
+	- components that want to structure their address space
+ 	  (assigning regions to special uses)
+		this service is relative to an address space (which means
+		the notion of address space must be known at the microkernel
+		even if the microkernel is unable to create/destroy new 
+		address spaces.
+
+		There's no clear reason of why the regions should be made
+		of whole page tables, but we'll assume that each region is
+		under the responsibility of one single memory class.
+
+	This leads to the following design
+
+	<img title="microkernel paged memory components" src="paging.dia">
+
+	out of the microkernel, noone is aware of how frame lists are mapped
+	to virtual region, which makes the rest of the kernel independent of
+	the table/directory hierarchies.
+
+	In addition of setting frame lists to regions, the mapper must also
+	be able to perform the 'flagging' job. It should be possible to assign
+	properties to a region, such as "copy-on-write", "zero-alloc" etc.
+	The mapper is thus responsible for properties-to-flag mapping. We could
+	also ask it to report a bitvector of a given property for a given
+	virtual region like "give me the 'dirty' property of the first N pages"
+	or "call a given function for every pages that have the 'X' property".
+	
+	A memory class may decide to hide the details of its internal objects
+	to the regions manager by creating a single 'fake' object and manage
+	its own internal virtual regions.
+
+templates:
+
+	"allocate <size> bytes of virtual memory for a <class>"::
+	obj=<class>.createInstanceDescriptor();
+	vr=RegionsManager.alloc(<size>,obj);
+	obj.addRegion(vr);
+	
+	
+
+--------------------------
+Physical Memory Management
+--------------------------
+
+	So far, we have the mmRegion system that allows several 'memory
+	region managers' to be registered through ksyms.memregion.register,
+	and then handle the allocation of memory in a given region.
+
+	each regions receive an attribute that caracterize it, like 
+	MM_MICROKERNEL, MM_BUFFER and MM_PAGED.
+
+	the mmAlloc and mmChunked calls allow respectively allocation of
+	a single page and of a list of pages.
+	mmPage and mmArea allows for 'forcing' the allocation state of some
+	page / list of pages. There's nothing like 'unChunk', though. So
+	freeing the memory of a collection of non-contiguous pages could be
+	pretty complex (require a loop of mmPage() calls).
+
+	Services like 'zero-wiped pool' or 'intermediate fast pages collector'
+	can be implemented on top of this basic framework, by temporarily
+	queuing 'free'-like calls and either providing quicker response to 
+	'alloc' calls or group 'free'-like calls to the memory manager.
+
+	files: memmap.c, memmap.h, 
+
+--------------------------
+Virtual Regions Management
+--------------------------
+	
+	Basically, we need virtual regions management for two tasks:
+	- identifying the object which is responsible for an address,
+	  so that we can retrieve the additionnal information and behaviour
+	  that cannot be held in the page tables.
+	- identifying available memory when creating/extending an object.
+
+	The 'address -> object' resolver needs to be unique for performance
+	reasons. There would be no benefit for having a 'system-wide' list,
+	a 'environment-specific' list and a 'process-specific' list. 
+
+	The 'size -> address' resolver should only list 'free' areas (allocated
+	areas will be removed from there) and we'd like to be able to quickly
+	look for free zone that belong to a given group. This could be achieved
+	by using groupname:size order for zones.
+	When we want to classify some virtual memory as belonging to group G,
+	we first extract it from the 'unassigned' group (default) and then 
+	we insert it back with group=>G.
+
+	(?) Why placing free areas in both trees ?
+	    - Having free areas in the 'bySize' tree is just natural, as
+	      it will be used to search for free regions of a given size.
+	    - Having free areas in the 'byAddr' tree allows for looking
+	      at areas close to a newly freed area X in order to merge them
+
+	    note that we need that the 'size' is the last criterion in the
+	    'bySize' ordering, as we'll have to look for smaller items than
+	    a given item when trying to do a best fit.
+
+	(?) Why placing used areas in both trees ?
+	    - Having used areas in the 'byAddr' tree is natural for 
+	 	message dispatching, etc.
+	    - Having used areas in the 'bySize' tree could be helpful for
+		smart swapping algorithms to locate big objects that could
+		be preferred for swapping. However, the 'groupname:size'
+		approach would mean that the 'owner' field can no longer
+		be used for group identification ...  
+
+	    In other words, used areas will not be listed in the 'bySize'
+		tree.
+
+	Finally, each tree will require a 'by UID' search feature, so that
+	we can locate the 'byAddr' info of a given 'bySize' and vice versa
+	in order to keep consistent management of both trees. As having the
+	UID means that we actually have the whole information about the area,
+	there's no restriction at saying that we'll actually search for
+	'groupname:size:UID' ... This 'UID' criterion also enforce a natural
+	order on same-sized areas within a common group.
+
+---------------------
+Exceptions management
+---------------------
+
+	any page fault is caught by the paging interrupt handler, which
+	will locate the faulty page and tell what kind of error occured.
+	it can be a "page" or a "table" error. In both case, the following
+	bits will be inspected:
+
+	[ ... | A V L |XX.XX.XX.XX.XX.XX|US|RW|P ]
+	
+	!P : the page is not present and we'll have to inspect C32 flags
+	     to know what to do.
+
+	P && !US: the page cannot be accessed in user mode (only when the
+		faulty code is at userlevel). A MOERR_PROTECTED message
+		is sent. 
+
+	P && US && !RW: the page is read-only. A MOERR_NOWRITE message is
+		sent. Note that the 'nowrite' property can also be used
+		in order to implement copy-on-write (the AVL0 bit will then
+		be set and we send MOCMD_COPY instead).
+
+		It's up to the memory object to know if the 'nowrite' condition
+		is due to a political reason (i.e. code cannot be overwritten)
+		or is temporary (prevent the program to modify things).
+
+	[ ... | X.X.X |XX.XX.XX.XX.XX.XX|mo.de|!P]
+
+	!P && mode==FREE:
+		the page is not a valid reference and belongs to nothing.
+		a MOERR_PAGE message is issued.
+	!P && mode==ZERO:
+		the page is a valid reference but has no current content
+		and should be loaded with the default content. a MOCMD_ZERO
+		message is issued.
+	!P && mode==ONDISK:
+		the page is being transferred (or has been transferred on
+		a swap device). a MOCMD_SWAP command is issued.
+
+	!P && mode==LOCKED:
+		For political reasons, the page is locked against reading
+		and writing. Don't ask why. a MOERR_LOCKED message is issued.
+
+	For each "page fault" based message, the memory class receives
+	- the virtual faulty address
+	- the corresponding entries up to the 'leaf' table
+
+-----------------------
+Service initialisation.
+-----------------------
+
+	We could leave the memory classes SYStem, DIRectory and Page Frame
+	Viewer initialize their own sub-space. However, this means that we
+	will have to move those objects into the microkernel (rather than
+	keeping them in a module as it was until 0.8.0 ...
+
+	-> pgCore Init : create the address space object and give it a 
+		pgAreaSet, a semaphore, etc.
+		(INIT_STAGE2|INIT_CORE)
+	-> moInit : memory classes setup (INIT_STAGE2|INIT_USES)
+	-> moSysInit, moDirInit, etc.
+	-> pgInit: finally enable the paging system.
+		(INIT_STAGE2|INIT_MISC)
+
+	sysheap extension : STAGE2|MEM
+		(?) looks like it does not need paging (?)
+
+	

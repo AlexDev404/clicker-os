@@ -4,6 +4,7 @@ ENTRY("_start")
 SECTIONS {
   . = SIZEOF_HEADERS;
   .text 0: {
+  	. = 0x2000;
 	*(.text)
 	. = ALIGN(0x10);
   }

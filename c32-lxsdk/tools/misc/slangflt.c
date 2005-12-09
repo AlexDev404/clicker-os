@@ -11,6 +11,8 @@
 
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/types.h>
 
 int check(char *file, char* start)
@@ -18,6 +20,7 @@ int check(char *file, char* start)
   FILE *src=NULL;
   char buf[16384];
   int lb;
+  int ret=0;
 
   //  fprintf(stderr,"[%s]",file);
   if (!(src=fopen(file,"r"))) {
@@ -27,8 +30,9 @@ int check(char *file, char* start)
     
   if (fgets(buf,16384,src))
     if (strncmp(buf,start,strlen(start))==0)
-      return 1;
-  return 0;
+      ret=1;
+  fclose(src);
+  return ret;
 }    
 
 

@@ -1,0 +1,10 @@
+_infos:
+	@ $(MAKE) -C tools/bootools all
+	@echo "------------------------------- infos ----------------"
+	@echo "To Run Clicker kernel from a Linux session, just "
+	@echo "go to $(CLICKER)/tools/bootools and run bochs"
+	@echo "or cp disk.bin >/dev/fd0 and boot the floppy"
+	@echo "---- end of infos ------------------------------------"
+
+_infos_clean:
+	@ $(MAKE) -C tools/bootools clean

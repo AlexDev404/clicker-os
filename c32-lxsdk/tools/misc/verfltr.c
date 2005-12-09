@@ -5,6 +5,8 @@
  ** read on stdin and the name found 
  ** in the arguments.
  ************************************/
+#include <stdlib.h>
+#include <string.h>
 #include <stdio.h>
 
 int main(int argc, char *argv[])

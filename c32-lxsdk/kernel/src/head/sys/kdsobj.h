@@ -8,10 +8,13 @@
 #ifndef __KDS_OBJECTS_H
 #define __KDS_OBJECTS_H
 
+#include <sys/naming.h>
+
 typedef void* kdsObject;
+struct kdsRecognizer;
 
 typedef char* (kdsToStringFct)(struct kdsRecognizer*, kdsObject);
-typedef void (kdsSetIdFct)(struct kdsRecognizer*, kdsObject, int serial);
+typedef void  (kdsSetIdFct)   (struct kdsRecognizer*, kdsObject, int serial);
 typedef dword (kdsLookupFct)(struct kdsRecognizer*,kdsObject, char* , byte *);
 
 /*! The object recognizer can be bound to a struct kdsNamer and allow
@@ -39,13 +42,20 @@ typedef struct kdsRecognizer {
    *  execute() is responsible for decoding that name, finding the appropriated
    *  action and performing it. The format of the arguments is not checked
    *  by KDS. It's just passed as a void pointer.
+   *
+   *  One special use of "execute" will be to call the object destructor
+   *  (action=="x") when the object is unregistered.
    */
   int (*execute)(struct kdsRecognizer*, kdsObject,
 		 char* action, void *args); //!< Not Yet Supported
 
 
   //! set up the ID field of a newly registered object.
-  void (*setid)(struct kdsRecognizer*, kdsObject, int serial);
+  /*! note that the object class might refuse the object creation. In that
+   *  case, the serial number is returned to the free pool and the kdsRegister
+   *  call will return a failure.
+   */
+  kStatus (*setid)(struct kdsRecognizer*, kdsObject, int serial);
 } kdsRecognizer;
 
 
@@ -58,11 +68,13 @@ typedef struct kdsStdRecognizer {
   char *_class;
   char *(*tostring)(struct kdsRecognizer*, kdsObject); //<! shortcut string
   //! accessor.
-  dword (*lookup)(struct kdsRecognizer*, kdsObject, char* field, byte *type ); 
+  dword (*lookup)  (struct kdsRecognizer*, kdsObject, 
+		    char* field, byte *type ); 
   //! Not Yet Supported
-  int (*execute)(struct kdsRecognizer*, kdsObject, char* action, void *args);
+  int (*execute)   (struct kdsRecognizer*, kdsObject, 
+		    char* action, void *args);
   //! set up the ID field of a newly registered object.
-  void (*setid)(struct kdsRecognizer*, kdsObject, int serial);
+  void (*setid)    (struct kdsRecognizer*, kdsObject, int serial);
 
   //! description namer.
   /*! this set will have an entry for every "visible" part of the object will
@@ -78,5 +90,8 @@ typedef struct kdsStdRecognizer {
 kdsStdRecognizer* kdsSetClass(char* classpath, char* targetpath,
 			      kdsToStringFct* tostring,
 			      kdsSetIdFct* setid);
+
+#define kdsRecognizerInit(prefix) (kdsRecognizer){_class:#prefix, tostring:prefix##ToString, lookup:prefix##Lookup, execute:prefix##Execute, setid:prefix##SetId}
+
 
 #endif

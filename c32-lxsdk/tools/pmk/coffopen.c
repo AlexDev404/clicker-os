@@ -9,10 +9,10 @@
  ** pype@8.3.1 : detecting unresolved (misspelled) symbols.
  *********************************************************************/
 
-
+#include <string.h>
 #include "global.h"
-#include "coff.h"
-#include "coffinfo.h"
+#include "coff2sfs.h"
+#include "summary.h"
 
 #define readError() error("error reading input file")
 CFhead coffhead;
@@ -71,7 +71,7 @@ char *coff_symbolname(FILE* f,SYMENT *s)
 }
 
 //! extract the adress of a symbol
-ulong coff_symbolvalue(coffsummary *sum, int idx)
+ulong coff_symbolvalue(summary *sum, int idx)
 {
   if(idx>=0 && sum->symbols[idx].addr!=-1)
     return sum->symbols[idx].addr;
@@ -81,15 +81,17 @@ ulong coff_symbolvalue(coffsummary *sum, int idx)
 }
 
 //! loads the symbol table.
-coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb, 
-			       ulong base[], int nscn)
+SymTable* coff_loadsymbols(FILE *f,summary *sum, ulong base[], int nscn)
 {
-  coffSymTable *tgt;
+  SymTable *tgt;
   SYMENT temp;
   int i,j;
+  ulong offset=sum->binhead->f_symptr;
+  ulong nb=sum->binhead->f_nsyms;
+
   enter(DBFILE,"coff::loadSymbols");
   sign("allocating memory...\n");
-  tgt=(coffSymTable *)calloc(sizeof(coffSymTable),nb);
+  tgt=(SymTable *)calloc(sizeof(coffSymTable),nb);
   sign("moving to table...\n");
   fseek(f,offset,SEEK_SET);
 
@@ -138,9 +140,9 @@ coffSymTable* coff_loadsymbols(FILE *f,ulong offset, ulong nb,
 }
 
 
-coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s, int no)
+SectionInfo *coff_loadsection(FILE *f,SCNHDR *s, int no)
 {
-  coffSectionInfo *me=(coffSectionInfo*)calloc(sizeof(coffSectionInfo),1);
+  SectionInfo *me=(SectionInfo*)calloc(sizeof(SectionInfo),1);
   void* data;
   long currPos;
 
@@ -166,8 +168,8 @@ coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s, int no)
   me->data=data;
   sign("keeping a copy of the whole information.\n");
     
-  me->coff=(SCNHDR*)calloc(SCNHSZ,1);
-  memcpy(me->coff,s,SCNHSZ);
+  me->header=(SCNHDR*)calloc(SCNHSZ,1);
+  memcpy(me->header,s,SCNHSZ);
   sign("moving back to sections\n");
   fseek(f,currPos,SEEK_SET);
   leave();
@@ -183,17 +185,17 @@ coffSectionInfo *coff_loadsection(FILE *f,SCNHDR *s, int no)
  *  - loads (and create) the symbol table
  *  - find the symbols _reset and _init (if they exist) and store their address
  */
-coffsummary *coff_analyse(FILE *f)
+summary *coff_analyse(FILE *f)
 {
   ushort nbs;          // how much SECTIONS do we have (?)
   ulong symp,symn;     // where are symbols and how many are they ?
-  coffsummary *sum;
+  summary *sum;
   struct external_scnhdr sect;
   int i;
 
   enter(DBSUB,"analyse input coff file");
 
-  sum=(coffsummary*)calloc(sizeof(coffsummary),1);
+  sum=(summary*)calloc(sizeof(summary),1);
 #ifdef __AOUT__
   sum->entry=aouthead.entry;
 #else
@@ -265,7 +267,7 @@ coffsummary *coff_analyse(FILE *f)
   sum->symbols=coff_loadsymbols(f,symp,symn,sum->sectionsBase,sum->nbSections);
 #endif 
   sum->nbsymbols=symn;
-  sum->coffhead=coffhead;
+  sum->binhead=&coffhead;
 
   leave();
   return sum;
@@ -274,14 +276,14 @@ coffsummary *coff_analyse(FILE *f)
 
 
 //! relocates a section
-void coff_relocate(FILE* f,coffsummary *sum,coffSectionInfo *s,ulong target) {
+void coff_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
   int i;
   RELOC temp;
   ulong val;
   enter(DBSUB,"coff::relocate");
-  sign("-----  RELOCATING SECTION IMAGE %x ----\n",s);
-  fseek(f,s->coff->s_relptr,SEEK_SET);
-  for (i=0;i<s->coff->s_nreloc;i++) {
+  sign("-----  RELOCATING SECTION IMAGE %x (%s) ----\n",s->data,s->header->s_name);
+  fseek(f,s->header->s_relptr,SEEK_SET);
+  for (i=0;i<s->header->s_nreloc;i++) {
     fread(&temp,RELSZ,1,f);
     sign("relocation type=%i, vaddr=%x, symbol %i\n",
 	 temp.r_type,temp.r_vaddr,temp.r_symndx);

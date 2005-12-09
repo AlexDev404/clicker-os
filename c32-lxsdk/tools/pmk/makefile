@@ -1,14 +1,30 @@
 include ../config.$(OSTYPE)
 include ../makefile.$(OSTYPE)
-CC=gcc
+OBJF=$(subst coff,__USING_COFF__, $(subst elf,__USING_ELF__, $(objformat)))
 CFLAGS=-g -I head $(envcflags) -I $(srcpath)/src/head
 outname=progmk$(EXE_SUFFIX)
 
-all: misc $(outname)
+all: misc $(outname) elfmk coffmk
 	@ echo 'done'
 
-progmk.linux: progmk.o init.o coffopen.o bin/*.o 
-	$(CC) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
+coffmk: progmk.c init.o coffopen.o bin/*.o segv.o head/*.h
+	$(cc) $< -o $@ init.o segv.o coffopen.o bin/*.o $(CFLAGS) -D__USING_COFF__
+
+elfmk: progmk.c init.o elfopen.o bin/*.o segv.o head/*.h
+	$(cc) $< -o $@ init.o segv.o elfopen.o bin/*.o $(CFLAGS) -D__USING_ELF__
+$(outname): progmk.c init.o $(objformat)open.o bin/*.o segv.o head/*.h
+	$(cc) $< -o $@ init.o segv.o $(objformat)open.o bin/*.o $(CFLAGS) -D$(OBJF)
+
+
+coffopen.o: coffopen.c head/*.h
+	$(cc) -c $< $(CFLAGS) -D__USING_COFF__
+
+elfopen.o: elfopen.c head/*.h
+	$(cc) -c $< $(CFLAGS) -D__USING_ELF__
+
+
+segv.o:segv.c
+	$(cc) -c $< $(CFLAGS)
 
 misc:
 	@ $(MAKE) -C misc all
@@ -16,13 +32,11 @@ misc:
 bin/%.o:
 	@ $(MAKE) -C misc all
 
-$(outname): progmk.o init.o coffopen.o bin/*.o
-	$(CC) $< -o $@ init.o coffopen.o bin/*.o $(CFLAGS)
 
 examples: example.prg ex2.prg ex3.prg
 
 %.prg: %.o
-	@ progmk -i $< -o $@
+	coffmk -i $< -o $@
 
 %.o: %.asm
 	$(asm) -fcoff $< -o $@

@@ -37,3 +37,5 @@ envcflags= -I $(DJDIR)/include/ -L $(DJDIR)/lib/
 RM=del
 CLEANUP=del *.c~
 
+objformat=coff
+objextension=cof

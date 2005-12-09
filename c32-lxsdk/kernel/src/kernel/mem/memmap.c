@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*******************************************************************
  ** This is the main part of the Memmory Mapping service.         **
  ** it just holds the memory regions list and defers requests to  **
@@ -15,13 +14,15 @@
  **   pype - 1.3.2 - region state moved to region structure       **
  **   pype - 10.3.2- using a per-attribute resolver.              **
  *******************************************************************/
+@plugin "symbols.pl"
 
 #define __MEMMAP_C
 #include <sys/global.h>
 #include <sys/sos.h>
 #include <koLib/share.h>
 #include <mem/memmap.h>
-#include <slang.h>
+#include <mem/pglist.h>
+
 
 //#define MM_NOTFOUND -1
 
@@ -60,7 +61,7 @@ static int _findWithProp(mmAddr_t lo, mmAddr_t hi,mmAttribute attr)
 
   enter(DBMEM|DBALLOC|DBMISC,"mmRegion::findByAttr");
   attr = attr & MM_TYPE_MASK;
-  sign("looking for pages with attribute %i",attr);
+  sign("looking for <%x..%x> with attribute %i:\n",lo,hi,attr);
   /*
     for(i=start;i<regions.nb;i++) {
     if ((regions.datas[i].attr==attr) && (regions.datas[i].free>=pages)) break;
@@ -69,7 +70,7 @@ static int _findWithProp(mmAddr_t lo, mmAddr_t hi,mmAttribute attr)
     }
   */
   for (r=regionByAttr[attr];r;r=r->next) {
-    sign("%s (attr=%i, free=%i)",r->pname,r->attr,r->free);
+    sign("%s (attr=%i, free=%i)\n",r->pname,r->attr,r->free);
     if((r->base<=lo && r->limit>lo) && (r->base<hi && r->limit>=hi)) break;
   }
   
@@ -117,9 +118,9 @@ static int _findProp(mmAttribute attr, mmPages_t pages, int start)
 /*! \addtogroup einstein 
  * @{ */
 
-symbols group ("ksyms.memregion")
+group "ksyms.memregion" {
 
-     export("register")
+     
 //-------------------------------------------------------------------------
 /*! we will ask the user to give us the region description to be registered
  *  and the manager structure. The mmRegion is copied into a slot of the
@@ -134,7 +135,7 @@ symbols group ("ksyms.memregion")
  *
  *   We let _find deal with the coverage test.
  *///----------------------------------------------------------------------
-kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man)
+kStatus export("register") mmRegionRegister(mmRegion *toRegister, mmManager *man)
 {
   int i=MM_NOTFOUND;
   enter(DBMEM|DBALLOC|DBINIT,"mmRegion::register");
@@ -156,10 +157,10 @@ kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man)
   return intleave(i!=MM_NOTFOUND);
 }
   
-export("lookup")
+
 /*! returns properties of the region holding a given address.
  */
-kStatus mmRegionLookup(mmAddr_t where, mmRegion *result)
+kStatus export("lookup") mmRegionLookup(mmAddr_t where, mmRegion *result)
 {
   int index;
   enter(DBMEM|DBALLOC,"mmRegion::lookup");
@@ -170,18 +171,19 @@ kStatus mmRegionLookup(mmAddr_t where, mmRegion *result)
   }
   return intleave(index!=MM_NOTFOUND);
 }
-end
+}
 
 
-group("ksyms")
-//! selects the usage of a memory page.
-/*! if this command changes the usage of the given page, then the manager
- *  will reflect it on its free pages counter.
- *
- *  \warning: this locks the whole memmap while processing the call.
- */
-     export("mmPage")
-void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
+group "ksyms" {
+     //----------------------------------------------------------------
+     //! selects the usage of a memory page.
+     /*! if this command changes the usage of the given page, then the 
+      *  manager will reflect it on its free pages counter.
+      *
+      *  \warning: this locks the whole memmap while processing the call.
+      *///---------------------------------------------------------------
+  
+void export("mmPage") mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -195,12 +197,15 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
     sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
     regions.datas[rg].free=man->page(regions.datas[rg].state,pos,used);
   } else {
+    log(KLOG_PANIC,0,"failed to handle mmPage(%x,%s,%i)",
+	pos,used==MM_FREE?"free":"used",attr);
     fatal("can't handle mmPage request");
   }
   kSysUnlock(regions.lock);
   leave();
 }
 
+//-----------------------------------------------------------------------
 //! selects the usage of a range of memory pages.
 /*! the caller should be sure that all pages of the range have the same 
  *  initial value: this could not be checked by the manager and lead to
@@ -209,9 +214,9 @@ void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr)
  *  (it will be ignored).
  *
  *  \warning: this locks the whole memmap if during the call.
- */
-export("mmArea")
-void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
+ *///--------------------------------------------------------------------
+
+void export("mmArea") mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -235,8 +240,45 @@ void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr)
   leave();
 }
 
-export("mmAlloc")
-//! Allocates a page frame having attribute attr.
+
+     //-----------------------------------------------------------------
+     //! sets up the usage of a list of frames.
+     /*! we expect the list of frames to be compatible with the pgfList
+      *  conventions. The list is left as before (neither modified nor
+      *  discarded).
+      *  \todo: implement this such that we don't need to discover the
+      *         owner at *each* page.
+      */
+void export("mmList") mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
+{
+  mmAddr_t which;
+
+  enter(DBMEM/*|DBALLOC*/,"mm::list");
+  sign("committing pages: ");
+  while(frames) {
+    sign("%i frames in the current item [%x:%x]\n",pgListCount(frames),
+	 frames->from,frames->to);
+    if (((int)frames->from)>0 && frames->to>frames->from+1) {
+      sign("[%x..%x]",frames->from, frames->to);
+      mmArea(frames->from,frames->to-frames->from,used,attr);
+      frames=frames->next;
+    } else {
+      which=pgListNext(frames);
+      sign("[%x]",which);
+      if (which!=MM_NOTFOUND) mmPage(which,used,attr);
+      if (!pgListCount(frames)) {
+	sign(">>");
+	frames=frames->next;
+      }
+    }
+  }
+  sign("done\n");
+  leave();
+}
+
+
+     //---------------------------------------------------------------------
+     //! Allocates a page frame having attribute attr.
      /*! Due to the unpredictible nature of such a call, we can't afford to
       *  lock the whole memory system while we're looking for a page, so
       *  we'll assume the manager will succeed once we've select one.
@@ -248,8 +290,8 @@ export("mmAlloc")
       *  as we decremented the number of free page in the region BEFORE we
       *  release the lock on the regions list, we're sure we won't have a
       *  concurrent allocator trying to allocate the same last page.
-      */
-mmAddr_t mmAlloc(mmAttribute attr)
+      *///------------------------------------------------------------------
+mmAddr_t export("mmAlloc") mmAlloc(mmAttribute attr)
 {
   int rg;
   mmManager* man=NULL;
@@ -268,8 +310,53 @@ mmAddr_t mmAlloc(mmAttribute attr)
   return intleave(ret);
 }
 
-export("mmChunked")
-//! Allocates a group of pages frames.
+
+//! allocates a collection of pages
+/*! so far, all of the pages come from the same manager, but we
+ *  do not necessarily require that they're consecutive.
+ *  The returned list is built by pgListPush'ing successively
+ *  obtained pages...
+ */
+pgfList* export("mmAllocM") mmAllocMulti(mmAttribute attr, mmPages_t count)
+{
+  int rg=MM_NOTFOUND;
+  mmManager* man=NULL;
+  pgfList *list=NULL;
+  mmAddr_t pg=MM_NOTFOUND;
+
+  enter(DBMEM,"mm::malloc");
+  sign("request for %i pages",count);
+  if (count<=0) return xleave(NULL);
+
+  sign("looking for the right manager...\n");
+  anykey();
+  kSysLock(regions.lock);
+  if ((rg=_findProp(attr,count,rg))!=MM_NOTFOUND && 
+      (man=regions.datas[rg].man)) {
+    sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
+
+    /* we will announce there can be that amount of missing pages */
+    regions.datas[rg].free-=count;
+  } 
+  kSysUnlock(regions.lock);
+  anykey();
+  if (man) {
+    sign("allocating & creating pgfList");
+    while(count) {
+      pg=man->alloc(regions.datas[rg].state);
+      list=pgListPush(list,pg,1);
+      sign(".");
+      count--;
+    }
+    sign("done\n");
+  }
+  anykey();
+  return xleave(list);
+}
+
+
+
+//! Allocates a group of consecutive pages frames.
 /*! This will repeat the search until no manager can provide the memory
  *  or until one gives the memory.
  *  Note that the manager will have to provide its own exclusive access
@@ -281,7 +368,7 @@ export("mmChunked")
  *  The allocated page frames are used to fill the target[] array.
  *  
  */
-kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
+kStatus export("mmChunked") mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
 {
   int rg=MM_NOTFOUND;
   mmManager *man;
@@ -292,7 +379,7 @@ kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
   sign("looking for the right manager...\n");
   while (ret==MM_NOTFOUND) {
     kSysLock(regions.lock); 
-    if ((rg=_findProp(attr,1,rg))!=MM_NOTFOUND && 
+    if ((rg=_findProp(attr,count,rg))!=MM_NOTFOUND && 
 	(man=regions.datas[rg].man)) {
       sign("deferred to %s(%s)",regions.datas[rg].pname,man->pname);
       /* we will announce there can be that amount of missing pages */
@@ -319,7 +406,7 @@ kStatus mmChunked(mmAttribute attr, mmPages_t count, dword *pages, dword mask)
   return intleave(ret);
 }
 
-export("mmLock")
+
 //! locks a manager for exclusive use.
 /*! this can be very useful when you have a single manager that does all the 
  *  on-demand paged memory management and you just want *this* one to be used.
@@ -329,7 +416,7 @@ export("mmLock")
  *  other purpose.
  *  \param min : the minimal amount of pages we'd like to get.
  */
-mmManager* mmLock(mmAttribute attr, mmPages_t min) 
+mmManager* export("mmLock") mmLock(mmAttribute attr, mmPages_t min) 
 {
   int idx;
   mmManager *man=NULL;
@@ -342,12 +429,12 @@ mmManager* mmLock(mmAttribute attr, mmPages_t min)
     regions.datas[idx].attr|=MM_LOCKED;
   }
   kSysUnlock(regions.lock);
-  return xleave(mmManager*, man);
+  return xleave(man);
 
 }
 
-export("mmUnlock")
-void mmUnlock(mmManager* man) 
+
+void export("mmUnlock") mmUnlock(mmManager* man) 
 {
   int idx;
   
@@ -366,8 +453,7 @@ void mmUnlock(mmManager* man)
   kSysUnlock(regions.lock);
   leave();
 }
-end //group
-end //symbols
+}
 
 /*! @} */
 
@@ -407,10 +493,10 @@ struct bitmemState mmKXstate;
 dword mmKmap[1024*1024/(32*4096)];
 dword mmKXmap[3*1024*1024/(32*4096)];
 #endif
-kStatus _setup(mmRegion *r, mmManager *m, void *from, void *to, int allfree)
+kStatus _setup(mmRegion *r, mmManager *m, vaddr_t from, vaddr_t to, int allfree)
 {
    kStatus ok=SUCCESS;
-   if (from!=NULL || to!=NULL) {
+   if (from || to) {
 	r->base=mm_abs2mm(from);
 	r->limit=mm_abs2mm(to);
    }
@@ -454,6 +540,12 @@ kStatus mmInit()
 	 sos->kernelbase+(dword)sos->himembase, 
 	 sos->kernelbase+(dword)sos->himemtop);
 
+  if (sos->himemtop - sos->himembase<0x00400000) 
+    fatal("+4MB required");
+  if (l2a(sos->himembase) > 0x00400000) {
+    fatal("not enough memory in 1-4MB range");
+  }
+
   mmKernelRegion.state=&mmKstate;
   mmKstate.lock=(kSemaphore)ksemInit(1);
   sign("mmKstate.lock=[%ac]\n",sizeof(kSemaphore),&(mmKstate.lock));
@@ -464,26 +556,30 @@ kStatus mmInit()
   sign("mmKXstate.lock=[%ac]\n",sizeof(kSemaphore),&(mmKXstate.lock));
 
   sign("reading config file ...\n");
-  _setup(&mmKernelRegion,&bitMemMan,sos->kernelbase,
-	sos->kernelbase + (dword)sos->lomemtop,MM_USED);
+  _setup(&mmKernelRegion,&bitMemMan,
+	 (vaddr_t)sos->kernelbase,
+	 (vaddr_t)sos->kernelbase + (dword)sos->lomemtop,
+	 MM_USED);
   {
-    mmAddr_t start=mm_abs2mm(sos->kernelbase + (dword)sos->lomembase)+
-	((((dword)sos->lomembase)%4096)?1:0);
+    mmAddr_t start=mm_abs2mm((vaddr_t)sos->kernelbase + (dword)sos->lomembase)+
+      ((((dword)sos->lomembase)%4096)?1:0);
     sign("defining free area [%x .. %x]: ",start,mmKernelRegion.limit);
     anykey();
-
+    
     mmArea(start,mmKernelRegion.limit-start,MM_FREE,MM_MICROKERNEL);
     sign("ok\n");
   }
 
 
-  _setup(&mmKextRegion,&bitMemMan,sos->kernelbase+(dword)sos->himembase,
+  _setup(&mmKextRegion,&bitMemMan,
+	 (vaddr_t)sos->kernelbase+(dword)sos->himembase,
 	 ((dword)sos->kernelbase+(dword)sos->himemtop > 0x00400000)?
-	 (void*)0x400000:sos->kernelbase+(dword)sos->himemtop,MM_FREE);
+	 (vaddr_t)0x400000:(vaddr_t)sos->kernelbase+(dword)sos->himemtop,MM_FREE);
 
-  _setup(&mmBiosRegion,NULL,(void*)0,sos->kernelbase,MM_USED);
+  _setup(&mmBiosRegion,NULL,(vaddr_t)0,
+	 (vaddr_t)sos->kernelbase,MM_USED);
 
-  _setup(&mmRomRegion,NULL,NULL,NULL,MM_USED);
+  _setup(&mmRomRegion,NULL,(vaddr_t)0,(vaddr_t)0,MM_USED);
 
 
   return intleave(SUCCESS);

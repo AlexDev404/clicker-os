@@ -1,5 +1,8 @@
 # kernel/
 include config.$(OSTYPE)
+include makesos.$(OSTYPE)
+
+
 dosflags=/v /d /c /3
 version=$(shell version.exe)
 vershort=$(shell version.exe _ --short)
@@ -10,37 +13,47 @@ sosdebugflags=-d__NOKEY__ -d__NEVER_MARKER__
 
 kernelname=bin/test.o
 kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
+
+# object files that have not been recoded.
+AsmObjs=bin/kernel.o bin/config.o bin/control.o bin/setBtree.o
+
 # core kernel object files
-CoreObjs=bin/kernel.o bin/config.o bin/control.o bin/memmap.o	\
-	bin/interrpt.o bin/display.o bin/mutex.o \
-	bin/init.o bin/kalloc.o bin/krefs.o bin/paging.o bin/selector.o \
-	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o
+CoreObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/memmap.o bin/interrpt.o bin/display.o\
+	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
+	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o)
+#bin/mutex.o \ not found ...
 
 # auto-generated object files
 AutoObjs=bin/autoinit.o bin/exports.o
 
-DebugObjs=bin/showinfo.o bin/debug.o bin/hardebug.o
-# bin/dbkds.o bin/dbpannel.o
+DebugObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/showinfo.o bin/debug.o bin/hardebug.o bin/tracking.o)
 
-MemObjs=bin/lostzone.o bin/blocman.o bin/memobj.o bin/cellman.o \
-	bin/pgsvc.o bin/usrheap.o bin/bitmem.o bin/bufmem.o
+MemObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/lostzone.o bin/blocman.o bin/moclass.o bin/cellman.o \
+	bin/bitmem.o bin/bufmem.o bin/pgcore.o bin/pgareas.o bin/moroot.o\
+	bin/pgmapper.o bin/pvheap.o bin/pgzone.o bin/kimport.o bin/private.o) 
 
-KoLibObjs=bin/setAvl.o bin/saCursor.o bin/setBtree.o bin/sbCursor.o \
-	  bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
-	  bin/rwshare.o bin/compare.o
+KoLibObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/setAvl.o bin/saCursor.o bin/sbCursor.o\
+	bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
+	bin/rwshare.o bin/compare.o bin/bitfield.o bin/arrays.o)
 
-KdsObjs=bin/naming.o bin/service.o bin/objects.o bin/interfce.o \
-	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o
+KdsObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/naming.o bin/service.o bin/objects.o bin/interfce.o bin/domains.o\
+	bin/services.o bin/modules.o bin/interner.o bin/kdsobj.o bin/modload.o bin/modhelp.o)
 
-TaskObjs=bin/thread.o bin/dispatch.o bin/defsched.o bin/events.o bin/process.o\
-	bin/schshare.o bin/procman.o
+TaskObjs=$(patsubst bin/%,bin/$(RECODE)%,\
+	bin/thread.o bin/dispatch.o bin/defsched.o bin/process.o\
+	bin/schshare.o bin/mrhyde.o bin/ports.o bin/streams.o)
 #bin/resource.o
 
-kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) $(KdsObjs) \
-	   $(AutoObjs) $(TaskObjs)
+kernelobjs=$(AsmObjs) $(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
+	$(KdsObjs) $(AutoObjs) $(TaskObjs)
 
 # building executable files
-all:  tools sos kernel modules
+all:  sos kernel modules
 	@echo "all done"
 
 
@@ -66,10 +79,34 @@ bin/kernel.$(objextension): kern$(OSTYPE).ld $(kernelobjs)
 bin/test.o: src/test/test.asm
 	$(asm) $(kernelflags) $< -o bin/test.o
 
+bin/floader.obj:src/sosflppy/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/sosflppy/loader.ash src/sosflppy/sosdata.asm \
+		src/sosflppy/gdt.inc src/sosflppy/sos32.asm \
+		src/head/asm/sosapi.ash src/sosflppy/hosts/flat.asm 
+	$(asm) -r
+	$(asm) $(sosflopflags) $< -o bin/floader.obj $(sosdebugflags)
+
+bin/loader.obj: src/init/loader.asm src/head/asm/global.ash \
+		src/head/asm/enhance.ash src/head/asm/debug.ash \
+		src/head/asm/cpu.inc src/head/asm/vregiste.ash \
+		src/head/asm/process.ash src/head/asm/sos.ash \
+		src/init/loader.ash src/init/sosdata.asm \
+		src/init/gdt.inc src/init/sos32.asm \
+		src/head/asm/sosapi.ash src/init/hosts/flat.asm \
+		src/init/hosts/vcpi.asm
+	$(asm) -r
+	$(asm) $(sosflags) $< -o bin/loader.obj $(sosdebugflags)
+
+
 # construction du kernel
 kfiles:
 	@echo "initiating kernel compilation ..."
 	@$(MAKE) -C src init
+	@echo "reading Interface scripts ..."
+	@$(MAKE) -C src make-idl
 	@echo "creating kernel ..."
 	@echo "core ..."
 	@$(MAKE) -C src/core all
@@ -81,13 +118,6 @@ kfiles:
 	@$(MAKE) -C src autoinit
 	@echo "exports ..."
 	@$(MAKE) -C src exports
-
-# outils de construction
-tools:
-	@echo "deprecated target tools!"
-#	@echo "making tools ..."
-#	@$(MAKE) -C misc all
-
 
 include makeclin.$(OSTYPE)
 

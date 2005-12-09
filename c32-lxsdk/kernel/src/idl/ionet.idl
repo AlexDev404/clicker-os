@@ -1,0 +1,17 @@
+/* -*- C -*- */
+declare {
+#include <api/ioman.sym>
+#include <sys/ports.h>
+#include <drivers.h>
+#include <buffer.h>
+#include <ioerror.h>
+
+} end
+
+service dev.net using device {
+   interface packet {
+      ioError transmit(ioDevID dev; void* packet; int length;) status ;
+      byte* getStationAddr(ioDevID dev;) addr ;
+      ioError receive() status ;
+   }
+}

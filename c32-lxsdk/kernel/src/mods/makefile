@@ -1,17 +1,28 @@
 include ../makefile.$(OSTYPE)
 
 # make file for the whole GuIDL project
-# CC=gcc
+# CC=$(cc)
 # RM=del
-SUBDIRS=debug memobjs pager2 tests modman user procman process
-modsupport=default.o shower.o memory.o threads.o hardware.o shwr.o process.o
-mods-start=debug pager2 memobjs pgdebug
-mods-more=modman
+FEATURE_MODS=memobjs pager2 process io user
+#  user ee io
+DEMO_MODS=debug tests modman pgdebug procman 
+#  video
+SUBDIRS=$(FEATURE_MODS) $(DEMO_MODS)
+
+mods-start=debug pgdebug memobjs
+mods-more=modman #testp2 procman
+fullsources=$(sources) $(foreach dir,$(SUBDIRS),$(wildcard $(dir)/*.c))
+pppsources=$(shell $(pppfilter) $(fullsources))
 
 # re-build every module
 all: $(modsupport) $(disk)/modlist.dat $(disk)/modlist2.dat
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
 	@ $(makeall)
 	@ echo 'all modules made'
+
+lists: makefile $(disk)/modlist.dat $(disk)/modlist2.dat
+	@ echo "creating lists."
 
 $(disk)/modlist.dat: makefile $(modlist)
 	@ echo 'writing list'
@@ -22,8 +33,9 @@ $(disk)/modlist2.dat: makefile $(modlist)
 	@ $(modlist) -o $@ $(mods-more) -dblevel 0
 
 %.o: %.c ../head/*
-	@ echo 'src/mods : compiling $< ... '
-	@ gcc $< -c -I ../head/ -O2
+#	@ echo 'src/mods : compiling $< ... '
+	@ echo 'modsupport $< is now obsolete ...'
+#	@ $(cc) $< -c -I ../head/ -O2 -ffreestanding
 
 
 clean:
@@ -31,3 +43,4 @@ clean:
 	@ -$(rm) *.o
 	@ $(clean_backup)
 	$(cleanall)
+

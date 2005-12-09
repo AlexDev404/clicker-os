@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************
  ** Process Informations Pannel                             **
  ** Should be distributed out of the kernel.                **
@@ -13,82 +12,92 @@
  ** To ensure good responsiveness from the system, a backend**
  ** thread is built at init and get the commands from the   **
  ** front-end (interrupt-driven) through a message queue.   **
+ **---------------------------------------------------------**
+ ** Last change:                                            **
+ ** pype@17.5.4: no longer needed to xmap the threads tree  **
  *************************************************************/
-#define __MODULE__
-#include <sys/global.h>
+@plugin "client.pl","symbols.pl","error.pl"
+
+client "sys.process":pidTable as pid;
+client "sys.scheduler":default as thread;
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.paging":frameViewer as pfv;
+using  "showers":process as show;
+
 #include <koLib/share.h>
-#include <sys/thread.h>
 #include <sys/resource.h>
-#include <sys/display.h>
-#include <sys/showinfo.h>
+
 #include <sys/kds.h>
 #include <koLib/cursor.h>
-#include <usemod.h>
-#include <mem/paging.h>
-#include <mem/pager2.h>
-#include <api/process.h>
 #include <koLib/setavl.h>
-#include <slang.h>
 
-typedef void (dbp_type)(pgSpace*);
+#include "noexport.h"
 
-symbols
-import("ksyms.dbPagingSetSpace") dbp_type *dbPagingSetSpace=NULL;
-
-end
+group "ksyms" {
+  dbp_type* import("dbPagingSetSpace") dbPagingSetSpace=NULL;
+}
 
 
 
-void procmanDisplay(console *con);
 int pannel;          //!< display pannel we got
-typedef enum subPannelChoice {THREADS_PANNEL,RESOURCES_PANNEL,SPACE_PANNEL} spc;
 int subpannel;
 kdsService *tester;
 
 int viewed;
 int lastViewable;
-struct pidmsg showed[20];
+struct pidnfo showed[20];
+
+#define __MULTIPLE_ADDRESS_SPACE
+#define __DEL_KILLS__
+
+#ifdef __MULTIPLE_ADDRESS_SPACE
 
 #define pgMapPtrs(x,y) (void*)pgMap(x,y)
 
-//! get an alias on a page that covers linear address in space.
-/*! we simulate the paging process in software by the mean of
- *  the PageFrameViewer tool ...
- *  WARNING : if the structure you want to access has references or
- *  crosses a page boundary, ... well ...  you have to process it
- *  yourself. Here, we just get ONE page ...
- */
+
 void *xMapPage(pgSpace *space, dword linear)
 {
   pgEntry *directory=NULL;
   pgEntry *pagetable=NULL;
+  mmAddr_t tf=MM_NOTFOUND;
   void *page=NULL;
 
-  enter(DBPAGING,"procman::xmap");
+  enter(DBPAGING,"dbpager::xmap");
 
   sign("mapping directory %x...\n",space->pdbr_copy);
-  directory=pgMapPtrs(1,space->pdbr_copy/PG_SIZE);
+  directory=a2l(pfvMap(space->pdbr_copy/PG_SIZE));
   if (!directory) goto fail;
 
-  sign("mapping table %i...\n",linear/(PG_SIZE*PG_TBL_ENTRIES));
-  pagetable=pgMapPtrs(1,
-	    directory[linear/(PG_SIZE*PG_TBL_ENTRIES)].ia.frame_addr);
+  sign("mapping table %i...\n",PG_DIRIDX(linear));
+  tf=directory[PG_DIRIDX(linear)].ia.frame_addr;
+  pagetable=a2l(pfvMap(tf));
   if (!pagetable) goto fail;
 
-  sign("mapping page %i...\n",(linear/PG_SIZE)%PG_TBL_ENTRIES);
-  page=pgMapPtrs(1,pagetable[(linear/PG_SIZE)%PG_TBL_ENTRIES].ia.frame_addr);
+  sign("mapping page %i...\n",PG_TBLIDX(linear));
+  page=(void*)pfvMap(pagetable[PG_TBLIDX(linear)].ia.frame_addr);
 
 fail:
-  if (pagetable) pgUnmap(1,(dword)pagetable);
-  if (directory) pgUnmap(1,(dword)directory);
-  return xleave(void*,page+(linear%PG_SIZE));
+  if (pagetable) pfvUnmap(l2a(pagetable), tf);
+  if (directory) pfvUnmap(l2a(directory), space->pdbr_copy/PG_SIZE);
+  return xleave(page+(linear%PG_SIZE));
 }
 
+
+#define xUnmap(x) pfvUnmap(1,(dword)x)
+#else
+void *xMapPage(pgSpace *space,dword linear)
+{
+  return (void*) linear;
+}
+#define xUnmap(x)
+#define spaceSearch(pdbr) (pgCurrSpace()->pdbr_copy==(pdbr))?pgCurrSpace():NULL
+#endif
 
 kStatus init()
 {
   enter(DBINIT,"process Shower::init");
-  _init();
+  //  _init();
   if (!(pannel=nfoRegister("process",procmanDisplay)))
     return intleave(FAIL);
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
@@ -106,35 +115,46 @@ void reset()
 
 void getPids()
 {
-   int i;
-   struct pidmsg pm={0,NULL};
-
-   enter(DBPROC|DBNFO,"procman::getpids");
-   for (i=0; i<20; i++) {
-     pidEnum(&pm);
-     if (pm.pid!=-1) showed[i]=pm;
-     else {
-	lastViewable=i;
-	break;
-     }
-   }
-   leave();
+  kPid pid=0;
+  kProcess *p;
+  int i;
+  
+  lastViewable=0;
+  enter(DBPROC|DBNFO,"procman::getpids");
+  for (i=0; i<20; i++) {
+    p=pidEnumerate(pid);
+    if (p) {
+      showed[i]=(struct pidnfo) { pid, p };
+      pid=p->pid;
+    } else {
+      lastViewable=i;
+      break;
+    }
+  }
+  if (!lastViewable) {
+    showed[0]=(struct pidnfo){
+      pid:	sysProcess.pid,
+      proc:    &sysProcess,
+    };
+    lastViewable=1;
+  }
+  leave();
 }
 
 void displayProcessTable(console *con)
 {
   int i;
   enter(DBPROC|DBNFO,"procman::displayProcessTable");
-
+  
   kprintc(con,"%CPID -- program name   --CPU--state",
 	  CON_GOTO(2,3));
   for (i=0;i<lastViewable;i++) {
     if (i==viewed) kprintc(con,"%C",CON_COLOR(WHITE,BLUE));
     kprintc(con,"%C %4i  %s%C%2i%%    %c",
-	CON_GOTO(2,4+i),showed[i].pid,
-	showed[i].proc->progname,
-	0, // no cpu usage tracking available yet ...
-	showed[i].proc->stat);
+	    CON_GOTO(2,4+i),showed[i].pid,
+	    showed[i].proc?showed[i].proc->progname:"invalid process",
+	    0, // no cpu usage tracking available yet ...
+	    showed[i].proc?showed[i].proc->stat:'?');
     if (i==viewed) kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
   }
   leave();
@@ -205,7 +225,7 @@ char threadStatus[]={
 
 
 
-displayThreadsPannel(console *con)
+void displayThreadsPannel(console *con)
 {
   kProcess *proc=showed[viewed].proc;
   kThread *athread=NULL;
@@ -216,6 +236,10 @@ displayThreadsPannel(console *con)
 
   kprintc(con,"%C  Threads  ",CON_GOTO(50,12));
 
+  if (proc->stat!=KPROC_RUNNING) {
+    kprintc(con,"%C  process is not running             ",CON_GOTO(42,14));
+  }
+
   for (i=13;i<22;i++)
     kprintc(con,"%C                                     ",CON_GOTO(42,i));
 
@@ -223,37 +247,51 @@ displayThreadsPannel(console *con)
 	avl_object *thrds=NULL;
 	avlcursor_object *lister=NULL;
 
-	if (proc->space!=pgCurrSpace()) {
+	/*	if (proc->space!=pgCurrSpace()) {
 		sign("mapping threads tree from %x to %x",
-			proc->space,pgCurrSpace);
-
+		proc->space,pgCurrSpace);
+		
 		thrds=xMapPage(proc->space,l2a(proc->threads));
 		mapping=1;
-	} else thrds=proc->threads;
+		} else
+	*/
+	thrds=proc->threads;
 
-	lister=avlMap(thrds);
+	kprintc(con,"%Cchecking threads [%x:%x]",CON_GOTO(2,23),
+		thrds,thrds->root);
+	
+	lister=(avlcursor_object*)avlMap(thrds);
 
 	for (athread=(kThread*)lister->_class->move(lister,SET_SEEKBOF),max=0;
 	     athread && max<10;
 	     athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),max++){
-	     kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
-		athread->TSS_ID,athread->ptrTss->eip,athread->stack,
-		threadStatus[athread->stat&KT_STATEMASK],
-		(athread->stat&KT_PROCESSINGEVENT)?'E':(
-		  (athread->stat&KT_PENDINGEVENT)?'e':'-'
-		),
-		(athread->stat&KT_KILLING)?'k':'-'
-	     );
+	  kprintc(con,"%C#",CON_GOTO(20+max,23));
+	  kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
+		  athread->TSS_ID,athread->ptrTss->eip,athread->stack,
+		  threadStatus[athread->stat&KT_STATEMASK],
+#ifdef __USING_EVENTS__
+		  (athread->stat&KT_PROCESSINGEVENT)?'E':
+		  ((athread->stat&KT_PENDINGEVENT)?'e':'-'
+		   ),
+#else
+		  '-',
+#endif
+		  (athread->stat&KT_KILLING)?'k':'-'
+		  );
 	}
-	if (mapping) pgUnmap(1,(dword)thrds);
+	if (mapping) xUnmap(thrds);
+	kprintc(con,"%C]",CON_GOTO(20+max,23));
+
+	/** remove the lister to avoid interference with operations
+	 *  occuring in other address space ...
+	 */
+	lister->_class->kill(lister);
   }
   leave();
 }
 
-displayResourcesPannel(console *con)
+kStatus displayResourcesPannel(console *con)
 {
-  kresSegment *res=NULL;
-  int mapping=0;
   int i;
 
   enter(DBNFO|DBPROC,"procpannel::resources");
@@ -262,8 +300,8 @@ displayResourcesPannel(console *con)
     kprintc(con,"%C                                     ",CON_GOTO(42,i));
 
   if (showed[viewed].proc && showed[viewed].proc->resources) {
-     int max;
-
+    //     int max;
+#ifdef __PORTED__
      res=showed[viewed].proc->resources;
      if (showed[viewed].proc->space!=pgCurrSpace()) {
        kresSegment *resmap=NULL;
@@ -280,7 +318,6 @@ displayResourcesPannel(console *con)
      }
      kprintc(con,"%C%i resources used on %i",CON_GOTO(42,13),res->avl,res->max);
 
-
      for (i=0,max=0;i<res->avl && max<10;i++) {
        switch(res->handle[i].state & KRES_USED) {
        case KRES_FREE:
@@ -294,32 +331,35 @@ displayResourcesPannel(console *con)
        }
      }
 
-     if (mapping) pgUnmap(1,(dword)res);
+     if (mapping) xUnmap(res);
+#endif
+
   }
-  leave();
+  return intleave(SUCCESS);
 }
 
-displaySpacePannel(console *con)
+void displaySpacePannel(console *con)
 {
-  pgSpace *spc,*ref=showed[viewed].proc->space;
+  pgSpace /**spc,*/*ref=showed[viewed].proc->space;
 
   kprintc(con,"%C Addresses ",CON_GOTO(50,12));
-  spc=spaceSearch(ref->pdbr_copy);
+  /*  spc=spaceSearch(ref->pdbr_copy);
   if (spc!=ref)
     kprintc(con,"%C mismatch %x!=%x",CON_GOTO(42,14),ref,spc);
   else {
+  */
     kprintc(con,"%C left=%x - right=%x",CON_GOTO(42,14),
 	ref->pointers.son[0],ref->pointers.son[1]);
     kprintc(con,"%C up=%x",CON_GOTO(42,15),ref->pointers.up);
-  }
+    //  }
 }
 
 
 
 
-server("process","showers")
-_thread_("kernal") myThread;
-_queue_("default") myQueue;
+server "showers" {
+  with thread myThread="kernal";
+  with queue  myQueue ="default";
 
 /* We define a KDS server to exchange infos between frontend (interrupt-driven)
  * and back-end (that might need heavy computations). This server will run in
@@ -327,36 +367,60 @@ _queue_("default") myQueue;
  * Doing this way, we're also sure that our processings will be handled in
  * a specific address space :-)
  */
-implements("process")
+  implements process {
      //! this simply refreshes the screen. Nothing more...
-method("refresh") _refresh(void *s,console *con){
-  getPids();
-  displayProcessTable(con);
-  displayProcessInfos(con);
+    method refresh(void *s, console* con) {
+      getPids();
+      displayProcessTable(con);
+      displayProcessInfos(con);
+      
+      if (showed[viewed].proc && 
+	  (showed[viewed].proc->stat==KPROC_RUNNING ||
+	   showed[viewed].proc->stat==KPROC_BUILDING)){
+	switch(subpannel){
+	case THREADS_PANNEL:
+	  displayThreadsPannel(con);
+	  break;
+	case RESOURCES_PANNEL:
+	  displayResourcesPannel(con);
+	  break;
+	case SPACE_PANNEL:
+	  displaySpacePannel(con);
+	  break;
+	default:
+	  break;
+	}
+      }
+      return KDSE_OK;
+    }
 
-  if (showed[viewed].proc->stat==KPROC_RUNNING ||
-      showed[viewed].proc->stat==KPROC_BUILDING	){
-  switch(subpannel){
-  case THREADS_PANNEL:
-	displayThreadsPannel(con);
-	break;
-  case RESOURCES_PANNEL:
-	displayResourcesPannel(con);
-	break;
-  case SPACE_PANNEL:
-	displaySpacePannel(con);
-	break;
-  default:
+//! we need the 'killing' to occur this way to prevent locks on mrHyde.
+    method dokill(void *s, console *con) {
+      enter(DBNFO,"procman::dokill");
+      sign("viewed=%i, proc=%x\n",viewed, showed[viewed].proc);
+      if (dbPagingSetSpace) {
+	sign("changing viewed address space\n");
+	dbPagingSetSpace(showed[0].proc->space);
+      }
+      if (viewed) {
+	sign("killing process #%i",viewed);
+	log(KLOG_DEBUG,0,"request to kill process %i",showed[viewed].proc->pid);
+	procKill(showed[viewed].proc,NULL);
+      } else sign("cowardly refusing to kill process #%i",viewed);
+      sign("sending cursor to proc#0\n");
+      viewed=0;
+      _show_refresh(NULL,con);
+      kprintc(con, "%Cprocess kill request processed (%i)",
+	      CON_GOTO(2,23),viewed);
+      return intleave(KDSE_OK);
+      
+    }
   }
-  }
-
 }
-end
-end
 
 
 
-void sendRefresh(console *con)
+void sendRefresh(console *con, char ignored)
 {
   kdsSend(tester,"process:refresh",con);
 }
@@ -364,55 +428,51 @@ void sendRefresh(console *con)
 void prevpid(console* con, char k)
 {
   if (viewed>0) viewed--;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 void nextpid(console* con, char k)
 {
   if (viewed<lastViewable-1) viewed++;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
 void slidelf(console* con, char k)
 {
   subpannel=(subpannel-1)%4;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 void sliderg(console* con, char k)
 {
   subpannel=(subpannel+1)%4;
-  sendRefresh(con);
+  sendRefresh(con,0);
 }
 
-void killpid(console *con, char k)
+
+void _killpid(console *con, char k)
 {
-  if (dbPagingSetSpace) {
-    dbPagingSetSpace(showed[0].proc->space);
-  }
-  if (viewed)
-    procKill(showed[viewed].proc,NULL);
-  viewed=0;
-  sendRefresh(con);
+  enter(DBNFO|DBPROC,"procman::[DEL]");
+  kprintc(con, "%Cprocess kill request received (%i)",
+	  CON_GOTO(2,23),viewed);
+  kdsSend(tester,"process:dokill",con);
 }
 
 void viewAS(console *con,char k)
 {
   if (dbPagingSetSpace) {
     dbPagingSetSpace(showed[viewed].proc->space);
-//    kprintc(con,"%CNow viewing address space %x",CON_GOTO(1,2),
-//		showed[viewed].proc->space);
-  }// else kprintc(con,"%C no space set function",CON_GOTO(1,2));
+  }
 }
 
 void procmanDisplay(console *con)
 {
    enter(DBNFO,"procman::display");
    kprintc(con,"%C",CON_CLEAR);
-   printbox(con,0,2,80,21,*pBigBox);
+   printBox(con,0,2,80,21,bigBox);
 
-   sendRefresh(con);
-   printvline(con,40,2,20,209,207,179);
-   printhline(con,40,12,40,195,182,196);
+   sendRefresh(con,0);
+   printVline(con,40,2,20,209,207,179);
+   printHline(con,40,12,40,195,182,196);
 
 
    nfoSetAction(sc(HOME),sendRefresh);
@@ -420,16 +480,10 @@ void procmanDisplay(console *con)
    nfoSetAction(sc(MVDN),nextpid);
    nfoSetAction(sc(MVLF),slidelf);
    nfoSetAction(sc(MVRG),sliderg);
-   nfoSetAction(sc(DELETE),killpid);
+   nfoSetAction(sc(DELETE),_killpid);
    nfoSetAction(sc(ENTER),viewAS);
 
    leave();
 
 }
-
-service("showers","default")
-interface("process",{"refresh"});
-end
-
-
 

@@ -1,57 +1,41 @@
-include ../../../makefile.$(OSTYPE)
+moddir=../..
+include $(moddir)/../makefile.$(OSTYPE)
 
-modsources=usertest.c #../../process.c ../../threads.c ../../memory.c
+modsources=$(RECODE)usertest.c
 modothers=embed.o
 module=usertest
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin $(C32TARGET)
 targetdir=$(disk)
-moddir=../..
+
 
 modname=userlevel-test
 modtarget=0x200000
-modtype=kernal --x-dos --x-auto
+modtype=kernal --x-mihdr MDEP user
 
 moddebug=-dblevel 0
 slang-extra=-dblevel 0
 
-include ../../makemod.$(OSTYPE)
+include $(moddir)/makemod.$(OSTYPE)
 
 PRGSIZE=256
 
 
 all: $(targetdir)/$(module).kmd
 
-dis: $(module).mo
-	@ objdump -d $(module).mo >$(module).dis
-	@ objdump -x $(module).mo >$(module).sym
-
-exports.o: exports.c
-	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__ \
-	  -fno-builtin
-exports.s: exports.c
-	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I ../../../head/ -D__MODULE__
 
 program.o: program.c makefile
 	@ $(cc) -c -o $@ $< -I ../../../head -fno-builtin -DPROGRAM_SIZE=$(PRGSIZE) -DHEADERS_SIZE=0x78
 
-#test.bin: test.asm
-#	@ $(asm) -fbin $< -o $@
-program.bin: program.o
-	objcopy --strip-all --output-target=binary $< $@
-#test.prg: test.bin program.bin
-#	copy program.bin +test.bin test.prg
 
 %.o: %.asm
-	$(asm) -f$(objformat) $< -o $@
+# so far, ProgramMaker only deals with COFF files ...
+	$(asm) -fcoff $< -o $@
 
-%.e: %.c
-	$(cc) -E $< -I ../../../head -I ../../../core/head >$@
-
-%.prg: %.o $(progmk)
-	$(progmk) -i $< -o $@
+%.prg: %.o $(toolpath)/pmk/coffmk
+	$(toolpath)/pmk/coffmk -i $< -o $@ -dblevel 15 -dbmask 255
 
 embed.o: embed.asm test.prg
-	@ $(asm) -fcoff $< -o $@
+	@ $(asm) -f$(objformat) $< -o $@
 
 clean: modclean
 	@ $(clean_backup)

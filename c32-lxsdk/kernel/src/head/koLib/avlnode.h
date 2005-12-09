@@ -11,4 +11,8 @@ struct avlNode{
   char data[0];            //!< start of datas ...
 };
 
+#define AVL_SEARCH_BIGGER 1
+#define AVL_SEARCH_SMALLER -1
+#define AVL_FOUND 0
+
 #endif

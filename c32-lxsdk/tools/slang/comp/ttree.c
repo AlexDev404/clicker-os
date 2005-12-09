@@ -3,16 +3,16 @@
 /*******************************************************************
  ** NODES & TRANSLATION TREES                                     **
  **---------------------------------------------------------------**
- ** D‚finitions & macros pour les arbres de traduction.           **
+ ** Definitions and macros for translation treesuction.           **
  **---------------------------------------------------------------**
- ** Last Change : Pype -- 18-06-00 : %% corrig‚ ds ttWalkTree     **
+ ** Last Change : Pype -- 18-06-00 : %% corrected in WalkTree     **
  ******************************************************************/
 
 memObj *ttNodeAlloc=NULL;
 FILE *output;
 tt_node *the_void_node;
 
-// Initialisation des objets m‚moire.
+// memory allocators initialization
 void ttInit(FILE *out)
 {
   enter (DBSTORE,"Initializing Translation Tree");
@@ -25,7 +25,7 @@ void ttInit(FILE *out)
 
 
 // construire un noeud d'arbre de traduction.
-// token: ‚l‚ment de grammaire correspondant
+// token: element de grammaire correspondant
 // type:  MODEL,STANDARD,...
 // les arguments suivants d‚pendent du type.
 //---------------------------------------------------------
@@ -86,7 +86,7 @@ tt_node *ttMakeNode(ushort token,tt_node_type type,...)
 
 
 // destructeur de noeuds.
-// d‚truit r‚cursivement ses frŠres et enfants s'il en a.
+// detruit recursivement ses freres et enfants s'il en a.
 void ttFreeNode(tt_node *me)
 {
   enter(DBSTORE,"ttNode::~ttNode");
@@ -97,7 +97,7 @@ void ttFreeNode(tt_node *me)
   leave();
 }
 
-// renvoyer le refø noeud fils. (0 pour le fils le + … gauche)
+// renvoyer le ref noeud fils. (0 pour le fils le + a gauche)
 tt_node *ttHeirRef(tt_node *me, int ref)
 {
   tt_node *ret;
@@ -129,7 +129,7 @@ void ttNodeDump(tt_node *root,int depth)
     case TT_NONE:
     case TT_STANDARD:
       sign("found standard node @ %x\n",root);
-      // rien … construire -> renvoyer les fils dans l'ordre.
+      // nothing to build: return sons in order.
       sign("walking sons\n");
       if (root->heir) ttNodeDump(root->heir,depth-1);
       sign("walking siblings\n");
@@ -165,8 +165,7 @@ void ttNodeDump(tt_node *root,int depth)
     leave();
   }
 }
-// Parcourir complŠtement l'arbre et ‚crire le texte g‚n‚r‚ dans 
-// le fichier de sortie.
+// Walks the whole tree and dumps the result in the output file.
 void ttWalkTree(tt_node *root)
 {
   enter(DBWALK,"ttWalkTree");
@@ -176,7 +175,7 @@ void ttWalkTree(tt_node *root)
   case TT_STANDARD: {
     tt_node *sons;
     sign("found standard node @ %x\n",root);
-    // rien … construire -> renvoyer les fils dans l'ordre.
+    // nothing to build -> return sons in order
     sign("walking sons\n");
     for(sons=root->heir;sons;sons=sons->sibling)
       ttWalkTree(sons);

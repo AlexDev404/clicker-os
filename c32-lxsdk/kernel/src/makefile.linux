@@ -1,25 +1,31 @@
+# -*- makefile -*-
 # kernel/src/
-cc=gcc
-ld=ld
+cc=$(CC)
+ld=$(LD)
 asm=nasm -d__NO_UNDERSCORE__
+
+EXE_SUFFIX=
 
 srcpath=$(CLICKER)/kernel
 toolpath=$(CLICKER)/tools
+apipath=$(CLICKER)/kernel/src/head/api
 
-filter=$(toolpath)/misc/depfiltr
-filter2=$(toolpath)/misc/dpfiltr2
-mkinit=$(toolpath)/misc/mkinit
-verfltr=$(toolpath)/misc/verfltr
+depend=$(toolpath)/misc/depend.pl
+
 rm=$(RM)
-clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map
+clean_backup=$(RM) *~ ; $(RM) a.out ; $(RM) *.o ; $(RM) *.map ; $(RM) .*.o .*.c .*.d
 objformat=elf
 bin=$(CLICKER)/kernel/bin
-extracflags=#-DOBJECT_FORMAT_COFF
+disk=$(CLICKER)/kernel/disk
+extracflags=$(C32TARGET) #-DOBJECT_FORMAT_COFF
 cat=cat
-slang=$(toolpath)/slang/slang
-#bin/slang
-slangfilter=$(toolpath)/misc/slangflt
+
+pppfilter=grep "^\#\!" --files-with-matches
+ppp=$(toolpath)/misc/ppp.pl
 slangflags=
 makeall=for i in $(SUBDIRS); do $(MAKE) -C $$i all; done
 cleanall=for i in $(SUBDIRS); do $(MAKE) -C $$i clean; done
 versionId=$(CLICKER)/kernel/version.id
+progmk=$(toolpath)/pmk/progmk
+
+include $(srcpath)/src/makefile.any

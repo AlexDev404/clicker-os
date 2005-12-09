@@ -1,0 +1,28 @@
+<!-- -*- html -*- -->
+<info title="user mode programs">
+    <topic title="compiling">
+      <gfx box="file">
+	[.O]_"the object file (coff or elf)"
+	-/>@"progmaker"
+	[.PRG]_"Clicker PROGram"-/>
+      </gfx>
+      
+      the user program must have _start symbol that defines the entry point.
+    </topic>
+    <topic title="embedding a user program in a kernel module">
+      The first user-level test programs use that silly approach to load
+      the program together with a kernel module that will spawn a process
+      for it.
+      
+      <gfx>
+	v[usertest.c __ 
+	  [system.resource-class.uts2 __ "concreate()" "print()" "getuptime()"];
+	  [fakeFile __ "read()"]@" extends systemImageClass";
+	  [prog_data]
+	]
+      </gfx>
+
+      A instance of the sfsFileImage (as it would have been return by SFSopen)
+      is forged, using the bytes from embedded .prg to access
+    </topic>
+</info>

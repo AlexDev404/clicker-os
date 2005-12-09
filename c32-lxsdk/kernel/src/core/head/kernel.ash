@@ -30,7 +30,7 @@ Cglobal gdtr
 
 ; -- miscellaneous -----------------------------------------------
 global DbCd
-global HexTable
+Cglobal HexTable
 global pgFlag
 
 ;=================================================================
@@ -56,7 +56,7 @@ Cextern gdtr
 
 ; -- miscellaneous -----------------------------------------------
 extern DbCd
-extern HexTable
+Cextern HexTable
 extern pgFlag
 %endif
 

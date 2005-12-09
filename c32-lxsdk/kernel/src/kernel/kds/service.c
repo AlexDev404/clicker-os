@@ -9,7 +9,7 @@
  **   Service::addServer(Server, Definition)               kdsAddServer **
  **   Service::delServer(name)                          kdsRemoveServer **
  **--> Using the service <----------------------------------------------**
- **   Service::send(nom de méthode, donnes)                     kdsSend **
+ **   Service::send(method name, data)                          kdsSend **
  **   Service::client(nom d'interface, ...)                kdsAddClient **
  **---------------------------------------------------------------------**
  ** Initial Release: Pype 03.12.00                                      **
@@ -18,18 +18,17 @@
  **              Pype 22.2.1: Removed the "open" function from ServerAdd**
  **                           Server memorize their services.           **
  ** pype 07.08.01 : added async support for SEND method                 **
+ ** pype 26.06.03 : added "KDS_DEFER_LINK" mechanism for clients        **
  *************************************************************************/
-
+@plugin "error.pl","list.pl"
 //#define __NO_DEBUG__
 
 #define __INSIDE_KDS__
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
-
-#define new() kalloc(KMEM_KDS,sizeof(kdsService))
-#define delete(x) kfree(x);
-
+#include <sys/domains.h>
+#include "noexport.h"
 
 /**** modinit ****
       {"KDS:Services",INIT_STAGE3|INIT_MEM,kdsSvcInit},
@@ -55,9 +54,6 @@ int kdsSvcInit()
  **  MANAGEMENT                                       **
  *******************************************************/
 
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) xleave(kdsService*,x)
-
 //------------------------------------------------------------------------
 //! builds a new service
 /*! \param path: the path relative to "services.*" in KDS naming system. 
@@ -67,7 +63,7 @@ int kdsSvcInit()
  *///---------------------------------------------------------------------
 kdsService *kdsSvcCtor(char *path, kdsPolicy *p) 
 {
-  kdsService *me=new();
+  kdsService *me=NULL;
   kdsNamer *target;
   char *name;
 
@@ -75,25 +71,25 @@ kdsService *kdsSvcCtor(char *path, kdsPolicy *p)
   target=kdsFindPath(kdsServices,path,&name,0);
   if (target) {
     sign("initializing\n");
+    me=kdsAlloc(target->dom,sizeof(kdsService));
+    me->dom=target->dom;
     me->name=name;
     me->servers=NULL;
-    vsetInit(&(me->interfaces),&kdsDefaultClass,0,kdsNextSize,
-	     sizeof(kdsBinding),sizeof(kdsKey),(comparer*)kdsCompareKeys);
+    vsetInit(&(me->interfaces),target->dom->vset,0,target->dom->sizeup,
+	     sizeof(kdsBinding),sizeof(kdsKey),(set_compareFct*)kdsCompareKeys);
     me->policy=p;
     sign("registering\n");
     if (kdsRegister(target,name,KDS_ATOMIC|KDSA_POINTER,(kdsValue){ptr:me}))
-      return xleave(kdsService*,me);
+      return xleave(me);
     else {
       sign("cannot registering\n");
       vsetUninit(&(me->interfaces));
     }
-  } else ("cannot find a target-namer\n");
-  delete(me);
-  errlog (KLOG_ERROR,KDSE_NOPATH,"cannot find a target-namer for service %s\n",
-	  path);
+  } else sign("cannot find a target-namer\n");
+  if (target && me) kdsFree(target->dom,me);
+  errka(KDSE_NOPATH,"cannot find a target-namer for service %s\n",path);
 }
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(X) __FAIL_DEFAULT(X)
+
 //------------------------------------------------------------------------
 //! Adds an interface to a service
 /*! Makes the binding between "name" and "itf" in the interfaces set of 
@@ -129,17 +125,20 @@ kdsInterface* kdsGetInterface(kdsService *svc, char *name, kdsShare mode)
     case KDSS_NONE: break;
     case KDSS_GETREAD: kAccessRead(&(itf->sharer)); break;
     case KDSS_RELEASEREAD: kReleaseRead(&(itf->sharer)); break;
-    case KDSS_GETWRITE: kAccessWrite(&(itf->sharer)); break;
+    case KDSS_GETWRITE: 
+      /*      log(KLOG_DEBUG,0,"(wr)itf: {okread=%i, okwrite=%i, reading=%i, writing=%i}",
+	      itf->sharer.okread.cnt, itf->sharer.okwrite.cnt,
+	      itf->sharer.readers, itf->sharer.writing);
+      */
+      kAccessWrite(&(itf->sharer)); break;
     case KDSS_RELEASEWRITE: kReleaseWrite(&(itf->sharer)); break;
     default: 
       log(KLOG_WARNING,0,"unknown access mode :(\n");
     }
     sign("ok.\n");
-    leave();
-    return itf;
+    return xleave(itf);
   }
-  leave();
-  return NULL;
+  return xleave(NULL);
 }
 
 //------------------------------------------------------------------------
@@ -158,7 +157,7 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
   enum kdsError errn=KDSE_OK; // the error code for throw() & catch:
   koList *newz=NULL;         // list of brand-new interfaces
   koList *names=NULL,*work;  // list of new-interned names
-  char *interned;            // last interned name
+  char *interned=NULL;            // last interned name
 
   enter(DBKDS,"service::addServer");
 #ifdef __PARANOIA__
@@ -170,9 +169,9 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     
     sign("checking interface %s\n",def->interface.name);
     anykey();
-    if (itf=kdsGetInterface(svc,def->interface.name,KDSS_GETWRITE)) {
+    if ( (itf=kdsGetInterface(svc,def->interface.name,KDSS_GETWRITE)) ) {
       int i;
-      sign("interface exists, checking methods");
+      sign("interface exists, checking methods (%i), ",itf->nbmethods);
       anykey();
       def->interface.ptr=itf;
       if (itf->nbmethods!=def->nbmethods)
@@ -191,13 +190,17 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       sign("defining new interface %s\n",def->interface.name);
       anykey();
       itf=kdsInterfaceCtor(def->nbmethods,NULL);
+      itf->pname=def->interface.name;
       newz=lCons(itf,newz); 
-      // on construit une liste des interface 
-      // pour pouvoir les retirer en cas d'erreur.
-      sign("adding methods");
+
+      /** we build a list of interfaces
+       *  so that we can remove them in case of error.
+       */
+      sign("adding methods, ");
       anykey();
       for (mth=def->methods,i=0;i<def->nbmethods;i++,mth++) {
-	if (mth->id.no=kdsAddMethod(itf,interned=kdsIntern(mth->id.name))) {
+	interned=kdsIntern(svc->dom,mth->id.name);
+	if ( (mth->id.no=kdsAddMethod(itf,interned)) ) {
 	  names=lCons(interned,names);
 	  sign(".");
 	  anykey();
@@ -206,14 +209,15 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
       }
       sign("ok\nnow adding interface into service");
       anykey();
-      if (!kdsAddInterface(svc,interned=kdsIntern(def->interface.name),itf))
+      interned=kdsIntern(svc->dom,def->interface.name);
+      if (!kdsAddInterface(svc,interned,itf))
 	throw(KDSE_BUILD);
       def->interface.ptr=itf;
-      sign("validating all symbols up to here");
+      sign("validating all symbols up to here, ");
       anykey();
-      kdsValidate(interned);
+      kdsValidate(svc->dom,interned);
       for (work=names;work;work=lCdr(work)) {
-	kdsValidate(lCar(work));
+	kdsValidate(svc->dom,lCar(work));
 	sign(".");
 	anykey();
       }
@@ -224,31 +228,25 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
   }
  catch:
   //---------------------------------------------------------------------
-  // pour bien faire, les différentes actions ne devraient pas générer
-  // "error(...), mais plutôt définir un code d'erreur qui pourrait être
-  // récupéré ici (retirer les interfaces aujoutées pour rien).
+  // the actions above should not generate an error(...) but rather set an
+  // error code that can be looked up here (in order to remove interfaces
+  // that have been added so far.
   //---------------------------------------------------------------------
   switch (errn) {
   case KDSE_METHODSCOUNT:
-    sign("invalid methods count");
+    sign("invalid methods count! ");
     anykey();
     break;
   case KDSE_BUILD:        
-    sign("cannot build interface");
+    sign("cannot build interface! ");
     anykey();
     break;
   case KDSE_BADMETHOD:    
-    sign("unknown method");
+    sign("unknown method! ");
     anykey();
     break;
   case KDSE_OK: {
     kdsImplement *imp=NULL;
-#ifdef __EARLY_OPENING_SERVERS__
-    sign("everything okay. Activating server (%x)...",me->open);
-    anykey();
-    if (me->open) me->open();
-    sign("activated\n");
-#endif    
     for (def=implementations;def->interface.ptr;def+=(def->nbmethods+1)) {
       sign("building implementation for %x...",def->interface.ptr);
       anykey();
@@ -273,21 +271,21 @@ kStatus kdsAddServer(kdsService *svc, kdsServer *me,
     return intleave(SUCCESS);
   }
   default:
-    sign("unexpected error");
+    sign("unexpected error! ");
     break;
   }
   {
     kdefImplement *k=NULL;
-    koList *kill;
+    //    koList *kill;
     sign("releasing write locks...\n");
     for (k=implementations;k->interface.name && k!=def;k+=(k->nbmethods+1))
       kReleaseWrite(&(k->interface.ptr->sharer));
     sign("no way to delete interfaces :(\n");
     lDiscard(newz);
-    sign("discarding all symbols up to here");
-    kdsDiscard(interned);
+    sign("discarding all symbols up to here ");
+    if (interned) kdsDiscard(svc->dom,interned);
     for (work=names;work;work=lCdr(work)) {
-      kdsDiscard(lCar(work));
+      if (lCar(work)) kdsDiscard(svc->dom,lCar(work));
       sign(".");
     }
     lDiscard(names);
@@ -339,7 +337,7 @@ void kdsRemoveServer(kdsService* me, char* server)
     sign("discarding list...\n");
     lDiscard(srv->implements);
     sign("deleting descriptor...\n");
-    kdsServerDtor(srv);
+    kdsServerDtor(me->dom,srv);
   }
   leave();
 }
@@ -356,6 +354,11 @@ void kdsRemoveServer(kdsService* me, char* server)
  *  memory 
  *  \ingroup kds
  *///------------------------------------------------------------------------
+#ifdef __KDS_SERVER_INSTANCE__
+/*! The policy has the ability of returning several private info/implementations
+ *  through the help of the "nxt" pointer.
+ */
+#endif
 kdsError kdsSend(kdsService *svc, char *code, void *msg)
 {
   kdsInterface *itf=NULL;
@@ -367,26 +370,27 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
   else {
     mthdname++;
     sign("retrieving interface \"%s\"...\n",code);
-//    anykey();
-    if(itf=kdsGetInterface(svc,code,KDSS_GETREAD)) {
-
+    if( (itf=kdsGetInterface(svc,code,KDSS_GETREAD)) ) {
+      void *prvnfo=NULL;
+      void *nxt=NULL;
       int nb=kdsGetMethod(itf,mthdname);
-      kdsImplement *imp=svc->policy->send(itf->implist,msg,nb);
-      sign("sending message to interface %x, implementation %x, method %i\n",
-	   itf,imp,nb);
-      if(nb && imp) {
-	if (!(imp->messages))
-	  errn=(imp->methods[nb]((void*)imp->methods[0],msg));
-	else {
-	  struct kMsg m={0,{imp->methods[nb],msg,imp->methods[0]}};
-	  sign("delegating call to queue %x\n",imp->messages);
-	  kmsgPut(imp->messages,&m,NULL);
-	}
-      } else errn=KDSE_NOMETHOD;
+      do {
+	kdsImplement *imp=svc->policy->send(itf,msg, &prvnfo, &nxt);
+	sign("sending message to interface %x, implementation %x, method %i\n",
+	     itf,imp,nb);
+	if(nb && imp) {
+	  if (!(imp->messages))
+	    errn=(imp->methods[nb](prvnfo,msg));
+	  else {
+	    struct kMsg m={0,{imp->methods[nb],msg,prvnfo}};
+	    sign("delegating call to queue %x\n",imp->messages);
+	    kmsgPut(imp->messages,&m,NULL);
+	  }
+	} else errn=KDSE_NOMETHOD;
+      } while (nxt);
       sign("releasing access\n");
       kReleaseRead(&(itf->sharer));
-      //    return intleave(err);
-    } else errlog(KLOG_WARNING,KDSE_NOENT,"cannot find interface %s",code);//return intleave(KDSE_NOENT);
+    } else errlog(KLOG_WARNING,KDSE_NOENT,"cannot find interface %s",code);
   }
   if (errn!=KDSE_OK)
      log(KLOG_WARNING,errn,"kdsSend error %x processing %s.%s(%x)",
@@ -394,6 +398,35 @@ kdsError kdsSend(kdsService *svc, char *code, void *msg)
 
   seterrno(errn);
   return intleave(errn);
+}
+
+//-------------------------------------------------------
+//! this is an alternate constructor for clients.
+/*! the client is created according to the interface,
+ *  but the actual linking (i.e. client::refresh) is
+ *  delayed until one of the client's function is called.
+ *///----------------------------------------------------
+kdsClient *kdsLazyClient(kdsService *svc,char *interface, char **names,
+			 kdsProcPtr **tbl)
+{
+  kdsClient *me=NULL;
+  kdsInterface *itf=NULL;
+  
+  enter(DBKDS,"service::addLazyClient");
+ 
+  sign("retrieving interface...\n");
+  if( (itf=kdsGetInterface(svc, interface, KDSS_GETREAD)) ) {
+    sign("got interface @%x\n",itf);
+    sign("building Client.\n");
+    if (!tbl) {
+      int nbmth=itf->nbmethods;
+      tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
+    }
+    me=kdsClientCtor(svc->dom,itf,names,tbl);
+    if (me) me->stat=KDSC_DEFERRED;
+    kReleaseRead(&(itf->sharer));
+  }
+  return xleave(me);
 }
 
 
@@ -416,28 +449,224 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
 {
   kdsClient *me=NULL;
   kdsInterface *itf=NULL;
-  kdsImplement *imp=NULL;
+  //  kdsImplement *imp=NULL;
   enter(DBKDS,"service::addClient");
 
   sign("retrieving interface...\n");
-  if(itf=kdsGetInterface(svc, interface, KDSS_GETREAD)) {
+  if( (itf=kdsGetInterface(svc, interface, KDSS_GETREAD)) ) {
 
     sign("got interface @%x\n",itf);
     sign("building Client.\n");
     if (!tbl) {
-	int nbmth=itf->nbmethods;
-	tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
+      int nbmth=itf->nbmethods;
+      tbl=kalloc(KMEM_KDS,sizeof(void*)*(nbmth+1));
     }
-    me=kdsClientCtor(itf,names,tbl);
+    me=kdsClientCtor(svc->dom,itf,names,tbl);
 
     sign("registering...");
-    if (kdsClientRefresh(me))
+    if (kdsClientRefresh(me) || me->stat==KDSC_DEFERRED)
       sign("ok\n");
     else {
-        kdsClientDtor(me);
-        me=NULL;
+      kdsClientDtor(svc->dom,me);
+      me=NULL;
     }
     kReleaseRead(&(itf->sharer));
   }
-  return xleave(kdsClient*,me);
+  return xleave(me);
 }
+
+/*--------------------------------------------------------------------
+  service management: "system.policy.broadcast"
+  the broadcast policy transmits messages from 'kdsSend' to all 
+  servers. For other matters, it behaves just like 'default'.
+  Servers know whether they're selected by 'connected' clients
+  by listening to 'sleep' and 'wakeup' events.
+  --------------------------------------------------------------------*/
+
+static kdsImplement* _broadSendMsg(kdsInterface *itf, void *msg,
+				   void **tgt, void **next)
+{
+  @list(kdsImplement*) ilist=itf->implist;
+  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
+  anykey();
+  if (next && *next) {
+    /* note, we shouldn't be called with *next=NULL! */
+    ilist=*next;
+    *next=cdr ilist;
+  } else {
+    *next=NULL;
+  }
+  if (tgt) *tgt=NULL;
+  
+  return xleave((ilist)?ilist[0]:NULL);
+}
+
+
+
+/*-------------------------------------------------------------------
+  service management: "system.policy.default"
+  the default policy always uses the last registered server and
+  supports no server-private data.
+  -------------------------------------------------------------------*/
+static kdsImplement* _defSendMsg(kdsInterface *itf, 
+				 void *msg, void **tgt, void **next)
+{
+  koList *ilist=itf->implist;
+  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
+  anykey();
+  if (tgt) *tgt=NULL;
+  if (next) *next=NULL;
+  return xleave((kdsImplement*)((ilist)?ilist->data:NULL));
+}
+
+
+static koList* _defInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"DefaultPolicy::insert");
+  anykey();
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    imp->srvr->sleep(imp);
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  }
+  return xleave(lCons(item,ilist));
+}
+
+static koList* _defRemove(koList *ilist, kdsImplement *item)
+{
+  koList *p, *q;
+  enter(DBKDS|DBMISC,"DefaultPolicy::remove");
+  sign("searching");
+  for (p=ilist,q=NULL;p && p->data!=item;q=p,p=p->next)
+    sign(".");
+  sign("done\n");
+  anykey();
+
+  if (p) {
+    kdsImplement *i=(kdsImplement*)p->data;
+    kdsClient *x;
+    sign("making server \"%s\"asleep\n",i->srvr->name);
+    anykey();
+    i->srvr->sleep(i);
+    sign("sending update message to clients");
+    for (x=i->clients; x; x=x->next) {
+      x->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    if (q) q->next=p->next;
+    else {
+      ilist=p->next;
+      if (p->next) {
+	i=(kdsImplement*) p->next->data;
+	i->srvr->wakeup(i);
+      }
+    }
+  }
+  anykey();
+  return xleave(ilist);
+}
+
+static kdsImplement* _defSelect(kdsInterface *itf, kdsClient *ignored)
+{
+  koList *ilist=itf->implist;
+  kdsImplement *available=(ilist?ilist->data:NULL);
+  enter(DBMISC|DBKDS,"DefaultPolicy::select");
+  anykey();
+  return xleave(available);
+}
+
+
+/*-------------------------------------------------------------------
+  service management: "system.policy.update"
+  the 'update' policy always uses the last registered server and
+  supports no server-private data.
+  However, it gives the current implementation table to the new
+  server, so that it can update its missing methods.
+  -------------------------------------------------------------------*/
+
+static koList* _updInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"UpdatePolicy::insert");
+  anykey();
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    if (!((kdsUpdateWakeup*)(item->srvr->wakeup))(item,imp)) 
+      return xleave(ilist);
+
+    imp->srvr->sleep(imp);
+
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  } else {
+    if (!((kdsUpdateWakeup*)item->srvr->wakeup)(item,NULL))
+      return xleave(ilist);
+  }
+  return xleave(lCons(item,ilist));
+}
+
+static koList* _updRemove(koList *ilist, kdsImplement *item)
+{
+  koList *p, *q;
+  enter(DBKDS|DBMISC,"UpdatePolicy::remove");
+  sign("searching");
+  for (p=ilist,q=NULL;p && p->data!=item;q=p,p=p->next)
+    sign(".");
+  sign("done\n");
+  anykey();
+
+  if (p) {
+    kdsImplement *i=(kdsImplement*)p->data;
+    kdsClient *x;
+    sign("making server \"%s\"asleep\n",i->srvr->name);
+    anykey();
+    i->srvr->sleep(i);
+    sign("sending update message to clients");
+    for (x=i->clients; x; x=x->next) {
+      x->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    if (q) q->next=p->next;
+    else {
+      ilist=p->next;
+      if (p->next) {
+	i=(kdsImplement*) p->next->data;
+	i->srvr->wakeup(i,(p->next->next)?p->next->next->data:NULL);
+      }
+    }
+  }
+  anykey();
+  return xleave(ilist);
+}
+
+
+
+kdsPolicy defaultPolicy={
+  _defSendMsg,_defInsert,_defRemove,_defSelect
+};
+
+kdsPolicy updatePolicy={
+  _defSendMsg,_updInsert,_updRemove,_defSelect
+};
+
+kdsPolicy broadcastPolicy={
+  _broadSendMsg,_defInsert,_defRemove,_defSelect
+};

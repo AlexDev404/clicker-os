@@ -9,18 +9,6 @@ Cglobal irqHandlers
 Cglobal excHandlers
 
 ;---------------------------------------------------------------------------
-; should be obsolete - see interrpt.c
-;---------------------------------------------------------------------------
-bitfield IRQ,_ACTIVE,_BLOCK
-
-struc irq_handler
-.code:	resd 1
-.data:	resd 1
-.flags:	resd 1
-.next:	resd 1
-endstruc
-
-;---------------------------------------------------------------------------
 ; macro for IRQ-type interrupt.
 ; The _processIrqList() function may assume that all GENERAL registers are 
 ; saved as well as the data segment DS and GS.
@@ -73,27 +61,27 @@ intable dd exc0,exc1,exc2,exc3,exc4,exc5,exc6,exc7,exc8,exc9,exca,excb,excc
 %rep 17
 	dd int_unexp
 %endrep
-; hardware interrupts
+; hardware interrupts from 0x20 to 0x2f
 	dd TIMER,KEYBOARD,irq2,irq3,irq4,irq5,irq6,irq7,irq8,irq9,irqa
 	dd irqb,irqc,irqd,irqe,irqf
 ; System Programming Interface
+;;; V86 monitor at 0x30
+;;; resource invokation at 0x31 (remote)
+;;; end-of-event at 0x32
+
+	
 %ifdef __VIRTUAL__
 	dd callv86sys
 %else
 	dd int_ntsup
 %endif
-%ifdef __EXTERNAL_SPI__
-%rep 5
+	dd int_ntsup
+%ifdef __USING_EVENTS__
+	dd event_resume
+%else
+	dd int_ntsup
+%endif
+%rep 13
 	dd int_ntsup
 %endrep
-%else	
-	dd _processSyscall,spi_MemObj,spi_FileSys,spi_Process
-	dd spi_Ress
-%endif	
-%rep 10
-	dd int_ntsup
-%endrep
-; Application Programming Interface
-;%rep 16
-;	dw int_ntsup
-;%endrep
+

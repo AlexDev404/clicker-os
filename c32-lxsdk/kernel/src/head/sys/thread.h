@@ -1,14 +1,19 @@
 /*******************************************************************
  ** Structure For Clicker Threads
- **---------------------------------------------------------------**
-
+ ** 
+ ** This is the main part of multithreading definitions :
+ **  - kThread : is the structure that actually holds the threads 
+ **              variables.
+ **  - kThreadState : tells the state in which the thread is.
+ **
+ **----------------------------------------------------------------**
+ ** Initial Release : pype @ a long time ago.                      **
+ ** Last Change : Pype @ 21.06.03 : making EVENTS and XLR8 default **
+ ** pype - 28.01.04 : transfer hydeContext along threadKill, etc.  **
  *******************************************************************/
 
 #ifndef __THREAD_H
 #define __THREAD_H
-
-#define __USE_EVENTS__
-#define __XLR8__
 
 #ifdef __IA32__
 #include <x86/tss.h>
@@ -21,10 +26,19 @@
 #include <sys/process.h>
 #include <sys/mutex.h>
 #include <koLib/avlnode.h>
+#include <sys/ports.h>
 
-#define SYS_TSS 0x38    //!< TSS used when initializing. (known by SOS)
-#define TRASH_TSS 0x40  //!< TSS to be used for special actions when the effective TSS must not be modified (known as the Trash TSS).
 #define DBTSS 8192
+//! tells the state in which the thread is, i.e. if it's eligible for CPU.
+/*! in addition to the "pure state" information (through KT_STATEMASK),
+ *  we also have events information and a few extra flags
+ *<pre>
+ *           8   7   6   5   4   3   2   1   0
+ *  +--//--+---+---+---.---v---v---+---v---v---+
+ *  |XX  XX|own|KIL|XXX XXX| events|  state    |
+ *  +--//--+---+---+-------+-------+-----------+
+ *</pre>
+ */
 typedef enum kThreadState {
   KT_BUILDING, //!< the thread is under construction, it cannot be activated
   KT_READY,    //!< the thread is waiting for a CPU.
@@ -34,11 +48,10 @@ typedef enum kThreadState {
   /*!< that state is used when you want to keep informations about killed 
     thread, for instance for debugging purposes
   */
+  KT_URGENT,   //!< thread executing as "emergency"
   KT_STATEMASK=7, //!< mask that only keep the thread state
-  KT_NOEVENT=0,  //!< no event is pending
-  KT_PENDINGEVENT=8, //!< some events wait to be processed by the thread
-  KT_PROCESSINGEVENT=16, //!< we're processing some events.
-  KT_EVENTMASK=24,
+
+
   KT_KILLING=128, //!< the thread should kill itself asap.
   /*!< this flag is set when a threadKill() attempt is blocked by the shield
    * mechanism. It's read at each threadUnshield() to re-trigger the kill 
@@ -59,7 +72,6 @@ typedef word threadID_t;
 typedef kStatus (ktResumer)(void*,struct kThread*);
 
 
-
 //----------------------------------------------------------------------------
 //! thread descriptor.
 /*! 
@@ -67,7 +79,7 @@ typedef kStatus (ktResumer)(void*,struct kThread*);
  * The thread contains 
  * - identification informations (ID, pointers in the process set of threads)
  * - scheduler informations (queueing, quantum, ...)
- * - events processing informations (if __USE_EVENTS__ defined)
+ * - events processing informations
  * - pointers to some related resources like process structure, glocals, etc.
  * - a place to store the CPU context (if __XLR8__ defined)
  *///-------------------------------------------------------------------------
@@ -76,18 +88,17 @@ typedef struct kThread {
   /*! this _MUST_ be the first field due to AVL organisation.
    */
   struct avlNode _avl_pointers; 
-#ifndef __XLR8__
-  word id;      //!< TSS selector.
-#else
-  threadID_t id; //!< thread identifier. Highest bit is for TSS owner encoding
-  /*!< it's used as a key in the process' set (and thus offers a TSS-to-kThread
+
+  //! thread identifier. Highest bit is for TSS owner encoding
+  /*! it's used as a key in the process' set (and thus offers a TSS-to-kThread
     mapping). Complete thread identifier will be <pid>.<tid>. This offers us
     up to 65536 threads per process.
   */
-#endif
+  threadID_t id; 
+
 
   //--- identification ---------
-  int pid;                     //!< PID of the owner process
+  kPid pid;                     //!< PID of the owner process
   kProcess *pnfo;              //!< infos structure for the owner process.
   struct kGlocals *glocals;    //!< localize user-level glocals, USS-relative
   struct sysGlocals *sg;       //!< localize system glocals.
@@ -95,17 +106,19 @@ typedef struct kThread {
   struct moObject *ustack;   //!< memory object controlling the main stack
   struct moObject *sstack;   //!< memory object controlling the system stack
   ia32Tss *ptrTss;           //!< pointer to the actual TSS structure.
-  word stack;    //!< segment selector for the "main" stack.
 
-#ifdef __XLR8__
-  /*!< watch out: the TSS of a thread is likely to be changed everytime a 
+  //! segment selector for the "main" stack.
+  /*! watch out: the TSS of a thread is likely to be changed everytime a 
    *   stack or task switch occurs, so that it reflects the effective TSS that
    *   actually runs the thread.
    */
+  word stack;
+
+  //--- XLR8 additionnal fields.
   kCpuCtx cpuState;           //!< stored cpu state.
   word TSS_ID;               //!< identifier of the actual TSS.
-#endif
 
+  unsigned sched_stat_save;  //!< we need this in schedAccess :-/
 
 
   //--- dispatching ------------
@@ -117,14 +130,14 @@ typedef struct kThread {
   int shield;			//!< protection level against threadKill()s
   struct kDispatcher *dispatch; //!< processor running the thread
 
-#ifdef __USE_EVENTS__
-  //--- events -------------
-  struct eRequest *e_incoming; //!< events waiting for decoding.
-  struct kThread *e_prev, *e_next;
-  struct ePending *e_pending; //!< events waiting for processing
-  byte e_level; //!< current level of events handling (kind of priorities)
-  kMutex e_lock; //!< synchronize access to the events list
-#endif
+  int schedvars[4];             //!< for nice level, dynamic priorities & stuff.
+
+  //--- message passing --------
+  unsigned replyPort;
+  struct kHolder mbox;
+  
+  floatCpuState *floatState;
+
 } kThread;
 
 
@@ -185,37 +198,29 @@ typedef struct ktInit {
 
 
 enum kThreadError {
-  KTE_CODE=KERR_PROC,  //!< code segment is not valid
+  KTE_CODE=PERR_THREAD,  //!< code segment is not valid
   KTE_TSS,             //!< no more selectors to make a TSS.
 };
 
 
-#ifndef __MODULE_HELPER__
-extern struct kdsClient* SchedulerClient;
-#ifndef __MODULE__
-void farCall(dword offset, word segment);
+void threadTerminate(kThread *me);
 kThread *threadCreate(kProcess *pnfo,void *entry,
 		      ktFlags present, ktInit *params);
 void threadShield();
 void threadUnshield();
-kStatus threadKill(threadID_t id);
-#endif
-#endif
-enum scheduler_methods{
-  S_ACTIVATE=1,S_SUSPEND,S_RESCHED
-};
-#define threadActivate(kTh) kdsInvoque(SchedulerClient,S_ACTIVATE,kTh)
-#define threadSuspend() kdsInvoque(SchedulerClient,S_SUSPEND,NULL)
-#define threadSuspendAny(kTh) kdsInvoque(SchedulerClient,S_SUSPEND,kTh)
-#define threadResched() kdsInvoque(SchedulerClient,S_RESCHED,NULL)
+kStatus threadKill(threadID_t id,hydeContext *hc);
+
+#define threadSuspend() __SYS__SCHEDULER_DEFAULT_PREFIX(SuspendAny)(NULL)
 typedef void (threadEntryPoint)();
 typedef kThread *(threadCtor)(threadEntryPoint *entry);
+kStatus threadContext(kProcess *pnfo, arch_CpuState *to, int extra);
+
 #ifdef __KDS_H
 #define threadTemplate(str) ((threadCtor*) _kds_("system.templates.thread",str).ptr)
 #endif
+
 #ifdef __MULTIPROCESSORS_SUPPORT__
-#define threadSetFlag(th,flag) \
-asm volatile("lock; orl %1,%0"::"m"(th->stat),"g"(flag))
+#define threadSetFlag(th,flag) asm volatile("lock; orl %1,%0"::"m"(th->stat),"g"(flag))
 #else
 #define threadSetFlag(th,flag) (th)->stat|=flag
 #endif

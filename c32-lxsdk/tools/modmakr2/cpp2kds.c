@@ -12,10 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 #define AUTOSIZE 0
-#include <global.h>
-#include <list.h>
-#include <modmaker.h>
-#include <kdsdef.h>
+#include "global.h"
+#include "list.h"
+#include <sys/kdsdef.h>
+#include "modmaker.h"
+
 
 #define MAX_PATH_LEN 256
 #define MAX_SYM_LEN 256
@@ -46,7 +47,7 @@ char *tank;
 /** install a name within the namespace tree.
  *  we directly use PATH to get the name.
  */
-void nsInsert(nstree* parent, int lvl, coffSymTable *symbol)
+void nsInsert(nstree* parent, int lvl, SymTable *symbol)
 {
   nstree *t;
   if (lvl) {
@@ -92,7 +93,7 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
   char *replace;
   if (!t) return writeTo;
 
-  *(writeTo++)=(kdefSyms){KDSX_GROUP, offset + tank_offset};
+  *(writeTo++)=(kdefSyms){KDSX_GROUP, (void*)offset + tank_offset};
   for(replace=t->name;*replace;replace++) 
     if (*replace=='$') *replace='-';
 
@@ -102,9 +103,9 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
   for (syms=t->symbols;syms;syms=lCdr(syms)) {
     koList *__sym=(koList*) lCar(syms);
     char *name=(char*)lCar(__sym);
-    coffSymTable *symbol=(coffSymTable*) lCdr(__sym);
+    SymTable *symbol=(SymTable*) lCdr(__sym);
     sign("%s ",name);
-    *(writeTo++)=(kdefSyms){KDSX_SYMPORT, offset + tank_offset, symbol->relocs};
+    *(writeTo++)=(kdefSyms){KDSX_SYMPORT, (void*)offset + tank_offset, (void*)symbol->relocs};
     for(replace=name;*replace;replace++) 
       if (*replace=='$') *replace='-';
     strcpy(tank+tank_offset,name);
@@ -122,33 +123,33 @@ kdefSyms* nsWalk(nstree* t, kdefSyms *writeTo, ulong offset)
 /*! oh, well, for the same price, let's walk the tree, etc.
  *  just returns the address of the automatic imports.
  */
-ulong nsProcess(coffSectionInfo *link, coffsummary *sum) 
+ulong nsProcess(SectionInfo *link, summary *sum) 
 {  
   void *data;
   ulong entry;
   kdefSyms* walked;
 
-  if (tank_size!=0 || nsentries!=0)
-
-  data=calloc(1,link->size + tank_size + (nsentries+1)*sizeof(kdefSyms));
-  memcpy(data,link->data, link->size);
-  entry = link->size;
-  walked=(void*)(data + link->size);
-  tank=(char*)(data + link->size + (nsentries+1)*sizeof(kdefSyms));
-  *((kdefSyms*)nsWalk(nsroot.subs,walked,
-		      link->base+link->size + (nsentries+1)*sizeof(kdefSyms)))
-    =(kdefSyms){KDSX_END};
-
-  link->data=data;
-
-  ((kdefModule*)(link->data + (sum->entry-link->base)))->autosyms=
-    link->size+link->base+App.target;
-  link->relocs=lCons(sum->entry + 7*sizeof(ulong), link->relocs);
-  link->nbreloc++;
-  link->size+=(tank_size + (nsentries+1)*sizeof(kdefSyms));
-
-  
-  return entry;
+  if (tank_size!=0 || nsentries!=0) {
+    data=calloc(1,link->size + tank_size + (nsentries+1)*sizeof(kdefSyms));
+    memcpy(data,link->data, link->size);
+    entry = link->size;
+    walked=(void*)(data + link->size);
+    tank=(char*)(data + link->size + (nsentries+1)*sizeof(kdefSyms));
+    *((kdefSyms*)nsWalk(nsroot.subs,walked,
+			link->base+link->size + (nsentries+1)*sizeof(kdefSyms)))
+      =(kdefSyms){KDSX_END};
+    
+    link->data=data;
+    
+    ((kdefModule*)(link->data + (sum->entry-link->base)))->autosyms=
+      (void*)link->size+link->base+App.target;
+    link->relocs=lCons(sum->entry + 7*sizeof(ulong), link->relocs);
+    link->nbreloc++;
+    link->size+=(tank_size + (nsentries+1)*sizeof(kdefSyms));
+    
+    
+    return entry;
+  } else return 0;
 }
 
 
@@ -170,7 +171,7 @@ char *ComputeDepth(char* input, int* depth) {
 
 /*! better suited to __<depth>(<size><namespace-path-item>)*$<name>)
  */
-kStatus extern_convert(char *name, coffSymTable *symbol)
+kStatus extern_convert(char *name, SymTable *symbol)
 {
   int depth,i,len;
   char *trail;
@@ -219,22 +220,32 @@ kStatus extern_convert(char *name, coffSymTable *symbol)
  *  "_name__<depth>(<size><namespace-path-item>)*".
  * \see extern_convert
  */
-kStatus convert(char *name, coffSymTable* symbol)
+kStatus convert(char *name, SymTable* symbol)
 {
-  char *trail, *tmp;
+  char *trail, *tmp,*recover=NULL;
   int depth,i;
   enter(DBSTRINGS,"C++ -> KDS converter");
   
   sign("looking for the base symbol name");
   if (App.dosSymbols) name++;
-  for (trail=name;trail && (tmp=strstr(trail,"__")); trail=tmp?tmp+2:NULL) 
-    sign(".");
-  if (!trail) goto fail;
-  if (trail==name) return extern_convert(name,symbol);
-  path[0]=strncpy(calloc(trail-name-1,1),name,trail-name-2);
-  sign("basename [%s]",path[0]);
-
+  
+  if (!App.dosSymbols && (trail=strchr(name,'.'))) {
+    sign("detected Linux-encoded _<base>.<name> format\n");
+    *trail=0;
+    recover=trail;
+    path[0]=strcpy(calloc(strlen(trail+1)+1,1),trail+1);
+    trail=name+1;
+  } else {
+    
+    for (trail=name;trail && (tmp=strstr(trail,"__")); trail=tmp?tmp+2:NULL) 
+      sign(".");
+    if (!trail) goto fail;
+    if (trail==name) return extern_convert(name,symbol);
+    path[0]=strncpy(calloc(trail-name-1,1),name,trail-name-2);
+  }
+  sign("basename [%s], trail is %s\n",path[0],trail);
   trail=ComputeDepth(trail,&depth);
+  sign("depth = %i, trail = [%s]\n",depth,trail);
   if (depth>=MAX_PATH_LEN) goto fail;
   for (i=0;i<depth;i++) {
     int len=atoi(trail);
@@ -248,10 +259,12 @@ kStatus convert(char *name, coffSymTable* symbol)
   }
   
   nsInsert(&nsroot,depth, symbol);
+  if (recover) *recover='.';
   return intleave(SUCCESS);
-
+  
  fail:
   {
+    if (recover) *recover='.';
     fprintf(stderr,"invalid format for external name [%s]\n",name);
     App.errors++;
     return intleave(FAIL);

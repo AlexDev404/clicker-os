@@ -1,0 +1,51 @@
+BLOCKSIZE=512
+tools = exe2boot.exe
+sos = fsos.exe
+cfg= 
+asm= $(CLICKER)\tools\asm\nasm.exe
+kernel-image=$(CLICKER)/kernel/kernel.kof
+disk-image=$(CLICKER)/kernel/ramdisk.sfs
+all: $(tools) $(kernel-image) $(disk-image) disk.bin
+
+tools: $(tools)
+
+kernel.kof: $(kernel-image)
+	copy $(CLICKER)\kernel\kernel.kof
+	
+ramdisk.sfs: $(disk-image)
+	copy $(CLICKER)\kernel\ramdisk.sfs
+
+$(sos):
+	@echo get fsos.exe with make floppy
+	@echo or download it at http://prdownloads.sourceforge.net/clicker/fsos.exe?download
+
+disk.bin: bootsect.bin sos.bin kernel.kof ramdisk.sfs disk.asm
+	@echo "making wdisk.bin"
+	$(asm) -o disk.bin -fbin disk.asm
+	@echo "* * * * * * CONGRATULATIONS * * * * * *"
+	@echo "* Your Floppy Disk Image is now ready *"
+	@echo "* just use RawWrite / Partcopy to put *"
+	@echo "* it on a raw floppy disk or use it   *"
+	@echo "* as a BOCHS floppy image directly    *"
+	@echo "*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*"
+
+
+
+exe2boot.exe: mzexe.c
+	@echo "making tool $<"
+	gcc -o $@ mzexe.c misc/debug.c -I misc/ -g
+
+bootsect.bin: bootsect.asm defs.ash toload.ash util.asm
+	@echo "creating boot sector from $?"
+	$(asm) -fbin -o bootsect.bin bootsect.asm
+
+toload.ash: $(sos)
+	@echo "generating $(sos) localisation infos"
+	exe2boot $(sos) >toload.ash
+
+sos.bin: $(sos)
+	@echo "generating $(sos) localisation infos"
+	exe2boot $(sos) >toload.ash
+
+clean: $(OSTYPE)-clean
+

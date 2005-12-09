@@ -1,0 +1,63 @@
+/* -*- C -*- */
+declare {
+#include <sys/args.h>
+#include <sys/error.h>
+#include <sys/tracking.h>
+#include <sys/display.h>
+#include <sys/showinfo.h>
+} end
+
+/** The default display itf. It has the ability to draw a 
+ *  character array on a given text console and can be extended
+ *  to draw boxes, areas and line (wildly used in the showinfo 
+ *  text itf).
+ */
+service display {
+ 
+  interface basic {
+    void str(console* con; char* txt;);
+  }	
+  interface box extends basic {
+    void box(console* con; char {x, y, w, h}; dspBoxPattern pattern );
+    void area(console* con; dspArea area);
+    void hline(console* con; char {x, y, len, stx, etx, txt});
+    void vline(console* con; char {x, y, len, stx, etx, txt});
+  }
+  interface banner {
+    void set(console* con; char* txt;);
+  }
+}
+
+declare {
+  typedef void (*showinfo_action)(console *con, char k);
+  typedef void (*showinfo_print)(console *con);
+} end
+
+
+service sys.showinfo {
+  /** Elementary Simple (super)user interface extension :
+   *  it gives programs the ability to register a "display"
+   *  function that will be called with [ALT+Fx] key combination.
+   *  The "display" function can also hook up some other keystrokes
+   *  (trhough setAction) to specific actions.
+   */
+  interface basic {
+    int register(char* name; showinfo_print print;) nb;
+    void setAction(char key; showinfo_action action;);
+    void unregister(char* name; int nb;);
+    kStatus test(int nb;) active;
+  }
+}
+
+service sys.error using broadcast {
+  interface log {
+    void log(kErrlevel lvl; kError code; char* format; va_list args;);
+    void backtrace(dword* ebp);
+    void actionCancelled(kAction* action;);
+    void actionDiscarded(kAction* action;);
+  }
+  interface logcontrol {
+    void setLevel(kErrlevel lvl);
+    kErrlevel getLevel() lvl;
+  }
+}

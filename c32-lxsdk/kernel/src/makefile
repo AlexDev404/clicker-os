@@ -3,24 +3,32 @@ d2u=dos2unix
 autoinit=$(bin)/autoinit.o
 exports=$(bin)/exports.o
 
-cflags=-I head/ -I core/head/ -fno-builtin -O2 -g
+cflags=-I $(CLICKER)/include -I head/ -I core/head/ -fno-builtin -O2 -g
 
 subs=kernel kernel/enhanced kernel/mem kernel/tests core/mem koLib kernel/kds\
-	kernel/mtask
+	kernel/mtask kernel/display
 fullsources=$(sources) $(foreach dir,$(subs),$(wildcard $(dir)/*.c))
-slangsources=$(shell $(slangfilter) $(fullsources))
-components=$(patsubst %.c,-i %.c,$(slangsources))
-#*/
+pppsources=$(shell $(pppfilter) $(fullsources))
 
-#slangflags=-dblevel 5 -dbfile debug.out -dbnokey
-
+cmsources=$(shell grep -l "^@plugin" * -r | grep -v "mods")
+export CMSYMBOLS_OPTIONS=recursive
 
 all:
+	@$(MAKE) -C idl
 	@$(MAKE) -C core
 	@$(MAKE) -C kernel
 	@$(MAKE) -C koLib
 
-init: head/version.h
+make-idl:
+	@$(MAKE) -C idl
+
+ppp: make-idl
+	@echo "Ppreprocessing on { $(pppsources) }"
+	@$(ppp) $(pppsources)
+	@echo "transcoding on { $(cmsources) }"
+	@perl $(CLICKER)/tools/misc/cm.pl $(cmsources) autoprefix .
+
+init: head/version.h ppp
 
 head/version.h: ../version.id $(verfltr)
 	@echo "making version.h ..."
@@ -37,20 +45,26 @@ autoinit.c: $(fullsources)
 	@echo "rebuilding autoinit.c ..."
 	$(mkinit) $(fullsources) >autoinit.c
 
-exports: $(exports) head/api/kernel.api
+exports: $(exports) head/api/kernel.sym
 	@echo "kds-exports done"
-$(exports): exports.c
+$(exports): .exports.c
 	@ echo "compiling kds-exports ..."
 	@ $(cc) -c -o $@ $< $(cflags) -I head/ -D__DEBUG_C
 
-head/api/kernel.api: exports.c
-	@ perl $(toolpath)/misc/mkapi.pl kernel $< >$@
+#generates name translations.
+#usage : mkapi.pl <module name> <output file> {<input files>}
+#head/api/kernel.sym: exports.c
+#	@ perl $(toolpath)/misc/mkapi.pl kernel $@ $< 
 
-exports.c : $(slangsources) $(slang)
-	@ echo "rebuilding kds-exports ..."
-	$(slang) $(components) -o exports.c $(slangflags) 
+.exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
+	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
+	@ perl $(toolpath)/misc/mkexports.pl $(patsubst $(bin)/.%.o,%.c,$(wildcard $(bin)/.*.o)) kds.c
+
+#exports.c : $(slangsources) $(slang)
+#	@ echo "rebuilding kds-exports ..."
+#	$(slang) $(components) -o exports.c $(slangflags) 
 #-dblevel 6 -dbmask 191 -dbfile debug.out -dbnokey
-#-dbmask 512 -dbnokey
+
 
 
 dos2unix:
@@ -61,7 +75,9 @@ dos2unix:
 clean:
 	@$(MAKE) clean -C core
 	@$(MAKE) clean -C kernel
-	@$(MAKE) clean -C head
 	@$(MAKE) clean -C koLib
 	@$(MAKE) clean -C mods
+	@$(MAKE) clean -C head
+	@-$(rm) .exports.pag .exports.dir
+	@-$(rm) $(CLICKER)/.kdsidl.pag $(CLICKER)/.kdsidl.dir
 	@$(clean_backup)

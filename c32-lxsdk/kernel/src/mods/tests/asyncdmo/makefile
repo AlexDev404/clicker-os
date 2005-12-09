@@ -1,6 +1,6 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=async1.c ../../default.c
+modsources=$(RECODE)async1.c
 module=async1
 modcflags = -O3 -fno-builtin
 targetdir=$(disk)
@@ -20,11 +20,8 @@ dis: $(module).mo
 	@ objdump -d $(module).mo >$(module).dis
 	@ objdump -x $(module).mo >$(module).sym
 
-exports.o: exports.c
-	@ $(cc) -c -o $@ $< -D__MODULE_HELPER__ -I $(moddir)/../head/ -D__MODULE__ \
-	  -fno-builtin
-exports.s: exports.c
-	@ $(cc) -S -o $@ $< -D__MODULE_HELPER__ -I $(moddir)/../head/ -D__MODULE__
+#exports.c: .exports.dir .exports.pag $(CLICKER)/tools/misc/mkexports.pl
+#	@ perl $(CLICKER)/tools/misc/mkexports.pl $(wildcard *.c)
 
 clean: modclean
 	@ $(clean_backup)

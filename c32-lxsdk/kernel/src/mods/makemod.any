@@ -1,0 +1,40 @@
+# -*- makefile -*-
+# include this file to be able to fast-compile kernel modules
+
+export module
+export CMSYMBOLS_EXPORT_FILE=./.exports
+unexport CMSYMBOLS_OPTIONS
+cflags:=-I $(CLICKER)/include $(cflags)
+
+%.bin: %.asm
+	$(asm) -fbin $< -o $@
+
+$(targetdir)/$(module).kmd: $(module).mo $(modmaker) $(kextfiles)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) --x-auto $(kextoptions) $(platformmodoptions)
+
+$(targetdir)/$(module).drv: $(module).mo $(modmaker) $(drvnfo)
+	@ echo 'converting $< with $(modmaker)'
+	$(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t\
+	$(modtarget) --x-auto --x-hdr KDRV $(drvnfo) $(platformmodoptions)
+
+.exports.c: $(CMSYMBOLS_EXPORT_FILE).dir $(CMSYMBOLS_EXPORT_FILE).pag $(toolpath)/misc/mkexports.pl
+	@ echo "rebuilding $@ using $(CMSYMBOLS_EXPORT_FILE) ..."
+	perl $(toolpath)/misc/mkexports.pl $(patsubst .%.c,%.c,$(modsources))
+
+#exports.c: $(slangsources) $(slang)
+#	@ echo 'slang analyzing'
+#	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m \
+#	$(slang-extra)
+
+%.d:	%.c
+	@echo 'dependencies for $< . . .'
+	@$(cc) -M $< $(cflags) | $(depend) $<
+
+-include $(deps)
+
+
+%.o: %.c 
+	@ echo 'compiling $< ... '
+	@ $(cc) $< -c $(cflags)

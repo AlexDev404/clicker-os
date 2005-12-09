@@ -1,0 +1,6 @@
+/* -*- C -*- */
+service dev.display using device {
+  interface modes {
+    vaddr_t setMode(unsigned mode) vram;
+  }
+}

@@ -1,0 +1,47 @@
+/* -*- C -*- */
+/**********************
+ ** Describes access to IO subsystem services.
+ */
+declare {
+#include <sys/time.h>
+  //#include <sys/events.h>
+#include <sys/ports.h>
+} end
+
+service timing {
+  interface wakeup {
+    /** removes a request from the system
+     */
+    void cancel(timeID id);
+    
+    /** ask the system to be waken up after a given time offset.
+     *  The delay will be expressed in system ticks.
+     */
+    timeID setAfter(delay_t delay; kPort port) id;
+    /** ask the system to be waken at a given moment
+     *  if the moment is already gone, then we will send the event immediately
+     */
+    timeID setAt(time_t when; kPort port) id;
+  }
+
+
+  interface notify {
+    /** removes a request from the system
+     */
+    void cancel(timeID id);
+    /** ask the system to change a variable at a given time offset.
+     */
+    timeID setAfter(delay_t delay; byte* notify) id;
+    timeID setAt(delay_t when; byte* notify) id;
+  }
+
+  interface clock {
+    /** how long has the system been up and running ?
+     */
+    delay_t getUptime()    ret;
+    
+    /** how far are we from Epoch ?
+     */
+    time_t getSystime() ret;
+  }
+}

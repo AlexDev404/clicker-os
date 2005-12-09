@@ -153,7 +153,7 @@ _crash:
 
 	%push with
 	SAVEOFF
-	marker RED		; RED marker
+	marker D_RED		; RED marker
 	%pop
 %ifndef __NOKEY__
 crsh@2: in al,0x60		; wait for a key pressed
@@ -220,7 +220,7 @@ crsh@5: push ecx
 	jb short crsh@5
 ;%endif
 	;; we should do a jmp _exit ;-)
-	marker BLACK
+	marker D_BLACK
 	mov ax,ds
 	mov es,ax
 
@@ -235,7 +235,7 @@ _exit:
 ;[item:XIT]---------------------------------------------------------
 ;     exit back to the host's system (return code = eax)
 ;-------------------------------------------------------------------
-	marker 0x31	; niceblue -> _exit reached.
+	marker 00,20,50	; niceblue -> _exit reached.
 	mov ax,S_dataos
 	mov ss,ax	; reuse the "normal" stack.
 	xor eax,eax
@@ -246,7 +246,7 @@ _exit:
 %define __DEBUG__
 %define %$DEBUG_FORCED_
 %endif
-	marker 0
+	marker D_BLACK
 %ifdef %$DEBUG_FORCED_
 %undef __DEBUG__
 %endif
@@ -289,7 +289,7 @@ _map:
 ;	showint edx,60,10
 ;	showint [edx],80,10
 ;	showint [edx+4],100,10
-	marker GREEN
+	marker D_GREEN
 ;----(1)-- access to the root --------------------------------------
 	call locate
 ;	showint edx,40,14
@@ -324,7 +324,7 @@ _map:
 	jmp short .loop
 
 .found:
-	marker CEYLAN
+	marker D_CEYLAN
 	with edx,SFSdirentry
 	mov eax,[member(0).pos]
 	mov ecx,[member(0).size]
@@ -336,7 +336,7 @@ _map:
 	ret
 
 .notfound:
-	marker MAGENTA
+	marker D_MAGENTA
 	popad
 	xor eax,eax
 	xor ecx,ecx
@@ -679,6 +679,8 @@ Set8259A:
 	pop eax
 	ret
 
+%define __IN_WAIT__
+	
 __wait:
 %ifdef __IN_WAIT__
 	in al,21h       ;just a tiny delay to let the bus resting

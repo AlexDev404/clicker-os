@@ -18,10 +18,10 @@ cflags=$(modcflags) -I $(moddir)/../head/ -I $(moddir)/../core/head/
 rulebody=$(moddir)/rule.mak
 bin=.
 
+platformmodoptins=--x-dos
 
-$(targetdir)/$(module).kmd: $(module).mo $(modmaker)
-	@ echo 'converting with $(modmaker)'
-	@ $(modmaker) --mode $(modtype) -i $< -o $@ --name $(modname) -t $(modtarget) $(moddebug)
+_first: all
+	@echo $(module)
 
 # -n	no page-alignment.
 # -r	relocatable output (needed for modmaker)
@@ -29,8 +29,8 @@ $(targetdir)/$(module).kmd: $(module).mo $(modmaker)
 
 $(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) $(modothers) exports.o
 	@ echo 'mod-linking ...'
-	@ $(coffrenamer) exports.o -dblevel 0
-	@ ld -T $(moddir)/module.ld -o $@ -n -r \
+	 $(coffrenamer) exports.o -dblevel 0
+	 ld -T $(moddir)/module.ld -o $@ -n -r \
 	$(patsubst %.c,%.o,$(modsources)) $(modothers) \
 	 -Map $(module).map -d
 
@@ -38,16 +38,6 @@ $(module).mo: $(moddir)/module.ld $(patsubst %.c,%.o,$(modsources)) $(modothers)
 exports.c: $(slangsources) $(slang)
 	@ echo 'slang analyzing'
 	$(slang) $(patsubst %.c,-i %.c,$(slangsources)) -o exports.c -m $(slang-extra)
-
-%.d:	%.c
-	@echo 'dependencies for $< . . .'
-	@$(cc) -M $< $(cflags)\
-	 | $(filter2) "bin" $@ $(rulebody) >$@
-	@$(cc) -M $< $(cflags)\
-	 | $(filter) $(bin) $@ $(rulebody:.mak=.dep) >>$@
-
--include $(deps)
-
 
 %.o: %.c $(moddir)/../head
 	@ echo 'compiling $< ... '
@@ -60,3 +50,5 @@ modclean:
 	@ -$(rm) a.out
 	@ -$(rm) exports.c
 	@ -$(rm) *.map
+
+include makemod.any

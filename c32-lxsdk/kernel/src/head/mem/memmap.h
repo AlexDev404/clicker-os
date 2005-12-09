@@ -32,8 +32,14 @@
  *  divided by the page granularity (we assume 4096)
  */
 typedef dword mmAddr_t;
-#define mm_abs2mm(a)(((mmAddr_t)a) >> MM_PAGESIZE)
-#define mm_mm2abs(m)((void*)(m << MM_PAGESIZE))
+static inline mmAddr_t mm_abs2mm(vaddr_t a) {
+  return (mmAddr_t)(a >> MM_PAGESIZE);
+}
+static inline vaddr_t mm_mm2abs(mmAddr_t m) {
+  return (vaddr_t)(m << MM_PAGESIZE);
+}
+#define l2mm(x) mm_abs2mm(l2a(x))
+#define mm2l(x) a2l(mm_mm2abs(x))
 
 //! an amount of pages.
 typedef dword mmPages_t;
@@ -102,30 +108,42 @@ typedef struct mmManager {
  *  \see mmAttribute
  */
 typedef struct mmRegion {
-  char *pname; //!< a symbolic name for this region.
-  mmAddr_t base; //!< where does it begin
-  mmAddr_t limit; //!< where does it end
-  mmAttribute attr; //!< what kind of region is this
-  mmManager *man; //!< who desserve this memory region ?
+  char *pname;         //!< a symbolic name for this region.
+  mmAddr_t base;       //!< where does it begin
+  mmAddr_t limit;      //!< where does it end
+  mmAttribute attr;    //!< what kind of region is this
+  mmManager *man;      //!< who desserve this memory region ?
   /*!< this will be initialized by mmRegionRegister */
-  int free; //!< how much free pages remaining ?
+
+  int free;             //!< how much free pages remaining ?
   /*!< this field will be initialized by the init() method of mmManager
    *   and can be dynamicly updated by the manager. it's just read by
    *   the memory regions manager.
    */
-  mmRegionState *state; //!< region internal state (this structure is manager-dependent)
+  mmRegionState *state; //!< region internal state 
+  /*!< this structure is manager-dependent 
+   */
+
   struct mmRegion *next;
 } mmRegion;
 
+/** registering API **/
+
 //! install a new manager.
 kStatus mmRegionRegister(mmRegion *toRegister, mmManager *man);
-//! get informations a given region.
-kStatus mmRegionLookup(mmAddr_t where, mmRegion *result);
 
-void mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr);
-void mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr);
-mmAddr_t mmAlloc(mmAttribute);
-kStatus mmChunked(mmAttribute, mmPages_t size, dword  *pages, dword mask);
+//! get informations a given region.
+kStatus mmRegionLookup  (mmAddr_t where, mmRegion *result);
+
+/** basic API **/
+void       mmPage(mmAddr_t pos, mmUsage_t used, mmAttribute attr);
+void       mmArea(mmAddr_t from, mmPages_t size, mmUsage_t used, mmAttribute attr);
+mmAddr_t   mmAlloc(mmAttribute);
+
+/** multi-frames API **/
+kStatus         mmChunked(mmAttribute, mmPages_t size, dword  *pages, dword mask);
+struct pgfList* mmAllocMulti(mmAttribute, mmPages_t);
+void            mmList(struct pgfList *frames, mmUsage_t used, mmAttribute attr);
 
 #ifdef __MEMMAP_C
 #include <sys/mutex.h>

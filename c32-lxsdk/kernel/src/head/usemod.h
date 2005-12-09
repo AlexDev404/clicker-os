@@ -1,6 +1,8 @@
 #ifndef __USEMOD_H
 #define __USEMOD_H
 
+#error "using obsolete USEMOD.H interface to kernel functions"
+
 /*
 #ifndef __MODULE__
 #define __MODULE__

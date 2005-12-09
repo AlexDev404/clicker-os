@@ -29,8 +29,8 @@ typedef enum setCursorState {
 
 //typedef struct setcursor_object setcursor_object;
 
-typedef setcursor_object *(setcursor_ctor)(set_object *);
-typedef void (setcursor_dtor)(setcursor_object*);
+typedef setcursor_object *(setcursor_new)(set_object *);
+typedef void (setcursor_kill)(setcursor_object*);
 typedef setcursor_object *(setcuror_copy)(setcursor_object*);
 typedef void*(setcursor_move)(setcursor_object*,setMove);
 
@@ -38,14 +38,14 @@ typedef void*(setcursor_move)(setcursor_object*,setMove);
 typedef struct setcursor_class {
   int id; 
 
-  setcursor_object *(*ctor)(set_object *it);
-  void (*dtor)(setcursor_object *it);
-  setcursor_object *(*copy)(setcursor_object *it); //!< copy CTOR
+  setcursor_object *(*new)(set_object *it);
+  void (*kill)(setcursor_object *it);
+  setcursor_object *(*copy)(setcursor_object *it); //!< copy NEW
   void* (*move)(setcursor_object* it,setMove to);    
 } setcursor_class;
 
-#define setcursor_init(__id,__ctor,__dtor,__copy,__move)\
-{ __id,__ctor,__dtor,__copy,__move}
+#define setcursor_init(__id,__new,__kill,__copy,__move)\
+{ __id,__new,__kill,__copy,__move}
 
 
 //! the cursor for set enumeration object.
@@ -65,8 +65,8 @@ struct setcursor_object {
   void *curr
 
 #ifdef __AVL_C
-avlCursor* avlcCtor(avlTree *it);
-void avlcDtor(avlCursor *me);
+avlCursor* avlcNew(avlTree *it);
+void avlcKill(avlCursor *me);
 avlNode *avlcMove(avlCursor *me,setMove to);
 #endif
 

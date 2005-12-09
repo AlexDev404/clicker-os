@@ -2,13 +2,13 @@ extern int rmijob;
 
 static inline void rmi(void (*fct)(struct console*,char),struct console* c,struct pgSpace* into) 
 {
-  procPostJob(rmijob,fct,c,into);
+  hydePostJob(rmijob,fct,c,into,HYDE_NOWAIT);
 }
 
 
 static inline void rmii(void (*fct)(struct console*),struct console* c,struct pgSpace* into) 
 {
-  procPostJob(rmijob,fct,c,into);
+  hydePostJob(rmijob,fct,c,into,HYDE_NOWAIT);
 }
 
 #define declare_rmi_console_and_char(fct) \

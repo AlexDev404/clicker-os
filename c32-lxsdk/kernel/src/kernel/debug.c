@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*****************************************************************************/
 /*! \file                                                                    **
  ** \brief Debug System : Traces execution and catches fatal conditions.     **
@@ -18,13 +17,17 @@
  **                  pype -01-02-01 - anykey() can work in irq handlers      **
  **                  pype -10-11-01 - made it architecture independent       **
  ** Pype - 20-06-01 - DbTop is now glocal.                                   **
+ ** Pype - 11-03-03 - Use of "raws" to speed up display, skiplevel exported  **
  ** Last Debug     : PYPE -12-12-99 - fatal corrected (when no trace avl.)   **
  **                  PYPE -21-05-00 - "boolean" corrected                    **
  ** Pype - 09-06-02 - Paranoia mode checks all string & array pointers.      **
  *****************************************************************************/
-//#define __NO_DEBUG__
+@plugin "symbols.pl"
 #define __DEBUG_C
 #define __DEBUG_STATUS__
+
+#define __PARANOIA__
+
 //#define __DEBUG_INTERRUPTS__
 //#define __NO_CRASH_RECOVERY__
 
@@ -34,7 +37,6 @@
 #include <sys/sos.h>
 #include <sys/interrpt.h>
 #include <sys/io.h>
-#include <slang.h>
 #include <glocals.h>
 #include <sys/thread.h>
 #include <x86/scancode.h>
@@ -43,36 +45,41 @@
 //#define __PARANOIA__
 #ifdef __PARANOIA__
 #include <mem/paging.h>
-#include <einstein.h>
+//#include <einstein.h>
 #endif
 
+void threadCrashRecovery();
 
 //====== VARIABLES ===========================================================
-symbols group("ksyms.debug")
-export ("stack") int   DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
-export ("names") char *DbNam[DEBUGMAXDEPTH]; //!< stack for function names
-export("mask") int DbMsk=255; 	       /*!< error display mask */
-export ("level") int DbLvl=15;         /*!< maximal debug level required */
-export ("pid") int DbPid=0x38;   /*!< thread ID filter */
-end
-end
-
-int DbNewLine=1;                       /* is a new line required? */
-char *NOTRACE="<NO TRACE AVAILABLE>";
-
-#define DbTop getSysGlocals()->_DbTop
+group "ksyms.debug" {
+  int   export ("stack") DbStk[DEBUGMAXDEPTH];    //!< stack for debug masks
+  char* export ("names") DbNam[DEBUGMAXDEPTH]; //!< stack for function names
+  int   export("mask")   DbMsk=255; 	       /*!< error display mask */
+  int   export ("level") DbLvl=15;         /*!< maximal debug level required */
+  int   export ("pid")   DbPid=0x38;       /*!< thread ID filter */
 
 //! Halt level for fast-forward (SHIFT+SPACE).
 /*! at skiplevel -1, fast forward is disabled. Else no "anykey" call will be
  *  taken unless DbLvl doesn't get under the skiplevel. Once this occurs, the
  *  skiplevel is returned to -1
  */
-int skiplevel=-1;
+
+  int   export("skip")   skiplevel=-1;
+}
+
+int DbNewLine=1;                       /* is a new line required? */
+char *NOTRACE="<NO TRACE AVAILABLE>";
+
+#define DbTop getSysGlocals()->_DbTop
+
 //! error messages console
 /*! WARNING: we should not use these addresses before they are aligned
  *  with CODE32A.
  */
-console debugCon=CONSOLE(1,1,25,LGREY);
+console debugCon=CONSOLE(1,1,24,LGREY);
+
+
+int dbDisableThreadRecovery=0;
 
 void indent()
 { 
@@ -143,15 +150,14 @@ void dump_array(int nb,void *pos,char type)
    }
 }
 
-symbols
-group("ksyms")     
+group "ksyms" {
 
-     export("enter")
+
      //====================================================================
      //! Tell we come into a new function: 
      /*! display the current level and the function name.
       *///=================================================================
-void enter(int mask, char *name)
+void public enter(int mask, char *name)
 {
   DbTop++;
   if (!DbPid || DbPid==kCurrentTask()) {
@@ -170,13 +176,12 @@ void enter(int mask, char *name)
 }
 
 
-export("leave")
+
 //===========================================================================
 //! Tells DEBUG we got out of a procedure.
 //===========================================================================
-void leave()
+void public leave()
 { 
-  int i;
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
     DbTop--;
@@ -189,16 +194,20 @@ void leave()
   else DbTop--;
   if (DbTop<skiplevel) skiplevel=-1;
   } else DbTop--;
-  if (DbTop<0) {DbTop=10; fatal("unbalanced enter/leave");}
+  if (DbTop<0) {
+    DbTop=10; 
+    log(KLOG_SEVERE,0,"[leave] DbTop = %i for task %x",DbTop,kCurrentTask());
+    logBackTrace(NULL);
+    fatal("[leave]DbTop<0: unbalanced enter/leave");
+  }
 }
 
-export("intleave")
+
 //===========================================================================
 //!  Tells we got out of a function (with appropriate return code)
 //===========================================================================
-int intleave(int r)
+int public intleave(int r)
 {
-  int i;
   if (!DbPid || DbPid==kCurrentTask()) {
   if (DbLvl>0 && DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])) {
     DbTop--;
@@ -210,29 +219,43 @@ int intleave(int r)
   }
   else DbTop--;
   } else DbTop--;
-  if (DbTop<0) {DbTop=10; fatal("unbalanced enter/leave");}
+  if (DbTop<0) {
+    DbTop=10;
+    log(KLOG_SEVERE,0,"[intleave] DbTop = %i for task %x",DbTop,kCurrentTask());
+    fatal("[intleave] unbalanced enter/leave");
+  }
   return r;
 }
 
 
 
 
-export("sign")
      //====================================================================
      //!  Display a debug message. 
      /*!  message format is PRINTF-like
       *///=================================================================
-void sign(char *s,...)
-{ va_list para;              /* access pointer to call parameters */
+void public sign(char *s,...)
+{ 
+  va_list para;              /* access pointer to call parameters */
   char t;                   /* buffer char */
+  char *raws=NULL; // where does the the rawstring starts ?
 
   va_start (para,s);
   if (!DbPid || DbPid==kCurrentTask()) {
 
   if (DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])){
-    while (t=*s){
+    while ( (t=*s) ){
       if (t=='%'){
 	int digits=0;
+
+	if (raws) {
+	  // displays every non-command character up to now.
+	  *s=0;
+	  kprintc(&debugCon,"%s",raws);
+	  *s='%';
+	  raws=NULL;
+	}
+
 	if (*(s+1)>='0' && *(s+1)<='9')
 	  digits=*(s++)-'0';
 	switch(*(s+1)){
@@ -301,8 +324,8 @@ void sign(char *s,...)
 	    s+=2;
 	    break;
 	  }
-	  /* Enumération: "%e",valeur,structure d'infos 
-	     La structure d'infos est terminée par (x,NULL) */
+	  /* Enum,Ai(Bration: "%e",valeur,structure d'infos 
+	     La structure d'infos est termin,Ai(Be par (x,NULL) */
 	case 'e':
 	  {
 	    int value=va_arg(para,int);
@@ -321,7 +344,7 @@ void sign(char *s,...)
 	  }
 	case 'r': 
 	  {
-	    /* Affiche un RECORD de manière récursive. */
+	    /* Affiche un RECORD de mani,Ah(Bre r,Ai(Bcursive. */
 	    void *record=(void*)va_arg(para,void*);
 	    debugRecord *template=(debugRecord*)va_arg(para,void*);
 	    int i;
@@ -350,11 +373,11 @@ void sign(char *s,...)
 	      case 'e':
 		sign("%e",*(int*)field,template->fields[i].extra[0]);
 		break;
-		/* caractère. */
+		/* caract,Ah(Bre. */
 	      case 'c': 
 		sign("%c",*(char*)field);
 		break;
-		/* chaîne dans le record (extra=longueur+caractère terminal)*/
+		/* cha,An(Bne dans le record (extra=longueur+caract,Ah(Bre terminal)*/
 	      case 'C':{
 		int j;
 		char *c;
@@ -395,31 +418,50 @@ void sign(char *s,...)
 	  s++;
 	  break;
 	}
-	DbNewLine=0;     // on a écrit sur cette ligne !
+	DbNewLine=0;     // on a ,Ai(Bcrit sur cette ligne !
       }
       else {
 	if (t=='\n') {
-	  indent();
-	  s++;
-
+	if (raws) {
+	  // displays every non-command character up to now.
+	  *s=0;
+	  kprintc(&debugCon,"%s",raws);
+	  *s='\n';
+	  raws=NULL;
+	}
+	indent();
+	s++;
+	
 	} else
 	if (t=='\x17') {
+	  if (raws) {
+	    // displays every non-command character up to now.
+	    *s=0;
+	    kprintc(&debugCon,"%s",raws);
+	    *s='\x17';
+	    raws=NULL;
+	  }
 	  anykey();
 	  s++;
 	}
 	else {
-	  kprintc(&debugCon,"%c",t);
+	  //	  kprintc(&debugCon,"%c",t);
+	  if (!raws) raws=s;
 	  s++;
 	  DbNewLine=0;
 	}
       }
     }
-  }
-  }
+  
+    if (raws) {
+      // displays every non-command character up to now.
+      kprintc(&debugCon,"%s",raws);
+    }
+  } //dbtop vs dblvl
+  } //dbpid
 }
 
 
-export("anykey")
      //======================================================================
      //!  Wait a [SPACE] press
      /*! If the system detects a hardware interrupt (I bit cleared), we just
@@ -427,7 +469,7 @@ export("anykey")
       *  Note that, on some systems (IBM thinkPad), debugging interrupts
       *  might lock keyboard interrupts
       *///====================================================================
-void anykey(void)
+void public anykey(void)
 {
   if (!DbPid || DbPid==kCurrentTask()) {
 
@@ -437,8 +479,8 @@ void anykey(void)
 #endif
     if (skiplevel==-1) {
       if (irqEnabled()) {
-	while (dspTestKey(sc(SPACE)));
-	while (! dspTestKey(sc(SPACE)));
+	while (dspTestKey(sc(SPACE))) 	asm("hlt");
+	while (! dspTestKey(sc(SPACE)))	asm("hlt");
 	if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
       } else {
 #ifdef __DEBUG_INTERRUPTS__
@@ -455,11 +497,11 @@ void anykey(void)
   }
 }
 
-export("error")
+
 //===========================================================================
 //!  Abnormal program termination (system failure)
 //===========================================================================
-void error(char *cause)
+void public error(char *cause)
 {
   char *location;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
@@ -471,8 +513,8 @@ void error(char *cause)
   SOS_exit();
 }
 
-export("fatal")
-void fatal(char *cause)
+
+void public fatal(char *cause)
 {
   char *location;
   int l=(DbTop<DbLvl)?DbTop:DbLvl;
@@ -485,21 +527,40 @@ void fatal(char *cause)
 	    location,cause);
 
   }
+#ifdef __DEBUG_STATUS__
+    kprintc(&(banners[1]),"%C<ERR>",CON_GOTO(0,0));
+#endif
+	if (irqEnabled()) {
+		while (dspTestKey(sc(SPACE)));
+		while (! dspTestKey(sc(SPACE)));
+		if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
+	} else {
+	}
   {
     int i;
 
     kprintc(&debugCon,"BackTrace:\n");
-    for(i=0;i<=l;i++)
-      kprintc (&debugCon,"%2i:%s\n",i,DbNam[i]?DbNam[i]:NOTRACE);
+    for(i=(l-12)>0?l-12:0;i<=l;i++) {
+      kprintc (&debugCon,"%2i:%s  -- ",i,DbNam[i]?DbNam[i]:NOTRACE);
+      if ((i%4)==3) kprintc(&debugCon,"\n");
+    }
   }
 #ifndef __NO_CRASH_RECOVERY__
-  if (initLevel >= INIT_STAGE4)
+  if (initLevel >= INIT_STAGE4 && dbDisableThreadRecovery)
 	threadCrashRecovery();
 #endif
+#ifdef __DEBUG_STATUS__
+    kprintc(&(banners[1]),"%C<OUT>",CON_GOTO(0,0));
+#endif
+	if (irqEnabled()) {
+		while (dspTestKey(sc(SPACE)));
+		while (! dspTestKey(sc(SPACE)));
+		if (dspTestKey(sc(SHIFT))) skiplevel=DbTop;
+	}
+  DbPid=8; // 0x08 is the segment code and will never match any TSS.
   SystemCrash=1;
   SOS_crash();
+  
 }
 
-
-end // group ksyms
-end //symbols
+}

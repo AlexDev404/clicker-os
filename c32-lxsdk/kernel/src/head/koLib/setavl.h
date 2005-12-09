@@ -12,33 +12,38 @@
 #define __SETAVL_H
 
 #include <koLib/sets.h>
-#ifndef __MODULE__
+
 extern struct avl_class setAvlClass;
 extern struct setcursor_class setcAvlClass;
-#else
-#ifndef __MODULE_HELPER__
-extern struct avl_class *setAvlClass;
-extern struct setcursor_class *setcAvlClass;
-#endif
-#endif
 
 typedef struct avlNode avlNode;
 typedef struct avl_object avl_object;
 typedef struct setcursor_object avlcursor_object;
 
 //! class structure for an AVL tree
+/*! the AVL tree is defined as a set_subclass() of set_class.
+ *  the class structure holds information that is shared by 
+ *  every instance of this class (mostly the VTBL).
+ */
 typedef struct avl_class {
   set_subclass(avl);
 } avl_class;
 
 //! an AVL set
+/* the AVL tree is defined as set_inherit() of set_object.
+ * it should only be constructed with avlNew() function.
+ */
 struct avl_object {
   set_inherit(avl);
   avlNode *root;     //!< root node of the tree
   avlNode *lastSeek; //!< last node accessed by a "find" op.
+  int nbitems;
 };
 
 //! status of the node
+/*! this is the status for an avlNode, telling whether and when it
+ *  should be reorganized for a better balancing.
+ */
 typedef enum setAvlFlags {
   AVL_BALANCED = 0,     //!< balanced node (both sub-trees are equally weighted)
   AVL_HEAVYLEFT = 1,    //!< leftmost sub-tree is "heavy"
@@ -60,23 +65,23 @@ typedef struct avlcursor_object* (avl_mapMethod)(avl_object*);
 
 #ifndef __KERNEL_API
 #ifndef __MODULE__
-avlTree* avlCtor(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-void avlDtor(avlTree *me);
+avlTree* avlNew(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+void avlKill(avlTree *me);
 kStatus avlAdd(avlTree *me,void *item,void *key);
 avlNode* avlDel(avlTree *me,void *key);
 void* avlFind(avlTree *me,void *key);
 avlcursor_object* avlMap (avlTree *me);
 #else
-extern avlTree* (*avlCtor)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
-extern void (*avlDtor)(avlTree *me);
+extern avlTree* (*avlNew)(int isize, int ksize, int (*cmp)(void *k1, void *k2));
+extern void (*avlKill)(avlTree *me);
 extern kStatus (*avlAdd)(avlTree *me,void *item,void *nul);
 extern avlNode* (*avlDel)(avlTree *me,void *key);
 extern void* (*avlFind)(avlTree *me,void *key);
 extern avlcursor_object* (*avlMap)(avlTree *me);
 #endif
 #else
-#define avlCtor setAvlClass.ctor
-#define avlDtor setAvlClass.dtor
+#define avlNew setAvlClass.ctor
+#define avlKill setAvlClass.kill
 #define avlAdd setAvlClass.add
 #define avlDel setAvlClass.del
 #define avlFind setAvlClass.find

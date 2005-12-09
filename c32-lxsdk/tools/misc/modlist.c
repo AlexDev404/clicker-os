@@ -10,7 +10,8 @@
  ** Last Change: Pype 04.02.01 : remove the 64K constraint             **
  **                   05.03.01 : automatically recognize KMOD files    **
  ***********************************************************************/
-
+#include <stdlib.h>
+#include <string.h>
 #include "global.h"
 
 FILE *Output;

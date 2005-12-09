@@ -1,4 +1,3 @@
-/* -- slang -- */
 /*************************************************************************
  ** Process Resources management                                        **
  **---------------------------------------------------------------------**
@@ -14,19 +13,15 @@
  ** Initial release : pype - 16.08.01                                   **
  ** Last debug : pype - 26.10.01 - lot of debugs                        **
  *************************************************************************/
-#ifdef __OLD_MODSTYLE__
-#define __MODULE__
-#else
-#include <api/kernel.api>
-#endif
-#include <sys/global.h>
+@plugin "symbols.pl","client.pl","error.pl"
+symbols "process";
+using "sys.process":pidTable as pid;
+client "sys.scheduler":default as thread;
+
 #include <sys/resource.h>
 #include <sys/thread.h>
 #include <sys/process.h>
-#ifdef __OLD_MODSTYLE__
-#include <usemod.h>
-#endif
-#include <slang.h>
+#include <sys/tracking.h>
 
 kdsNamer *kresClasses=NULL;
 kresClass processResourceClass;
@@ -45,11 +40,15 @@ kStatus kresCheck(kresSegment *seg,word rid)
   kStatus ok=FAIL;
   kResource *r;
   if ((rid >= seg->avl) || !(seg->handle[rid].state & KRES_USED)) {
-    log (KLOG_LOG,0,"asked for rid=%x in resource segment %x while max is %x\n"
-	"resource state is %s", (int)rid,seg,(int)seg->avl,
-	(rid<seg->avl)?"unused":"illegal"
-	);
     seterrno(KERR_NOENT);
+    kaStep("asked for rid=%x in resource segment %x while max is %x\n"
+	   "resource state is %s", (int)rid,seg,(int)seg->avl,
+	   (rid<seg->avl)?"unused":"illegal");
+    sign("asked for rid=%x in resource segment %x while max is %x\n"
+	 "resource state is %s", (int)rid,seg,(int)seg->avl,
+	 (rid<seg->avl)?"unused":"illegal"
+	 );
+    anykey();
   }
   else {
     r=seg->handle+rid;
@@ -69,27 +68,37 @@ kStatus kresCheck(kresSegment *seg,word rid)
  *///-----------------------------------------------------------------
 kStatus kresCallHandler(kresParams *p)
 {
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) intleave(-1)
-
+  @error=(-1);
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
   kresClass *_class;
+  kAction syscall;
+  kStatus result;
+
   enter(DBMISC|DBSCALL,"kResource::sysCallHandler");
-
-  sign("SYSCALL resource %x, method %x",p->rid,p->mid);
-
-  if (!kresCheck(seg,p->rid)) errlog(KLOG_LOG,0,"resource check failed");
+  kSetAction(&syscall,"syscall");
+  kaStep("SYSCALL resource %i, method %i:",p->rid,p->mid);
+  
+  if (!kresCheck(seg,p->rid)) errka(0,"resource check failed");
   _class=seg->handle[p->rid]._class;
-  sign("target rid %x of class %s\n",p->rid,_class?_class->id:"<no class>");
-  if (!_class || _class->nbMethods <= p->mid) errlog(KLOG_LOG,KERR_MCODE,"invalid mID");
+  sign("target rid %i of class %s\n",p->rid,_class?_class->id:"<no class>");
+  if (!_class || _class->nbMethods <= p->mid) 
+    errka(KERR_MCODE,"invalid mID %i (max=%i) for resource %i",
+	  p->mid,_class->nbMethods,p->rid);
+  
+  sign("calling method %i[%x] on object %x",
+       p->mid, _class->method[p->mid], seg->handle[p->rid].descr);
+  
+  result=_class->method[p->mid](seg->handle+p->rid,p);
+  kCompleteAction();
+  return intleave(result);
 
-  sign("calling method %x on object %x",p->mid,seg->handle[p->rid].descr);
-  return intleave(_class->method[p->mid](seg->handle+p->rid,p));
+  @error {
+    kCancelAction();
+  }
 }
 
-symbols group("ksyms")
+group "ksyms" {
 
-export("kresRegister")
 //----------------------------------------------------------------------------
 //! Creates a new resource.
 /*! note that shortid is a 4 characters string terminated by a NULL extracted
@@ -101,28 +110,34 @@ export("kresRegister")
  *  The parameters (registers value) order and meaning are specific to the 
  *  resource class.
  *///-------------------------------------------------------------------------
-kStatus kresRegister(char *shortid,kresParams *p)
+kStatus public kresRegister(char *shortid, kresParams *p)
 {
   kresClass *_class;
   struct kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
-  int no;
+  static char* state_pname[]={"free","used","nokill","killin"};
+  int no=0;
+  @error=(no);
 
   enter(DBSCALL,"kResource::register");
   _class=(kresClass*)kdsLookup(kresClasses,shortid,NULL).ptr;
-  kSysLock(seg->lock);
+  //  kSysLock(seg->lock);
   if (_class && seg->avl < seg->max) {
     sign("registering new resource of class %s on slot %i",_class->id,seg->avl);
     memset(seg->handle+seg->avl,0,sizeof(kResource));
     seg->handle[seg->avl]._class=_class;
-    if (_class->new(seg->handle+seg->avl,p))
+    if (_class->new(seg->handle+seg->avl,p)) {
 	no=seg->avl++;
-    else no=0;
-  }
-  kSysUnlock(seg->lock);
+    } else no=0;
+
+    sign("created resource %i = %s:%s\n",no,seg->handle[no]._class->id,
+	 state_pname[seg->handle[no].state]);
+    
+  } else errka(KERR_NOENT,"no such resource class");
+  //  kSysUnlock(seg->lock);
   return intleave(no);
 }
 
-export("kresRelease")
+
      //----------------------------------------------------------------------
      //! Releases a resource
      /*! This will free the resource slot and mark it so that further calls
@@ -130,7 +145,7 @@ export("kresRelease")
       *  bit has been set in the slot's state, then we simply call the class'
       *  destroyer in addition (at least for freeing descriptor).
       *///-------------------------------------------------------------------
-kStatus kresRelease(word rid)
+kStatus public kresRelease(word rid)
 {
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
   kresClass *_class;
@@ -149,23 +164,23 @@ kStatus kresRelease(word rid)
     seg->handle[rid].state=KRES_FREE;
   }
   kSysUnlock(seg->lock);
-  leave();
+  return intleave(SUCCESS);
 }
 
 
-export("kresSegmentDtor")
-kStatus kresSegmentDtor()
+
+kStatus public kresSegmentDtor()
 {
   int i;
   kresSegment *seg=getSysGlocals()->thread->pnfo->resources;
 
   enter(DBSCALL,"kresource::release all");
+  if (!seg) errsign(KERR_NOENT,"nothing to do");
   for (i=0;i<seg->avl;i++)
     kresRelease(i);
-  leave();
+  return intleave(SUCCESS);
 }
 
-export("kresAddResource")
      //-------------------------------------------------------------------
      //! add a resource in a resource segment
      /*! this is a kernel-only function: it should not be called by 
@@ -175,7 +190,7 @@ export("kresAddResource")
       *  Note that the given resource (res) will be copied in the segment
       *  so it's safe to pass a stack-allocated structure to kresAddRes.
       *///----------------------------------------------------------------
-int kresAddResource(kresSegment *seg, kResource *res)
+int public kresAddResource(kresSegment *seg, kResource *res)
 {
   int no=0;
   enter(DBMISC,"resource::add(kernel initiated)");
@@ -191,33 +206,33 @@ int kresAddResource(kresSegment *seg, kResource *res)
   return intleave(no);
 }
 
-export("kresClassRegister")
+
      //---------------------------------------------------------------------
      //! Define a new class of resources.
      /*! all memory for the resource class should be in microkernel region.
       *  This simply adds a <shortid, class> entry in the appropriate KDS
       *  set.
       *///------------------------------------------------------------------
-kStatus kresClassRegister(char *shortid,kresClass* _class)
+kStatus public kresClassRegister(char *shortid,kresClass* _class)
 {
   enter(DBSCALL,"kResource::classRegister");
   return intleave(kdsRegister(kresClasses,shortid,KPTR(_class)));
 }
 
-export("kresSegmentCtor")
+
      //-----------------------------------------------------------------
      //! Create a new resources segment.
      /*! The first resource (process itself) is automatically registered
       *  so that further system calls can be used.
       *///--------------------------------------------------------------
 
-kresSegment* kresSegmentCtor(int size)
+kresSegment* public kresSegmentCtor(int size)
 {
   kresSegment* me=NULL;
   enter(DBPROC,"kresSegment::kresSegment");
   anykey();
-  if (me=(kresSegment*)kalloc(KMEM_USER, sizeof(kresSegment) +
-			      size * sizeof(kResource))) {
+  if (( me=(kresSegment*)kalloc(KMEM_USER, sizeof(kresSegment) +
+			      size * sizeof(kResource)) )) {
     *me=(kresSegment){
 	max:size,
 	avl:1,
@@ -233,19 +248,15 @@ kresSegment* kresSegmentCtor(int size)
 
   }
   log(KLOG_LOG,0,"resource segment built at %x (%i available slots)",me,size-1);
-  return xleave(kresSegment*, me);
+  return xleave(me);
+}
 }
 
-end
-end
-
-#undef __FAIL_LEAVE
-#define __FAIL_LEAVE(x) __FAIL_DEFAULT(x)
 extern kresClass processResourceClass;
 extern kresClass memobjResourceClass;
 extern kresClass programResourceClass;
+extern kresClass portResourceClass;
 
-/**** modinit_h ****/
 kStatus kresInit()
 {
   enter(DBINIT,"kResource::init");
@@ -262,19 +273,17 @@ kStatus kresInit()
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.proc");
   if (!kdsRegister(kresClasses,"memo",KPTR(&memobjResourceClass)))
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.memo");
+  if (!kdsRegister(kresClasses,"port",KPTR(&portResourceClass)))
+    errlog(KLOG_ERROR,0,"cannot register system.resource-class.port");
   getSysGlocals()->thread->pnfo->resources=kresSegmentCtor(4);
   return intleave(SUCCESS);
 }
 
-/**** modinit ****
- {"resources system",INIT_STAGE4|INIT_USES,kresInit},
-*****************/
-
-
-
 int _exitCall(kProcess *proc, kresParams *p)
 {
   // insert code to kill the current process
+  threadSuspend();
+  return FAIL;
 }
 
 
@@ -285,11 +294,20 @@ int _openCall(kProcess* proc, kresParams *p)
     char str[5];
     dword id;
   } _class;
+  int id;
+  kAction syscall;
 
+  kSetAction(&syscall,"syscreate");
   _class.id=KPARAM1(p);
   _class.str[4]=0;
-
-  return kresRegister(_class.str,p);
+  kaStep("create new resource %s",_class.str);
+  id=kresRegister(_class.str,p);
+  if (!id) {
+    kaStep("failed to create resource of class '%s'",_class.str);
+    kaDumpLog(&syscall);
+  }
+  kCompleteAction();
+  return id;
 }
 
 int _closeCall(kResource *res, kresParams *p)
@@ -302,10 +320,12 @@ int _execCall(kResource *res, kresParams *p);
 
 int _forkCall(kResource *res, kresParams *p)
 {
+  return 0;
 }
 
 int _threadCall(kResource *res, kresParams *p)
 {
+  return 0;
 }
 
 int _getPidCall(kResource *res, kresParams *p)
@@ -325,8 +345,8 @@ int _getPidCall(kResource *res, kresParams *p)
  */
 kresClass processResourceClass={
   "process",7,NULL,NULL,{
-    _exitCall, //!< end a process
-    _openCall, //!< create a resource handle
+    (kresMethod*) _exitCall, //!< end a process
+    (kresMethod*) _openCall, //!< create a resource handle
     _closeCall,//!< remove a resource handle
     _forkCall, //!< duplicate this process
     _threadCall,//!< create a new thread in this process
@@ -338,6 +358,49 @@ kresClass processResourceClass={
 kresClass memobjResourceClass={
   "Memory Object",0,NULL,NULL,
   {
+  }
+};
+
+kresDescriptor* _newPort(kResource* kr, kresParams* p)
+{
+  enter(DBSCALL,"kres(port)::new");
+  if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT) {
+    /** HACK : immediately prepare and allow any process **/
+    kpPrepare(kr->extra,0);
+    sign("port %i created\n",kr->extra);
+    anykey();
+    kr->state=KRES_USED;
+    return xleave((kresDescriptor*)SUCCESS);
+  }
+  else return xleave((kresDescriptor*)FAIL);
+}
+
+kStatus _killPort(kResource *kr)
+{
+  kpRelease(kr->extra);
+  return SUCCESS;
+}
+
+
+// ask the process to create a new resource (given a symbolic name)
+int _getid(kResource* kr, kresParams *p)
+{
+  enter(DBSCALL,"kres(port)::getid");
+  anykey();
+  return intleave((unsigned)kr->extra);
+}
+
+int _prepare(kResource* kr, kresParams *p)
+{
+  enter(DBSCALL,"kres(port)::getid");
+  kpPrepare((unsigned)kr->extra, KPARAM1(p));
+  anykey();
+  return intleave((unsigned)kr->extra);
+}
+
+kresClass portResourceClass={
+  "port",2,_newPort, _killPort,{
+    _getid, _prepare,
   }
 };
 

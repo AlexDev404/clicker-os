@@ -6,9 +6,9 @@
 #define __FILE_PROG_H
 
 #include <file/sfs.h>
-#define SFS_PROGRAM_MAGIC 0x474f5250
+#define SFS_PROGRAM_MAGIC SFS_MAGIC('P','R','O','G')
 #define PROG_VERSION_MAJOR 1
-#define PROG_VERSION_MINOR 0
+#define PROG_VERSION_MINOR 1
 
 //! structure of the program header.
 /*! this structure should be located at offset 0 of the file.
@@ -23,10 +23,10 @@ typedef struct prog_header {
 } prog_header;
 
 enum prog_entry_type{
-  PROG_END, //!< end of init table
-  PROG_MEMOBJ, //!< describe a memory object request.
-  PROG_LOAD, //!< describe a load request
-  PROG_THREAD, //!< describe a thread creation request
+  PROG_END=SFS_MAGIC('-','o','k','-'),     //!< end of init table
+  PROG_MEMOBJ=SFS_MAGIC('M','E','M','O'), //!< describe a memory object request.
+  PROG_LOAD=SFS_MAGIC('L','O','A','D'),   //!< describe a load request
+  PROG_THREAD=SFS_MAGIC('T','H','R','D'), //!< describe a thread creation request
 };
 
 struct prog_entry_thread {
@@ -51,7 +51,7 @@ struct prog_entry_load {
  *  a new memory object with that parameters.
  */
 struct prog_entry_memobj {
-  kid32 _class; //!< wich class must we build ?
+  sfs_offset classname; //!< the first byte of the name is the length
   sfs_offset params; //!< structure that should be passed for parameters build
   sfs_ptr target; /*!< if not null, a resource slot is allocated and stores 
 		   *   the memory object reference. That slot number is further

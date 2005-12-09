@@ -1,4 +1,3 @@
-/* -- slang -- */
 /************************************************************************
  ** Displays a Info Shower control pannel for DEbug System             **
  **                                                                    **
@@ -14,40 +13,29 @@
  ** Last Debug      : pype - 5.3.1 - stack highlight corrected         **
  ** Last Change     : pype -16.4.1 - Became a module                   **
  ************************************************************************/
-//#define __MODULE_HELPER__
-#include <api/kernel.api>
-#include <sys/global.h>
-#include <api/shower.h>
+
+@plugin "client.pl"
+
+client "sys.showinfo":basic as nfo;
+client "display":box as print;
+client "sys.error":logcontrol as log;
+
 #include <sys/kvars.h>
-#include <sys/showinfo.h>
-#include <sys/display.h>
-#include <sys/svcstruc.h>
-//#include <usemod.h>
-#include <slang.h>
+
+
+#include "noexport.h"
 
 int logLevel;
+extern int skiplevel;
 
 #define DbTop getSysGlocals()->_DbTop
-/*
-//extern dspBoxPattern *pSmallBox,*pBigBox;
-symbols group("ksyms.debug")
-//import("top")   int *DbTop;
-import("level") int *DbLvl;
-import("mask")  int *DbMsk;
-import("stack") int *DbStk;
-import("names") void **_DbNam;
-import("pid") int *DbPid;
-end
-end
-#define DbNam ((char**)(_DbNam))
-*/
 
 //! symbolic print names for debug classes
 char * debugClasses[DEBUG_NBCLASSES]={
   "DBINIT","DBSUB","DBFILE","DBMISC",
   "DBINT","DBMEM","DBKDS","DBSTORE",
   "DBPROC","DBNFO","DBPAGE","DBSCALL",
-  "DBSYNC","DBALLOC",
+  "DBSYNC","DBALLOC","DBEVENT","DBIO"
 };
 
 char * logClasses[]={
@@ -58,6 +46,7 @@ char * logClasses[]={
   "WARNING ",
   "LOG     ",
   "DEBUG   ",
+  "LOGDEBUG",
 };
 
 int selected=0;
@@ -83,7 +72,17 @@ void dbSidePannel(console *con) {
 void dbStack(console *con)
 {
   int i;
-  kprintc(con,"%C names @ %x[0]=%x",CON_GOTO(3,22),DbNam,DbNam[0]);
+  struct kAction* current=kGetAction();
+  if (current) {
+    struct kAction* prev=current->prev;
+    int depth=0;
+    for (;prev;prev=prev->prev,depth++);
+    kprintc(con,"%C current action[%i]:%s %C %s(%x)",
+	    CON_GOTO(3,22),depth,current->pname,
+	    CON_GOTO(3,23),current->_class, current->object);
+  } else {
+    kprintc(con,"%C -- no action pending --",CON_GOTO(3,22));
+  }
   for (i=0;i<20;i++)
     if (i<DbTop)
       kprintc(con,"%C%C%s (%4x)",CON_GOTO(3,4+i),
@@ -98,11 +97,12 @@ void dbStack(console *con)
 //=======================================================
 
 
-//! [HOME] : refresh display
+//! [HOME] : refresh display and let the debugger continuing the program.
 static void _refresh(console *con, char k)
 {
   enter(DBMISC|DBSUB|DBNFO,"dbkn::refresh");
   dbDebug(con);
+  skiplevel=-1;
   leave();
 }
 
@@ -129,6 +129,7 @@ static void _change(console *con, char k)
 {
   int i;
   enter(DBMISC|DBSUB|DBNFO,"db::change");
+  skiplevel=0;
   i=1<<selected;
   DbMsk^=i;
   dbSidePannel(con);
@@ -158,12 +159,9 @@ static void _levelDn(console *con, char k)
 //! [<-] less loggin
 static void _lesslog(console *con,char k)
 {
-  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::lesslog");
-
   if (logLevel>0) logLevel--;
-  m.lvl=logLevel;
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  logSetLevel(logLevel);
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -172,12 +170,9 @@ static void _lesslog(console *con,char k)
 //! [->] more loggin
 static void _morelog(console *con,char k)
 {
-  logLogMsg m;
   enter(DBMISC|DBSUB|DBNFO,"db::morelog");
-
-  if (logLevel<KLOG_DEBUG) logLevel++;
-  m.lvl=logLevel;
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:setLevel",&m);
+  if (logLevel<KLOG_LOGDEBUG) logLevel++;
+  logSetLevel(logLevel);
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl, logClasses[logLevel] );
   leave();
@@ -188,16 +183,14 @@ static void _morelog(console *con,char k)
 //========================================================
 void dbDebug(console *con)
 {
-  logLogMsg m;
-
   enter(DBMISC|DBSUB|DBNFO,"db::debug");
   anykey();
-  printbox(con,0,2,80,22,bigBox);
-  printhline(con,0,20,80,199,182,196);
-  printvline(con,66,2,18,209,193,179);
+  printBox(con,0,2,80,22,bigBox);
+  printHline(con,0,20,80,199,182,196);
+  printVline(con,66,2,18,209,193,179);
   kprintc(con,"%CDebug     %CInfoPanel",CON_GOTO(67,3),CON_GOTO(67,4));
-  kdsSend((kdsService*)_kds("services.sys.error").ptr,"log:getLevel",&m);
-  logLevel=m.lvl;
+
+  logLevel=logGetLevel();
 
   kprintc(con,"%CCurrent Level:%2x -- Maximum Level:%2x -- log : %s",
 	  CON_GOTO(2,3), DbTop, DbLvl,

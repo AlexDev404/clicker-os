@@ -1,8 +1,21 @@
 # -*- makefile -*-
 # nettoyage
-cleaner: clean
-	@$(RM) bin/*.o
-
+cleaner: 
+	-$(RM) bin/*.o
+	-$(RM) bin/$(RECODE)*.o
+	-$(RM) `find -name "*.d"`
+	-$(RM) `find -name "*~"`
+	-$(RM) `find -name "$(RECODE)*.c"`
+	-$(RM) `find -name "$(RECODE)*.d"`
+	-$(RM) ../.kdsidl.* src/.exports.*
+	$(MAKE) -C src/head clean
+	$(MAKE) -C disk clean
+	@$(RM) bin/*.elf
+	@$(RM) bin/*.obj
+	@ -$(RM) kernel.map
+	@ -$(RM) bin/kernel.kof
+	@ -$(RM) kernel.kof
+	@ -$(RM) loader.lst
 
 clean:
 	@$(RM) bin/*.elf
@@ -11,5 +24,5 @@ clean:
 	@ -$(RM) bin/kernel.kof
 	@ -$(RM) kernel.kof
 	@ -$(RM) loader.lst
-
+	@$(MAKE) -C disk clean
 	@$(MAKE) -C src clean

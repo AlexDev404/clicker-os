@@ -1,5 +1,6 @@
 #ifndef __KOLIST_H
 #define __KOLIST_H
+#include <stdlib.h>
 typedef struct koList{
   struct koList *next;
   ulong data;

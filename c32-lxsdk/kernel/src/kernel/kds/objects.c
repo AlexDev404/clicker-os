@@ -12,6 +12,8 @@
  **---------------------------------------------------------------------**
  ** Last changes: pype - 09.07.01 - kdsInvoque queueing support         **
  **     currently, the caller of async service is not suspended at all. **
+ ** pype -- 07.02.03 - using kdsDomain for allocation.                  **
+ ** Last debug : pype - 26.06.03 - deny invokes with null client        **
  *************************************************************************/
 
 //#define __NO_DEBUG__
@@ -20,12 +22,8 @@
 #include <sys/global.h>
 #include <sys/kds.h>
 #include <sys/error.h>
-
-#define newserver() (kdsServer*)kalloc(KMEM_KDS,sizeof(kdsServer))
-#define deleteserver(x) kfree(x)
-
-#define newclient() (kdsClient*)kalloc(KMEM_KDS,sizeof(kdsClient))
-#define deleteclient(x) kfree(x)
+#include <sys/domains.h>
+#include <sys/display.h>
 
 /*******************************************************
  **  SERVEURS                                         **
@@ -41,16 +39,22 @@ kStatus kdsServerNullMethod() { return SUCCESS;}
  *  \param close: desinitialisation (resources returner) function
  *  \param respawn: error recovery function (optionnal)
  *///------------------------------------------------------------
-kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
+kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, 
+#ifndef __KDS_SERVER_INSTANCE__
+			 void *sdata,
+#endif
 			 kStatus(*opn)(),kStatus(*close)(),kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback* slp)
 {
   kdsServer* me;
   enter(DBKDS,"server::server");
-  me=newserver();
+  me=kdsAlloc(dom,sizeof(kdsServer));
   *me=(kdsServer){
-    name:kdsValidate(kdsIntern(name)),
-    from:from,sdata:sdata,
+    name:kdsValidate(dom,kdsIntern(dom,name)),
+    from:from,
+#ifndef __KDS_SERVER_INSTANCE__
+    sdata:sdata,
+#endif
     open:opn?opn:kdsServerNullMethod,
     close:close?close:kdsServerNullMethod,
     respawn:respawn?respawn:kdsServerNullMethod,
@@ -58,21 +62,16 @@ kdsServer* kdsServerCtor(char *name, kdsModule *from, void *sdata,
     sleep:slp?slp:(kdsActivityCallback*)kdsServerNullMethod,
     implements:NULL
   };
-  return xleave(kdsServer*,me);
+  return xleave(me);
 }
 
 //--------------------------------------------------------------------
 //! destroys the 'server' object
 /*!
  *///-----------------------------------------------------------------
-void kdsServerDtor(kdsServer *me) {
+void kdsServerDtor(kdsDomain* dom, kdsServer *me) {
   enter(DBKDS,"server::~server");
-/*  sign("close function : %x",me->close);
-  anykey();
-  if (me->close) me->close();
-  sign("closed\n");
-*/
-  deleteserver(me);
+  kdsFree(dom,me);
   sign("deleted\n");
   leave();
 }
@@ -82,8 +81,10 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
 {
   enter(DBKDS,"server::provide()");
   svr->implements=lCons(imp,svr->implements);
-  imp->server=svr;
+  imp->srvr=svr;
+#ifndef __KDS_SERVER_INSTANCE__
   imp->methods[0]=(kdsProcPtr*)svr->sdata;
+#endif
   leave();
 }
 
@@ -95,12 +96,14 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
 //! Builds a reference structure for a client.
 /*! The descriptor is not directly usable, while it still has no impl.
  *///-------------------------------------------------------------------
-kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[])
+kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf, 
+			 char *names[], kdsProcPtr *ptr[])
 {
   kdsClient *me=NULL;
   enter(DBKDS,"client::client");
-  me=newclient();
+  me=kdsAlloc(dom,sizeof(kdsClient));
   if(me) *me=(kdsClient){
+    preferences: NULL,
     stat:KDSC_BUILDING,
     itf:itf,names:names,
     methods:ptr
@@ -110,10 +113,10 @@ kdsClient* kdsClientCtor(kdsInterface *itf, char *names[], kdsProcPtr *ptr[])
 }
 
 //! removes the client reference
-void kdsClientDtor(kdsClient *me)
+void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 {
   enter(DBKDS,"client::~client");
-  deleteclient(me);
+  kdsFree(dom,me);
   leave();
 }
 
@@ -130,28 +133,42 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   kdsError err=KDSE_OK;
   enter(DBKDS|DBSYNC,"client::invoque");
   sign("client = %x | no = %i | msg = %x\n",me,no,msg);
+  if (!me || !me->itf) 
+    errsign(KERR_PARAM,"cowardly refusing to operate on %x", me);
   sign("interface = %x\n",me->itf);
   kAccessRead(&(me->itf->sharer));
   sign("access granted %x\n",me->stat);
   switch(me->stat) {
   case KDSC_UPDATE:
+  case KDSC_DEFERRED:
     if (!kdsClientRefresh(me)) {
       sign("failure: releasing access.");
       kReleaseRead(&(me->itf->sharer));
       errlog(KLOG_ERROR,KDSE_NOSERVER,
-	     "ERROR:cannot use the client %x anymore!\n",me);
-      //      return intleave(KDSE_NOSERVER);
+	  "ERROR:cannot use the client %x anymore!\n",me);
     }
   case KDSC_OK:
     sign("invoking : %x[%i] = ",me->methods,no);
     sign("%x",me->methods[no]);
-    if (!(me->imp) || !(me->imp->messages))
-       err=me->methods[no](me->imp->methods[0],msg);
-    else {
-     struct kMsg m={0,{me->methods[no],msg,me->imp->methods[0]}};
-     sign("queuing call for method %x into %x",me->methods[no],
-	   me->imp->messages);
-     kmsgPut(me->imp->messages,&m,NULL);
+
+    if (me->methods[no]) {
+      if (!(me->imp) || !(me->imp->messages))
+	err=me->methods[no](me->selected,msg);
+      else {
+	struct kMsg m={0, {
+	  me->methods[no],
+	  msg,
+	  me->selected,
+	}
+	};
+	sign("queuing call for method %x into %x",me->methods[no],
+	     me->imp->messages);
+	kmsgPut(me->imp->messages,&m,NULL);
+      }
+    } else {
+      kprint("missing implementation of method %i(%s) on %s:%s",
+	     no, me->names[no], me->itf->svc->name, me->itf->pname);
+      fatal("missing implementation");
     }
     break;
   default:
@@ -163,12 +180,12 @@ kdsError kdsInvoque(kdsClient *me, int no, void *msg)
   return intleave(err);
 }
 
-//! verouille une interface pour une durée indéterminée.
+//! lock the interface.
 kdsError kdsLock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::lock");
   kAccessRead(&(me->itf->sharer));
-#ifndef __OLD_VERSION__
+
   if (me->stat!=KDSC_OK) {
     if (!kdsClientRefresh(me)) {
       kReleaseRead(&(me->itf->sharer));
@@ -176,11 +193,12 @@ kdsError kdsLock(kdsClient *me)
 	     "ERROR:cannot use the client %x anymore!\n",me);
     }
   }
-#endif
+
   leave();
+  return KDSE_OK;
 }
 
-//! déverouille une interface
+//! unlocks the interface.
 void kdsUnlock(kdsClient *me)
 {
   enter(DBKDS|DBSYNC,"client::unlock");
@@ -190,29 +208,38 @@ void kdsUnlock(kdsClient *me)
 
 
 //-------------------------------------------------------------------------
-//! rafraîchissement des routines utilisées par le client.
-/*! On suppose que l'appelant a obtenu un accès à l'interface (en lecture).
- *  Cette fonction recherche une implémentation pour le client puis
- *  construit la table des méthodes locale.
- *  Le client est également enregistré auprès de sa nouvelle interface.
+//! Refreshes the function pointers that the client uses
+/*! Assumes that the caller got a read-access to the interface.
+ *  This function looks for an implementation that will meet the client's
+ *  needs (using policy::select()) and builds the local method table for it
+ *  the client also get registered at the new implementation.
+ * --- NOTE ---
+ *  it is unclear of where the server's instance (a.k.a. method[0]) will
+ *  be stored, especially in the case of a client ordered function table!
  *///----------------------------------------------------------------------
 kStatus kdsClientRefresh(kdsClient *me)
 {
   int i,m;
   enter(DBKDS,"client::refresh");
   sign("selecting an implementation...\n");
-//  anykey();
-  me->imp=me->itf->svc->policy->select(me->itf->implist);
+
+  me->imp=me->itf->svc->policy->select(me->itf,me);
+  if(me->imp==KDS_DEFER_LINK) {
+    sign("deferred linkage\n");
+    me->imp=NULL;
+    me->stat=KDSC_DEFERRED;
+    return intleave(FAIL);
+  }
   if(me->imp) {
     sign("got implementation %x from server %s\n",
-	 me->imp,me->imp->server->name);
-    if (me->names[0]) {
-      sign("building local table");
+	 me->imp,me->imp->srvr->name);
+    if (me->names && me->names[0]) {
+      sign("building local table from %x:",me->names);
       for(i=0;me->names[i];i++) {
-	sign(".");
+	sign("%x",me->names[i]);
 	m=kdsGetMethod(me->itf,me->names[i]);
 	if (m) me->methods[i]=me->imp->methods[m];
-	else err(KDSE_BADMETHOD);   // une des méthodes est invalide.
+	else err(KDSE_BADMETHOD);  
       }  
       sign("done\n");
     } else {
@@ -226,22 +253,27 @@ kStatus kdsClientRefresh(kdsClient *me)
     sign("registering...\n");
     me->stat=KDSC_OK;
     kdsRegisterClient(me->imp,me);
-  } else err(KDSE_NOIMP); // pas d'implémentation :(
+  } else err(KDSE_NOIMP);
   return intleave(SUCCESS);
 }
 
 #include <koLib/share.h>
-#include <sys/thread.h>
+#define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
+#include <api/kthread.api>
 
-//! boucle de traitement des messages pour un serveur asynchrone.
-/*! structure d'un message KDS:
-    code = n° du thread émetteur + indication de réveil,
-    data[0] = procédure à appeler,
-    data[1] = pointeur du message KDS,
-    data[2] = server private infos.
+//! message processing loop for asynchronous servers.
+/*! structure of a message for KDS-queue:
+    code = emitter thread identifier + info about wake-up
+    data[0] = server procedure to be called
+    data[1] = KDS message pointer
+    data[2] = server "private" information
 
-    La file de messages du serveur doit être placée dans un environnement
-    sécurisé de manière à garantir qu'on y placera que des messages valides.
+    The message queue of the server must be located in some 
+    safe environment so that one can guarantee only "valid"
+    messages are written to it.
+
+    exposing the queue to malicious progs. may lead to execution of
+    arbitrary code with kernel priviledges
 */
 void kdsAsyncServerLoop() 
 {
@@ -257,12 +289,14 @@ void kdsAsyncServerLoop()
     kmsgGet(q,&m,NULL);
     sign("processing kds message (%x %x %x)",m.data[0],m.data[1], m.data[2]);
     f=(kdsProcPtr*)m.data[0];
-    f(m.data[2],m.data[1]);
-    sign("sending response to the caller:");
-    if(m.code) {
-      sign("reactivating.\n");
-      threadActivate((kThread*)m.code);
-    } else sign("nothing to do ;)\n");
+    if (f) {
+      f(m.data[2],m.data[1]);
+      sign("sending response to the caller:");
+      if(m.code) {
+	sign("reactivating.\n");
+	threadActivate((kThread*)m.code);
+      } else sign("nothing to do ;)\n");
+    } else log(KLOG_WARNING,KERR_NOENT,"[KDS server] request to call a null procedure");
     leave();
   }
 }

@@ -1,0 +1,43 @@
+#! /usr/bin/perl
+use strict;
+
+my $crash=shift @ARGV;
+my $file="";
+my $addr="";
+print STDERR "arg=$crash\n";
+
+$crash=hex $crash;
+
+die "locates a kernel crash. usage: krash <hex eip>\n" 
+  if !$crash;
+
+
+
+$ENV{CLICKER}=$ENV{PWD} unless exists $ENV{CLICKER};
+
+open (MAP,"<$ENV{CLICKER}/kernel/kernel.map") or die "no map\n";
+
+
+print STDERR "checking kernel.map for $crash ...\n";
+while ($_=<MAP>) {
+  /^[\s]+\.text[\s]/ or do {
+    next;
+  };
+  /0x([0-9a-fA-F]+) \s* 0x[0-9a-f]+ bin\/(\.?[a-zA-Z0-9]+)\.o/ or 
+    die "unexpected line '$_' prematch='$`' postmatch='$'' 1='$1' 2='$2'";
+
+  if ($crash > $addr && $crash < hex($1)) {
+    last;
+  }
+  $addr=hex($1);
+  $file=$2;
+}
+
+$file or die "no match found (could be module)\n";
+
+printf STDERR "$file starts at %x\n",$addr;
+$addr=sprintf('%x',$crash-$addr);
+printf STDERR "+$addr\n";
+my $command="objdump -drlS $ENV{CLICKER}/kernel/bin/$file.o | less -S -p$addr";
+system "$command";
+exit 0;

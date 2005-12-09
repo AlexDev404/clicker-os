@@ -1675,3 +1675,1009 @@ Fine.   There was several little problems (missing/mispelled kds names,
         and its DPL=3, which made a GPF ...
         Fixed, xlr8 works with userlevel test. This will be released as
         0.8.3 :)
+
+17.11.02
+shhh	Now, the SDK works fine. full compilation under linux ... starts
+	in BOCHS (but BOCHS hangs after IRQ0 has been set up ?)
+	releasing :)
+
+18.01.03
+Shh..	My sweetheart is asleep ... better not wake her up :)
+	I've been adding events support this week. Also check the .nfo
+	files that will become a kind of distributed (among the code)
+	knowledge base about Clicker (focused on code understanding and
+	reuse)
+
+	This deserves a 0.8.5, now...
+	
+27.01.03
+Aargh.	I'm giving events engine a try, and some parameters seems not
+	to be initialized as i expected them to be :( Among others, the
+	priority of the event is wrong ...)
+	
+c00l    The first event has been received correctly (after a lot of
+        missing assignments have been patched :)... 
+
+05.02.03
+Hmm...	I'm adding the "kdsDomain" stuff. A bug has just been patched in
+	modules modnamers=(lCons(NULL,NULL)) led to NULL->domain at the
+	root of the naming system, which wasn't fair :)
+	
+	The basic behaviour of KDS naming system has been restored except
+	for the KDS debugging module, which actually displays nothing ...
+
+
+08.02.03
+Geez.   It seems that something is really going wrong with USERTEST and
+        SYSCALL modules...
+
+	
+10.02.03
+ ?????	Now the mystic pgGetZone bug that was troublin' me during the week
+@ 0 o @ end disappeared ? ... if anyone has a rationale explaination on this
+  ( )-  other than 'your computer wanted you to watch "the ring" with your
+    	sweetheart' i would be pleased to hear it ...
+
+11.02.03
+ !!!!!	That was just a mis-sized "glocals" structure from kernel.asm.
+@ 0 0 @	Now that structure is moved to init.c and everything behaves fine...
+ =( )=	Let's things going on ...
+
+
+13.02.03
+ |||||	weird enough, when i try to compile the new module (ioManager),
+@ . . @	modman complains about invalid relocations (
+ _( )	
+	error: invalid relative relocation to sign__5ksyms + 1000095
+	   target address is 99 in section .text (start @0)
+	error: relocation for symbol kfree__5ksyms at 54 has too big offset 
+	   75c08510 2 pending errors...
+
+	This seems to be an error in elfOpen.C , which tried to substract the
+	section base from a section-relative offset :-/
+
+ |||||	The former bug from 10.02.03 was simply due to MEGS=16 instead of
+@ + + @	MEGS=32 in my linux@home config X-p
+ u( ) 	I should really enforce the available-memory check ...
+
+
+16.02.03
+wash ..	The IO manager module has a bug that prevent it from being loaded.
+	Something about the relocations, afaik. I had to change the relocation
+	code so that a reference to .text can be done from .data (it has 		problems doing it otherwise : the offset was computed as if the value
+	was absolute but it is in fact section-relative...
+
+	Another strange thing is that once that buggy ioman.kmd is loaded,
+	no other module can be loaded properly (a "missing symbol" occur)
+	
+
+	
+27.02.03
+Hmm	I've been implementing a "test" module for timing interface. it 
+	just registers a new "thread-custom" event and asks the timer
+	system to issue it 100 ticks later ... it appears that the 
+	timeout is accepted, but not scheduled (or something alike)
+	or maybe it's just that the event is sent but not received ..
+	i should investigate still a bit ..
+
+28.02.03
+Lol.	Found what was wrong : it seems that without the "process" module
+	loaded, no "pidLookup" can work, not even looking for the System
+	process based on its PID.
+	I should re-work the EVENTS API so that it works with kProcess
+	rather than with PID...
+
+Hmmm.	I now have my timer triggering at the right moment and enqueueing
+	the event in the proper queue, but the thread does not react.
+	Note that it's the very first time i try to kick a thread asleep.
+	Maybe i'm missing something at the scheduler level or maybe the
+	eSend() api function don't kick the thread as it should ...
+	
+	needs to be investigated...
+
+02.03.03
+Uh?	I have some funny behaviour to report... the event distribution 
+	code almost works (though i still don't receive the string confirming
+	the event reception), but the thread is issuing a "unbalanced enter/
+	leave ..." (DbTop<0) after the event has been planned...
+
+07.03.03
+h34r7	I have the event received and the "urgent thread" selected, but once
+br0|<3n	the event must be processed by its thread, it is resolved as 'wrong
+	type 0' ... i still wonder what's happening.
+	
+	okay, found it. i was assuming eDefinition carried a link to eHandler
+	while it actually carries the whole handler... that wasn't detected
+	because i ommitted to declare my evtapi.c functions in eclass.h
+	
+	It now works pretty fine, except it seems i have 'urgent thread selected'
+	loop in the case 2 events are received in the same time slot :-C
+
+09.03.03
+@l0n3	fixed a small typo in defsched (the way i checked the event mask
+	wasn't correct. i should remeber that x&y==z is not (x&y)==z but
+	rather x&(y==z) ... weird enough, but that's the way it appears 
+	to be.
+
+10.03.03
+uh?	The first received event makes the system stop !? it seems that 
+	there is something wrong with the dispatcher...
+
+gee!	i can't beleive it.. i've been debugging this stuff for about 3 hours
+	My semaphore didn't wake up the thread anymore ... 
+
+	i just mixed variable names :
+
+	Semaphore *s=NULL;
+
+	f1( ) { signal(s);
+
+	f2(void *s, void *m) {
+	  s=new Semaphore(0);
+	  wait(s);
+  	}
+
+	so i didn't update the Semaphore s, but rather void* s...
+
+	**BANG**
+
+15.03.03
+Sw33t	i've started the code on drivers management, mainly offering modules
+	the opportunity of carrying custom "extensions", adding .DRV files
+	that are .KMD with the KDRV extension, scanning directory for drivers
+	at startup and storing informations about drivers available for each
+	bus.
+	
+	However, the module loader hangs when ioBroker tries to analyze my
+	first driver :(
+
+
+23.03.03
+h@cked?	Hmmm i have the modules loaded, but nothing tells the module manager
+	in which order it should load them. So for instance when the ATA module
+	is loaded, the timing service is missing :(
+	I can envision several options:
+	- add a MDEP section in ATA module and tell it it needs IOBASICS module
+	  to do its work properly
+	
+	- add a field telling the initialisation order, and have IOMANAGER enforce
+	  that ordering
+
+	- do a several-passes initialisation: if a module is refused because
+	  of some linking error, we just leave it for the second pass, and 
+	  so on. The manager stops scanning when it encounters a situation
+	  when doing a additionnal pass does not help loading any new module.
+
+	I'll try third option first as it only implies a modification on the
+	modules themselves.
+	
+26.3.3	
+n1ght	i was wondering why i couldn't initialize bochs' hdd ...
+	what a fool.
+	i was using outb (port, value) instead of outb(value, port)
+
+l1ght	HEhe ... now i receive the interrupt from the drive and 
+	the ataControllerComplete event is emitted... But there
+	is no queue to receive it yet :'(
+	Note that BOCHS's hard drive is *very* fast so we have to 
+	disable interrupts between the emission of the command and
+	the end of eWait(). As eWait() schedules to other threads, 
+	we don't fall in a dead-end situation :)
+	This is the usual problem of not to be waken up before 
+	going for sleep ...
+
+
+12.4.3
+woow	Long time without a project.log entry ! i've been ill this week,
+	and i will move to BP03 next week-end, so not much time for Clicker
+	However, i've added the features creation (and detection) for ATA
+	drives. So far we can know whether LBA is supported, if it's a 
+	removable media and what version of UDMA is supported.
+
+	Still have to be tested, though ...
+
+
+27.4.3
+ATA     first test of ATA scanning on real hardware ... mobius
+        detection method works fine in "step by step" mode but
+        not in full-speed (just like commands hadn't time to be
+        carried out :-/ )
+        Another weird thing is that the structures returned by
+        identify_drive looks empty (??)
+
+        okay. i just made my "memset()" too late :)
+2.5.3
+err..	Seems that events delivery doesn't work fine when the target
+	thread is active "urgent thread selected" occurs, but not
+	"noticed of event %X reception" ...
+
+c00l    fi><ed a few bugs in the timer subsystem (io/basics) and finally
+        made the ATA scanning really working (not hanging on inexistent
+        disks :)
+
+        I guess this worth a release :)
+
+
+27.5.3
+gee	i had many trouble with my main computer ... including melting
+	GPU chip, buggy fan, etc. Well, now things should start working
+	better and i can code a bit more. I've patched a bunch of stuff
+	so that the kernel can also be compiled on my SuSE 8.2 penguin
+	B0>< ...
+
+	Err, btw, when one tries to enter the "master" kdsObject in
+	system.device.disk.ide0.*, it raises an invalid page table :-/
+
+29.5.3
+ouch	added table-based policy for devices, and added a recognizer for
+	ioAtaDeviceNfo, but so far, when i try to display toString(),
+	i just get a black output (likes if it reconfigured the printing
+	arguments...)
+
+	deeper investigation needed.
+	too tired to drive them :(
+
+31.5.3
+hmm.	now i have recognizer for ioAtaDevice, and it could also print 
+	features if only the ioBroker didn't refused my link to ATA bus
+	when i call io_addDevice. I guess this comes from the fact buses
+	are only created when looking at the drivers list and so far i 
+	have no ATA driver :-/
+
+13.6.3
+hush.	don't wake up the neighbors. I've been busy to make Clicker compile
+	with -Wall and now i'm trying to make it work anew. I'll also try
+	to make it GCC3-compliant, but SLANG generate code that isn't, so
+	this sounds compromised ...
+
+	Many modules still use #define __MODULE__ rather than #include
+	<kernel.api>, mainly those that use PAGER2 services. I'll have to
+	fix this so that we have a uniform access to modules in 0.8.8
+
+21.6.3
+woow	It's beeen a haaaard daaaay's niiight
+	And i've been workiiing like a doo0og
+
+	Finally, the eBlock feature is available. Much preparation job 
+	has been brought to the io/ata module, so that i can add the 
+	queue scheduling as an interface of services.dev.disk  :)
+
+	All i need to do now is fill the "schedule:submit" and
+	"schedule:cancel" methods, but it's too l4t3 for doing this
+	right now ... n33d s0m3 sl33p ...
+	
+25.6.3	
+haha	almost ready for disk reading tests. but for some unknown
+	reason, the broker tells there's no driver for ATA bus :(
+
+
+3.7.3	
+pfeew.	The ATA works sometimes, but there's something that looks like being
+	wrong in the "event blocking" scheme ... from time to times, the 
+	scheduler stops (should be fixed now that i made sure that eWait()
+	doesn't affect the state of urgent-queued thread, so that there's no
+	risk they get queued twice -- therefore introducing loops in the queue)
+	or i get ATA commands interrupted by unexpected events.
+
+	task 38 sends event in response to ATA interrupt (enqueued as80050002),
+	 but it looks like an empty message (0-0-0) is received instead :-/
+
+17.7.3
+woow	Now the ATA works fine. i can read bootsectors of the 2 virtual drives
+	without problems. I've been adding a "NULL Pointer" protection for the
+	microkernel (now if you try to follow it, you'll catch a GPF for sure)
+
+	still a few things need to be done before 0.8.8 is released, including
+	making sure that process & address space still work.
+	For now, i have a small problem with it: the KDS2 framework doens't
+	like memory classes like PHP! or SYS! because the '!' character is
+	reserved for method invocation.
+
+hmmm.	system.moclass.* has objects registered, but no (or wrong) recognizer
+	weird weird weird ...
+
+	just a bug when deleting from empty AVL tree ::)
+
+	okay, now spaceCTOR test works back, but demonstration threads have
+	*very* weird quota ... just as if the quota increased continuously.
+
+11.8.3
+hey.	Started the development of the EE subsystem. for the sake of ease
+	of programming, i'm also adding a KEXT processor to the module loader,
+	which allows modules to have microkernel-ignored pre-processing.
+	
+	So far, the microkernel defines 2 KEXTs: INFO (display a string before
+	loading starts) and MDEP (check a module is present and load it if not)
+
+	the EEinit module uses MDEP to have 'process' loaded, but it hangs 
+	waiting for the 'address space built' event.
+
+25.8.3
++----+	fixing a small bug on spaceCtor state return (was SUCCESS rather than
+| #  |	KDSE_OK, which could lead to misinterpretation by function checking the
+| #  |	function status.
+| ## |
++----+	Still have something weird with the registration of 'ENV-' memory class
+	should be deeper investigated...
+	
+3.10.3
+Hmm     I need a new way to handle memory areas, and i also need a technique
+	to reuse cell allocators (so that you just say "give me the cell 
+	allocator that has the properties X in this address space, and the
+	system would find it.
+	
+	
+9.10.3
+Err.  	I now have an implementation of 'cmReuseBySize' that almost fits
+	the memobj framework, but that framework will need to be re-thinked
+	as there are stuff that has not been used so far (aliases, etc.)
+	and it does not follow the object-oriented approach of the koLib ...
+	
+	I also have a 'call NULL' from ppoCloneAll that needs investigation
+	
+20.10.3
+Dup.   fixed the ppoCloneAll bug, removed the 'pgCluster' stuff from eeinit
+       Now i need to find a way to cleanly introduce pgAreas functions within
+       the existing Pager2 framework. Using them to implement clusters could
+       be a nice idea...
+       
+27.11.3
+WoW	Breaking the 4MB barrier is more difficult that i initially
+	envisionned. I'm now busy rewriting most of the paging&memory objects
+	features in the microkernel. I hope this will lead to a functionnal
+	version by XMAS, but i do not hope it too much (Trip to Japan planned
+	in less than 2 weekz :)
+
+	Check kernel/src/kernel/mem/paging.nfo,moclass.nfo,cloning.nfo for
+	latest documentation about the work in progress ...
+
+	
+19.12.3
+Hai    I'm finally back from Japan and i've integrated the pgmapper stuff.
+       The microkernel almost initializes, but currently does not set up
+       paging :-/ I also miss an implementation for svc://sys.paging:blocman
+       
+29.12.3
+Yup.	Cleaning up things before the year is over. moving l2a and mm2abs-like
+	macros as strong-typed inline functions, substituting "void*" with
+	"vaddr_t" wherever it needs to be done ...
+	core/head/einstein.h is likely to be deprecated when i'll be done ...
+
+	An "IDL" directory has been added to kernel/src/ so that we can
+	collect definitions of interfaces in one single place and have them
+	processed before the kernel compiling job is started.
+
+	Note: i should really do something for dead .d files ...
+
+Ye$	I finally made the kernel initialize again after l2a cleanup was
+	completed. A new tool (misc/depend.pl) takes better care of
+	dependencies and is able to handle gcc -M errors (missing #includes
+	and stuff like this), producing an empty .d file (rather than a buggy
+	file that MAKE couldn't stand ...)
+	
+30.12.03
+Rush	The final run before the y34r is 0v3r ... the paging has been enabled
+	back (at last) and the page directory has been set up (at least i hope
+	so) the 'memobj' module is now back too, but system & directory
+	objects are moved to moroot.c
+	
+Err ??	Slang looks like moving Clients definition to the next file:
+	If i have client(...,...) pgZeroClient in moroot.c, i can see
+	#ifdef __MOROOT_H
+	// default definitions for symbols from moroot.c
+	#endif
+	#ifdef __MOCLASS_H
+	kdsClient *pgZeroClient;
+	// symbol definitions from moclass.c
+	#endif
+
+31.12.03
+Hmmm	It looks like this problem comes from the fact slang declare files
+	as soon as input changes while it declare exports when they're
+	reduced.
+	I don't clearly see how this could be fixed, but at least moving
+	problematic clients to services.c hack works.
+
+12.01.04
+Pfeew	There was a long time since i had such a debugging session ... 
+	Identified several "youth errors" in pgareas and fixed them, 
+	plus patched the class description of "system.moclass.stack"
+	and systack.
+	There are still troubles with mmMultiAlloc which still returns
+	a NULL list and things like these, but this should be easier to
+	solve ;)
+
+Back	Actually, we're tomorrow, but it's still the same day ;)
+	there's a crash while testing the stack objects, but it is likely
+	to be due to a non-initialisation of the page frames when pgSetMap
+	is called ...
+
+Wow.	Much work done . Stacks can be build but i still have something 
+	to fix in pgCheckDirectory so that they can be destroyed, but it's
+	now *really* time to goto bed ...
+
+13.1.4
+Hm.	I have random panics in 'sosmap' function ... pretty annoying.
+	stack creation & destroy have worked as expected, now i have to
+	patch systk too, reenable usrheap and fix the 'moclass recognizer'
+	so that it no longer crashes the system ...
+
+	then i'll have to make a new 'pager2' stuff =/
+
+14.1.4
+damn!	1am again ... doh ...
+	the cause from SOSmap panics has been identified: when the kernel
+	is exactly N*512 bytes, an extra 512 bytes are inserted in the disk
+	image, which causes ramdisk.sfs to be located 1 sector too far (and
+	thus the loader cannot find its signatures, believe there's nothing
+	to load and loads nothing :'(
+	So when you actually try to access the map, it will scan your whole
+	memory until it finally hit some protected memory area (if any)
+	
+wow.	Back. Fixed the problem with linux bootools. There's something bad
+	in the way pgfListTables are managed. It cannot remember of the
+      	'current pointer' used as 'pgListNext()' modifies it. One option
+	would be to insert a 'this was the pointer to be freed' in the
+	list so that things may be resumed...
+
+19.1.4
+hmm	i have difficulties designing the space clone call. i'd need copy-
+	on-write at system level (for the system heap), but i'm not sure
+	it's available ... i wrote a small test module to check it, which
+	runs fine in BOCHS, but i cannot run it on the laptop (which shows
+	bizarre behaviours with many other modules and also with the 'sleep'
+	thread ... 
+
+	i wonder if i don't have something wrong with structures initializing
+	somewhere (i did have something strange with kdsNamer) ...
+	maybe i should check all my kalloc()s ... but that will require a
+	l000t of time :(
+
+26.1.4
+
+	okay... now i have the 'syscow' test module working ... Let's sum up
+	the things to do:
+	[ ] some more memory objects (program, directory, etc.) need to be
+	    ported to the new moclass framework
+	[ ] it would be nice to have something that provide a memmap-debugger
+	    feature as well as a pgareas-debugging support in pgdebug.
+	[x] semdemo and the others use a very nasty trick to be notified of
+	    procman jobs results. Let's use events instead.
+	[ ] pager2 and io framework modules should be reactivated.
+
+28.1.4
+HMM   	i'm currently reviewing mrHyde() (procman's new name, to avoid
+	confusion with the process manager module). There's something
+	that suxx: we have system glocal variable. Fine. We can lazy-initialize
+	them, too ... fine. We can't have modules (and execution environment)
+	define more and initialize more sysglocals ... poor, and more important,
+	we have nothing to reclaim things we put there... So when the thread 
+	dies, all of its belonging will stay in KMEM_USER memory (assuming the
+	best case of correctly-written stuff that did *not* allocate
+	KMEM_KERNEL stuff bound	to a single thread (which of course breaks 
+	with semaphores and the like).
+	
+2.2.4
+woops	there was a procRemoveThread() call missing when the thread was not
+	owning its TSS in threadKill() ... fixed.
+	procman module has also be made resistent to the case where no pid()
+	server can be located, in which case only sysProcess is displayed.
+
+3.2.4
+w8rd    i'm adding moclass inspection in the pgdebugger, but all the objects
+	appear to have no class !? either stkObject and moObject doesn't match
+	or there's something veryweird that happens ...
+
+
+11.2.4
+pfew	finally made the 'mobject lookup' work in pgdebugger. It was a small
+	(but well hidden) bug in the pgareas code ... I made a couple of
+	inline functions that should help making better code by checking the
+	type of the structures for AVL manipulation (nodes, info and keys)
+	for pgareas ...
+
+	Now i need to use pgaRelease() instead of pgaSetup() where it should
+	... the advantage of pgaRelease() is that it has the 'region merge'
+	code.
+
+12.2.4
+okay    that's done. And i also made a 'owned semaphore' class that will allow
+	one thread to lock the same object recursively while another thread
+	will have to wait until all the locks have been released by the sole
+	owner ...
+	
+	pgSpace->lock and pgSpace->areas->lock are now using those 'owned'
+	semaphores...
+
+04.03.04
+Fine.	The 'frameviewer' interface has now been ported to the new moclass
+	& pager infrastructure, but i still have to change the policy for
+	the 'paging' service so that it supports deferred linking.
+
+16.03.04
+pfew.	The 'private heap' is finally converted and compiles. Only the 
+	'construction' have been ported so far and nothing tested, but
+	it's 0:05 am and i still have to finish the washing up.
+
+
+17.03.04
+doh!	Lost one whole hour tracking a enter/leave balance problem in
+	kownSignal >_<. Btw, it seems like pvHeapCtor passes arguments
+	so that bmCreate wipes its blocman object right after it created
+	it and no 'class' field is available :'(
+
+18.03.04
+w8tin4	Doh! what a fool ... i just had no 'blocman->_class' initialization
+sw337	code in bmCreate 0_o~!! How can i've been such a jerk ... really !
+h34r7	fi><ed now. Hope it'll work
+
+	Hmm ... looks like zero-allocated pages were not writable by the 
+	system. Patch it for future support of system-COW.
+	
+	
+30.03.04
+qu4rter	worked with whyme_t to make the sources compile under DjGPP again.
+c3ntury	patches submitted to clicker-0.8.11xp are now included. 
+	The pager2 has a restored (though limitted) FrameViewer implemen-
+	-tation. 
+
+30.03.04
+okay	the 'cow' server now has share/map/take but it still looks like
+	i have no implementation of the 'frame viewer' service ...
+	...err pay no attention. It was there ... just missing the proper
+	server() implements() ... thingy.
+
+12.04.04
+hmmm	barely coded the last week ;) i now almost have a testbed for the
+	new pagespace creation framework, but it doesn't seems to respond
+	it looks to have problems with the page frame viewer, too since	
+	part of the 'free chain' is kept in the new frame and this looks
+	like disturbing the proper work of page tables (comparing a page
+	with itself seems to give different results ??)
+
+	and the module generates a GPF when loaded (when trying to set the
+	module's type, the mod pointer looks like being NULL %-|)
+
+	sounds like i have another coding week ahead :-p
+
+20.04.04
+woo	I took a few hours to code and once again it's l4t3 ... quite much
+	progress in the address space re-creation and memory classes stuff.
+	The 'vtable' of memory classes can now be packed at runtime :)
+
+	Hope i'll have the time for more code tomorrow ^_^
+
+25.04.04
+damn!	I get a triple fault when trying to build the new address space :(
+	The 'page directory' for the private heap is flushed at some time.
+	the crash address looks to be within the module itself (?)
+
+26.04.04
+lunch	That was a real wonderful week end with my faery ... but now i'm
+	fighting with that **** 3rd exception :( Binding Double Fault to
+	Krash TSS didn't help. I hope this is simply because i'm trying
+	to lookup the PG areas while the tree isn't there yet ...
+
+	okayy. I was simply using "scr3" instead of "wcr3" macro :-P
+
+28.04.04
+zzZzZZ	Woo... almost 1am ... i guess it'll be hard to wake up tomorrow !
+zZzZZz	I've almost fixed the PPO thing and the address space cloning is
+ZzZZzz	on a good way .. kds://local now should use PPO objects to locate
+zZZzzZ	things, though it's still generating faults ... need to investigate
+ZZzzZz	this tomorrow ... (err. i mean today... it's tomorrow already :)
+
+03.05.04
+
+HEhe	Faery coming back yet tomorrow ... quickly committing before i 
+	finish cleaning up the flat :) The 'process' module has now been
+	ported to moClass/pgcore/idl2api framework. The 'testp2' module
+	has a 'process creation', but for some weird reason, there's no
+	way to create stacks in the new address space ...
+
+	'failed to allocate vaddr for systack', the system says ...
+
+	I guess i should patch pgSpace::create so that it releases
+	'unused' directories, release mapping of unkept objects and
+	define vaddr_t as member of the pool again ... though i dunno
+	how i should do it so far.
+	
+04.05.04
+Pfew.	Moved the 'sys.scheduler' to IDL was not piece of cake ...
+
+06.05.04
+Woow	Trying to make the new processes *really* work ... something
+	*really* needs to be done to release/clone page tables while
+	the new space is created.
+	
+	Maybe one option could consist of checking if the table is
+	'fresh' or not before calling the object functions and creating
+	a 'clone' of the table if this is not the case. 
+	All the tables that haven't been refreshed when the objects have
+	all been restored will simply be discarded.
+
+09.05.04
+Hmmmm	Address space re-creation is making good progresses, but there
+	are still a few things that requires adjustments. procman, among
+	other things, as well as /cursors/ and other cellMan-bound stuff
+	(i think cellMan instance will become PPO object asap and every-
+	thing will be better ;)
+
+17.05.04
+Kr@sh	Hmm. Still having troubles with new address spaces. The following
+	demo sequence has been made:
+	- load module testP2
+	- perform ProcCreate test twice
+	- load procman module
+	- load semdemo module
+	- switch to procCreate and try to view processes.
+
+	Results in a crash in "avlcMove", which could either mean the tree
+	object has been poorly shared or that something's wrong with the 
+	xMapPage feature ...
+
+
+Weird.	I fixed something at procman (mapping the tree in the inspector's
+	address space was no longer required as the tree and all its components
+	are located in *microkernel* space...
+	But i still have some problem when a *clone* is cloned. afaik,
+	it looks like some log(KLOG_ERROR) tries to display 
+	(char*) 0xd15ca12d in the process ... though i dunno where it
+	happens so far :(
+
+18.05.04
+Fi><	that was just a lil' mistake in pgSpace code ... i also added a
+	'paranoia' check in errlog which now has the 'format' string of
+	the latest non-exception entry shown in the banner console ...
+	
+	this is 0.8.14 ;)
+	
+24.05.04
+Hum??	If i strike too fast on the 'procCreate' command, it may occur that
+	the mrHyde() thread gets interrupted by a HYDE_SYNC request, which
+	leads to a stupid deadlock situation where mrHyde() thread 
+	(interrupted) will wait for mrHyde(background) to notify it of 
+	completion ...
+
+	- quick hack: mrHyde() should detect self-posting of SYNC jobs and
+	  discard them.
+
+	We cannot either have mrHyde() call a server-bound thread which could
+	in return call mrHyde ...
+
+Gee	I had to make the whole mrHyde() thread interrupts-protected. something
+	about AVL trees, obviously... 
+	I activated the 'DEL-KILL' on procman, but it looks like doing nothing
+	but turning the process state to "<killed>".
+
+
+26.05.04
+Aargh!	Since the addition of dependencies processing, the microkernel was
+	no longer able to detect the type of module and silently ignored all
+	the asynchronous server requests. the ugly 'syslock' around mrhyde
+	loop is no longer necessary ;D
+
+	pfeew. i had completely forgotten that asynchronous servers were ...
+	... asynchronous :)
+
+03.06.04
+*neat*	Finally i can kill process, though there's something weird reported
+	about a memory object owned by (unreadable name) in the process ...
+	I'll update procman with a 'areas report' to find more ...
+
+*aouch*	There's something going wrong with the systack deletion. It looks
+	like the area tree is screwed up and return a 'FF7FFFF..00026762'
+	area on pgaAdLookup(set, [01000000..01004000]) ?? ...
+
+09.06.04
+hm	Sounds like the weird value was due to a mistake while printing the
+	log report, that the error was due to the fact the region was running
+	through [01000000..01003fff] rather than [01000000..01004000], etc.
+	
+	Now i'd like the pool to reply 'success' on 'terminate' command, but
+	it is an objexp, so i guess i need to establish a recognizer feature
+	that would unpack auto-inserted memory classes :)
+
+fine.	Looks like i finally can destroy 'cleanly' address spaces and processes
+	all it lacks is a destructor for the private heap that would release
+	all the page frames over there. i'm not sure whether it's easy or not
+	in the current paging architecture.
+
+16.06.04
+yup.	Fixing a problem with events memory management. The cellman provider
+	for EventMessages now use a pre-allocated pool of blocks and the
+	authentifier has been set to 'no resize' so that event message can
+	be allocated/freed without ever attemping to do a kalloc().
+
+
+28.06.04
+pffeeew	Finally fixed that naasty laptop-bound TLB flushes bug. Seems like it
+	was due to some missing flushed after the 'newSpace' job altered the 
+	page directory ... How directories should be flushed is still a bit
+	messy in my mind. Probably i should flush both the 'DIR' memory object
+	and some page in the 'target' 4MB area ... For now i'm flushing the
+	whole space to be sure ...
+
+09.08.04
+Hmm	trying to have 'io' subsystem working again. Frameviewer has been 
+	extended to multi-frame (re-importing old code from PAGER1), and now
+	i'm just discovering an incoherency about 'listCellProvider' ...
+
+L8...	So, the events troubles are fixed, the IO framework works back, but
+	i'm having trouble while running the ATA detection on real hardware
+	(still my laptop) -- assuming secondary controller is present doesn't
+	looks to be a nice idea (or timeouts doesn't work properly :(
+
+	Also, under bochs, the primary master reports to have no partition
+	tables (all zeroes) while it has been provided a 'normal' image 
+	with lovely partition table there ...
+
+10.08.04
+Okay	By checking the status register after the interrupt has been received
+	i can tell whether the drive is present or not (some weird embedded
+	controllers will issue an IRQ but won't provide any data ...)
+
+21.08.04
+
+Well, 	I'm reviving the 'user level' code. there are few things that will
+	require adjustments:
+
+	- the 'memory classes' in the MEMO entries of .PRG file format need
+	  to point at strings rather than carrying 
+	- the 'stack' class should be able to initialize using a pool
+	- the 'process' structure should be able to carry a pool.
+
+	And a few tests to be performed...
+
+	- make sure the 'frameviewer' can map multiple pages correctly
+	- find out why pages allocated for MBR reading are unreleased.
+	- make sure the disk driver can read multiple sectors in a row.
+
+31.08.04
+
+l8	Time to get some sleep... but still, i managed to restore the Lost
+	MileStone: running user level programs with the new memory manager
+
+	got to synchronize before SF goes down ...
+
+05.09.04
+TR@K	New feature: the Kernel Action Tracking. We should be able to attach
+	a printable name to a high-level current action, set an "object" 
+	responsible for this action (thus allowing an external component to
+	get access to "the module being loaded"), attach "undo" operations
+	to the current action ...
+
+	What's still missing is an option to register error messages (LOG-like)
+	with formatting in a "per-action log" that we can just unroll when needed.
+	A small buffer should be enough for the action (passing the buffer to 
+	sub-actions started unless specified otherwise), collecting all strings 
+	for error report there.
+
+	The 'error strings buffer' would be returned to a pool when the action is
+	completed.
+	
+05.10.04
+hehe	The 'code monkey' starts doing great job. It already works with IDL and
+	symbols constructs. Concerning the 'secondary files', the solution i found
+	consist of collecting what has to be collected in a "DBM" hash which
+	is then re-parsed by a tool after the translation has been done. This has
+	the advantage to work *even if not all the files have been translated at
+	in a single command...
+	
+	I still need a small adjustment so that 'extended' interfaces get
+	back the methods from base interfaces aswell ;)
+
+Hmm.	Fixed, but now the binterpreter cannot find "program" thread template...
+
+Yeah.	Works, added the "objexp" in *very* little seconds ;)
+	iobasic now uses the @plugin style aswel ;)
+
+10.01.05
+Yeeks.	Seems that there's something wrong with the "module" interface: only the
+	extended "modulex" interface seems to be present in .exports.c for the 
+	kernel :(
+	
+12.01.05
+Gosh!	Client/servers seems to be no longer connected ?? The "logopen"
+	method shows some "cowardly refusing to use sys.error:log"
+	messages (note that connections may not be completed by that time)
+
+13.01.05
+Okay.	Finally found it.
+	- there was two clients using "logClient" (one for sys.error:log
+	  and the other for sys.error:logcontrol) in the kernel, so the
+	  'log' client was no longer connected :(
+	- the modman was still using manual "invoques" and wrongly invoked
+	  method #0 (which is invalid)
+	  
+	Now, it appears that procman has problems ...
+Yeekz!  Yet another bug ??
+
+	Something was wrong in the makemod.any : mkexports was called with
+	no input file as parameters, which means nothing at all was produced
+	in the .exports.c file :'(
+	
+	now fixed ;)
+      
+17.01.05
+Hmm	finally have the ioman loading with all busdrivers scanning devices
+	again. It still says something bad about "missing policy" somewhere
+	in ioAddInstance. 
+	
+	Weirdly enough, i fail to see *where* ioAddInstance is eventually
+	called ... it appears that no implementation is given at the time
+	the fucntion is called.
+	
+	We certainly need an extension of the ".idl" files parser to save
+	information about the policy of services created.
+
+18.01.05
+Nice.	The whole 'testio' now works again... testp2, however, seems to
+	have troubles: when procCreate is invoked, it stalls the processor
+	in the newly created thread ... Interrupts don't respond anymore.
+
+19.01.05
+Hmm	Investigating the 'procCreate' trouble. It appears that interrupts
+	are disabled in the new process... i don't exactly know why nor if
+	they're disabled right from the start ... I'll try to figure out.
+
+25.01.05
+okay	The new message passing subsystem is ready. IO subsystem already
+	uses it ;)
+	
+	
+27.01.05
+><LNT	User process can now exchange messages ... Haven't tried to do
+	anything with those messages, but here they are.
+	
+	-=-=-=-=-=-=-=-=-=-=- this is 0.9.0 -=-=-=-=-=-=-=-=-=-=-=-=-=-
+	
+	Okay, what's next ?
+	
+	- continue cleaning up the code (get rid of FAIL_LEAVE etc)
+	- use ports in/atop of mrHyde so that it can leave responses, 
+	  including the PID of newly-created process etc.
+	- build kResources for KDS access from userland
+	- build (memory objects?) for swapping larger messages.
+	
+	-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+	
+15.03.05
+Gr8	Thanks to OSLib devers, DasCandy, Whyme_t and SANiK, we now have
+	the very basis of a GUI based system. Moreover, KDS calls can be
+	issued from userlevel and sytem resources have much evolved.
+	
+	- we need to find a way to dump the log to a user process and get
+	  it displayed in a frame
+	- we need to check the kds namespace access from userlevel
+	- allow display and control of E.s.s.U.I from the graphic display
+	- start something that looks like a file system (we're gonna need
+	  data for fonts, etc.)
+	  
+16.03.05
+Hmm	I have trouble on avl. real hardware:
+	(fixed) disk aren't detected. That may be due to a too short
+	'nanosleep'. I made it auwfully long delay ...
+	(fixin) testtoshiba seems to wrongly read features list and cannot add
+	  the mouse device/driver. 
+	(fixed) FairyStation has 800x600x32bpp unchained mode at 0x115. I need
+	  to perform real enumeration of video modes, but it seems to be
+	  supporting mouse.
+	- issueing "readmbr" test on toshiba leads to a segfault on 
+	  first missing disk in iomanager (error with features ?)
+	(fixed) TuX seems not to like my io permission bitmap and complains 
+	  about a GPF at unknown opcode 0xEE.
+	  
+23.03.05
+	Hm. Fixed several things about the scheduler, re-enabled priorities,
+	The video server now supports both 32bpp and 24bpp.
+	
+15.04.05
+	Still working on the kdsDomain thing and trying to have subsets 
+	enumerated properly. I managed to have strings (or any long stuff)
+	copied from a 'provider' domain to a 'requestor' domain, but 
+	enumeration better works when the caller provides the buffer (so
+	we need to have it mapped r/w in the message receiver).
+	
+	Once the 'enumeration list' will be received, we'll still have to
+	sweep the list and 'import' every strings that are in. It might
+	be highly interresting (though i have no clue of how it could be done
+	atm) to allow such keys to be reused 'as is' by the caller.
+
+	The KDS debug pannel needs a bit of cleanup to avoid toying directly
+	with the (non-existant) store of wrapped namers.
+	
+	Managed to have the list transmitted, but the fact dbkds executes
+	in unpredictable address spaces makes the thing even trickier to
+	handle...
+
+18.04.05
+	Managed to have 'legacy' entries listed and scanned across domains.
+	Also managed to have subsets enumerated safely. Now i need to work
+	on remote objects support...
+
+19.04.05
+woow.	We can now access subsets, strings, atoms, and even objects from
+	remote domains. Trying to load 'scalltst' still fails, obviously
+	due to missing support of kdsRlookup() when trying to resolve 
+	ioFeature.toString().
+
+21.04.05
+argh.	Found a design flaw in the tracking service. So far, the logger
+	is dropped if not the same as the previous action at the end of
+	an action. Problem is a _new_ logger could have been allocated
+	during the nested action and chained to the previous one. In 
+	that case, the 'outer' action still needs _the whole_ log (not
+	only its own 'subset' of the log) but what occurs is that the 
+	whole list is released because the topmost logger of 'outer' and
+	'inner' actions differs.
+
+	We'll need something like a 'nested logger' flag instead and 
+	update the 'outer' action's log pointer with the 'inner' pointer
+	when the 'inner' action terminates :P
+
+30.04.05
+hm.	still having issues with scalltst since ioman went its own domain.
+	I figured out 'ioFeatures' and 'ioDrivers' should get "replicated
+	into microkernel area" if i want to keep broker 'as is' for the
+	moment, but it still hicks up as there are no 'import' object defined
+	for the 'video' process ...
+
+06.05.05
+yeah	I now got video server back with the 'kdsDomain' feature enabled.
+	It took a bit to realize that we were trying to use the kres slot
+	of the 'mouseport' instead of the mouse port itself ;)
+
+	However, there are few things that still don't work fine:
+	- on real hardware, system crashes if i hover "kds://system" during
+	  video server initialization
+	- it looks like i don't have banked/linear modes perfectly right on
+	  TesToshiba
+	- system freezes when hover 'features' of some PCI device ...
+	  (nothing shows on logs)
+
+01.10.05
+Hmm	Back from holiday with a couple of (hopefully) good ideas about
+	codemonkey'ing stuffs, better KDS & IPCs, etc.
+	However, i now have a patched kernel to make use of @error, but
+	it has GPFs. E.g.
+
+	pgareas:290 when loading wrwdemo.
+	It appears that pgCurrSpace()' returned a nul value ... something
+	odd, no wonder.
+
+02.10.05
+Doh ?	It looks like the error was due to a mistake in the way memset is
+	implemented: optimization of the code lead to something like 
+	gp->space = spce ; memset(gp,0,sizeof(gp)); while the opposite
+	order should of course have been observed :P
+
+	Everything seems fine except it looks like i'm no longer able to
+	load the "syscall-test" module !? All it says is that "module loading
+	failed", and that's all ... period.
+
+	Okay, i made a mistake with @error {} block. now it's fixed and i 
+	can see there's something wrong with the linking of 'scalltst' module.
+	
+	
+09.11.05
+>_<	I know, i shouldn't be click'ing, but i can't help. I just wish to
+	run the 'syscall test' once again and i get a weird 'introducing loop
+	in loggers' message ... source code doesn't seem quite explicit at
+	what actually went wrong and i can't figure what could possibly have
+	introduced a loop in that linked list ... 
+	
+03.12.05
+bnty	I need some new mechanism to support connection of DataStream~s. 
+	The ports could probably be used to transfer messages 'CX_REQUEST'
+	'CX_RESET' and 'CX_ACK', provided that we reserve some of the 
+	messages code to the kernel use (e.g. userlevel process won't be
+	allowed to use those messages).
+	It will still need kstream code to be adapted since 'attachReader'
+	and 'attachWriter' functions are doing too much things atm.
+
+08.12.05
+cl0ne	Fixed something wrong in the test streams module: if you don't 
+w4rs	complete a locally-created 'action', expect nasty things to occur
+	such as having invalid state when the (supposed-to-be) nested action
+	will complete.
