@@ -116,7 +116,12 @@ server "sys.error" {
       
       _log_log(NULL,&lm);
       if (!m->ebp) asm volatile ("mov %%ebp,%0":"=g"(m->ebp));
-      for (i=0;i<16 && (dword)m->ebp>0x10000 && *(m->ebp+1) && ((dword)m->ebp>lastebp);i++) {
+      for (i=0;i<16 
+	     && (dword)m->ebp>0x10000 // don't follow NULL pointer
+	     && ((dword)m->ebp&3)==0  // unaligned pointers are bad news
+	     && *(m->ebp+1)>0x1000    // NULL code pointer are bad news
+	     && ((dword)m->ebp>lastebp)// and we should have growing addresses.
+	     ;i++) {
 #ifdef __LOG_SHOWS_STACK__
 	kprintc(&logCon,"(%x, eip=%x)",m->ebp,*(m->ebp+1));
 #else

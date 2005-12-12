@@ -111,7 +111,7 @@ server "sys.error" {
 	       last_used,4);
 	  ksSubmit(myBox,myWin,last_used+1-last_submitted);
 	  prepared=ksPrepare(myBox,myWin,last_used,4);
-	  kSend(myBox->receiver,&dm);
+	  kpSend(myBox->receiver,&dm);
 	  if (prepared>=0) avlbytes=prepared*4;
 	}
 	sign("adjusting 'start' position: %x -> %x",start+mbytes,
@@ -135,7 +135,8 @@ server "sys.error" {
   }
   on open() {
     myWin=ksCreateWindow(4);
-    myPort=kCreatePort();
+    myPort=kpCreate(KPORT_BUSY);
+    return SUCCESS;
   }
 }
 
@@ -205,7 +206,7 @@ kStatus st1init(struct kMsg *m)
       kresMethod* methods[4];
       } testResourceClass;
     */
-  }
+  };
 //! code to create a console resource
 /*! Seems to be buggy, though
  */
@@ -284,7 +285,7 @@ kStatus st1init(struct kMsg *m)
       return intleave(FAIL);
   */
 
-  threadCreate(listen_stream_cx);
+  //threadCreate(listen_stream_cx);
   
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");

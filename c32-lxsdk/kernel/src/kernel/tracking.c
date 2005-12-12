@@ -328,7 +328,8 @@ group "ksyms.kAction" {
 	// here we _should_ have previous != NULL 
 	log(KLOG_LOGDEBUG,0,"keeping log of [done %s] for [%s] (%i left)",
 	    current->pname,previous->pname,_count_avl_cells(logsProvider));
-	while (current->logger!=previous->logger) {
+	while (current->logger && 
+	       current->logger!=previous->logger) {
 	  kStringBuffer *logger=current->logger;
 	  current->logger=logger->prev;
 	  sign("action %x still has logger %x",current, current->logger);
