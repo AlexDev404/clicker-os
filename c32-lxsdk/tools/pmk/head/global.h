@@ -40,7 +40,7 @@ extern struct appParams App;
 //typedef unsigned char byte;
 //typedef unsigned long ulong;
 //typedef unsigned short ushort;
-  
+#define __NO_STD_TYPES__  
 #include <sys/ktypes.h>
 
 #endif

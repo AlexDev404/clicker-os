@@ -6,6 +6,7 @@
 #define __ERROR_H
 #define __TOOLS__
 #include <stdlib.h>
+#define __NO_STD_TYPES__
 #include <sys/ktypes.h>
 #include <sys/sos.h>
 #include <stdio.h>

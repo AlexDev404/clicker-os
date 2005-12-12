@@ -6,6 +6,8 @@
  ** License: LGPL (see elf.h)                                          **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
  ***********************************************************************/
+#include <stdlib.h>
+
 #define __TOOLS__
 #include "global.h"
 #ifdef __USING_COFF__
@@ -17,6 +19,7 @@
 #ifndef _bin_SectionHeader
 #error "no ABI specified, or unknown ABI"
 #endif
+
 
 #include <mem/prog.h>
 #include <file/program.h>

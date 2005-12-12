@@ -8,9 +8,11 @@
 //#include <stdio.h>
 #include "elf.h"
 #include "global.h"
+#ifdef __NO_STD_TYPES__
 #ifndef ulong
   typedef unsigned short int ushort;
   typedef unsigned long int ulong;
+#endif
 #endif
 /*
   typedef struct external_scnhdr SCNHDR;

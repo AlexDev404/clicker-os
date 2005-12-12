@@ -7,6 +7,7 @@
  ** usage: coff2sfs <inputfile> [-o <outputfile>]                      **
  ***********************************************************************/
 #include <stdlib.h>
+#define __NO_STD_TYPES__
 #include "elf2sfs.h"
 
 FILE *Output;
