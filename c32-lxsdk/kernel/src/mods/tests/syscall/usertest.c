@@ -85,41 +85,42 @@ server "sys.error" {
 	sign("prepared %iK of swindow @%x",myWin->vaddr,prepared*4);
       }
       
-      if (has_listener && prepared<4) {
-	prepared=ksPrepare(myBox,myWin,0,4); 
-      }
-      
-      // increment the messages count so that we can inform
-      // the listener he missed something because of too small
-      // channel (or too slow reading)
-      logno++;
-      mbytes=ktellsize(m->args,m->format);
-      sign("%i bytes of log message #%i to be written",mbytes,logno);
-      if (mbytes<avlbytes) {
-	unsigned start=4*PG_SIZE-avlbytes;
-	unsigned last_submitted=start/PG_SIZE;
-	unsigned last_used=(start+mbytes)/PG_SIZE;
-
-	/* now format the message in the buffer ... */
-	kformat(m->args,m->format,buffer+start);
-	if (last_submitted != last_used) {
-	  struct _Msg dm={ .code=USTR_DATA,
-			  .data={mbytes,logno}
-	  };
-
-	  sign("submit(%i); prepare(%i,%i)",last_used+1-last_submitted,
-	       last_used,4);
-	  ksSubmit(myBox,myWin,last_used+1-last_submitted);
-	  prepared=ksPrepare(myBox,myWin,last_used,4);
-	  kpSend(myBox->receiver,&dm);
-	  if (prepared>=0) avlbytes=prepared*4;
+      if (has_listener) {
+	if (prepared<4) {
+	  prepared=ksPrepare(myBox,myWin,0,4); 
 	}
-	sign("adjusting 'start' position: %x -> %x",start+mbytes,
-	     (start+mbytes)%PG_SIZE);
-        avlbytes-=((start+mbytes)%PG_SIZE);
-	sign("now %i bytes available for further messages",avlbytes);
+      
+	// increment the messages count so that we can inform
+	// the listener he missed something because of too small
+	// channel (or too slow reading)
+	logno++;
+	mbytes=ktellsize(m->args,m->format);
+	sign("%i bytes of log message #%i to be written",mbytes,logno);
+	if (mbytes<avlbytes) {
+	  unsigned start=4*PG_SIZE-avlbytes;
+	  unsigned last_submitted=start/PG_SIZE;
+	  unsigned last_used=(start+mbytes)/PG_SIZE;
+	  
+	  /* now format the message in the buffer ... */
+	  kformat(m->args,m->format,buffer+start);
+	  if (last_submitted != last_used) {
+	    struct _Msg dm={ .code=USTR_DATA,
+			     .data={mbytes,logno}
+	    };
+	    
+	    sign("submit(%i); prepare(%i,%i)",last_used+1-last_submitted,
+		 last_used,4);
+	    ksSubmit(myBox,myWin,last_used+1-last_submitted);
+	    prepared=ksPrepare(myBox,myWin,last_used,4);
+	    kpSend(myBox->receiver,&dm);
+	    if (prepared>=0) avlbytes=prepared*4;
+	  }
+	  sign("adjusting 'start' position: %x -> %x",start+mbytes,
+	       (start+mbytes)%PG_SIZE);
+	  avlbytes-=((start+mbytes)%PG_SIZE);
+	  sign("now %i bytes available for further messages",avlbytes);
+	}
       }
-
       return 0;
     }
     method backtrace(void *s, message m) {
