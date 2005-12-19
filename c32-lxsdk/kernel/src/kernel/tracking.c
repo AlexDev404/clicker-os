@@ -189,8 +189,11 @@ void _performOperations(@list(kOperation*) lst)
       kaStep("cleanup: %x(%x)",op->d.fct,op->d.item);
       op->d.fct(op->d.item);
     } else {
-      if (op->d.fct)
-	log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
+      if (op->d.fct) {
+	/* see kaPushError: we have 'op=lCons(errno, message)' */
+	koList* err=op;
+	log(KLOG_ERROR,(int)op->d.fct,"errno=%i in %s",(unsigned)err->data,(char*)err->next);
+      }
     }
     cmFree(kolistCellProvider,op);
     cmFree(kolistCellProvider,lst);
