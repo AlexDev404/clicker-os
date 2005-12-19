@@ -79,13 +79,12 @@ static unsigned _count_avl_cells(cmObject *provider)
   return count;
 }
 #else 
+/** if you see repeated '1337', that means counting has been disabled **/
 #define _count_avl_cells(provider) 1337
 #endif
 
 static void _releaseLogger(kStringBuffer *logger)
 {
-  /*  vaddr_t aligned=l2a(logger)-sizeof(cmBlockHead);
-      if ((aligned%logsProvider->cellsize)==0) { */
 
   // the 'alignment' test makes no sense:
   //  - we have a _block_ that is aligned on 64K barrier
@@ -95,7 +94,6 @@ static void _releaseLogger(kStringBuffer *logger)
     ksemWait(providersLock);
     cmFree(logsProvider,logger);
     ksemSignal(providersLock);
-    /*  } else log(KLOG_PANIC,0,"badly aligned logger %x (%i, cs=%i): release ignored",logger,aligned%logsProvider->cellsize,logsProvider->cellsize); */
 }
 
 

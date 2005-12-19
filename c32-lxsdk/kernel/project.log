@@ -2681,3 +2681,8 @@ cl0ne	Fixed something wrong in the test streams module: if you don't
 w4rs	complete a locally-created 'action', expect nasty things to occur
 	such as having invalid state when the (supposed-to-be) nested action
 	will complete.
+
+19.12.05
+doh	well, having the system log forwarded might not be the best idea...
+	it appears that it is called recursively unless it finally happen
+	to crash the whole system at address 'PROG' ... 
