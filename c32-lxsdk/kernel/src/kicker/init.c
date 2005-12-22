@@ -21,13 +21,30 @@
 #define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
 #include <api/kthread.api>
 
+#ifdef __KERNEL_PRESENT__
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
-
+extern char dsp_buffer[];
 #include <x86/descrtbl.h>
-
 ia32TblReg gdtr;
+#else
+kInitSlot modinitTab[1];
+unsigned toswitch;
+unsigned char dsp_buffer[256];
+kThread sysThread;
+
+unsigned kinit_LoMemory=0x00020000;
+unsigned kinit_HiMemory=0x00200000;
+unsigned kinit_idtSize=0x40;
+unsigned kinit_gdtSize=0x60;
+
+void irqSetDefaults() {
+  /* some code */
+}
+
+#endif
+
 
 #ifdef __SYNCHRONIZED_EXIT__
 #include <koLib/share.h>
@@ -69,7 +86,6 @@ void* kinit_glocal_tag()
   return &(kernelGlocals.tag);
 }
 
-extern char dsp_buffer[];
 int initLevel=0;
 
 //! Internal modules initialisation
@@ -113,7 +129,7 @@ void kinit()
     }
     initLevel=_minLevel(initLevel);
   }
-
+#ifdef __KERNEL_PRESENT__
   // WARNING: do NOT use kprint or any of its childs  (log, enter ...)
   // before this point is met.
 
@@ -221,9 +237,10 @@ void kinit()
   SOS_exit();
 #endif
   leave();
+#endif
 }
 
-
+#ifdef __KERNEL_PRESENT__
 //! do whatever you wish before the kernel exits.
 void kreset() {
   enter(DBMAIN,"kReset");
@@ -235,4 +252,4 @@ void kreset() {
   threadResched();
   leave();
 }
-
+#endif

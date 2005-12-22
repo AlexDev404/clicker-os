@@ -25,7 +25,38 @@ _llinit:
 	call Set8259A
 
 	lgdt [gdtr]
+
+	mov eax,[multiboot_magic]
+	cmp eax,MAGIC+0x10000000
+	jne .notgrub
+
 	
+	mov eax, __stack_bottom	; adjust limit for stack segment
+	shr eax,12		; we actually need this for glocals
+	mov [stakos],ax		; to work properly.
+	shr eax,16
+	or [stakos+6],al
+	
+	mov ax,0x20
+	mov ss,ax
+	
+	mov byte [_ver+3],'G'	; upgrading major version to 'GRUB-aware'
+	mov dword [_lomembase],0x10000 ; just in case, keep first 64K untouched
+	mov esi,[multiboot_struct]
+	test byte [esi], 1		; habemus mem ^_^
+	je .notgrub
+	mov eax,[esi+4]		; get GRUB.mem_lower
+	shl eax,10		; convert to byte count
+	mov [_lomemtop],eax
+extern __end_image
+	mov dword [_himembase],__end_image
+	mov eax,[esi+8]
+	shl eax,10		;  GRUB gives mem_upper in KB, starting at 1MB
+	add eax,0x100000	;  e.g. a system having 32MB has 0x7C00 there.
+	mov [_himemtop],eax
+	
+.notgrub:	
+	mov dword [code32a],0	; just in case...
 	mov eax,_sosbase
 	mov edx,_SOSexit
 

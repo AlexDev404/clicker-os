@@ -4,6 +4,9 @@
 global _loader           ; making entry point visible to linker
 extern _prepare          ; mid-level initialization
 Cextern start			; (mini)kernel startup
+Cglobal multiboot_magic
+Cglobal multiboot_struct
+global _stack_bottom
 	
 ; setting up the Multiboot header - see GRUB docs for details
 MODULEALIGN equ  1<<0                   ; align loaded modules on page boundaries
@@ -39,7 +42,7 @@ ADDRESSOVERRIDE equ  1<<16          ;  read address fields.
 FLAGS       equ  MODULEALIGN | MEMINFO
 MAGIC       equ    0x1BADB002           ; 'magic number' lets bootloader find the header
 CHECKSUM    equ -(MAGIC + FLAGS)        ; checksum required
-
+section kickdata
 MultiBootHeader:
    dd MAGIC
    dd FLAGS
@@ -64,21 +67,18 @@ GFX_MODE equ 0
 	
 ; reserve initial kernel stack space
 ;; @option(kicker) STACKSIZE "size (in bytes) of the kicker initializer thread.
-STACKSIZE equ 0x4000          ; that's 16k.
-
+extern __stack_bottom
+section .text
 _loader:
-   mov esp, stack+STACKSIZE           ; set up the stack
+   mov esp, __stack_bottom-16         ; set up the stack
    mov [multiboot_magic],eax	      ; pass Multiboot magic number
    mov [multiboot_struct],ebx         ; pass Multiboot info structure
 
-	
    call  _llinit                        ; call kernel proper
    call  start
 
    hlt                    ; halt machine should kernel return
 
 section .bss
-stack:
-   resb STACKSIZE      ; reserve 16k stack on a quadword boundary
 multiboot_magic:	resd 1
 multiboot_struct:	resd 1 	

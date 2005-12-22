@@ -11,10 +11,11 @@ section kickdata class=data
 ; here come all the descriptors table and related stuffs.
 ;-------------------------------------------------------------------
 %include "gdt.inc"
-
+align 4
 gdtr:   mk_IAtblreg (18*8-1),dummy
+align 4
 idtr: 	mk_IAtblreg 0,0
-
+align 4
 oldcr0: dd 0
 
 ;[group:TSS]--------------------------------------------------------
@@ -34,6 +35,7 @@ v86tss:	mk_smalltss
 ;[group:SOS]--------------------------------------------------------
 ; SOS interface table (initial values, will be updated.)
 ;-------------------------------------------------------------------
+align 4
 _SOSexit	dd _exit 	;normal exit to SOS
 _SOScrash	dd _crash 	;emergency escape
 _SOSver		dd _ver		;returns SOS version
@@ -89,7 +91,6 @@ no_more_tss:			; just to know tss'size
 ;[group:NFO]--------------------------------------------------------
 ; information used for initialisation
 ;-------------------------------------------------------------------
-Config:		uninit kinit_header 	;old "header" structure.
 host		resd 1		; host-code (use a single byte here :-)
 HANDLEX		resw 1
 xmscall		resw 2
@@ -97,6 +98,7 @@ kernhead	uninit SFSheader ; kernel SFS header
 %endif
 	
 ;[group:SOS]--------------------------------------------------------
+align 4
 _sosbase	resd 1	;base address for SOS segments (SOSDATA)
 _code16a	resd 1	;(code_16)
 _kernelbase	resd 1	;base of KERNEL

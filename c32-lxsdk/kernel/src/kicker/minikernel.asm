@@ -67,10 +67,8 @@ Cextern systemGlocals
 ;; _dbtop:       resd 1
 ;;	systemGlocalsEnd:
 	
-section .data
+section .rodata
 align 16
-
-
 HexTable db '0123456789ABCDEF'	; Hex table (for PUT)
 
 
@@ -89,8 +87,12 @@ kernelinit:
 ;; Initialize System Registers, etc.
 ;	push edx
 	SOS_copytables Sapi,Sptr
-	SOS_checkver Sapi
+	call [Sapi+SOSapi.ver]
+	cmp ah,'G'
+	jne ..@badversion
+	cmp al,SOS_VERSION_MINOR
 	je .versionok
+..@badversion:
 	SOS_crash Sapi
 .versionok:
 
@@ -99,4 +101,35 @@ kernelinit:
 	sign 'Initialising Kernel',0x0d
 	sign 'anykey',SOSCODE_WAITKEY
 
+;;; prepare the glocals environment, display buffers, and the like
+;;; note that SOS was setting the initial kernel stack _below_ the kernel proper,
+;;; and thus 0xffff fffc was the very first item on that stack (containing the
+;;; glocals structure). We no longer have such weird design so we can no longer
+;;; have expand-down stack for kernel initialization: expand-up with exact limit
+;;; will be required for glocals to work here...
+extern __stack_bottom
+	mov eax, __stack_bottom
+	mov [byte ss:eax-4],eax
+	mov dword [byte ss:eax-8],kernelGlocals
+	mov dword [byte ss:eax-0xC],systemGlocals
+Cextern kinit_glocal_tag
+	call kinit_glocal_tag
+	mov dword [eax],'GLOC'
+Cextern kinit_dsp_buffer
+Cextern dsp_buffer
+	call kinit_dsp_buffer
+	mov dword [eax],dsp_buffer
+
+Cextern toswitch
+	str ax
+	mov word [toswitch+4],ax ; have to initialize it or ...
+
+
+	call _prepare
+	sti
+	sign 'transferring control to C kernel',SOSCODE_WAITKEY
+	
+Cextern kinit
+	call kinit
+	
 	ret

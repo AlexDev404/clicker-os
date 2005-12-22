@@ -8,7 +8,7 @@
 ;		PYPE - 05-03-01, allows to have more than 'FILE's
 ;====================================================================
 
-global HexTable,DefaultConsole,diskImage,map
+global DefaultConsole,diskImage,map
 global locate, put, _crash, _map, _print, _show, _exit, _ver
 global switchconsole, movecode, waitkey, clearconsole, backward, printcode
 
@@ -37,7 +37,8 @@ iend
 currentConsole dd 0
 diskImage dd 0			; base address for SFS image
 	
-
+	
+		
 locate:
 ;-------------------------------------------------------------------
 ; internal -- returns a pointer to SOSAPIDATAS in edx

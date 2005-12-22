@@ -1,9 +1,9 @@
 ; Clicker S.O.S. system -- -*- asm -*-
 %include "gdt.ash"
 
-%ifdef __LOADER_ASM__
+%ifdef __LOADER_ASM__		
 global dummy,codeos,dataos,zeroos,v86tsk,coderl,datarl,tssker,mailos,trashs
-global gdtr,idtr,ldtr
+;; global gdtr,idtr,ldtr		
 %endif
 
 
@@ -27,7 +27,7 @@ dummy:	make_IAdesc 0,0,IA_PRESENT                              ;no align
 codeos:	make_IAdesc 0,0xFFFFFF,IA_CODESEG+IAC_READABLE+FLAGS32 ; align on Kernel
 dataos:	make_IAdesc 0,0xFFFFFF,IA_DATASEG+IAD_WRITABLE+FLAGS32 ; align on kernel
 zeroos:	make_IAdesc 0,0xFFFFFF,IA_DATASEG+IAD_WRITABLE+FLAGS32 ; no align
-v86tsk:	make_IAdesc 0,0,0
+stakos:	make_IAdesc 0,0,IA_DATASEG+IAD_WRITABLE+FLAGS32
 coderl:	make_IAdesc 0,0xFFFF,IA_CODESEG+IAC_READABLE+FLAGS16 ; align on CODE_16
 datarl:	make_IAdesc 0,0xFFFF,IA_DATASEG+IAD_WRITABLE+FLAGS16 ; align on SOSDATA
 tssker:	mk_IAdesc tsskersize,0,0,0x89,0x00,0

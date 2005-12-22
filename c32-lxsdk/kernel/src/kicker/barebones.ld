@@ -5,15 +5,17 @@ SECTIONS
     . = 0x00100000;
 __start_image = .;
 __start_init = .;
-    .init :
+    .init ALIGN(0x1000):
     {
+	*(kickdata)
         *(.text)
 	*(.rodata*)
-	*(kickdata)
     }
 __end_init = .;
+    . = 0x00108000;
+__stack_bottom = .;
 __start_core = .;
-    .SOS :
+    .SOS ALIGN(0x1000):
     {
   	*(SOS32)
     }
@@ -23,7 +25,7 @@ __start_core = .;
     }	
 __end_core = .;
 
-    .bss :
+    .bss ALIGN(0x1000):
     {
 __start_bss = .;
         *(COMMON)

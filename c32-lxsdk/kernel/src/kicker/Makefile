@@ -1,4 +1,4 @@
-objects=lowlevel.o minikernel.o prepare.o 
+objects=lowlevel.o minikernel.o init.o prepare.o
 linkscript=barebones.ld
 asmheader=../head/asm
 
@@ -10,15 +10,16 @@ clean:
 
 
 %.o: %.asm $(asmheader)/*.ash *.ash
-	nasm -felf $< -I $(asmheader)
+	nasm -felf $< -I $(asmheader) -d__NO_UNDERSCORE__
 
 lowlevel.o: lowlevel.asm *.inc sos*.asm multiboot.asm
 
 %.o: %.c
-	gcc -c $< -Wall -nostdlib -nostartfiles -nodefaultlibs
+	$(CC) -c $< -Wall -nostdlib -nostartfiles -nodefaultlibs -I ../head -I $CLICKER/include -fno-builtin
 
-kicker: $(objects)
-	ld -T $(linkscript) -o $@ $?
+kicker: $(objects) $(linkscript) Makefile
+	ld -T $(linkscript) -o $@.elf $(objects) -Map kicker.map
+	strip $@.elf -o $@
 
 kicker.img: grub_disk.img kicker
 	cp grub_disk.img kicker.img
