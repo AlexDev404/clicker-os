@@ -9,6 +9,9 @@
 %include "sosdata.asm"
 %include "sosapi.asm"
 
+extern code32a
+
+	
 section .text
 %include "multiboot.asm"
 section .text			
