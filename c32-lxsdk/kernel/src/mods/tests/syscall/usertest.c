@@ -208,6 +208,7 @@ kStatus st1init(struct kMsg *m)
       } testResourceClass;
     */
   };
+
 //! code to create a console resource
 /*! Seems to be buggy, though
  */
@@ -286,8 +287,7 @@ kStatus st1init(struct kMsg *m)
       return intleave(FAIL);
   */
 
-  //threadCreate(listen_stream_cx);
-  
+
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();

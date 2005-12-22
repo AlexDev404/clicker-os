@@ -94,14 +94,15 @@ extern dspBoxPattern bigBox,smallBox;
 #endif
 #endif
 
+int ktellsize(va_list args, char *msg);
+int kformat(va_list args, char* msg, char *target);
+
+
 #ifndef __MODULE__
 int dspTestKey(int k);
 void kprint(char *msg, ...);
 void kprintc(console *con, char *msg,...);
 int kprints(char *buffer,int size,char *msg,...);
-int ktellsize(va_list args, char *msg);
-int kformat(va_list args, char* msg, char *target);
-
 extern console banners[];
 #endif
 

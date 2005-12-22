@@ -54,18 +54,6 @@ ConfigFlags:  resd 1
 
 Cextern kernelGlocals
 Cextern systemGlocals
-	;; Cglobal systemGlocals
-	;; Cglobal systemGlocalsEnd
-	;; kernelGlocals:
-	;; _errno:	      resd 1
-	;; _tag:	      resd 1
-	
-;; systemGlocals:
-;; 	_thread:      resd 1
-;; _space:	      resd 1
-;; _dspbuf:      resd 1
-;; _dbtop:       resd 1
-;;	systemGlocalsEnd:
 	
 section .data
 align 16

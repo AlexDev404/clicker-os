@@ -152,6 +152,8 @@ int dspTestKey(int k)
 }
 
 
+
+
 /*! \addtogroup KPI microkernel.KPI
  * Kernel Programming Interface -- the kernel "runtime"
  * @{
@@ -163,7 +165,6 @@ int dspTestKey(int k)
 //! Display a message on the "default console"
 //==================================================================
 group "ksyms" {
-
 int public ktellsize(va_list args, char *msg)
 {
   int size=0;
