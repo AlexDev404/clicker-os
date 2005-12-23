@@ -72,7 +72,7 @@ _paranoia_print:
 	cmp al,16
 	jb .no_command
 	mov cl,[commands_params+eax]
-.no_command
+.no_command:	
 	push ebx
 	push ecx
 	call putb

@@ -57,9 +57,12 @@ extern __end_image
 	shl eax,10		;  GRUB gives mem_upper in KB, starting at 1MB
 	add eax,0x100000	;  e.g. a system having 32MB has 0x7C00 there.
 	mov [_himemtop],eax
+
 	
+		
 .notgrub:	
 	mov dword [code32a],0	; just in case...
+	mov dword [_sosbase],dummy ; the kernel expects sosbase to point at GDT
 	mov eax,_sosbase
 	mov edx,_SOSexit
 

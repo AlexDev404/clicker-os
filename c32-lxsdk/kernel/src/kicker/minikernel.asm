@@ -74,7 +74,6 @@ HexTable db '0123456789ABCDEF'	; Hex table (for PUT)
 
 section .text
 align 16
-BITS32
 
 
 ;  --->> STARTPOINT FOR THE KERNEL <<------------------------------

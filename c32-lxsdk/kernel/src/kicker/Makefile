@@ -10,7 +10,7 @@ clean:
 
 
 %.o: %.asm $(asmheader)/*.ash *.ash
-	nasm -felf $< -I $(asmheader) -d__NO_UNDERSCORE__
+	nasm -felf $< -I $(asmheader) -d__NO_UNDERSCORE__ -d__DEBUG__ -w+orphan-labels
 
 lowlevel.o: lowlevel.asm *.inc sos*.asm multiboot.asm
 
