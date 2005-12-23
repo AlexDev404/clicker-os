@@ -108,6 +108,9 @@ MUBO_MODS_ADD equ 24
    mov esi,[byte ebx+ MUBO_MODS_ADD]
    rep movsb
    mov [byte ebx+ MUBO_MODS_ADD],edx
+
+   mov eax,[edx]
+   mov [diskImage],eax
 .nomodule:		
 
 ;              +-------------------+
