@@ -139,7 +139,7 @@ sub resource_method {
   $ctx->wrinit(0,"struct __kr_$resource->{resource_name}_private* this=",
 	       "__resource->descr;",
 	      "int __kr_retval=0;");
-  $ctx->wrfini(0,"__kr_end_method:");
+  $ctx->wrfini(0,"(void) this;\n__kr_end_method:");
   $ctx->sethook(\&return_hook,"return");
   $QUIET or print STDERR "hook for return activated.\n";
   push @{$resource->{resource_methods}}," __kr_$resource->{resource_name}__$mth";
