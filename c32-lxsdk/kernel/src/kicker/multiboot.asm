@@ -74,9 +74,91 @@ _loader:
    mov [multiboot_magic],eax	      ; pass Multiboot magic number
    mov [multiboot_struct],ebx         ; pass Multiboot info structure
 
-   call  _llinit                        ; call kernel proper
+   push ebx
+   call  _llinit                        ; initialize low-level stuff
+   pop ebx
+   push eax			; save SOS infos
+   push edx
+MUBO_HEAD_LEN equ 88
+   mov edi,[_lomemtop]
+   sub edi,MUBO_HEAD_LEN	; the multiboot structure is 88 bytes
+   mov edx,edi			; EDX tracks the allocation point
+
+   mov esi,ebx			
+   mov ecx,MUBO_HEAD_LEN/4
+   rep movsd
+	
+   mov ebx,edx			; EBX points to the new structure
+	
+;              +-------------------+
+;      20      | mods_count        |    (present if flags[3] is set)
+;      24      | mods_addr         |    (present if flags[3] is set)
+;              +-------------------+
+MUBO_MODS_FLG equ 1<<3
+MUBO_MODS_CNT equ 20
+MUBO_MODS_ADD equ 24
+   
+   test [ebx],byte MUBO_MODS_FLG	; is there module info ?
+	jz .nomodule
+   mov ecx, [byte ebx+MUBO_MODS_CNT]
+   shl ecx,4
+	jz .nomodule
+   sub edx,ecx
+   mov edi,edx
+   mov esi,[byte ebx+ MUBO_MODS_ADD]
+   rep movsb
+   mov [byte ebx+ MUBO_MODS_ADD],edx
+.nomodule:		
+
+;              +-------------------+
+;      44      | mmap_length       |    (present if flags[6] is set)
+;      48      | mmap_addr         |    (present if flags[6] is set)
+;              +-------------------+
+MUBO_MMAP_FLG equ 1<<6
+MUBO_MMAP_LEN equ 44
+MUBO_MMAP_ADD equ 48
+	
+   test [ebx],byte MUBO_MMAP_FLG
+	jz .nommap
+   mov ecx, [byte ebx+ MUBO_MMAP_LEN]
+   or ecx,ecx
+	jz .nommap
+   sub edx,ecx
+   mov edi,edx
+   mov esi,[byte ebx+ MUBO_MMAP_ADD]
+   rep movsb
+   mov [byte ebx+ MUBO_MMAP_ADD],edx
+.nommap:
+
+;              +-------------------+
+;      52      | drives_length     |    (present if flags[7] is set)
+;      56      | drives_addr       |    (present if flags[7] is set)
+;              +-------------------+
+MUBO_DRVS_FLG equ 1<<7
+MUBO_DRVS_LEN equ 52
+MUBO_DRVS_ADD equ 56
+	
+   test [ebx],byte MUBO_DRVS_FLG
+	jz .nodrvs
+   mov ecx, [byte ebx+ MUBO_DRVS_LEN]
+   or ecx,ecx
+	jz .nodrvs
+   sub edx,ecx
+   mov edi,edx
+   mov esi,[byte ebx+ MUBO_DRVS_ADD]
+   rep movsb
+   mov [byte ebx+ MUBO_DRVS_ADD],edx
+.nodrvs:
+
+   and dword [ebx],~(1<<9)
+	
+   mov [_lomemtop],edx
+
+   pop edx			; retrieve SOS parts.
+   pop eax
    call  start
 
+	
    hlt                    ; halt machine should kernel return
 
 section .bss
