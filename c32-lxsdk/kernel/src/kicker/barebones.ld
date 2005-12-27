@@ -30,6 +30,7 @@ __start_init = .;
         *.o(.text)
 	*.o(.rodata*)
 	kernel.elf(.init)
+	kernel.elf(.initdata*)
     }
 __end_init = .;
 . = . + 0x4000;

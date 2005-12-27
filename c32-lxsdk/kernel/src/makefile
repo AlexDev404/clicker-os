@@ -40,6 +40,7 @@ autoinit: $(autoinit)
 $(autoinit): autoinit.c
 	@echo "compiling autoinit ..."
 	@$(cc) -c -o $@ $< $(cflags)
+	@objcopy $@ --rename-section .text=.init --rename-section .rodata=.initdataro --rename-section .data=.initdata
 
 autoinit.c: $(fullsources)
 	@echo "rebuilding autoinit.c ..."

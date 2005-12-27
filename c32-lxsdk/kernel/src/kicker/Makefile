@@ -2,6 +2,8 @@ objects=lowlevel.o minikernel.o init.o prepare.o
 linkscript=barebones.ld
 asmheader=../head/asm
 
+asmflags=-d__NO_UNDERSCORE__ -d__DEBUG__ -w+orphan-labels -d__KERNEL_PRESENT__
+
 all: kicker.img
 clean: 
 	-rm -f *.o
@@ -10,12 +12,12 @@ clean:
 
 
 %.o: %.asm $(asmheader)/*.ash *.ash
-	nasm -felf $< -I $(asmheader) -d__NO_UNDERSCORE__ -d__DEBUG__ -w+orphan-labels
+	nasm -felf $< -I $(asmheader) $(asmflags)
 
 lowlevel.o: lowlevel.asm *.inc sos*.asm multiboot.asm
 
 %.o: %.c
-	$(CC) -c $< -Wall -nostdlib -nostartfiles -nodefaultlibs -I ../head -I $CLICKER/include -fno-builtin
+	$(CC) -c $< -Wall -nostdlib -nostartfiles -nodefaultlibs -I ../head -I $(CLICKER)/include -fno-builtin -O2 -g
 
 kicker: $(objects) $(linkscript) Makefile kernel.elf
 	ld -T $(linkscript) -o $@.elf $(objects) -Map kicker.map
@@ -26,7 +28,7 @@ ramdisk.sfs.gz: $(CLICKER)/kernel/ramdisk.sfs
 	gzip ramdisk.sfs
 
 kernel.elf: $(CLICKER)/kernel/bin/kernel.elf
-	ln -S $<
+	ln -s $<
 
 kicker.img: grub_disk.img kicker ramdisk.sfs.gz menu.cfg
 	cp grub_disk.img kicker.img

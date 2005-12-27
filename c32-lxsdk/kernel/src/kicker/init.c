@@ -10,7 +10,9 @@
  **       Pype - xx.03.01 - use System Log instead of ERROR       **
  *******************************************************************/
 #define __DEBUG__
+#define __KERNEL_PRESENT__
 #define __SYNCHRONIZED_EXIT__
+#define __INTERACTIVE_INIT__
 #include <sys/global.h>
 #include <sys/showinfo.h>
 #include <mem/lostzone.h>
@@ -20,6 +22,17 @@
 #include <sys/kds.h>
 #define __SYS__SCHEDULER_DEFAULT_PREFIX(x) thread##x
 #include <api/kthread.api>
+
+
+/* the parameters used to fill the 'configuration' table
+ * of SOS (e.g. operating constraints we require for proper operations)
+ */
+unsigned kinit_LoMemory=0x00020000;
+unsigned kinit_HiMemory=0x00200000;
+unsigned kinit_idtSize=0x40;
+unsigned kinit_gdtSize=0x60;
+
+
 
 #ifdef __KERNEL_PRESENT__
 extern kInitSlot modinitTab[];
@@ -33,11 +46,6 @@ kInitSlot modinitTab[1];
 unsigned toswitch;
 unsigned char dsp_buffer[256];
 kThread sysThread;
-
-unsigned kinit_LoMemory=0x00020000;
-unsigned kinit_HiMemory=0x00200000;
-unsigned kinit_idtSize=0x40;
-unsigned kinit_gdtSize=0x60;
 
 void irqSetDefaults() {
   /* some code */
@@ -134,7 +142,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
+  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC/*|DBPAGING*/);
   
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
@@ -152,7 +160,8 @@ void kinit()
 #ifdef __DEBUG__
 #ifdef __INTERACTIVE_INIT__
   kprint("kernel in debug-mode(%x) press [SHIFT+SPACE] to bypass anykey()\n",
-	 DbMsk);  skiplevel=-1;//0;
+	 DbMsk);  
+  skiplevel=-1;
   anykey();
 #else
   skiplevel=0;

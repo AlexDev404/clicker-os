@@ -6,10 +6,12 @@ SECTIONS {
   .text 0: {
 	. = 0x2000;
 	*(.text)
+	*(.init)
 	. = ALIGN(0x10);
   }
   .data (ADDR(.text) + SIZEOF(.text)) : {
 	*(.rodata*)
+	*(.initdata*)
 	*(.data)
 	. = ALIGN(0x10);
   }

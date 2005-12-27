@@ -15,13 +15,14 @@ kernelname=bin/test.o
 kernelflags=-f$(objformat) -ltest.tst -i src/head/ -i src/init/
 
 # object files that have not been recoded.
-AsmObjs=bin/kernel.o bin/config.o bin/control.o bin/setBtree.o
+# note that these files are ommitted when using kicker for initialization
+AsmObjs=bin/kernel.o bin/config.o bin/$(RECODE)init.o
 
 # core kernel object files
 CoreObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/memmap.o bin/interrpt.o bin/display.o\
-	bin/init.o bin/kalloc.o bin/krefs.o bin/selector.o \
-	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o)
+	bin/kalloc.o bin/krefs.o bin/selector.o \
+	bin/clock.o bin/errlog.o bin/sfsmap.o bin/usercopy.o) bin/control.o
 #bin/mutex.o \ not found ...
 
 # auto-generated object files
@@ -38,7 +39,7 @@ MemObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 KoLibObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/setAvl.o bin/saCursor.o bin/sbCursor.o\
 	bin/vsets.o bin/list.o bin/string.o bin/sem.o bin/msgq.o \
-	bin/rwshare.o bin/compare.o bin/bitfield.o bin/arrays.o)
+	bin/rwshare.o bin/compare.o bin/bitfield.o bin/arrays.o) bin/setBtree.o 
 
 KdsObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/naming.o bin/service.o bin/objects.o bin/interfce.o bin/domains.o\
@@ -49,7 +50,7 @@ TaskObjs=$(patsubst bin/%,bin/$(RECODE)%,\
 	bin/schshare.o bin/mrhyde.o bin/ports.o bin/streams.o)
 #bin/resource.o
 
-kernelobjs=$(AsmObjs) $(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
+kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
 	$(KdsObjs) $(AutoObjs) $(TaskObjs)
 
 # building executable files
@@ -65,16 +66,25 @@ modules:
 	@$(MAKE) -C src/mods all
 	@$(MAKE) -C disk all
 
+kicker: kfiles src/kicker/kernel.elf modules
+	@echo "rebuilding Kicker image"
+	@$(MAKE) -C src/kicker all
+
 
 # construction de l'image du Kernel
 kernel.kof: bin/kernel.$(objextension) $(toolpath)/misc/$(objformat)2sfs$(EXE_SUFFIX)
 	@echo "$(objformat)->sfs ..."
 	@$(toolpath)/misc/$(objformat)2sfs bin/kernel.$(objextension) -o kernel.kof -dblevel 1
 
-bin/kernel.$(objextension): kern$(OSTYPE).ld $(kernelobjs) 
+bin/kernel.$(objextension): kern$(OSTYPE).ld $(kernelobjs) $(AsmObjs)
 	@echo "linking kernel ..."
-	@$(ld) -T kern$(OSTYPE).ld -o bin/kernel.$(objextension) -s -n $(kernelobjs) -Map kernel.map
+# turns off page alignment (-n)
+# strip all symbols (-s)
+	@$(ld) -T kern$(OSTYPE).ld -o bin/kernel.$(objextension) -s -n $(kernelobjs) $(AsmObjs) -Map kernel.map
 
+src/kicker/kernel.elf: $(kernelobjs) makefile
+	@echo "pre-linking kernel (for kicker)..."
+	@$(ld) -o $@ -i $(kernelobjs) -Map kkernel.map
 
 bin/test.o: src/test/test.asm
 	$(asm) $(kernelflags) $< -o bin/test.o

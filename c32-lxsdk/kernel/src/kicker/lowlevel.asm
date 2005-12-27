@@ -1,3 +1,4 @@
+;;  -*- asm -*-
 ;;; low level initialization and stuff.
 ;;; initial release:	pype (from SOS32.asm)
 
@@ -61,11 +62,15 @@ extern __end_image
 	
 		
 .notgrub:	
+	mov eax,0x38
+	ltr ax
+
 	mov dword [code32a],0	; just in case...
 	mov dword [_sosbase],dummy ; the kernel expects sosbase to point at GDT
 	mov eax,_sosbase
 	mov edx,_SOSexit
 
+	
 	ret
 
 	

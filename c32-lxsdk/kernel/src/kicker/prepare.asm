@@ -310,16 +310,19 @@ Cextern irqSetDefaults
 	popad
 	ret
 
-
+%ifndef __KERNEL_PRESENT__
 section .bss	
 _excHandlers:	
 	resd 0x20
 _irqHandlers:
 	resd 0x10
+%endif
+	
 
 section SOS32
 %ifdef __KERNEL_PRESENT__
 extern processIrq, processIrqa0, processException
+extern _excHandlers, _irqHandlers
 %else
 processIrq:
 	SOS_crash Sapi

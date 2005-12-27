@@ -160,23 +160,3 @@ enablePaging:
 	mov cr0,eax
 	marker D_BLACK
 	ret
-
-; "far" call, including call of another TASK
-; protocole: void _farCall(offset, segment).
-Cglobal farCall
-farCall:
-	push ebp
-	mov ebp,esp
-	call far [ebp+8]
-	pop ebp
-	ret
-
-; "far" jump, mostly to allow task switching
-; protocole: void _farJmp(offset, segment).
-Cglobal farJmp
-farJmp:
-	push ebp
-	mov ebp,esp
-	jmp far [ebp+8]
-	pop ebp
-	ret

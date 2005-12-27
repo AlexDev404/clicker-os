@@ -54,18 +54,7 @@ ConfigFlags:  resd 1
 
 Cextern kernelGlocals
 Cextern systemGlocals
-	;; Cglobal systemGlocals
-	;; Cglobal systemGlocalsEnd
-	;; kernelGlocals:
-	;; _errno:	      resd 1
-	;; _tag:	      resd 1
-	
-;; systemGlocals:
-;; 	_thread:      resd 1
-;; _space:	      resd 1
-;; _dspbuf:      resd 1
-;; _dbtop:       resd 1
-;;	systemGlocalsEnd:
+
 	
 section .rodata
 align 16
@@ -106,11 +95,16 @@ kernelinit:
 ;;; glocals structure). We no longer have such weird design so we can no longer
 ;;; have expand-down stack for kernel initialization: expand-up with exact limit
 ;;; will be required for glocals to work here...
+
+	;; stack_bottom is somewhere like 0x1??ffc by linker script
+	;; construction. The actual stack pointer has been set up
+	;; 0x1??fec by the 'multiboot.asm' stub.
+	
 extern __stack_bottom
 	mov eax, __stack_bottom
-	mov [byte ss:eax-4],eax
-	mov dword [byte ss:eax-8],kernelGlocals
-	mov dword [byte ss:eax-0xC],systemGlocals
+	mov [byte ss:eax],eax
+	mov dword [byte ss:eax-4],kernelGlocals
+	mov dword [byte ss:eax-8],systemGlocals
 Cextern kinit_glocal_tag
 	call kinit_glocal_tag
 	mov dword [eax],'GLOC'
@@ -127,7 +121,9 @@ Cextern toswitch
 	call _prepare
 	sti
 	sign 'transferring control to C kernel',SOSCODE_WAITKEY
-	
+
+	marker D_BLACK
+		
 Cextern kinit
 	call kinit
 	
