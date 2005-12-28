@@ -50,6 +50,17 @@ struct SOSptr {
   void *maxhimem;   //!< max available physical address.
 };
 
+//! used for mmRegions preparation. 
+enum MMSOS {
+  MMSOS_SOSBASE,
+  MMSOS_CODE16A,
+  MMSOS_KERNELBASE,
+  MMSOS_LOMEMBASE,
+  MMSOS_LOMEMTOP,
+  MMSOS_HIMEMBASE,
+  MMSOS_HIMEMTOP,
+};
+
 //! system parameters
 typedef enum kFlags {
   KFLG_PAGING=0x2,    //<! we must activate PAGED memory if available.

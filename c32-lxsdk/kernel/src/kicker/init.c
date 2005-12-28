@@ -35,13 +35,53 @@ unsigned kinit_gdtSize=0x60;
 
 
 #ifdef __KERNEL_PRESENT__
+
 extern kInitSlot modinitTab[];
 extern char* DbNam[];
 extern int skiplevel;
 extern char dsp_buffer[];
 #include <x86/descrtbl.h>
 ia32TblReg gdtr;
+
+#include <mem/memmap.h>
+
+extern struct mmRegion mmBiosRegion, mmKernelRegion, mmKextRegion, mmRomRegion;
+
+void __end_bss(void);
+void __start_system(void);
+void __start_image(void);
+
+struct mmPatch mmPatchList[]=  {
+  {
+    &mmBiosRegion,  
+    0, MMSOS_LOMEMBASE,
+    MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmKernelRegion,
+    MMSOS_LOMEMBASE,
+    MMSOS_LOMEMTOP,
+    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmKextRegion,
+    //    MMSOS_HIMEMBASE,
+    __start_image,
+    //    MMSOS_HIMEMTOP,
+    __start_system,
+    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmRomRegion,
+  },
+  {NULL,
+   __end_bss,
+   __start_system,
+  },
+};
+
 #else
+
 kInitSlot modinitTab[1];
 unsigned toswitch;
 unsigned char dsp_buffer[256];

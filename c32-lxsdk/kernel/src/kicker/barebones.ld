@@ -66,6 +66,8 @@ __start_system = .;
        kernel.elf(.systext)
        kernel.elf(.sysrodata*)
        kernel.elf(.sysdata)
+       LONG(0xcafebabe);
     }
+__end_system = .;
 __end_image = .;
 }

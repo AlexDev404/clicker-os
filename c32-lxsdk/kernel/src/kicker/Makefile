@@ -25,7 +25,7 @@ kicker: $(objects) $(linkscript) Makefile kernel.elf
 
 ramdisk.sfs.gz: $(CLICKER)/kernel/ramdisk.sfs
 	cp $< .
-	gzip ramdisk.sfs
+	gzip -f ramdisk.sfs
 
 kernel.elf: $(CLICKER)/kernel/bin/kernel.elf
 	ln -s $<

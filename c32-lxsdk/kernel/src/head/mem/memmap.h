@@ -56,6 +56,10 @@ typedef enum mmAttribute {
   MM_PAGED, //!< this region is a pool for paged memory
   MM_TYPE_MASK=15,
   MM_LOCKED=16, //!< oops. the region has been locked 
+  MMINIT_DEREFBASE=32, //!< resolve the 'base' field against SOS pointers
+  MMINIT_DEREFLIMIT=64, //!< same, but for the 'limit' field.
+  MMINIT_SETFREE=128,   //!< initialize the region as free memory
+  
   /*! \see mmLock, mmUnlock */
 } mmAttribute;
 
@@ -68,6 +72,11 @@ typedef mmAddr_t (mmAlloc_fct)(mmRegionState *);
 typedef mmAddr_t (mmChunk_fct)(mmRegionState *,mmPages_t,dword *target, dword mask);
 typedef mmPages_t (mmInit_fct)(mmRegionState *,struct mmRegion*);
 typedef mmPages_t (mmCount_fct)(mmRegionState *);
+
+struct mmPatch {
+  struct mmRegion* region;
+  unsigned base, limit, flags;
+};
 
 
 //! a physical memory manager description.

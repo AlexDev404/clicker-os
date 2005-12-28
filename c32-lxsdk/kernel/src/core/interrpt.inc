@@ -5,8 +5,8 @@
 ;***************************************************************************
 
 ;extern _processIrqList
-Cglobal irqHandlers
-Cglobal excHandlers
+	;; Cglobal irqHandlers
+	;; Cglobal excHandlers
 
 ;---------------------------------------------------------------------------
 ; macro for IRQ-type interrupt.
@@ -44,12 +44,11 @@ Cglobal excHandlers
 	push dword %2
 	jmp processException
 %endmacro
-
-section .bss	
-_excHandlers:	
-	resd 0x20
-_irqHandlers:
-	resd 0x10
+	;; section .bss
+	;; _excHandlers:
+	;; 	resd 0x20
+	;; _irqHandlers:
+	;; 	resd 0x10
 	
 
 section .data
