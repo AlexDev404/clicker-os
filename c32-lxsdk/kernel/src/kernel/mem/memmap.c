@@ -489,7 +489,7 @@ kStatus _setup(mmRegion *r, mmManager *m, vaddr_t from, vaddr_t to, int allfree)
      sign("manager : %s (page@%x, area@%x, alloc@%x)\n",
 	  m->pname,m->page,m->area,m->alloc);
    else sign("no manager defined.\n");
-
+   anykey();
    if (r->limit > r->base) {
 	anykey();
 	ok=mmRegionRegister(r,m);
@@ -541,12 +541,11 @@ kStatus mmInit()
 
   while (mmPatchList[i].region) {
     mmRegion *r=mmPatchList[i].region;
-    if (mmPatchList[i].flags&MMINIT_DEREFBASE)
-      r->base=l2a(sosptr[r->base]);
-    if (r->attr&MMINIT_DEREFLIMIT)
-      r->limit=l2a(sosptr[r->limit]);
+    struct mmPatch *p=mmPatchList+i;
     _setup(r, (r->attr&MM_TYPE_MASK)==MM_MICROKERNEL?&bitMemMan:NULL,
-	   r->base, r->limit, (r->attr&MMINIT_SETFREE)?MM_FREE:MM_USED);
+	   (p->flags&MMINIT_DEREFBASE)?l2a(sosptr[p->base]):p->base,
+	   (p->flags&MMINIT_DEREFLIMIT)?l2a(sosptr[p->limit]):p->limit,
+	   (r->attr&MMINIT_SETFREE)?MM_FREE:MM_USED);
     i++;
   }
   {
@@ -575,8 +574,10 @@ kStatus mmInit()
       sign("ok\n extra free area [%x .. %x]: ",l2a(mmPatchList[i].base),
 	   l2a(mmPatchList[i].limit));
       anykey();
+      
       mmArea(mm_abs2mm(l2a(mmPatchList[i].base)),
-	     mm_abs2mm(l2a(mmPatchList[i].limit)), MM_FREE, MM_MICROKERNEL);
+	     (mmPatchList[i].limit-mmPatchList[i].base)/PG_SIZE, 
+	     MM_FREE, MM_MICROKERNEL);
     }
     sign("ok\n");
   }

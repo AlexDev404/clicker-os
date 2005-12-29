@@ -60,19 +60,18 @@ struct mmPatch mmPatchList[]=  {
   {
     &mmKernelRegion,
     MMSOS_LOMEMBASE,
-    MMSOS_LOMEMTOP,
-    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
+    0x0A0000,
+    MMINIT_DEREFBASE,
   },
   {
     &mmKextRegion,
-    //    MMSOS_HIMEMBASE,
     __start_image,
-    //    MMSOS_HIMEMTOP,
     __start_system,
-    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
   },
   {
     &mmRomRegion,
+    0x0a0000,
+    0x100000,
   },
   {NULL,
    __end_bss,
@@ -182,7 +181,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC/*|DBPAGING*/);
+  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS/*|DBALLOC/*|DBPAGING*/);
   
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;

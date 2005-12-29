@@ -23,16 +23,16 @@ kicker: $(objects) $(linkscript) Makefile kernel.elf
 	ld -T $(linkscript) -o $@.elf $(objects) -Map kicker.map
 	strip $@.elf -o $@
 
-ramdisk.sfs.gz: $(CLICKER)/kernel/ramdisk.sfs
+ramdisk.sfs: $(CLICKER)/kernel/ramdisk.sfs
 	cp $< .
-	gzip -f ramdisk.sfs
+#	gzip -f ramdisk.sfs
 
 kernel.elf: $(CLICKER)/kernel/bin/kernel.elf
 	ln -s $<
 
-kicker.img: grub_disk.img kicker ramdisk.sfs.gz menu.cfg
+kicker.img: grub_disk.img kicker ramdisk.sfs menu.cfg
 	cp grub_disk.img kicker.img
 	mcopy -i kicker.img kicker ::
-	mcopy -i kicker.img ramdisk.sfs.gz ::
+	mcopy -i kicker.img ramdisk.sfs ::
 	mcopy -o -i kicker.img menu.cfg ::boot/
 

@@ -57,6 +57,8 @@ struct mmPatch mmPatchList[]=  {
   },
   {
     &mmRomRegion,
+    0x0A0000,
+    0x100000,
   },
   {},
 };

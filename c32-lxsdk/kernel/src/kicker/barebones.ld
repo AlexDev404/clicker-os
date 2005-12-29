@@ -52,13 +52,18 @@ __stack_bottom = __start_core - 4;
     }	
 __end_core = .;
 
+
+
     .bss ALIGN(0x1000):
     {
 __start_bss = .;
         *(COMMON)
         *(.bss)
+	. = ALIGN(4096);
 __end_bss = .;
     }
+
+
 . = 0x00400000;
 __start_system = .;
     .system :
