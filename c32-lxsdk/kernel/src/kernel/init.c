@@ -115,6 +115,8 @@ void kinit()
 
   struct kAction kernel_init;
 
+  Sptr.medmembase = Sptr.himembase;
+
   if (getSysGlocals()!=&systemGlocals) {
     SOS_print(KERROR "invalid glocals pointer");
     SOS_exit();

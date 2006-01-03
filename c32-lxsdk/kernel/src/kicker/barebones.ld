@@ -64,7 +64,7 @@ __end_bss = .;
     }
 
 
-. = 0x00400000;
+. = 0x00800000;
 __start_system = .;
     .system :
     {

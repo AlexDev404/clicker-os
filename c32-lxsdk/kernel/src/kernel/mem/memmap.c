@@ -524,7 +524,8 @@ kStatus mmInit()
 
   enter(DBINIT,"memmap::init");
 
-  kprint("mem report:\nlow : [%x .. %x]\nhi : [%x .. %x]\n",
+  kprint("mem report (med=%x):\nlow : [%x .. %x]\nhi : [%x .. %x]\n",
+	 l2a(sos->medmembase),
 	 l2a(sos->lomembase), l2a(sos->lomemtop),
 	 l2a(sos->himembase), l2a(sos->himemtop));
 

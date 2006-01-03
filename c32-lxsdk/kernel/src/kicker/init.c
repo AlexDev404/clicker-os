@@ -60,22 +60,26 @@ struct mmPatch mmPatchList[]=  {
   {
     &mmKernelRegion,
     MMSOS_LOMEMBASE,
-    0x0A0000,
+    0x000A0000,
     MMINIT_DEREFBASE,
   },
   {
     &mmKextRegion,
-    __start_image,
-    __start_system,
+    //    __start_image,
+    (unsigned) __start_image,
+    0x00400000,
+    //    __start_system,
   },
   {
     &mmRomRegion,
-    0x0a0000,
-    0x100000,
+    0x000a0000,
+    0x00100000,
   },
-  {NULL,
-   __end_bss,
-   __start_system,
+  {
+    NULL,
+    (unsigned) __end_bss,
+    0x00400000,
+    //__start_system,
   },
 };
 
@@ -145,6 +149,7 @@ void kinit()
   int i;
 
   struct kAction kernel_init;
+  Sptr.medmembase=__end_bss;
 
   if (getSysGlocals()!=&systemGlocals) {
     SOS_print(KERROR "invalid glocals pointer");

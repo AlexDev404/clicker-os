@@ -61,7 +61,7 @@ lzObject* lzSetup(lzObject *setup, int box, dword base);
 void lzKill(lzObject *me);
 
 #ifndef __MEM_LOSTZONE_C
-extern lzObject lzSystem;
+extern lzObject* lzSystem;
 #endif
 
 #endif

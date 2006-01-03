@@ -227,6 +227,23 @@ kStatus pgCoreInit()
     }
   }
 
+  if (Sptr.himembase != Sptr.medmembase) {
+    unsigned i,n=(l2a(Sptr.himembase)-0x00800000)/PG_SIZE;
+    if ((l2a(Sptr.himembase)-0x00800000)%PG_SIZE) n++;
+    
+    sign("preparing additionnal %i entries for system process",n);
+    for (i=0;i<n;i++) {
+      pgEntry *MoreTables=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
+      unsigned j;
+      pgEntry ref=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,0x00800000+i*0x00400000);
+      for (j=0;j<PG_TBL_ENTRIES;j++,pgFrameNo(ref)++) {
+	MoreTables[j]=ref;
+      }
+      sysSpace.directory[2+i]=
+	pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(MoreTables));
+    }
+  }
+
   sign("done\n- installing PAGE FAULT handler...");
   anykey();
   irqSetHandler(exc(PG_FAULT_EXC),&pageFaultHandler,
