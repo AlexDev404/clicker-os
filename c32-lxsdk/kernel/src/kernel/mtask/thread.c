@@ -835,7 +835,7 @@ kStatus threadInit()
   }
 	  
   t=a2l(segGetBase(kCurrentTask()));
-  sign("system TSS located @ %x",t);
+  sign("system TSS:%x located @ %x",kCurrentTask(),t);
   t->cr3=pgGetDirectoryAddress();
   t->ldt.raw=currtable();
   t->ss0.raw=currsegment();t->ss1.raw=0;t->ss2.raw=0;

@@ -95,12 +95,12 @@ _paranoia_print:
 	ret
 
 
-;°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°
-;° Hex Display of accumulator.                      		 °
-;° es:edi=display position (for first character)                 °
-;° ebx = offset in display area                                  °
-;° eax,ecx,edx & ebx will be modified.				 °
-;°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°°
+;,A00000000000000000000000000000000000000000000000000000000000000000(B
+;,A0(B Hex Display of accumulator.                      		 ,A0(B
+;,A0(B es:edi=display position (for first character)                 ,A0(B
+;,A0(B ebx = offset in display area                                  ,A0(B
+;,A0(B eax,ecx,edx & ebx will be modified.				 ,A0(B
+;,A00000000000000000000000000000000000000000000000000000000000000000(B
 put:    add edi,ebx		;putb: hex display of AL content
 	movzx ecx,cl
 .put:   xor ebx,ebx		;putw: hex display of AX content
@@ -282,7 +282,7 @@ _map:
 	push ebp
 	mov ebp,esp
 	pushad
-	mov ebx,[edx]		; ebx,ecx = nom cherché.
+	mov ebx,[edx]		; ebx,ecx = nom cherch,Ai(B.
 	mov ecx,[edx+4]
 ;	showint edx,60,10
 ;	showint [edx],80,10
@@ -322,7 +322,7 @@ _map:
 	jmp short .loop
 
 .found:
-	marker D_CEYLAN
+	marker D_BLACK
 	with edx,SFSdirentry
 	mov eax,[member(0).pos]
 	mov ecx,[member(0).size]

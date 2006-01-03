@@ -13,9 +13,10 @@
  **---------------------------------------------------------------------**
  ** Initial release : pype - 24.03.02 - replacement for lostzone.asm    **
  ** Last changes : pype - 26.03.02 - _lz_check() function                 **
- ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.  **
+ ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.    **
+ **   pype-03.01.06 - works poorly if lzSystem isn't in 'low memory' area **
  *************************************************************************/
-#define __PARANOIA__
+//#define __PARANOIA__
 #define __MEM_LOSTZONE_C
 
 #include <sys/global.h>

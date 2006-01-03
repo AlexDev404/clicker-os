@@ -61,7 +61,19 @@ extern __end_image
 
 	
 		
-.notgrub:	
+.notgrub:
+	mov eax,ostss
+	mov [tssker+IAdesc.baslo],ax
+	shr eax,16
+	mov [tssker+IAdesc.basme],al
+	mov [tssker+IAdesc.bashi],ah
+
+	mov eax,trashtss
+	mov [trashs+IAdesc.baslo],ax
+	shr eax,16
+	mov [trashs+IAdesc.basme],al
+	mov [trashs+IAdesc.bashi],ah
+	
 	mov eax,0x38
 	ltr ax
 
