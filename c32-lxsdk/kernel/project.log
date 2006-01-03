@@ -2686,3 +2686,12 @@ w4rs	complete a locally-created 'action', expect nasty things to occur
 doh	well, having the system log forwarded might not be the best idea...
 	it appears that it is called recursively unless it finally happen
 	to crash the whole system at address 'PROG' ... 
+
+03.01.06
+y34r	hey. Happy new year, world. Still working on 'kicker' port of the
+	bootstrap & init subsystem. Memory managers are now adjusted, but
+	it appears that system stacks aren't working properly when their
+	base is ... a multiple of page size !? in those situations, using
+	limit (actually, the bottom of the stack) minus something just lead
+	to a page that's no longer part of the stack ... and using a whole
+	page just for glocal pointers would be plain silly (imvho).
