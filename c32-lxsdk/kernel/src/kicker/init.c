@@ -139,6 +139,27 @@ void* kinit_glocal_tag()
 
 int initLevel=0;
 
+struct mubo_mod {
+  unsigned start, end, name, pad;
+};
+
+struct mubo_map {
+  unsigned size, baselo, basehi, limitlo, limithi, status;
+};
+
+struct mubo_header {
+  unsigned flags, lomm, himm, bdrv, cmd, modcnt;
+  struct mubo_mod *modaddr;
+  unsigned syms[4];
+  unsigned mapcnt;
+  struct mubo_map *mapaddr;
+  unsigned drvcnt, drvaddr, cfg, boot, apm, vbe[4];
+};
+
+
+extern struct mubo_header* multiboot_struct;
+extern unsigned multiboot_magic;
+
 //! Internal modules initialisation
 /*! Modules below stage 1 are processed in a special loop while we
  *  havent any display component yet.
@@ -149,7 +170,24 @@ void kinit()
   int i;
 
   struct kAction kernel_init;
+
   Sptr.medmembase=__end_bss;
+
+  if (multiboot_magic==0x2badb002) {
+    struct mubo_mod* mod=multiboot_struct->modaddr;
+    struct mubo_map* map=multiboot_struct->mapaddr;
+    unsigned n;
+    SOS_print("multiboot information detected\n");
+    for (n=multiboot_struct->modcnt;n;n--,mod++) {
+      if (mod->start>=l2a(Sptr.himembase))
+	Sptr.himembase=a2l(mod->end);
+    }
+    for (n=multiboot_struct->mapcnt;n;n-=sizeof(*map),map++) {
+      if (map->limithi==0 && map->basehi==0 && map->limitlo>l2a(Sptr.maxhimem))
+	Sptr.maxhimem=a2l(map->limitlo+map->baselo);
+    }
+  }
+
 
   if (getSysGlocals()!=&systemGlocals) {
     SOS_print(KERROR "invalid glocals pointer");

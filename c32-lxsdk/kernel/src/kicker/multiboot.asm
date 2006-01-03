@@ -1,3 +1,4 @@
+;;; -*- asm -*-
 ;;; multiboot.asm
 ;;; initial release:	 mega-tokyo.community (BareBones)
 	
@@ -109,7 +110,7 @@ MUBO_MODS_ADD equ 24
    rep movsb
    mov [byte ebx+ MUBO_MODS_ADD],edx
 
-   mov eax,[edx]
+   mov eax,[edx]		; retreive 'address' of the first module (e.g. SFS)
    mov [diskImage],eax
 .nomodule:		
 

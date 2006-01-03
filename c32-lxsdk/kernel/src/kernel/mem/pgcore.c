@@ -228,8 +228,8 @@ kStatus pgCoreInit()
   }
 
   if (Sptr.himembase != Sptr.medmembase) {
-    unsigned i,n=(l2a(Sptr.himembase)-0x00800000)/PG_SIZE;
-    if ((l2a(Sptr.himembase)-0x00800000)%PG_SIZE) n++;
+    unsigned i,n=(l2a(Sptr.himembase)-0x00800000)/(PG_SIZE*PG_SIZE);
+    if ((l2a(Sptr.himembase)-0x00800000)%(PG_SIZE*PG_SIZE)) n++;
     
     sign("preparing additionnal %i entries for system process",n);
     for (i=0;i<n;i++) {
@@ -237,7 +237,10 @@ kStatus pgCoreInit()
       unsigned j;
       pgEntry ref=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,0x00800000+i*0x00400000);
       for (j=0;j<PG_TBL_ENTRIES;j++,pgFrameNo(ref)++) {
-	MoreTables[j]=ref;
+	if (pgFrameNo(ref) <= mm_abs2mm(l2a(Sptr.himembase)))
+	  MoreTables[j]=ref;
+	else
+	  MoreTables[j]=pgMkEntry(0,0,0);
       }
       sysSpace.directory[2+i]=
 	pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(MoreTables));
