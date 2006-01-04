@@ -12,7 +12,7 @@
 #define __DEBUG__
 #define __KERNEL_PRESENT__
 #define __SYNCHRONIZED_EXIT__
-#define __INTERACTIVE_INIT__
+//#define __INTERACTIVE_INIT__
 #include <sys/global.h>
 #include <sys/showinfo.h>
 #include <mem/lostzone.h>
@@ -224,7 +224,7 @@ void kinit()
   // before this point is met.
 
 
-  DbMsk=~(DBINT|/*DBMEM|*/DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
+  DbMsk=~(DBINT|DBMEM|DBNFO|DBSTORE|DBSYNC|DBKDS|DBALLOC|DBPAGING);
   
   DbNam[0]="<TOP LEVEL>";
   getSysGlocals()->_DbTop=0;
