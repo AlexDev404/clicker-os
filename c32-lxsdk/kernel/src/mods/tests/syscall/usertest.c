@@ -39,107 +39,8 @@ unsigned logno;
 unsigned char *buffer;
 unsigned prepared;
 
-char *logLevels[]={
-  "X_x ", // panic
-  "#_# ", // severe
-  "@_@ ", // security
-  ">_< ", // error
-  "O_o ", // Warning
-  "^_^ ", // log
-  "'.' ", // debug
-  "-.- ", // debuglog
-};
 
 #define USTR_DATA 0x1337da7a
-
-/** note: we're lacking something to 'share' the thread running a 
- *    server with 'something else', like the connections management
- *    here ...
- *    as a result, we will 'test' the port on which connexions are
- *    expected everytime a new log message pops in.
- */
-
-server "sys.error" {
-  with thread myThread="kernal";
-  with queue  myQueue= "default";
-  implements log {
-    method log(void *s, message m) {
-      unsigned mbytes;
-      /* see if we have a incoming connection and accept it */
-      enter(DBSCALL,"user-level log wrapper");
-      if (!has_listener && 
-	  kpProbe(myPort) && 
-	  (myBox=ksAccept(myWin,myPort,KS_WRITER))) {
-
-	/* ToDo: we should set up the writing window to be 'non-blocking',
-	   especially to ensure that we'll get what we can out of 'Prepare',
-	   but certainly don't wait for the reader to return pages.
-	 */
-
-	sign("we have a log listener on port %i",myBox->receiver);
-	has_listener=1;
-	// map the full 16K as a start.
-	prepared=ksPrepare(myBox,myWin,0,4);
-	avlbytes=prepared*PG_SIZE;
-	buffer=a2l(myWin->vaddr);
-	sign("prepared %iK of swindow @%x",myWin->vaddr,prepared*4);
-      }
-      
-      if (has_listener) {
-	if (prepared<4) {
-	  prepared=ksPrepare(myBox,myWin,0,4); 
-	}
-      
-	// increment the messages count so that we can inform
-	// the listener he missed something because of too small
-	// channel (or too slow reading)
-	logno++;
-	mbytes=ktellsize(m->args,m->format);
-	sign("%i bytes of log message #%i to be written",mbytes,logno);
-	if (mbytes<avlbytes) {
-	  unsigned start=4*PG_SIZE-avlbytes;
-	  unsigned last_submitted=start/PG_SIZE;
-	  unsigned last_used=(start+mbytes)/PG_SIZE;
-	  
-	  /* now format the message in the buffer ... */
-	  kformat(m->args,m->format,buffer+start);
-	  if (last_submitted != last_used) {
-	    struct _Msg dm={ .code=USTR_DATA,
-			     .data={mbytes,logno}
-	    };
-	    
-	    sign("submit(%i); prepare(%i,%i)",last_used+1-last_submitted,
-		 last_used,4);
-	    ksSubmit(myBox,myWin,last_used+1-last_submitted);
-	    prepared=ksPrepare(myBox,myWin,last_used,4);
-	    kpSend(myBox->receiver,&dm);
-	    if (prepared>=0) avlbytes=prepared*4;
-	  }
-	  sign("adjusting 'start' position: %x -> %x",start+mbytes,
-	       (start+mbytes)%PG_SIZE);
-	  avlbytes-=((start+mbytes)%PG_SIZE);
-	  sign("now %i bytes available for further messages",avlbytes);
-	}
-      }
-      return 0;
-    }
-    method backtrace(void *s, message m) {
-      return 0;
-    }
-    method actionCancelled(void *s, message m) {
-      return 0;
-    }
-    method actionDiscarded(void *s, message m) {
-      return 0;
-    }
-    
-  }
-  on open() {
-    myWin=ksCreateWindow(4);
-    myPort=kpCreate(KPORT_BUSY);
-    return SUCCESS;
-  }
-}
 
 int fakeFail()
 {
@@ -272,21 +173,6 @@ kStatus st1init(struct kMsg *m)
  */
 @init {
   enter(DBINIT,"userlevel::init");
-  /*  testResourceClass=(struct testResourceClass){
-      _:{ "userlevel-test",5,_concreate,NULL},
-      methods:{
-      (kresMethod*)_print,
-      (kresMethod*)_getuptime,
-      (kresMethod*)_createPort,
-      (kresMethod*)_retrievePort,
-      }
-      };
-  */
-  /*  if (!kresClassRegister("uts2",(kresClass*)&testResourceClass) &&
-      !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
-      return intleave(FAIL);
-  */
-
 
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
