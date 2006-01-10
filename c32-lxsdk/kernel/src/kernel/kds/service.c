@@ -354,11 +354,10 @@ void kdsRemoveServer(kdsService* me, char* server)
  *  memory 
  *  \ingroup kds
  *///------------------------------------------------------------------------
-#ifdef __KDS_SERVER_INSTANCE__
 /*! The policy has the ability of returning several private info/implementations
  *  through the help of the "nxt" pointer.
  */
-#endif
+
 kdsError kdsSend(kdsService *svc, char *code, void *msg)
 {
   kdsInterface *itf=NULL;
@@ -658,6 +657,15 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
 }
 
 
+static kdsImplement* _stateSelect(kdsInterface *itf, kdsClient *ignored)
+{
+  koList *ilist=itf->implist;
+  kdsImplement *available=(ilist?ilist->data:NULL);
+  enter(DBMISC|DBKDS,"DefaultPolicy::select");
+  anykey();
+  return xleave(available);
+}
+
 
 kdsPolicy defaultPolicy={
   _defSendMsg,_defInsert,_defRemove,_defSelect
@@ -669,4 +677,8 @@ kdsPolicy updatePolicy={
 
 kdsPolicy broadcastPolicy={
   _broadSendMsg,_defInsert,_defRemove,_defSelect
+};
+
+kdsPolicy statefulPolicy={
+  _defSendMsg, _defInsert, _defRemove, _stateSelect
 };
