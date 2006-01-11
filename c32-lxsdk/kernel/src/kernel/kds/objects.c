@@ -110,8 +110,8 @@ kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf,
 void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 {
   enter(DBKDS,"client::~client");
-  if (me->imp && me->imp->release)
-    me->imp->release(me);
+  if (me->imp && me->imp->setstate)
+    me->imp->setstate(me->imp,me,KDSSOP_DELETE);
   kdsFree(dom,me);
   leave();
 }

@@ -37,6 +37,9 @@ kSemaphore exitRequest=ksemInit(0);
 
 extern struct mmRegion mmBiosRegion, mmKernelRegion, mmKextRegion, mmRomRegion;
 
+void *diskimage_base, *diskimage_end;
+
+
 struct mmPatch mmPatchList[]=  {
   {
     &mmBiosRegion,  

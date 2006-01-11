@@ -241,7 +241,7 @@ kdsImplement *kdsImplementCtor(kdsInterface *itf,int nb, kdefMethod mth[])
     itf:itf,
     clients:NULL,
     messages:NULL,
-    release:NULL,
+    setstate:NULL,
   };
   sign("reordering table");
   for (i=0;i<nb;i++)

@@ -19,6 +19,11 @@ using "sys.files":map as sfs;
 #include <sys/sos.h>
 #include <sys/kalloc.h>
 
+/** for enforcing SFS mapping */
+#include <mem/moclass.h>
+#include <mem/pgareas.h>
+#include <mem/paging.h>
+
 
 /* used for the "write" call : our files are read only! */
 int _fifail()
@@ -56,32 +61,56 @@ sfsImageClass sfsBootDirClass={
   _firead,_fifail,_fisuccess
 };
 
-#ifdef __SFS_LIST_READY__
-/*
-struct sfsdir_object {
-  set_inherit(sfsdir);
-  void *mapped;
-} directory = {
-  class:NULL,
-  itemsize: sizeof(SFSdirentry),
-  keysize: 8,
-  compare:NULL,
-  curstors:NULL,
+moClass moclassSfsDisk={
+  pname:"SFSramdisk",
+  mode: MOCLASS_SINGLETON,
+  super: &moRootClass,
 };
 
-typedef struct setcursor_class sfsdircursor_class;
-struct setcursor_class sfsDirCursorClass={
-  ctor: sfsCursorCtor,
-  dtor: sfsCursorDtor,
-  copy: NULL;
-  move: sfsCursorMove,
+extern void *diskimage_base, *diskimage_end;
+
+static kStatus _enforceSFSmapping() {
+  static moObject moSfsDiskImage={_class:&moclassSfsDisk};
+  pgAreaInfo* pinfo=pgaLookup(NULL,l2a(diskimage_base));
+  pgfList* lst=NULL;
+
+  /** backward compatilibilty: assume image is in microkernel if no pointers
+   *  are given */
+  if (!diskimage_base && !diskimage_end) return SUCCESS;
+
+  kaStep("checking SFS ramdisk in process %x",getSysGlocals()->thread->pnfo);
+
+  if (pinfo && pinfo->owner) {
+    log(KLOG_DEBUG,0,"area [%x..%x[ owned by %s@%x",
+	pgaBase(pinfo),pgaLimit(pinfo), pinfo->owner->_class->pname, pinfo->owner);
+  }
+
+  /** we previously mapped the area already. likely to be during previous 
+   *  client initialization in the same process.
+   */
+  if (pinfo->owner == &moSfsDiskImage) return SUCCESS;
+
+  if (pinfo->owner == &moInvalidObject) {
+    kStatus ok;
+    pgLockMap();
+    pinfo=pgaSetup(NULL,l2a(diskimage_base), l2a(diskimage_end),&moSfsDiskImage);
+    
+    lst=pgListPush(NULL,l2mm(diskimage_base),
+		   mm_Size2Pages(diskimage_end-diskimage_base));
+    if (pinfo && lst)
+      ok=pgSetMap(l2a(diskimage_base), l2a(diskimage_end), lst, PGMAP_READONLY);
+    pgListDrop(lst);
+    pgUnlockMap();
+    return ok;
+  } else {
+    kaStep("area [%x..%x[ already owned by %s@%x",
+	   pgaBase(pinfo),pgaLimit(pinfo), pinfo->owner->_class->pname, pinfo->owner);
+    return FAIL;
+  }
 }
 
-struct sfsdircursor_object {
-  setcursor_inherit(sfsdir);
-}
-*/
-#endif
+
+
 
 server "sys.files" {
   implements map {
@@ -147,13 +176,19 @@ server "sys.files" {
     }
   }
 
-  on open() {
-    struct sfs_map_msg m={name:"."};
-#ifdef __SFS_LIST_READY__
-    sfsMap(NULL,&m);
-    directory.mapped=m.mapped;
-#endif
-    return SUCCESS;
+  on wakeup(kdsImplement *imp, kdsClient *c, enum kdsStatusOperation op) {
+    switch(op) {
+    case KDSSOP_INITIALIZE:
+      imp->setstate=imp->srvr->wakeup;
+      break;
+    
+    case KDSSOP_CREATE:
+      c->selected=lCons((void*) 0xdeadbeef,NULL);
+      break;
+    case KDSSOP_DELETE:
+      lDiscard(c->selected);
+      c->selected=NULL;
+    }
   }
 }
 

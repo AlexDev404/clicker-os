@@ -6,8 +6,7 @@ declare {
 
 
 
-service sys.files {
-
+service sys.files using stateful {
   interface map {
     sfsFileImage* open(char* name;) mapped;
     status close(sfsFileImage* fi;);

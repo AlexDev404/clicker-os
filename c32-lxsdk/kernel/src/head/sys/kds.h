@@ -169,14 +169,29 @@ struct kdsMethod {
  */
 typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
 
-typedef void (kdsReleaseState)(kdsClient* c);
+//! argument to the kdsMaintainState functions, telling what to do.
+enum kdsStatusOperation {
+  KDSSOP_INITIALIZE, //!< define the 'setstate' function :)
+  KDSSOP_CREATE, //!< attach new state to the 'client' function
+  KDSSOP_DELETE, //!< 
+  KDSSOP_EXPORT, //!< for future use
+  KDSSOP_IMPORT, //!< for future use
+};
+
+
+//! manage client-based state
+/*! this function is intentionnally made compatible with kdsActivityCallback
+ *  so that if wished, one can use 'on open' as the maintain state.
+ */
+typedef void (kdsMaintainState)(kdsImplement *imp,
+				kdsClient* c, enum kdsStatusOperation op);
 
 //! interface implementation
 struct kdsImplement {
   kdsServer *srvr;        //!< server that provides this implementation
   kdsInterface *itf;        //!< implemented interface.
   kdsClient *clients;       //!< registered clients list
-  kdsReleaseState *release;
+  kdsMaintainState *setstate; //!< function used to create/remove "selected instance".
   struct kQueue *messages;  //!< wait queue (for asynchronous servers)
   /* \feature: AsynchronousServers */
   kdsProcPtr *methods[AUTOSIZE];   //!< methods table

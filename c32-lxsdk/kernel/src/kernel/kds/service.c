@@ -656,15 +656,46 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
   return xleave(ilist);
 }
 
-
-static kdsImplement* _stateSelect(kdsInterface *itf, kdsClient *ignored)
+//! select method for the 'stateful' policy
+/*! make sure we call back "setstate" method (if present) to create the state.
+ */
+static kdsImplement* _stateSelect(kdsInterface *itf, kdsClient *newclient)
 {
   koList *ilist=itf->implist;
   kdsImplement *available=(ilist?ilist->data:NULL);
-  enter(DBMISC|DBKDS,"DefaultPolicy::select");
+  enter(DBMISC|DBKDS,"StatefulPolicy::select");
   anykey();
+  if (available && available->setstate)
+    available->setstate(available,newclient,KDSSOP_CREATE);
   return xleave(available);
 }
+
+//! insert method for the 'stateful' policy
+/*! 
+ */
+static koList* _stateInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"DefaultPolicy::insert");
+  anykey();
+  item->srvr->wakeup(item, NULL, KDSSOP_INITIALIZE);
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    imp->srvr->sleep(imp);
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+    /** hook: call KDSSOP_EXPORT/KDSSOP_IMPORT here if needed */
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  }
+  return xleave(lCons(item,ilist));
+}
+
 
 
 kdsPolicy defaultPolicy={

@@ -46,6 +46,8 @@ ia32TblReg gdtr;
 #include <mem/memmap.h>
 
 extern struct mmRegion mmBiosRegion, mmKernelRegion, mmKextRegion, mmRomRegion;
+void *diskimage_base, *diskimage_end;
+
 
 void __end_bss(void);
 void __start_system(void);
@@ -178,6 +180,8 @@ void kinit()
     struct mubo_map* map=multiboot_struct->mapaddr;
     unsigned n;
     SOS_print("multiboot information detected\n");
+    diskimage_base=a2l(mod->start);
+    diskimage_end=a2l(mod->end);
     for (n=multiboot_struct->modcnt;n;n--,mod++) {
       if (mod->start>=l2a(Sptr.himembase))
 	Sptr.himembase=a2l(mod->end);

@@ -94,6 +94,7 @@ group "system.policy" {
   extern kdsPolicy export("default") defaultPolicy;
   extern kdsPolicy export("update") updatePolicy;
   extern kdsPolicy export("broadcast") broadcastPolicy;
+  extern kdsPolicy export("stateful") statefulPolicy;
 }
 
 

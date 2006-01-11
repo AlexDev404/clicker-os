@@ -17,9 +17,9 @@
  */
 typedef enum moMessageCode {
   MOMSG_VOID=0x00000000,    //!< "Are You Alive" message
-  MOMSG_COMMAND=0x40000000, //!< a command (launch action) to the class
-  MOMSG_QUERY=0x80000000,   //!< value/status request
-  MOMSG_ERROR=0xC0000000    //!< error report
+  MOMSG_COMMAND=0x40000000UL, //!< a command (launch action) to the class
+  MOMSG_QUERY=0x80000000UL,   //!< value/status request
+  MOMSG_ERROR=0xC0000000UL,    //!< error report
 } moMessageCode;
 
 //! message structure
@@ -101,8 +101,8 @@ typedef struct moSerialized {
   void *args;
 } moSerialized;
 
-#define MO_DESERIALIZED_SINGLETON_MAGIC (char*)(unsigned)0xde5e12ea1
-#define MO_DISCARDED_MAGIC (char*)(unsigned)0xd15ca12d
+#define MO_DESERIALIZED_SINGLETON_MAGIC (char*)0xde5e12ea1UL
+#define MO_DISCARDED_MAGIC (char*)0xd15ca12dUL
 
 //!< arguments passed to a MOCMD_IMPORT message.
 struct moImportMessage {
