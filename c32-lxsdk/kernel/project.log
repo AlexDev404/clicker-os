@@ -2695,3 +2695,17 @@ y34r	hey. Happy new year, world. Still working on 'kicker' port of the
 	limit (actually, the bottom of the stack) minus something just lead
 	to a page that's no longer part of the stack ... and using a whole
 	page just for glocal pointers would be plain silly (imvho).
+
+12.01.06
+hmm.	Still trying to have SFS disk mapped properly when needed, and yet
+	to have that area available for process that don't want to bother
+	about SFS ramdisk ...
+
+	Yet, "unresolved page fault at address 0080200C" in new process
+	(tss 0090)
+	1061b8 <SOS>
+	11b585 <_sfs_open>
+	13261e <kdsInvoke>
+	2f9345 [C32-process@2f7868]
+	2f84c7
+	2f94ea

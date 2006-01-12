@@ -1,3 +1,15 @@
+/**************************************************************
+ ** error code as returned by the kernel. Some of them can be
+ ** defined by sub-systems of the kernel.
+ */
+/*!\license
+ *  this file is public domain. Do whatever you want with it.
+ *  no warranty of any kind provided.
+ * \author: Pype for Clicker project
+ * \contributors: you're welcome to stick your names here.
+ */
+
+
 #ifndef __C32_ERRCODES_H
 #define __C32_ERRCODES_H
 

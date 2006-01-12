@@ -109,19 +109,32 @@ static kStatus _enforceSFSmapping() {
   }
 }
 
-
+#define NEED_MAP_CHECK SFS_MAGIC('?','?','?','?')
+#define RAMDISK_MAPPED SFS_MAGIC('D','I','S','K')
+#define CANNOT_MAPDISK SFS_MAGIC('f','a','i','l')
 
 
 server "sys.files" {
   implements map {
     //! create a file image from a given filename.
      
-    method open(void *s, message m) {
+    method open(koList *state, message m) {
       void *mapped=NULL;
       char shortname[8]={0,0,0,0,0,0,0,0};
       int i,fullsize;
       enter(DBFILE,"sfs(/boot)::open");
-      
+
+      if (state) {
+	if (state->data==NEED_MAP_CHECK)
+	  state->data=_enforceSFSmapping()?RAMDISK_MAPPED:CANNOT_MAPDISK;
+	if (state->data==CANNOT_MAPDISK)
+	  errkancel(KERR_INTERNAL,"unable to access SFS from this process");
+	if (state->data!=RAMDISK_MAPPED)
+	  errkancel(KERR_PARAM,"unknown state %ac from %x",4,state->data, state);
+      } else {
+	kaStep("no state given to SFS::open. Assuming core process");
+      }
+	
       sign("preparing filename %s\n",m->name);
       
       for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
@@ -180,10 +193,11 @@ server "sys.files" {
     switch(op) {
     case KDSSOP_INITIALIZE:
       imp->setstate=imp->srvr->wakeup;
+      log(KLOG_LOG,0,"sfs::boot initialized with implementation@%x");
       break;
     
     case KDSSOP_CREATE:
-      c->selected=lCons((void*) 0xdeadbeef,NULL);
+      c->selected=lCons((void*) 0xdeadbeef, getSysGlocals()->thread->pnfo);
       break;
     case KDSSOP_DELETE:
       lDiscard(c->selected);

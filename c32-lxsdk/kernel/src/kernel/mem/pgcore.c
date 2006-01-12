@@ -153,6 +153,7 @@ int irqPageHandler (int no, void *data)
       }
   }
   if (!ok) {
+    kaDumpLog(kGetAction());
     kCancelAction();
     errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",fault.addr);
     fatal("EXC 0E: page fault");
