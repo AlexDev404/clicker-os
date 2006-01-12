@@ -711,5 +711,5 @@ kdsPolicy broadcastPolicy={
 };
 
 kdsPolicy statefulPolicy={
-  _defSendMsg, _defInsert, _defRemove, _stateSelect
+  _defSendMsg, _stateInsert, _defRemove, _stateSelect
 };

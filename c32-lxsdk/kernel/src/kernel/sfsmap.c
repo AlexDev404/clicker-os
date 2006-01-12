@@ -78,7 +78,7 @@ static kStatus _enforceSFSmapping() {
    *  are given */
   if (!diskimage_base && !diskimage_end) return SUCCESS;
 
-  kaStep("checking SFS ramdisk in process %x",getSysGlocals()->thread->pnfo);
+  log(KLOG_DEBUG,0,"checking SFS ramdisk in process %x",getSysGlocals()->thread->pnfo);
 
   if (pinfo && pinfo->owner) {
     log(KLOG_DEBUG,0,"area [%x..%x[ owned by %s@%x",
@@ -103,15 +103,15 @@ static kStatus _enforceSFSmapping() {
     pgUnlockMap();
     return ok;
   } else {
-    kaStep("area [%x..%x[ already owned by %s@%x",
+    log(KLOG_DEBUG,0,"area [%x..%x[ already owned by %s@%x",
 	   pgaBase(pinfo),pgaLimit(pinfo), pinfo->owner->_class->pname, pinfo->owner);
     return FAIL;
   }
 }
 
-#define NEED_MAP_CHECK SFS_MAGIC('?','?','?','?')
-#define RAMDISK_MAPPED SFS_MAGIC('D','I','S','K')
-#define CANNOT_MAPDISK SFS_MAGIC('f','a','i','l')
+#define NEED_MAP_CHECK (void*)SFS_MAGIC('?','?','?','?')
+#define RAMDISK_MAPPED (void*)SFS_MAGIC('D','I','S','K')
+#define CANNOT_MAPDISK (void*)SFS_MAGIC('f','a','i','l')
 
 
 server "sys.files" {
@@ -197,7 +197,7 @@ server "sys.files" {
       break;
     
     case KDSSOP_CREATE:
-      c->selected=lCons((void*) 0xdeadbeef, getSysGlocals()->thread->pnfo);
+      c->selected=lCons(NEED_MAP_CHECK, getSysGlocals()->thread->pnfo);
       break;
     case KDSSOP_DELETE:
       lDiscard(c->selected);
