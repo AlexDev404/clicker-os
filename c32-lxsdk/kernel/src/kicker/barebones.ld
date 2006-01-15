@@ -68,9 +68,14 @@ __end_bss = .;
 __start_system = .;
     .system :
     {
+       LONG(0x1337c0de);
+       LONG(0x1337c0de);
+       LONG(0x1337c0de);
+       LONG(0x1337c0de);
        kernel.elf(.systext)
        kernel.elf(.sysrodata*)
        kernel.elf(.sysdata)
+	. = ALIGN(65536);
        LONG(0xcafebabe);
     }
 __end_system = .;

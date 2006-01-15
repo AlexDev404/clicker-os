@@ -283,6 +283,7 @@ group "ksyms.kAction" {
       if (!format) fatal("null format for kaStep ??");
 
       va_start(args, format);
+      sign("*"); va_sign(format, args); sign("\n");
       msize=ktellsize(args,format);
       if (msize+sizeof(struct ActionLogEntry)+1>DEFAULT_LOGGER_CHUNK) {
 	log(KLOG_WARNING,0,"step too long for history of action %s %s",
