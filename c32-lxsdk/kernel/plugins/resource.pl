@@ -1,3 +1,7 @@
+# support for 'kres' programming interface. 
+# last debug: 2006.01.15: explicit structure for kresClass initialization.
+
+
 use Tokens::Filter;
 use Tokens::Context;
 use Tokens::Initialize;
@@ -241,12 +245,14 @@ sub resource_dtor {
 
 sub write_resource_structure {
   my $resource=$context;
-  $ctx->write(0,"struct kresClass __kr_$context->{resource_name}_class = {",
+  my $mthcount=(1+$#{$context->{resource_methods}});
+  $ctx->write(0,"struct {struct kresClass _h; kresMethod* _m[$mthcount];} ".
+	      "__kr_$context->{resource_name}_class = {_h:{",
 	      "id: $context->{resource_shortname},",
-	      "nbMethods:".(1+$#{$context->{resource_methods}}).",",
+	      "nbMethods:$mthcount,",
 	      exists $context->{resource_ctor}?"__kr_$context->{resource_name}_create,":"",
 	      exists $context->{resource_dtor}?"__kr_$context->{resource_name}_destroy,":"",
-	      "method:{",
+	      "}, _m:{",
 	      join ',',@{$context->{resource_methods}},
 	      "}",
 	      "};"

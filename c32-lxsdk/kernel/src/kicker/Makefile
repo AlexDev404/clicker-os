@@ -27,8 +27,10 @@ ramdisk.sfs: $(CLICKER)/kernel/ramdisk.sfs
 	cp $< .
 #	gzip -f ramdisk.sfs
 
-kernel.elf: $(CLICKER)/kernel/bin/kernel.elf
-	ln -s $<
+#kernel.elf: $(CLICKER)/kernel/bin/kernel.elf
+#	ln -s $<
+#	cp $< .
+#	echo "DOH ??"
 
 kicker.img: grub_disk.img kicker ramdisk.sfs menu.cfg
 	cp grub_disk.img kicker.img

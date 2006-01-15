@@ -39,7 +39,7 @@ static kStatus _unmap_window(ksBox *box, ksWin *win)
   return ok;
 }
 
-#define PGLOCALTABLE(name, n, ary)  union { struct pgfListTable tbl; struct pgfList lst;} _##name##_tbl={tbl:{nnb:-n, frames:ary, next:NULL}}; struct pgfList* name=&_##name##_tbl.lst;
+#define PGLOCALTABLE(name, n, ary)  union { struct pgfListTable tbl; struct pgfList lst;} _##name##_tbl={tbl:{nnb:-n, frames:ary, next:NULL}}; struct pgfList* name=&_##name##_tbl.lst
 
 
 // make sure the receiver window is mapping the pages it should be mapping.

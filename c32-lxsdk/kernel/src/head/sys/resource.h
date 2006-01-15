@@ -54,7 +54,7 @@ typedef struct kresSegment {
   int max; //!< total resource handles
   int avl; //!< first available handle
   kMutex lock;
-  kResource handle[0]; //!< handles datas;
+  kResource handle[AUTOSIZE]; //!< handles datas;
 } kresSegment;
 
 kresSegment* kresSegmentCtor(int size);
