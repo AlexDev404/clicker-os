@@ -54,7 +54,7 @@ kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
 	$(KdsObjs) $(AutoObjs) $(TaskObjs)
 
 # building executable files
-all:  sos kernel modules
+all:  sos kernel modules kicker
 	@echo "all done"
 
 
@@ -69,6 +69,7 @@ modules:
 kicker: kfiles src/kicker/kernel.elf modules
 	@echo "rebuilding Kicker image"
 	@$(MAKE) -C src/kicker all
+
 
 
 # construction de l'image du Kernel
