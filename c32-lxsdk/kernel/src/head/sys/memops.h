@@ -53,7 +53,7 @@ __STATIC __inline__ dword peek(word sel,void *off)
   dword ret;
   asm("push %%es;mov %1,%%es;"
       "mov %%es:(%2),%0;"
-      "pop %%es":"=r"(ret):"g"(sel),"r"(off));
+      "pop %%es":"=r"(ret):"r"(sel),"r"(off));
   return ret;
 }
 

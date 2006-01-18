@@ -66,6 +66,10 @@ dword _setFlags[PGMAP_ATTRIBUTES_COUNTER]={
   [PGMAP_ALLOWRITES]=      PG_PRESENT|PG_WRITABLE,
 };
 
+
+// defines attributes for page tables.
+/*! warning: these applies to the pages of the self-mapped directory _too_
+ */
 dword _setTable[PGMAP_ATTRIBUTES_COUNTER]={
   [PGMAP_UNMAPPED]=   0,
   [PGMAP_UNCHANGED]=  0,
@@ -330,7 +334,7 @@ kStatus pgCheckDirectory(pgSpace *spc, vaddr_t from, vaddr_t to, pgAttributes at
 	/* the table is not present. We create one and give it the good attributes. */
 	mmAddr_t table=pgZeroGet((vaddr_t)0xff800000+i*PG_SIZE);
 	sign("n[%x]",table);
-	spc->directory[i]=pgMake(_setTable[attr],0,table);
+	spc->directory[i]=pgMake(_setTable[attr]|PG_WRITABLE,0,table);
 	pgFlushOneTlb(a2l(0xff80000+i*PG_SIZE));
       } else {
 	/* only the 'bit set' test here. The "real" protection appears on

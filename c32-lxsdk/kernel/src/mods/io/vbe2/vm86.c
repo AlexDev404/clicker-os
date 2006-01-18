@@ -12,6 +12,7 @@
  *                                                                    **
  * Porting to Clicker32 by Pype on 25.02.05                           **
  * 16.03.05: pype -- Added a monitor for INT nn support and IO errors **
+ * 18.01.06: pype -- need to fix IVT access routines against Kicker   **
  ***********************************************************************/
 
 /* File: Vm86.C
@@ -224,7 +225,7 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     DWORD vm86_tmpAddr;
     DWORD vm86_flags, vm86_cs,vm86_ip;
     LIN_ADDR vm86_stackPtr;
-    DWORD *IRQTable_entry;
+    DWORD IRQTable_entry;
     /* TSS optional section */
     BYTE  vm86_stack0[VM86_STACK_SIZE];
 
@@ -286,10 +287,12 @@ int vm86_callBIOS(int service,X_REGS16 *in,
     vm86_TSS->t.fs = vm86_TSS->t.ss; 
     /* Execute the BIOS call, fetching the CS:IP of the real interrupt
      * handler from 0:0 (DOS irq table!)
+     * TODO: fix this !
      */
-    IRQTable_entry = a2l(0L);
-    vm86_TSS->t.cs.raw = ((IRQTable_entry[service]) & 0xFFFF0000) >> 16;
-    vm86_TSS->t.eip = ((IRQTable_entry[service]) & 0x0000FFFF);
+      
+    IRQTable_entry = peek(0x18,a2l(service*sizeof(DWORD)));
+    vm86_TSS->t.cs.raw = (IRQTable_entry & 0xFFFF0000) >> 16;
+    vm86_TSS->t.eip = IRQTable_entry & 0x0000FFFF;
     
     sign("CS:%4x IP:%x\n", vm86_TSS->t.cs, vm86_TSS->t.eip);
 
@@ -390,7 +393,7 @@ int gpfMonitorHandler (int no, void* data)
     case 0xcd: {
       /* this is INT nn instruction */
       unsigned char intno=v_fetch(cpu);
-      DWORD *IRQTable_entry;
+      DWORD IRQTable_entry;
     
       kaStep("INT%2x requested ... fixing", intno);
       v_push(cpu,cpu->flags);
@@ -401,9 +404,9 @@ int gpfMonitorHandler (int no, void* data)
       /* Execute the BIOS call, fetching the CS:IP of the real interrupt
        * handler from 0:0 (DOS irq table!)
        */
-      IRQTable_entry = a2l(0L);
-      cpu->cs = ((IRQTable_entry[intno]) & 0xFFFF0000) >> 16;
-      cpu->eip= ((IRQTable_entry[intno]) & 0x0000FFFF);
+      IRQTable_entry = peek(0x18,a2l(intno*sizeof(DWORD)));
+      cpu->cs = (IRQTable_entry & 0xFFFF0000) >> 16;
+      cpu->eip= IRQTable_entry & 0x0000FFFF;
       kaStep("forwarding code to %4x:%4x",cpu->cs,cpu->eip);
       return SUCCESS;
     }
