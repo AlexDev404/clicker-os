@@ -236,10 +236,12 @@ processException:
 	marker D_LBLUE
 	mpop gs,fs,ds,es
 .usernvirtual:
+	;; if we have modified user-level ss:esp, let's reflect the change.
 	mov eax,[ebp+erShot._esp]
 	mov ebx,[ebp+erShot._ss]
 	mov [ebp+erUlShot._esp],eax
 	mov [ebp+erUlShot._ss],ebx
+	add esp,4		;  remove added SS from the stack.
 	jmp .common
 
 .virtual:
