@@ -152,7 +152,20 @@ int dspTestKey(int k)
 }
 
 
-int ktellsize(va_list args, char *msg)
+
+
+/*! \addtogroup KPI microkernel.KPI
+ * Kernel Programming Interface -- the kernel "runtime"
+ * @{
+ */
+
+
+
+//==================================================================
+//! Display a message on the "default console"
+//==================================================================
+group "ksyms" {
+int public ktellsize(va_list args, char *msg)
 {
   int size=0;
   while(*msg) {
@@ -226,7 +239,7 @@ int ktellsize(va_list args, char *msg)
  *  BUT if you give an argument to "target", then you can override
  *  those choices (for instance, to implement a kprints function)
  *///================================================================
-int kformat(va_list args, char *msg, char *target)
+int public kformat(va_list args, char *msg, char *target)
 {
   register char *buffer;
   register int *offset;
@@ -354,18 +367,6 @@ int kformat(va_list args, char *msg, char *target)
   return p;
 #undef p
 }
-
-/*! \addtogroup KPI microkernel.KPI
- * Kernel Programming Interface -- the kernel "runtime"
- * @{
- */
-
-
-
-//==================================================================
-//! Display a message on the "default console"
-//==================================================================
-group "ksyms" {
 
   void public kprint(char *msg, ...)
     {

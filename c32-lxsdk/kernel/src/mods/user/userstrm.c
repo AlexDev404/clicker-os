@@ -97,6 +97,7 @@ kPort _retrieve_port(unsigned port_resource)
 	case KS_SEND:
 	  if (args.length-i < 4) 
 	    errka(KERR_PARAM,"only %i args left for KS_SEND",args.length-i);
+	  /* ToDo: check user is not sending system message! */
 	  if (!kpSend(box->receiver,(struct _Msg*)args+i)) errka(0,"KS_SEND failed");
 	  i+=4;
 	  break;

@@ -20,7 +20,7 @@
 %include "head/einstein.ash"
 
 global _prepare
-extern CreateIdt		; 	,_displayInit
+;extern CreateIdt		; 	,_displayInit
 
 section .data
 ;------------------------------------------------------------------------------
@@ -50,6 +50,10 @@ INITOK2 db 251,' Gdt initialized',0Dh,0
 errorMessage gdtsize,'bad GDT size'
 errorMessage gdtmem,'more mem 4 GDT'
 
+INITOK1		db 251,' Idt initialized',0Dh,0
+errorMessage	idtsize,'bad IDT size'
+errorMessage	idtmem,'not enough memory for IDT'
+global CreateIdt
 section .text
 
 
@@ -186,3 +190,161 @@ setBreakPoints:
 	mov dr7,eax
 	pop ebp
 	ret
+
+
+%include "interrpt.inc"
+
+	
+section .text
+
+CreateIdt:
+;=============================================================================
+;== Creates the Interrupt Descriptors table from the desideratas of config  ==
+;== File KERNEL.CFG. This function *must* be called before "MM_Init"        ==
+;==-------------------------------------------------------------------------==
+;== assumes: es = ds = DATAOS                                               ==
+;==          ds:esi  = config file image				    ==
+;=============================================================================
+	pushad
+;----> 1. Tests <-----------------------------------------------------------
+	sign 'Creating IDT:'
+	with esi,kinit_header
+	movzx eax,word [member(0).tIdt]
+	cmp eax,0x30		;at least IRQs and EXCEPTIONS
+	jb .error0
+	cmp eax,256
+	jae .error0
+	shl eax,3		;eax = byte size
+;----> 2. Allocates some "System" memory for the table <---------------------
+	sign 'alloc...'
+	core_SysAlloc eax,.error1,ebx
+	mov [idtbase],ebx
+	add ebx,[code32a]
+	mov [idtr+IAtblreg.base],ebx
+	dec eax
+	mov [idtr+IAtblreg.limit],ax
+	jmp short .build
+;----> R. Error traps <-------------------------------------------------------
+.error0:
+	error idtsize
+.error1:
+	error idtmem
+;----> 4. Builds IDT <-------------------------------------------------------
+.build:
+	sign 'build...'
+	mov ebp,esp
+	sub esp,12
+	mov dword [ebp],    0E0000B0h	;zone "no interrupt"
+	mov dword [ebp-4], 0EE000010h	;zone "api"
+	mov dword [ebp-8], 0CE008010h	;zone "spi" (use CE for DPL2 or EE for DPL3)
+	mov dword [ebp-0Ch],8E008030h	;zone "exc&irq"
+
+	movzx edx,word [member(0).tIdt]
+	endwith
+	mov esi,intable
+	mov edi,[idtbase]
+
+				;  +----+-+--+        +----+----+
+	mov eax,00080000h       ;  |type|c|nb|--+---->|0000|type|= ebx
+.loop:				;  +----+-+--+  |     +----+-+--+
+	pop ebx                 ;  		+---->|000000|nb|= ecx
+	movzx ecx,bl            ;  		|     +------+--+
+	sub edx,ecx             ;  		+---->|c|	 = cf
+	jnb .noadjust           ;        	      +-+
+	add ecx,edx  	;if ecx(ints to process) > edx(remaining ints)
+	xor edx,edx	;=> ecx<-remaining; edx<-0
+.noadjust:
+	shr ebx,16
+	jnc .store	;just copy eax (constant block)
+
+.copy:
+	lodsw    	; <- change: coff doesnt support 16 bits reloc.
+	stosd
+	add esi,2
+	mov [edi],ebx
+	add edi,4
+	loop .copy
+	or edx,edx
+	jne .loop
+	jmp short .setregisters
+
+.store:
+	stosd			; cf=0 : we just don't care the value
+	mov [edi],ebx		; located in INTABLE (we don't even read it)
+	add edi,4		; and we make as much descriptors (similars)
+	loop .store		;  as asked.
+	or edx,edx
+	jne .loop
+
+;----> 5. Defines idtr register <---------------------------------------------
+.setregisters:
+	sign 'change'
+	lidt [idtr]
+	mov esp,ebp
+	SOS_print _Sapi,INITOK1
+Cextern irqSetDefaults
+	
+	call _irqSetDefaults
+	popad
+	ret
+
+
+	
+Cextern processIrq
+Cextern processIrqa0
+Cextern processException
+	
+irq TIMER,0
+irq KEYBOARD,1
+irq irq2,2
+irq irq3,3
+irq irq4,4
+irq irq5,5
+irq irq6,6
+irq irq7,7
+
+irqslave irq8,8
+irqslave irq9,9
+irqslave irqa,10
+irqslave irqb,11
+irqslave irqc,12
+irqslave irqd,13
+irqslave irqe,14
+irqslave irqf,15
+
+
+exception_nocode exc0,0		; divide error
+exception_nocode exc1,1		; debug trap
+exception_nocode exc2,2		;  ??
+exception_nocode exc3,3		; breakpoint
+exception_nocode exc4,4		; overflow
+exception_nocode exc5,5		; bound
+exception_nocode exc6,6		; invalid opcode
+exception_nocode exc7,7		; no math
+
+exception exc8,8		; double fault
+exception_nocode exc9,9		; 80x87 overflow
+exception exca,0x0a			; invalid TSS
+exception excb,0x0b			; segment not present
+exception excc,0x0c			; stackfault
+exception excd,0x0d			; general protection
+exception exce,0x0e			; page fault
+exception excf,0x0f			; ??
+	
+spi_SysCtrl:
+spi_MemObj:
+spi_FileSys:
+spi_Process:
+spi_Ress:
+	iretd
+
+int_ntsup:
+	xor eax,eax
+	dec eax
+	stc
+	SOS_crash _Sapi
+	iret
+
+int_unexp:
+	SOS_crash _Sapi
+	iretd

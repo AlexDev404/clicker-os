@@ -19,6 +19,11 @@ using "sys.files":map as sfs;
 #include <sys/sos.h>
 #include <sys/kalloc.h>
 
+/** for enforcing SFS mapping */
+#include <mem/moclass.h>
+#include <mem/pgareas.h>
+#include <mem/paging.h>
+
 
 /* used for the "write" call : our files are read only! */
 int _fifail()
@@ -56,43 +61,96 @@ sfsImageClass sfsBootDirClass={
   _firead,_fifail,_fisuccess
 };
 
-#ifdef __SFS_LIST_READY__
-/*
-struct sfsdir_object {
-  set_inherit(sfsdir);
-  void *mapped;
-} directory = {
-  class:NULL,
-  itemsize: sizeof(SFSdirentry),
-  keysize: 8,
-  compare:NULL,
-  curstors:NULL,
+moClass moclassSfsDisk={
+  pname:"SFSramdisk",
+  mode: MOCLASS_SINGLETON,
+  super: &moRootClass,
 };
 
-typedef struct setcursor_class sfsdircursor_class;
-struct setcursor_class sfsDirCursorClass={
-  ctor: sfsCursorCtor,
-  dtor: sfsCursorDtor,
-  copy: NULL;
-  move: sfsCursorMove,
+extern void *diskimage_base, *diskimage_end;
+
+static kStatus _enforceSFSmapping() {
+  static moObject moSfsDiskImage={_class:&moclassSfsDisk};
+  pgAreaInfo* pinfo=pgaLookup(NULL,l2a(diskimage_base));
+  pgfList* lst=NULL;
+
+  enter(DBMISC|DBFILE,"SFS::mapramdisk");
+
+  /** backward compatilibilty: assume image is in microkernel if no pointers
+   *  are given */
+  if (!diskimage_base && !diskimage_end) return intleave(SUCCESS);
+
+  kaStep("checking SFS ramdisk in process %x",getSysGlocals()->thread->pnfo);
+
+  if (pinfo && pinfo->owner) {
+    kaStep("area [%x..%x[ owned by %s@%x",
+	   pgaBase(pinfo),pgaLimit(pinfo), pinfo->owner->_class->pname, pinfo->owner);
+  }
+
+
+  /** system process has it already mapped, so trying to re-map it
+   *  will just lead to havoc (incompatible attributes)
+   */
+  if (getSysGlocals()->thread->pnfo==&sysProcess) return intleave(SUCCESS);
+
+
+  /** we previously mapped the area already. likely to be during previous 
+   *  client initialization in the same process.
+   */
+  if (pinfo->owner == &moSfsDiskImage) return intleave(SUCCESS);
+
+  if (pinfo->owner == &moInvalidObject) {
+    kStatus ok;
+    pgLockMap();
+    pinfo=pgaSetup(NULL,l2a(diskimage_base), l2a(diskimage_end),&moSfsDiskImage);
+    sign("set up [%x..%x[ as SFSramdisk: area@%x\n",
+	 l2a(diskimage_base), l2a(diskimage_end), pinfo);
+    lst=pgListPush(NULL,l2mm(diskimage_base),
+		   mm_Size2Pages(diskimage_end-diskimage_base));
+    sign("page list created at %x\n",lst);
+
+    sign("enforcing mapping (as readonly)\n");
+    if (pinfo && lst)
+	ok=pgSetMap(l2a(diskimage_base), l2a(diskimage_end), lst, PGMAP_READONLY);
+      pgListDrop(lst);
+      pgUnlockMap();
+      return intleave(ok);
+  } else {
+    errlog(KLOG_DEBUG,0,"area [%x..%x[ already owned by %s@%x",
+	   pgaBase(pinfo),pgaLimit(pinfo), pinfo->owner->_class->pname, pinfo->owner);
+  }
 }
 
-struct sfsdircursor_object {
-  setcursor_inherit(sfsdir);
-}
-*/
-#endif
+#define NEED_MAP_CHECK (void*)SFS_MAGIC('?','?','?','?')
+#define RAMDISK_MAPPED (void*)SFS_MAGIC('D','I','S','K')
+#define CANNOT_MAPDISK (void*)SFS_MAGIC('f','a','i','l')
+
 
 server "sys.files" {
   implements map {
     //! create a file image from a given filename.
      
-    method open(void *s, message m) {
+    method open(koList *state, message m) {
       void *mapped=NULL;
       char shortname[8]={0,0,0,0,0,0,0,0};
       int i,fullsize;
       enter(DBFILE,"sfs(/boot)::open");
-      
+
+      if (state) {
+	if ((void*)state->next!=getSysGlocals()->thread->pnfo) {
+	  state->data=NEED_MAP_CHECK;
+	  state->next=(void*)getSysGlocals()->thread->pnfo;
+	}
+	if (state->data==NEED_MAP_CHECK)
+	  state->data=_enforceSFSmapping()?RAMDISK_MAPPED:CANNOT_MAPDISK;
+	if (state->data==CANNOT_MAPDISK)
+	  errkancel(KERR_INTERNAL,"unable to access SFS from this process");
+	if (state->data!=RAMDISK_MAPPED)
+	  errkancel(KERR_PARAM,"unknown state %ac from %x",4,state->data, state);
+      } else {
+	kaStep("no state given to SFS::open. Assuming core process");
+      }
+	
       sign("preparing filename %s\n",m->name);
       
       for (i=0;m->name[i] && i<8;i++) shortname[i]=m->name[i];
@@ -147,13 +205,20 @@ server "sys.files" {
     }
   }
 
-  on open() {
-    struct sfs_map_msg m={name:"."};
-#ifdef __SFS_LIST_READY__
-    sfsMap(NULL,&m);
-    directory.mapped=m.mapped;
-#endif
-    return SUCCESS;
+  on wakeup(kdsImplement *imp, kdsClient *c, enum kdsStatusOperation op) {
+    switch(op) {
+    case KDSSOP_INITIALIZE:
+      imp->setstate=imp->srvr->wakeup;
+      log(KLOG_LOG,0,"sfs::boot initialized with implementation@%x");
+      break;
+    
+    case KDSSOP_CREATE:
+      c->selected=lCons(NEED_MAP_CHECK, getSysGlocals()->thread->pnfo);
+      break;
+    case KDSSOP_DELETE:
+      lDiscard(c->selected);
+      c->selected=NULL;
+    }
   }
 }
 

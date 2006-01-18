@@ -86,7 +86,7 @@ stkObject * systkCreate(stkClass *class,systkInit *params)
 
     base=l2a(NULL);
     sign("- segment will start at %x\n",base);
-    if ((base&0xfff) && (base&0xfff)<sizeof(struct kGlocalsPointers)) {
+    if (/*(base&0xfff) &&*/ (base&0xfff)<sizeof(struct kGlocalsPointers)) {
       asize++;
       sign("! Boring USS alignment: need %x pages...",asize);
       stacklowest=0x1000;

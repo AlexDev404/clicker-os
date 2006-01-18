@@ -47,9 +47,6 @@ client "sys.paging":frameViewer as pgViewer=KDS_DEFER_LINK;
 //! tree holding every address space descriptor
 avlTree *addressSpaces;
 
-/*#undef __FAIL_RETURN(x)
-  #define __FAIL_RETURN(x) return x*/
-
 //! restore singleton classes in the current address space.
 /*! those singleton classes may offer memory management required
  *  for storing local clones of memory classes or vaddr areas
@@ -228,9 +225,6 @@ server "sys.paging" {
  *
  *  This code is so kill that i should make some UML diagrams out of it :)
  *///----------------------------------------------------------------
-    /*#undef __FAIL_RETURN(x)  //#
-      #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
-
     method create(void *s, message m) {
       pgEntry* newtbl=NULL;
       pgSpace *me=NULL;
@@ -325,9 +319,6 @@ server "sys.paging" {
   }
 }
 
-/*#undef __FAIL_RETURN //#
-  #define __FAIL_RETURN(x) {x; goto fail;} //#!error*/
-
 //! prepares the address space to be cloned.
 /*! an area of moSerialized structures is built by asking
  *  each memory object bound to the current address space
@@ -398,10 +389,6 @@ moSerialized* _prepareAddressSpace(pgSpace *from, int copymode, int *count)
     if (mos) kfree(mos);
   }
 }
-/*//#!!
-  #undef __FAIL_LEAVE(x)  //#
-  #define __FAIL_LEAVE(x) __FAIL_DEFAULT(x) //#
-*/
 
 //! end-of-initialisation for spaceCtor
 /*! This will sweep the page directory and send a CLONE command to
@@ -502,11 +489,6 @@ kStatus newSpaceJob(struct kMsg *job)
       log(KLOG_WARNING,0,"no function to delete the areas tree");
   }
 }
-/*
-  #undef __FAIL_RETURN
-  #define __FAIL_RETURN(x) return x
-*/
-
 
 //! Do the real job of killing a process.
 /*! We first move to the killed process' address space, then we call the
@@ -717,7 +699,7 @@ kStatus spaceInit()
   kStatus ok;
   enter(DBINIT,"space::init");
   sign("registering newSpace job for ProcessManager...\n");
-  //if (!hydeRegisterJob) errlog(KLOG_ERROR,KERR_NOENT,"NULL hydeRegisterJob!");
+
   ok=hydeRegisterJob("newSpace",newSpaceJob);
   ok=ok && hydeRegisterJob("killSpace",killSpaceJob);
 

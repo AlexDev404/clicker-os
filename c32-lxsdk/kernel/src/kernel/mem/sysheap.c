@@ -28,8 +28,8 @@ int esysHeapInit()
 {
   /* initialisation parameters */
   bmInit init={
-	base:Sptr.himembase,
-	size:0x00400000-(dword)l2a(Sptr.himembase),
+	base:Sptr.medmembase,
+	size:0x00400000-(dword)l2a(Sptr.medmembase),
 	bm:&sysHeap,
 	importer:&_kernelImports
   };
@@ -70,7 +70,7 @@ int sysHeapInit()
 
   sysHeap=(bmObject) {
     _class:&bmCoreClass,
-    lost:&lzSystem,
+    lost:lzSystem,
     base:l2a(Sptr.lomembase),
     size:(vaddr_t)Sptr.lomemtop - (vaddr_t)Sptr.lomembase,
     importer:_kernelImports,
@@ -78,7 +78,7 @@ int sysHeapInit()
   };
 
   sign("o declaring [%x..%x] as free",Sptr.lomembase,Sptr.lomemtop);
-  lzAdd(&lzSystem,Sptr.lomembase,Sptr.lomemtop-Sptr.lomembase);
+  lzAdd(lzSystem,Sptr.lomembase,Sptr.lomemtop-Sptr.lomembase);
   sign("done\n");
 
 

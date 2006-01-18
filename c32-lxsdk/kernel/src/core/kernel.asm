@@ -54,18 +54,6 @@ ConfigFlags:  resd 1
 
 Cextern kernelGlocals
 Cextern systemGlocals
-	;; Cglobal systemGlocals
-	;; Cglobal systemGlocalsEnd
-	;; kernelGlocals:
-	;; _errno:	      resd 1
-	;; _tag:	      resd 1
-	
-;; systemGlocals:
-;; 	_thread:      resd 1
-;; _space:	      resd 1
-;; _dspbuf:      resd 1
-;; _dbtop:       resd 1
-;;	systemGlocalsEnd:
 	
 section .data
 align 16
@@ -171,24 +159,4 @@ enablePaging:
 	or eax,0x80000000
 	mov cr0,eax
 	marker D_BLACK
-	ret
-
-; "far" call, including call of another TASK
-; protocole: void _farCall(offset, segment).
-Cglobal farCall
-farCall:
-	push ebp
-	mov ebp,esp
-	call far [ebp+8]
-	pop ebp
-	ret
-
-; "far" jump, mostly to allow task switching
-; protocole: void _farJmp(offset, segment).
-Cglobal farJmp
-farJmp:
-	push ebp
-	mov ebp,esp
-	jmp far [ebp+8]
-	pop ebp
 	ret

@@ -231,7 +231,7 @@ void dbTblSide(console *con)
   if (table==gdt)
     kprintc(con,"%C\xc4\xc4\xc4[GDT]\xc4\xc4\xc4",CON_GOTO(66,3));
   else if (table==idt)
-    kprintc(con,"%C\xc4\xc4\xc4[IDT]\xc4\xc4\xc4",CON_GOTO(66,3),ldt);
+    kprintc(con,"%C\xc4\xc4\xc4[IDT]\xc4\xc4\xc4",CON_GOTO(66,3));
   else
       kprintc(con,"%C\xc4[LDT%4x]\xc4",CON_GOTO(66,3),ldt);
 
@@ -386,7 +386,8 @@ int tblPannel;
 kStatus dbtblInit() 
 {
   //  int i;
-  
+
+  asm volatile("sgdt %0"::"m"(gdtr));
   gdt=(ia32_descriptor*)a2l(gdtr.base);
   table=gdt;
 

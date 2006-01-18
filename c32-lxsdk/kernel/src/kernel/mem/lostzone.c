@@ -13,13 +13,15 @@
  **---------------------------------------------------------------------**
  ** Initial release : pype - 24.03.02 - replacement for lostzone.asm    **
  ** Last changes : pype - 26.03.02 - _lz_check() function                 **
- ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.  **
+ ** Last bug : pype - 24.03.02 - gcc don't understand structured decl.    **
+ **   pype-03.01.06 - works poorly if lzSystem isn't in 'low memory' area **
  *************************************************************************/
 //#define __PARANOIA__
 #define __MEM_LOSTZONE_C
 
 #include <sys/global.h>
 #include <mem/lostzone.h>
+#include <sys/sos.h>
 
 #ifdef __PARANOIA__
 #define ERROR(cause , args...) { log(KLOG_ERROR,0,"_lz_check(%x, %s)\n %i GETs and %i ADDs\n [%i: @%x #%x] " cause, me, message, me->nbget, me->nbadd, i, me->box[i].first, me->box[i].max, ##args); fatal("assertion failed");}
@@ -419,21 +421,16 @@ void lzKill(lzObject *me)
   
 }
 
-#ifdef __STRUCTURED_LZSYSTEM__
-/** gcc don't support that kind of declaration (lzObject is just skipped :(
- */
-struct {
- struct lzObject;
- lzBox b[10];
-} lzSystem;
-#else
-char lzSystem[sizeof(lzObject)+10*sizeof(lzBox)];
-#endif
+lzObject *lzSystem;
+
 
 /**** modinit_h ****/
 kStatus lzInit()
 {
-  lzSetup((lzObject*)&lzSystem,10,0);
+  lzSystem=Sptr.lomembase;
+  Sptr.lomembase+=sizeof(lzObject)+10*sizeof(lzBox);
+  
+  lzSetup(lzSystem,10,0);
 }
 
 /**** modinit ****

@@ -38,11 +38,17 @@ static inline mmAddr_t mm_abs2mm(vaddr_t a) {
 static inline vaddr_t mm_mm2abs(mmAddr_t m) {
   return (vaddr_t)(m << MM_PAGESIZE);
 }
+
 #define l2mm(x) mm_abs2mm(l2a(x))
 #define mm2l(x) a2l(mm_mm2abs(x))
 
 //! an amount of pages.
 typedef dword mmPages_t;
+static inline mmPages_t mm_Size2Pages(size_t sz) {
+  return (sz >> MM_PAGESIZE) + ((sz & ((1<<MM_PAGESIZE)-1))?1:0);
+}
+
+
 typedef void mmRegionState;
 typedef enum mmUsage_t {MM_USED=0, MM_FREE=1} mmUsage_t;
 
@@ -56,6 +62,10 @@ typedef enum mmAttribute {
   MM_PAGED, //!< this region is a pool for paged memory
   MM_TYPE_MASK=15,
   MM_LOCKED=16, //!< oops. the region has been locked 
+  MMINIT_DEREFBASE=32, //!< resolve the 'base' field against SOS pointers
+  MMINIT_DEREFLIMIT=64, //!< same, but for the 'limit' field.
+  MMINIT_SETFREE=128,   //!< initialize the region as free memory
+  
   /*! \see mmLock, mmUnlock */
 } mmAttribute;
 
@@ -68,6 +78,11 @@ typedef mmAddr_t (mmAlloc_fct)(mmRegionState *);
 typedef mmAddr_t (mmChunk_fct)(mmRegionState *,mmPages_t,dword *target, dword mask);
 typedef mmPages_t (mmInit_fct)(mmRegionState *,struct mmRegion*);
 typedef mmPages_t (mmCount_fct)(mmRegionState *);
+
+struct mmPatch {
+  struct mmRegion* region;
+  unsigned base, limit, flags;
+};
 
 
 //! a physical memory manager description.

@@ -1,0 +1,109 @@
+;=-*- asm -*-=======================================================
+; This file holds every global datas used by the S.O.S.          
+; Module: SOS
+; initial release: 24/1/2000
+;===================================================================
+
+global ostss,no_more_tss,_sosbase
+
+section kickdata class=data
+;[group:GDT]--------------------------------------------------------
+; here come all the descriptors table and related stuffs.
+;-------------------------------------------------------------------
+%include "gdt.inc"
+align 4
+gdtr:   mk_IAtblreg (18*8-1),dummy
+align 4
+idtr: 	mk_IAtblreg 0,0
+align 4
+oldcr0: dd 0
+
+;[group:TSS]--------------------------------------------------------
+; virtual task state segment (if __VIRTUAL_TASK__ is defined)
+;-------------------------------------------------------------------
+%ifdef __VIRTUAL_TASK__
+v86tss:	mk_smalltss
+%include "intmap.tss"
+%include "iomap.tss"
+%endif
+
+%ifdef OMIT_KINIT_HEADER
+%define Config 0
+%endif
+	
+
+;[group:SOS]--------------------------------------------------------
+; SOS interface table (initial values, will be updated.)
+;-------------------------------------------------------------------
+align 4
+_SOSexit	dd _exit 	;normal exit to SOS
+_SOScrash	dd _crash 	;emergency escape
+_SOSver		dd _ver		;returns SOS version
+_SOSenv		dd Config 	;holds environnement pointer
+_SOSmap		dd _map 	;maps a file into memory
+_SOSshow	dd _show 	;show a console
+_SOSprint	dd _print 	;outs a string to a console
+		dd 0		; future extensions
+
+
+;[group:RELOC]------------------------------------------------------
+; this table describes address to be relocated (i.e. that will be
+; used with ds=dataos segment.)
+;-------------------------------------------------------------------
+%ifndef OMIT_RELOCATION_TABLE
+reloctable:	
+	dw _SOSexit,7			; relocate "SOSAPI" table
+%ifdef __PAGING__
+	dw fstart32.reloc0 wrt SOSDATA,1
+%endif
+	dw entry wrt SOSDATA,1		; relocate defaultentrypoint 
+	dw (put.reloc+2) wrt SOSDATA,1  ; relocate pointer to HEXtbl
+	dw (finit@1.reloc0) wrt SOSDATA,1 ; relocate PMODE init
+	dw (locate+1) wrt SOSDATA,1	; relocate locator ;-)
+	dw (fstrt322.reloc0+1) wrt SOSDATA,1
+	dw (fstrt322.reloc1+1) wrt SOSDATA,1
+	;; 	dw (DefaultConsole) wrt SOSDATA,2 
+nbreloc equ ($-reloctable)/4
+%endif
+
+;;; SEGMENT SOSBSS
+section .bss
+;[group:GDT]--------------------------------------------------------
+ldtr:   	uninit IAtblreg 	;copy of LDT regigster
+	
+;[group:TSS]--------------------------------------------------------
+%ifdef __PROCESS__
+ostss:  	uninit fulltss		;space for main tss
+ostvregs:	uninit vregisters	;space for kernel vregs
+%else
+ostss:          uninit inteltss
+%endif
+trashtss:	uninit inteltss         ;dumb tss
+no_more_tss:			; just to know tss'size
+;[group:IRQ]--------------------------------------------------------
+; saved information about host's irq system (moved to CODEEND)
+;-------------------------------------------------------------------
+	;; oldIrqm21:	resb 1	; old mask for master PIC (21)
+	;; oldIrqmA1:	resb 1	; old mask for slave PIC (A1)
+
+	
+%ifndef OMIT_KINIT_HEADER	
+;[group:NFO]--------------------------------------------------------
+; information used for initialisation
+;-------------------------------------------------------------------
+host		resd 1		; host-code (use a single byte here :-)
+HANDLEX		resw 1
+xmscall		resw 2
+kernhead	uninit SFSheader ; kernel SFS header
+%endif
+	
+;[group:SOS]--------------------------------------------------------
+align 4
+_sosbase	resd 1	;base address for SOS segments (SOSDATA)
+_code16a	resd 1	;(code_16)
+_kernelbase	resd 1	;base of KERNEL
+_lomembase	resd 1	;base of available conventionnal memory
+_lomemtop	resd 1  ;top of available conventionnal memory
+_himembase	resd 1	;base of available high memory
+_himemtop	resd 1	;top of available high memory
+_maxhimem	resd 1	;maximum physical memory inside the system

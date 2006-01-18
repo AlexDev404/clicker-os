@@ -39,7 +39,7 @@ struct SOSapi {
  */
 struct SOSptr {
   void *sosbase;    //!< base address for SOS internal datas
-  void *code16a;    //!< base address for SOS 16 bits boot/reset code
+  void *medmembase; //!< base address for available memory between 1M and 8M
   void *kernelbase; //!< base address for Unique System Segment (USS)
   /*!< both SOS and kernel code are assuming they run in this segment. */
   void *lomembase;  //!< logical address for free 'system' memory (below 1M)
@@ -48,6 +48,17 @@ struct SOSptr {
   void *himembase;  //!< logical address for free 'high' memory (above 1M)
   void *himemtop;   //!< logical end of high memory
   void *maxhimem;   //!< max available physical address.
+};
+
+//! used for mmRegions preparation. 
+enum MMSOS {
+  MMSOS_SOSBASE,
+  MMSOS_MEDMEMBASE,
+  MMSOS_KERNELBASE,
+  MMSOS_LOMEMBASE,
+  MMSOS_LOMEMTOP,
+  MMSOS_HIMEMBASE,
+  MMSOS_HIMEMTOP,
 };
 
 //! system parameters

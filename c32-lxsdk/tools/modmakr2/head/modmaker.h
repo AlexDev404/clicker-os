@@ -29,7 +29,7 @@ typedef struct SectionInfo {
 #endif
 } SectionInfo;
 
-#define INVALID_ADDR 0xFFFFFFFFL
+#define INVALID_ADDR (ulong) 0xFFFFFFFFL
 #define SECTION_ADDR 0xFFFFFFFEL
 
 typedef struct SymTable {

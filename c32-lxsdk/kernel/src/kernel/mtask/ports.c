@@ -323,6 +323,12 @@ group "ksyms.events" {
       return notused;
     }
 
+  //! just a helper function to tell if there's a message pending.
+  kStatus public kpProbe(kPort kpid)
+    {
+      kpPort* kp=kpPorts+kpid;
+      return kp->state!=KPORT_INVALID && kp->pending;
+    }
 
 
   //! get a single message from a single port.

@@ -26,6 +26,7 @@ extern char* DbNam[];
 extern int skiplevel;
 
 #include <x86/descrtbl.h>
+#include <mem/memmap.h>
 
 ia32TblReg gdtr;
 
@@ -33,6 +34,40 @@ ia32TblReg gdtr;
 #include <koLib/share.h>
 kSemaphore exitRequest=ksemInit(0);
 #endif
+
+extern struct mmRegion mmBiosRegion, mmKernelRegion, mmKextRegion, mmRomRegion;
+
+void *diskimage_base, *diskimage_end;
+
+
+struct mmPatch mmPatchList[]=  {
+  {
+    &mmBiosRegion,  
+    0, MMSOS_KERNELBASE,
+    MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmKernelRegion,
+    MMSOS_KERNELBASE,
+    MMSOS_LOMEMTOP,
+    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmKextRegion,
+    MMSOS_HIMEMBASE,
+    MMSOS_HIMEMTOP,
+    MMINIT_DEREFBASE|MMINIT_DEREFLIMIT,
+  },
+  {
+    &mmRomRegion,
+    0x0A0000,
+    0x100000,
+  },
+  {},
+};
+
+
+
 
 
 //! find the lowest level that is above THR
@@ -82,6 +117,8 @@ void kinit()
   int i;
 
   struct kAction kernel_init;
+
+  Sptr.medmembase = Sptr.himembase;
 
   if (getSysGlocals()!=&systemGlocals) {
     SOS_print(KERROR "invalid glocals pointer");

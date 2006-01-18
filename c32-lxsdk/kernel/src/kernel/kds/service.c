@@ -20,7 +20,7 @@
  ** pype 07.08.01 : added async support for SEND method                 **
  ** pype 26.06.03 : added "KDS_DEFER_LINK" mechanism for clients        **
  *************************************************************************/
-@plugin "error.pl"
+@plugin "error.pl","list.pl"
 //#define __NO_DEBUG__
 
 #define __INSIDE_KDS__
@@ -354,11 +354,10 @@ void kdsRemoveServer(kdsService* me, char* server)
  *  memory 
  *  \ingroup kds
  *///------------------------------------------------------------------------
-#ifdef __KDS_SERVER_INSTANCE__
 /*! The policy has the ability of returning several private info/implementations
  *  through the help of the "nxt" pointer.
  */
-#endif
+
 kdsError kdsSend(kdsService *svc, char *code, void *msg)
 {
   kdsInterface *itf=NULL;
@@ -475,8 +474,31 @@ kdsClient *kdsAddClient(kdsService *svc,char *interface,char **names,
   return xleave(me);
 }
 
+/*--------------------------------------------------------------------
+  service management: "system.policy.broadcast"
+  the broadcast policy transmits messages from 'kdsSend' to all 
+  servers. For other matters, it behaves just like 'default'.
+  Servers know whether they're selected by 'connected' clients
+  by listening to 'sleep' and 'wakeup' events.
+  --------------------------------------------------------------------*/
 
-
+static kdsImplement* _broadSendMsg(kdsInterface *itf, void *msg,
+				   void **tgt, void **next)
+{
+  @list(kdsImplement*) ilist=itf->implist;
+  enter(DBKDS|DBMISC,"DefaultPolicy::sendMessage");
+  anykey();
+  if (next && *next) {
+    /* note, we shouldn't be called with *next=NULL! */
+    ilist=*next;
+    *next=cdr ilist;
+  } else {
+    *next=NULL;
+  }
+  if (tgt) *tgt=NULL;
+  
+  return xleave((ilist)?ilist[0]:NULL);
+}
 
 
 
@@ -634,6 +656,46 @@ static koList* _updRemove(koList *ilist, kdsImplement *item)
   return xleave(ilist);
 }
 
+//! select method for the 'stateful' policy
+/*! make sure we call back "setstate" method (if present) to create the state.
+ */
+static kdsImplement* _stateSelect(kdsInterface *itf, kdsClient *newclient)
+{
+  koList *ilist=itf->implist;
+  kdsImplement *available=(ilist?ilist->data:NULL);
+  enter(DBMISC|DBKDS,"StatefulPolicy::select");
+  anykey();
+  if (available && available->setstate)
+    available->setstate(available,newclient,KDSSOP_CREATE);
+  return xleave(available);
+}
+
+//! insert method for the 'stateful' policy
+/*! 
+ */
+static koList* _stateInsert(koList *ilist, kdsImplement *item)
+{
+  kdsClient *c;
+  enter(DBKDS|DBMISC,"DefaultPolicy::insert");
+  anykey();
+  item->srvr->wakeup(item, NULL, KDSSOP_INITIALIZE);
+  if (ilist) {
+    kdsImplement *imp=(kdsImplement*)ilist->data;
+    sign("sleeping old server\n");
+    anykey();
+    imp->srvr->sleep(imp);
+    sign("sending update to clients");
+    for (c=imp->clients;c;c=c->next) {
+    /** hook: call KDSSOP_EXPORT/KDSSOP_IMPORT here if needed */
+      c->stat=KDSC_UPDATE;
+      sign(".");
+    }
+    ((kdsImplement*)ilist->data)->clients=NULL;
+    sign("done\n");
+  }
+  return xleave(lCons(item,ilist));
+}
+
 
 
 kdsPolicy defaultPolicy={
@@ -642,4 +704,12 @@ kdsPolicy defaultPolicy={
 
 kdsPolicy updatePolicy={
   _defSendMsg,_updInsert,_updRemove,_defSelect
+};
+
+kdsPolicy broadcastPolicy={
+  _broadSendMsg,_defInsert,_defRemove,_defSelect
+};
+
+kdsPolicy statefulPolicy={
+  _defSendMsg, _stateInsert, _defRemove, _stateSelect
 };

@@ -4,6 +4,8 @@ _infos:
 	@echo "To Run Clicker kernel from a Linux session, just "
 	@echo "go to $(CLICKER)/tools/bootools and run bochs"
 	@echo "or cp disk.bin >/dev/fd0 and boot the floppy"
+	@echo "SOS-G disk image is available at:"
+	@echo " $(CLICKER)/kernel/src/kicker/kicker.img "
 	@echo "---- end of infos ------------------------------------"
 
 _infos_clean:

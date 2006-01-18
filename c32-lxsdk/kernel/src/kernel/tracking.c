@@ -79,13 +79,12 @@ static unsigned _count_avl_cells(cmObject *provider)
   return count;
 }
 #else 
+/** if you see repeated '1337', that means counting has been disabled **/
 #define _count_avl_cells(provider) 1337
 #endif
 
 static void _releaseLogger(kStringBuffer *logger)
 {
-  /*  vaddr_t aligned=l2a(logger)-sizeof(cmBlockHead);
-      if ((aligned%logsProvider->cellsize)==0) { */
 
   // the 'alignment' test makes no sense:
   //  - we have a _block_ that is aligned on 64K barrier
@@ -95,7 +94,6 @@ static void _releaseLogger(kStringBuffer *logger)
     ksemWait(providersLock);
     cmFree(logsProvider,logger);
     ksemSignal(providersLock);
-    /*  } else log(KLOG_PANIC,0,"badly aligned logger %x (%i, cs=%i): release ignored",logger,aligned%logsProvider->cellsize,logsProvider->cellsize); */
 }
 
 
@@ -189,8 +187,11 @@ void _performOperations(@list(kOperation*) lst)
       kaStep("cleanup: %x(%x)",op->d.fct,op->d.item);
       op->d.fct(op->d.item);
     } else {
-      if (op->d.fct)
-	log(KLOG_ERROR,(int)op->d.fct,"err %i: %s",op->d.item);
+      if (op->d.fct) {
+	/* see kaPushError: we have 'op=lCons(errno, message)' */
+	koList* err=op;
+	log(KLOG_ERROR,(int)op->d.fct,"errno=%i in %s",(unsigned)err->data,(char*)err->next);
+      }
     }
     cmFree(kolistCellProvider,op);
     cmFree(kolistCellProvider,lst);
@@ -282,6 +283,7 @@ group "ksyms.kAction" {
       if (!format) fatal("null format for kaStep ??");
 
       va_start(args, format);
+      sign("*"); va_sign(format, args); sign("\n");
       msize=ktellsize(args,format);
       if (msize+sizeof(struct ActionLogEntry)+1>DEFAULT_LOGGER_CHUNK) {
 	log(KLOG_WARNING,0,"step too long for history of action %s %s",
@@ -328,7 +330,8 @@ group "ksyms.kAction" {
 	// here we _should_ have previous != NULL 
 	log(KLOG_LOGDEBUG,0,"keeping log of [done %s] for [%s] (%i left)",
 	    current->pname,previous->pname,_count_avl_cells(logsProvider));
-	while (current->logger!=previous->logger) {
+	while (current->logger && 
+	       current->logger!=previous->logger) {
 	  kStringBuffer *logger=current->logger;
 	  current->logger=logger->prev;
 	  sign("action %x still has logger %x",current, current->logger);

@@ -72,14 +72,17 @@ kStatus execHelper(struct kMsg *m)
   newProc=procCreate(NULL,msg.data[0],KPROC_USER);
   sign("%x",newProc);
   if (newProc) {
+    sfsFileImage *img=NULL;
     getSysGlocals()->thread->pnfo=newProc;
-    sign("done\n");
+    img=sfsOpen(msg.data[0]);
+    if (!img) errlog(KLOG_WARNING,0,"oops. couldn't open %s for execution\n",msg.data[0]);
+    sign("done (%s -> %x)\n",msg.data[0],img);
     anykey();
     log(KLOG_DEBUG,0,"asking binterpreter(%x) to start the program\n",programClient);
 
-    programInit(msg.data[1]);
+    programInit(img);
     anykey();
-    sfsClose(msg.data[1]);
+    sfsClose(img);
   } else {
     log(KLOG_LOG,0,"Failed to create new process :(");
   }
@@ -102,7 +105,7 @@ kStatus execHelper(struct kMsg *m)
 int _execCall(kResource *res, kresParams *p)
 {
   kStatus ok;
-  sfsFileImage *img,*kimg;
+  char *kname;
   struct kMsg msg;
   char* name=(char*)userAddress(0,KPARAM1(p),KPARAM2(p),0);
 
@@ -113,22 +116,33 @@ int _execCall(kResource *res, kresParams *p)
 	errlog(KLOG_ERROR,KERR_PARAM,"bad filename");
   sign("now opening program file %s",name);
   anykey();
-  img=sfsOpen(name);
-  if (!(kimg=kalloc(KMEM_KERNEL,sizeof(sfsFileImage))))
-	errlog(KLOG_SEVERE,KERR_NOMEM,"can't copy file descriptor");
-  *kimg=*img;
-  kfree(img);
-
+  
+  /*
+    img=sfsOpen(name);
+    if (!(kimg=kalloc(KMEM_KERNEL,sizeof(sfsFileImage))))
+    errlog(KLOG_SEVERE,KERR_NOMEM,"can't copy file descriptor");
+    *kimg=*img;
+    kfree(img);
+  */
+  /*  if (!(kname=kalloc(KMEM_KERNEL,strlen(name)+1)))
+      errlog(KLOG_SEVERE,KERR_NOMEM,"cannot copy filename");
+      strcpy(kname,name);
+  */
   sign("preparing EXECUTOR message");
   msg.data[0]=kalloc(KMEM_KERNEL,KPARAM2(p));
   memcpy(msg.data[0],name,KPARAM2(p));
-  msg.data[1]=kimg;
+  //  msg.data[1]=kname;
   sign("<%x %x>\n",msg.data[0],msg.data[1]);
   anykey();
+  
+  /* X_x broken code ... you might have race between kmsgPut and spaceCreate.
+   *  leading to bad queue item retrieved for a new process :(
+   */
   kmsgPut(execQueue,&msg,NULL);
   sign("ready to create new process...\n");
   anykey();
   ok=spaceCreate(PG_CLEANSPACE|PG_WAIT_NEW_SPACE,execHelper);
+
   return intleave(ok);
 }
 

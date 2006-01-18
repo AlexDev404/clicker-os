@@ -40,9 +40,6 @@ kStatus kdsServerNullMethod() { return SUCCESS;}
  *  \param respawn: error recovery function (optionnal)
  *///------------------------------------------------------------
 kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from, 
-#ifndef __KDS_SERVER_INSTANCE__
-			 void *sdata,
-#endif
 			 kStatus(*opn)(),kStatus(*close)(),kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback* slp)
 {
@@ -52,9 +49,6 @@ kdsServer* kdsServerCtor(kdsDomain* dom, char *name, kdsModule *from,
   *me=(kdsServer){
     name:kdsValidate(dom,kdsIntern(dom,name)),
     from:from,
-#ifndef __KDS_SERVER_INSTANCE__
-    sdata:sdata,
-#endif
     open:opn?opn:kdsServerNullMethod,
     close:close?close:kdsServerNullMethod,
     respawn:respawn?respawn:kdsServerNullMethod,
@@ -82,9 +76,6 @@ void kdsServerProvides(kdsServer* svr, kdsImplement *imp)
   enter(DBKDS,"server::provide()");
   svr->implements=lCons(imp,svr->implements);
   imp->srvr=svr;
-#ifndef __KDS_SERVER_INSTANCE__
-  imp->methods[0]=(kdsProcPtr*)svr->sdata;
-#endif
   leave();
 }
 
@@ -113,9 +104,14 @@ kdsClient* kdsClientCtor(kdsDomain *dom, kdsInterface *itf,
 }
 
 //! removes the client reference
+/*! if some state was attached to the client, implementation's 
+ *  "release" method is called.
+ */
 void kdsClientDtor(kdsDomain *dom, kdsClient *me)
 {
   enter(DBKDS,"client::~client");
+  if (me->imp && me->imp->setstate)
+    me->imp->setstate(me->imp,me,KDSSOP_DELETE);
   kdsFree(dom,me);
   leave();
 }

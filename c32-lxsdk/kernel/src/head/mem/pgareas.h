@@ -7,10 +7,6 @@
 #include <mem/cellman.h>
 #include <mem/moclass.h>
 
-
-
-
-
 //! structure for an area controller.
 /*! the AreaSet collects AreaInfos in order to know which one are free
  *  and which are used by a given object.

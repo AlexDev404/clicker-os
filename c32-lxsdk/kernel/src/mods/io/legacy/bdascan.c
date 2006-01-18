@@ -106,8 +106,21 @@ kStatus devSetId(kdsRecognizer* oracle, kdsObject obj, int serial)
 
 kStatus init() 
 {
-  struct BiosDataArea *bda=a2l(0x400);
+  //  struct BiosDataArea *bda=a2l(0x400);
+  struct BiosDataArea bda;
   kdsNamer *ioFeatures=kdsLookup(NULL,"system.io.features",NULL).set;
+  {
+    unsigned i;
+    unsigned *d=(unsigned*)&bda;
+    unsigned *s=a2l(0x400);
+    word save=fseg(0x18);
+    for (i=0;i<sizeof(bda)/sizeof(int);i++) {
+      *d=fpeek(s);
+      d++; s++;
+    }
+    fseg(save);
+  }
+
 
   ps2=ioCreateBus("ps2");
 
@@ -116,7 +129,7 @@ kStatus init()
 
   _ps2keyboard.serial=kdsRegister(ioFeatures,"input-ps2keyboard",KDS_REUSE|KSERIAL()) ;
 
-  if (bda->hardware&4) {
+  if (bda.hardware&4) {
     struct ioDeviceNfo* dev;
     static int ps2mouseId;
     static kdsRecognizer devcognizer= kdsRecognizerInit(dev);
@@ -147,9 +160,9 @@ kStatus init()
     kdsRegister(where,"keyboard0",KDS_SERIAL_REQUEST|KOBJ(dev));
   }
 
-  kprint("[BIOS] %i floppy disk units\n",1+((bda->hardware>>6)&3));
-  kprint("[BIOS] %i serial comm units\n",(bda->hardware>>9)&7);
-  kprint("[BIOS] %i parallel    units\n",(bda->hardware>>14)&3);
-  kprint("[BIOS] %i fixed  disk units\n",bda->hddisks);
+  kprint("[BIOS] %i floppy disk units\n",1+((bda.hardware>>6)&3));
+  kprint("[BIOS] %i serial comm units\n",(bda.hardware>>9)&7);
+  kprint("[BIOS] %i parallel    units\n",(bda.hardware>>14)&3);
+  kprint("[BIOS] %i fixed  disk units\n",bda.hddisks);
   return SUCCESS;
 }

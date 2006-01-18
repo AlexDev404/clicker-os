@@ -107,11 +107,10 @@ kStatus descrTblInit()
     
     sign("activating microkernel NULL pointer protection\n");
     kprint(" microkernel protection against NULL pointer : activated\n");
-    
+#ifdef __NO_SEPARATE_STACK_SEGMENT    
     gdt[0].free.next=gdt[i].free.next;
-
     gdt[i]=gdt[2];
-
+#endif
   /****
    * protects kernel from using null pointers by making DS being a 
    * segment that only allows [0x00001000 .. 0xffffffff].
@@ -125,7 +124,9 @@ kStatus descrTblInit()
     gdt[2].seg.limit_hi=0;
     
     asm volatile("mov %ds, %ax; mov %ax, %ds");
+#ifdef __NO_SEPARATE_STACK_SEGMENT
     asm volatile("mov %0, %%ss"::"g"(i*8));
+#endif
     anykey();
   }
 #endif
@@ -304,7 +305,7 @@ vaddr_t export("getBase") segGetBase(word sel)
 {
   ia32_descriptor *d=NULL;
   vaddr_t p;
-  enter(DBMEM|DBALLOC,"segment::getbase");
+  enter(DBMEM/*|DBALLOC*/,"segment::getbase");
   sign("selector = %x",sel);
   d=_segGet(sel,0);
   if (!d) return intleave(INV_VADDR);

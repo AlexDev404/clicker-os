@@ -15,9 +15,12 @@
 #ifndef __KDS_H
 #define __KDS_H
 
+/** features **/
 #define __VIRTUAL_SETS__
 #define __MOD_DEPENDENCIES__
 #define __KDS_SERVER_INSTANCE__
+/** endfeatures **/
+
 #include <koLib/rwshare.h>
 #include <koLib/sets.h>
 #include <sys/naming.h>
@@ -80,12 +83,6 @@ struct kdsService {
 struct kdsServer {
   char *name;            //!< unique printname 
   kdsModule *from;       //!< module owning that server
-#ifndef __KDS_SERVER_INSTANCE__
-  /*! sdata is deprecated. virtually no server use it so far, and we're
-   *  going to introduce a new style of key-based private data for devices
-   */
-  void *sdata;           //!< private server datas
-#endif
   kdsService *svc;       //!< services that holds this server
   kStatus (*open)();     //!< initialisation function
   kStatus (*close)();    //!< uninitialisation function
@@ -172,16 +169,31 @@ struct kdsMethod {
  */
 typedef kStatus (kdsUpdateWakeup)(kdsImplement *me, kdsImplement *old);
 
+//! argument to the kdsMaintainState functions, telling what to do.
+enum kdsStatusOperation {
+  KDSSOP_INITIALIZE, //!< define the 'setstate' function :)
+  KDSSOP_CREATE, //!< attach new state to the 'client' function
+  KDSSOP_DELETE, //!< 
+  KDSSOP_EXPORT, //!< for future use
+  KDSSOP_IMPORT, //!< for future use
+};
 
+
+//! manage client-based state
+/*! this function is intentionnally made compatible with kdsActivityCallback
+ *  so that if wished, one can use 'on open' as the maintain state.
+ */
+typedef void (kdsMaintainState)(kdsImplement *imp,
+				kdsClient* c, enum kdsStatusOperation op);
 
 //! interface implementation
 struct kdsImplement {
   kdsServer *srvr;        //!< server that provides this implementation
   kdsInterface *itf;        //!< implemented interface.
   kdsClient *clients;       //!< registered clients list
-#ifndef __NO_ASYNC_SERVERS__
+  kdsMaintainState *setstate; //!< function used to create/remove "selected instance".
   struct kQueue *messages;  //!< wait queue (for asynchronous servers)
-#endif
+  /* \feature: AsynchronousServers */
   kdsProcPtr *methods[AUTOSIZE];   //!< methods table
   /*!< The entry 0 of the implementation's method table holds a pointer 
    *   to the private datas of the server and defines the "server state".
@@ -277,16 +289,16 @@ struct kdsModule {
   kStatus (*reset)(); //!< halting function
   koList *clients;    //!< clients identifiers list
   koList *servers;    //!< servers provided
-#ifdef __MOD_DEPENDENCIES__
-  koList *undo;      //!< the 'undo list' created while loading. (see <tracking.h>)
+  /* \beginfeature ModDependencies */ 
+  koList *undo;      //!< the 'undo list' created while loading.
   koList *depends;    //!< list of kdsModule this module depends on
   int refcount;       //!< amount of modules that depends on this one.
   char *filename;     //!< used to get exports list on unload to remove entries
-#endif
-#ifndef __NO_ASYNC_SERVERS__
+  /* \endfeature ModDependencies */
+  /* \beginfeature AsynchronousServer */
   koList *threads;    //!< threads built for server management
   koList *queues;     //!< message queues built
-#endif
+  /* \endfeature */
 };
 
 /**************************************************************************
@@ -319,9 +331,6 @@ void       kdsUnlock    (kdsClient *me);
 
 // "class kds::server" methods
 kdsServer* kdsServerCtor(struct kdsDomain*,char *name, kdsModule *from, 
-#ifndef __KDS_SERVER_INSTANCE__
-			 void *sdata,
-#endif
 			 kStatus(*open)(),kStatus(*close)(),
 			 kStatus(*respawn)(),
 			 kdsActivityCallback *wk,kdsActivityCallback *slp);

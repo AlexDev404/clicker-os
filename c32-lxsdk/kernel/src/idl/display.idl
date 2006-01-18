@@ -49,7 +49,7 @@ service sys.showinfo {
   }
 }
 
-service sys.error {
+service sys.error using broadcast {
   interface log {
     void log(kErrlevel lvl; kError code; char* format; va_list args;);
     void backtrace(dword* ebp);

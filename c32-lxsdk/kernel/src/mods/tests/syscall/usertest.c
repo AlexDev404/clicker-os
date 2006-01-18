@@ -8,13 +8,14 @@
  ** Initial release: 18.08.01 - second reality                  **
  ** Last Change : 27.10.01 - support system calls from userlevel**
  *****************************************************************/
-@plugin "client.pl","symbols.pl"
+@plugin "client.pl","symbols.pl","resource.pl"
 
 client "sys.binterpreter":program as program;
 client "sys.paging":space as space;
 
 using "dev.display":modes as videomodes;
 using "dev.input":pointing as inpoint;
+using "sys.error":log as errlog;
 
 #include <sys/kvars.h>
 #include <file/program.h>
@@ -22,18 +23,24 @@ using "dev.input":pointing as inpoint;
 #include <syscall.h>
 #include <sys/display.h>
 #include <sys/resource.h>
-
-typedef enum syscodes{
-  SC_PROC_EXIT,SC_PROC_OPEN,SC_PROC_CLOSE,SC_PROC_FORK,SC_PROC_THREAD,
-  SC_PROC_EXEC,SC_PROC_GETPID
-} syscodes;
-
-#define WORD(a,b,c,d) a+b*256+c*65536+d*256*65536
+#include <sys/streams.h>
+#include <sys/ports.h>
 
 extern char prog_end[] asm("_prog_end");
 extern char prog_data[] asm("_prog_data");
 
 kPort parent_port;
+ksWin *myWin;
+kPort myPort;
+int has_listener=0;
+ksBox *myBox;
+unsigned avlbytes;
+unsigned logno;
+unsigned char *buffer;
+unsigned prepared;
+
+
+#define USTR_DATA 0x1337da7a
 
 int fakeFail()
 {
@@ -93,70 +100,67 @@ kStatus st1init(struct kMsg *m)
   return intleave(SUCCESS);
 }
 
-
-struct testResourceClass {
-  kresClass _;
-  kresMethod* methods[4];
-} testResourceClass;
-
+@resource test as "uts2" {
+  private {
+    console con;
+    /*struct testResourceClass {
+      kresClass _;
+      kresMethod* methods[4];
+      } testResourceClass;
+    */
+  };
 
 //! code to create a console resource
 /*! Seems to be buggy, though
-*/
-kresDescriptor* _concreate(kResource* res, kresParams *p)
-{
-   console *con=kalloc(KMEM_USER,sizeof(console));
-
-   con->base=banners[0].base + getSysGlocals()->thread->pnfo->pid*4;
-   con->limit=con->base+4*(banners[0].pitch);
-   con->currpos=con->base;
-   con->pitch=banners[0].pitch;
-   con->nbrows=4;
-   con->color=LGREY;
-
-   res->descr=con;
-   res->state=KRES_USED;
-
-   return con;
-}
-
-kStatus _conkill(kresDescriptor *d)
-{
-  kfree(d);
-  return SUCCESS;
-}
-
-/* what time is it, kernel ? */
-int _getuptime(console *con, kresParams *p)
-{
-  return uptime;
-}
-
-/***
- *  Well, we still have no console, so we just use the system console
- *  for display, and the kernel itself will now what to print.
- *  it's a kind of HelloWorld(pid, systime) system call :)
  */
-int _print(console *con, kresParams *p)
-{
-  //  log(KLOG_DEBUG,0,"print to console %x",con);
-  kprint("%s\n",userAddress(0,KPARAM1(p),KPARAM2(p),0));
-  return 0;
-}
+//kresDescriptor* _concreate(kResource* res, kresParams *p)
+  create() {
+    con.base=banners[0].base + getSysGlocals()->thread->pnfo->pid*4;
+    con.limit=con.base+4*(banners[0].pitch);
+    con.currpos=con.base;
+    con.pitch=banners[0].pitch;
+    con.nbrows=4;
+    con.color=LGREY;
+  }
+  
+    /*kStatus _conkill(kresDescriptor *d)
+      {
+      kfree(d);
+      return SUCCESS;
+      }
+    */
 
-int _createPort(console *con, kresParams *p)
-{
-  parent_port=kpCreate(KPORT_BUSY);
-  log(KLOG_DEBUG,0,"created port %i",parent_port);
-  return parent_port;
+    /***
+     *  Well, we still have no console, so we just use the system console
+     *  for display, and the kernel itself will now what to print.
+     *  it's a kind of HelloWorld(pid, systime) system call :)
+     */
+  method print(@user(char*) message) {
+    //  log(KLOG_DEBUG,0,"print to console %x",con);
+    kprint("%s\n",/*userAddress(0,KPARAM1(p),KPARAM2(p),0)*/ message);
+    return 0;
+  }
+  
+  /* what time is it, kernel ? */
+  //int _getuptime(console *con, kresParams *p)
+  method getuptime() {
+    return uptime;
+  }
+  
+  
+  //int _createPort(console *con, kresParams *p)
+  method createPort() {
+    parent_port=kpCreate(KPORT_BUSY);
+    log(KLOG_DEBUG,0,"created port %i",parent_port);
+    return parent_port;
+  }
+  
+  //int _retrievePort(console *con, kresParams *p)
+  method retrievePort() {
+    log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
+    return parent_port;
+  }
 }
-
-int _retrievePort(console *con, kresParams *p)
-{
-  log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
-  return parent_port;
-}
-
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check
  *  it's already there - and then we start a user process running the
@@ -167,23 +171,9 @@ int _retrievePort(console *con, kresParams *p)
  *  TODO: make a clean reset. For now, launching another module after having
  *  removed this one will surely crash the running demo threads.
  */
-kStatus init()
-{
+@init {
   enter(DBINIT,"userlevel::init");
-  testResourceClass=(struct testResourceClass){
-    _:{ "userlevel-test",5,_concreate,NULL},
-    methods:{
-      (kresMethod*)_print,
-      (kresMethod*)_getuptime,
-      (kresMethod*)_createPort,
-      (kresMethod*)_retrievePort,
-    }
-  };
-  
-  if (!kresClassRegister("uts2",(kresClass*)&testResourceClass) &&
-      !kdsLookup(NULL,"system.resource-class.uts2",NULL).ptr)
-    return intleave(FAIL);
-  
+
   fakeFile.filesize=prog_end - prog_data;
   sign("ready to invoque spaceClient[1]");
   anykey();

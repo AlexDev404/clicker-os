@@ -120,9 +120,6 @@ kStatus modCreateDefaultSets()
   kdsFlushInterner(&kdsMain);
 
   for (i=0;*(toAdd[i].name);i++) {
-    /* register interns key
-       char *s=kdsValidate(&kdsMain,kdsIntern(&kdsMain,toAdd[i].name));
-    */
     sign("registering %s -",toAdd[i].name);
     anykey();
     if (!kdsRegister(NULL,toAdd[i].name,toAdd[i].flag,toAdd[i].value)
@@ -133,9 +130,6 @@ kStatus modCreateDefaultSets()
   kdsPolicies=(kdsNamer*)
   kdsRegister(NULL,"system.policy",KDS_SET,(kdsValue){i:0});
   kdsRegister(NULL,"ksyms.code32a",KPTR(code32a));
-  /*  kdsRegister(NULL,"koLib.misc.listCellProvider",
-      KPTR(kolistCellProvider));*/
-
   kdsRegister(NULL,"services-var.sys.kds.root",KPTR(kdsMain.root));
   kdsRegister(NULL,"services-var.sys.kds.domains.root",KPTR(&kdsMain));
   anykey();
@@ -208,14 +202,9 @@ kStatus modLoadServer(kdsModule *mod,kdefServer *s)
 		   s->service.name);
   sign("found\nbuilding server %s...",s->id.name);
   anykey();
-#ifdef __KDS_SERVER_INSTANCE__
   if (s->_private) 
     errlog(KLOG_WARNING,0,"server give obsolete private data!\n");
-#endif
   me=kdsServerCtor(svc->dom,s->id.name,mod,
-#ifndef __KDS_SERVER_INSTANCE__
-		   s->_private,
-#endif
 		   s->open, s->close,
 		   s->respawn,s->wk,s->slp);
   mod->servers=lCons(me,mod->servers);
@@ -303,10 +292,7 @@ kStatus modInit()
   if ( (moduleSemaphore=ksemNew(1)) )
     sign("%x",moduleSemaphore);
   else return intleave(FAIL);
-  /*
-    kdsFlushInterner(&kdsMain);
-    modCreateDefaultSets();
-  */
+
   sign("looking up system.modules.*:");
   if (!(kdsModules=kdsLookup(NULL,"system.modules",NULL).set)) 
     return intleave(FAIL);
@@ -431,7 +417,7 @@ kStatus modLoad(char *name, kdsModule **target)
       kdsModule *m;
       if ( (m=_kds_("system.modules",head->name).ptr) ) {
 	if (target) *target=m;
-	errsign(KERR_MODREG,"already registered module exists");
+	errka(KERR_MODREG,"module already registered");
       }
 
     }
@@ -443,7 +429,7 @@ kStatus modLoad(char *name, kdsModule **target)
     sign("link informations @ %x\n",link);
     anykey();
     if (strncmp(link->magic,MOD_LINK_MAGIC,4)) 
-      errka(KERR_MODSTRUCT,"bad module");
+      errka(KERR_MODSTRUCT,"bad module (link magic)");
 
     //---[3]---> new module declaration <----------------------
     sign("creating module descriptor");

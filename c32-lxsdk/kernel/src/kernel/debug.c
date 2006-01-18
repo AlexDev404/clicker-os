@@ -228,19 +228,23 @@ int public intleave(int r)
 }
 
 
+void public sign(char *s,...)
+{ 
+  va_list para;              /* access pointer to call parameters */
 
+  va_start (para,s);
+  va_sign(s,para);
+}
 
      //====================================================================
      //!  Display a debug message. 
      /*!  message format is PRINTF-like
       *///=================================================================
-void public sign(char *s,...)
-{ 
-  va_list para;              /* access pointer to call parameters */
+void va_sign(char *s, va_list para)
+{
   char t;                   /* buffer char */
   char *raws=NULL; // where does the the rawstring starts ?
 
-  va_start (para,s);
   if (!DbPid || DbPid==kCurrentTask()) {
 
   if (DbTop<DbLvl && ((DbStk[DbTop] & DbMsk)==DbStk[DbTop])){

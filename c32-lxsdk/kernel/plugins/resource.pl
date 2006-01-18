@@ -1,3 +1,7 @@
+# support for 'kres' programming interface. 
+# last debug: 2006.01.15: explicit structure for kresClass initialization.
+
+
 use Tokens::Filter;
 use Tokens::Context;
 use Tokens::Initialize;
@@ -139,7 +143,7 @@ sub resource_method {
   $ctx->wrinit(0,"struct __kr_$resource->{resource_name}_private* this=",
 	       "__resource->descr;",
 	      "int __kr_retval=0;");
-  $ctx->wrfini(0,"__kr_end_method:");
+  $ctx->wrfini(0,"(void) this;\n__kr_end_method:");
   $ctx->sethook(\&return_hook,"return");
   $QUIET or print STDERR "hook for return activated.\n";
   push @{$resource->{resource_methods}}," __kr_$resource->{resource_name}__$mth";
@@ -241,12 +245,14 @@ sub resource_dtor {
 
 sub write_resource_structure {
   my $resource=$context;
-  $ctx->write(0,"struct kresClass __kr_$context->{resource_name}_class = {",
+  my $mthcount=(1+$#{$context->{resource_methods}});
+  $ctx->write(0,"struct {struct kresClass _h; kresMethod* _m[$mthcount];} ".
+	      "__kr_$context->{resource_name}_class = {_h:{",
 	      "id: $context->{resource_shortname},",
-	      "nbMethods:".(1+$#{$context->{resource_methods}}).",",
+	      "nbMethods:$mthcount,",
 	      exists $context->{resource_ctor}?"__kr_$context->{resource_name}_create,":"",
 	      exists $context->{resource_dtor}?"__kr_$context->{resource_name}_destroy,":"",
-	      "method:{",
+	      "}, _m:{",
 	      join ',',@{$context->{resource_methods}},
 	      "}",
 	      "};"

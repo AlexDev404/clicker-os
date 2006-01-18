@@ -18,7 +18,8 @@ SECTIONS {
 	*(COMMON)
   }
   /DISCARD/ : {
-	*(.stab)
-	*(.stabstr)
+	*(.stab*)
+	*(.note*)
+	
   }
 }

@@ -81,13 +81,14 @@ static char *elf_symbolname(FILE* f,SYMENT *s)
 
 }
 #endif
+
 //! extract the adress of a symbol
 static ulong elf_symbolvalue(summary *sum, int idx)
 {
-  if(idx>=0 && sum->symbols[idx].addr!=-1)
+  if(idx>=0 && sum->symbols[idx].addr!=INVALID_ADDR)
     return sum->symbols[idx].addr;
   else {
-    fprintf(stderr,"error: relocation to a bad symbol %s",sum->symbols[idx].name);
+    fprintf(stderr,"error: relocation to a bad symbol %s (%i:%x)",sum->symbols[idx].name, idx, sum->symbols[idx].addr);
     App.errors++;
   }
 }
@@ -115,7 +116,6 @@ static ulong elf_symbolvalue(summary *sum, int idx)
 static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 				 summary *sum)
 {
-#ifndef PORTED
   SymTable *tgt;
   char *strings=NULL;
   koList *unresolved=NULL;
@@ -135,7 +135,7 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 
   for (i=0;i<symtab->sh_size/symtab->sh_entsize;i++) {
     if (fread(&temp,1,sizeof(temp),f)!=sizeof(temp)) readError();
-    sign("%i : \t%x\t (%i) class=%i\t",
+    sign("%i : \t%x\t (sn %i) class=%i\t",
 	 i,temp.st_value,temp.st_shndx,temp.st_info);
 
     tgt[i].name=(temp.st_name?strings+temp.st_name:"**NONAME**");
@@ -147,9 +147,17 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
     switch(ELF32_ST_TYPE(temp.st_info)){
     case STT_NOTYPE:
       // externs have TYPE = NOTYPE and BIND = GLOBAL
+      // they'll chain back to 'STT_OBJECT/STT_FUNC' case.
       if (temp.st_info==0) {
-	sign("-- informative only --\n");
-	break;
+	if (temp.st_value==0) {
+	  sign("-- informative only --\n");
+	  break;
+	} else {
+	  if (temp.st_shndx>0 && temp.st_shndx<=sum->nbSections) {
+	    tgt[i].addr=sum->sectionsBase[temp.st_shndx]+temp.st_value;
+	    sign("-- compiler-generated <%x>\n",tgt[i].addr);
+	  }
+	}
       }
     case STT_OBJECT:
     case STT_FUNC:
@@ -171,34 +179,26 @@ static SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
 	  unresolved=lCons(i,unresolved);
 	  sign("left for KDS autolink\n");
 	}
-	break;
-      case STT_SECTION:
-	tgt[i].addr=sum->sectionsBase[temp.st_shndx];
-	break;
-      case STT_FILE:
-	if (temp.st_shndx!=65521)
-	  fprintf(stderr,"dunno what to do with %s related to section %i\n",
-		  tgt[i].name, temp.st_shndx);
-	break;
       }
-      /*
-          else if (temp.st_shndx==0 && strncmp(tgt[i].name,".file",5) &&
-	     strncmp(tgt[i].name,".absolut",8)) {
-      */
-    }
-    //    sign("\taux = %i",temp.e_numaux);
-    //    fseek(f,(long)temp.e_numaux*sizeof(SYMENT),SEEK_CUR);
-    //    *externs=unresolved;
-    //    sign("\n");
-  }
+      break;
+    case STT_SECTION:
+      tgt[i].addr=sum->sectionsBase[temp.st_shndx];
+      sign("\n");
+      break;
+    case STT_FILE:
+      if (temp.st_shndx!=65521)
+	fprintf(stderr,"dunno what to do with %s related to section %i\n",
+		tgt[i].name, temp.st_shndx);
+      sign("(file)\n");
+      break;
+      
+    } // -- end of switch --
+  } // -- end of loop
   sign("symbol table completed\n");
   sum->symbols=tgt;
   sum->unresolved=unresolved;
   leave();
   return tgt;
-#else
-  return NULL;
-#endif
 }
 
 /**

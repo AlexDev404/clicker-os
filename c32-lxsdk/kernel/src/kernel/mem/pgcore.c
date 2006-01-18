@@ -153,6 +153,7 @@ int irqPageHandler (int no, void *data)
       }
   }
   if (!ok) {
+    kaDumpLog(kGetAction());
     kCancelAction();
     errlog(KLOG_SEVERE,0,"unresolved page fault at address %x",fault.addr);
     fatal("EXC 0E: page fault");
@@ -224,6 +225,26 @@ kStatus pgCoreInit()
     pgEntry ref=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,0);
     for (i=0;i<PG_TBL_ENTRIES;i++,pgFrameNo(ref)++) {
       FirstTable[i]=ref;
+    }
+  }
+
+  if (Sptr.himembase != Sptr.medmembase) {
+    unsigned i,n=(l2a(Sptr.himembase)-0x00800000)/(PG_SIZE*PG_SIZE);
+    if ((l2a(Sptr.himembase)-0x00800000)%(PG_SIZE*PG_SIZE)) n++;
+    
+    sign("preparing additionnal %i entries for system process",n);
+    for (i=0;i<n;i++) {
+      pgEntry *MoreTables=kealloc(KMEM_KERNEL|KMEM_ALIGNED,PG_SIZE,PG_SIZE);
+      unsigned j;
+      pgEntry ref=pgMkEntry(PG_PRESENT|PG_WRITABLE,0,0x00800000+i*0x00400000);
+      for (j=0;j<PG_TBL_ENTRIES;j++,pgFrameNo(ref)++) {
+	if (pgFrameNo(ref) <= mm_abs2mm(l2a(Sptr.himembase)))
+	  MoreTables[j]=ref;
+	else
+	  MoreTables[j]=pgMkEntry(0,0,0);
+      }
+      sysSpace.directory[2+i]=
+	pgMkEntry(PG_PRESENT|PG_WRITABLE,0,l2a(MoreTables));
     }
   }
 

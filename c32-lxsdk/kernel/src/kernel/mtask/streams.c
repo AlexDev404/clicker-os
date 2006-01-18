@@ -39,7 +39,7 @@ static kStatus _unmap_window(ksBox *box, ksWin *win)
   return ok;
 }
 
-#define PGLOCALTABLE(name, n, ary)  struct pgfListTable _##name##_tbl={nnb:-n, frames:ary, next:NULL}; struct pgfList* name=(struct pgfList*)&_##name##_tbl
+#define PGLOCALTABLE(name, n, ary)  union { struct pgfListTable tbl; struct pgfList lst;} _##name##_tbl={tbl:{nnb:-n, frames:ary, next:NULL}}; struct pgfList* name=&_##name##_tbl.lst
 
 
 // make sure the receiver window is mapping the pages it should be mapping.
@@ -365,8 +365,10 @@ group "ksyms.events" {
   
     synchronized(box->changing) { ... }
   */
-
-  ksBox* ksAccept(ksWin* win, kPort local, unsigned mode)
+  /*! waits for a connexion request message on local kPort and
+   *  attach the local window to the advertised box.
+   */
+  ksBox* public ksAccept(ksWin* win, kPort local, unsigned mode)
     {
       struct _Msg cx_req;
       struct ksBox *kb=NULL;
@@ -375,7 +377,10 @@ group "ksyms.events" {
 	kb=(void*)cx_req.data[0];
 	if (mode==KS_READER && ksAttachReader(win,kb,local)) {
 	  cx_req.code=KSTR_CXACK;
-	  kaStep("accepted connection from %x",calling);
+	  kaStep("accepted writer connection from %x",calling);
+	} else if (mode==KS_WRITER && ksAttachWriter(win,kb,local)) {
+	  cx_req.code=KSTR_CXACK;
+	  kaStep("accepted reader connection from %x",calling);
 	} else {
 	  cx_req.code=KSTR_CXRESET;
 	  kb=NULL;
@@ -396,7 +401,7 @@ group "ksyms.events" {
       ksWin *win=kalloc(KMEM_USER,sizeof(*win));
       pgAreaInfo *area;
       if (!win) return NULL;
-      area=pgaAlloc(NULL,size,NULL,&mo);
+      area=pgaAlloc(NULL,size*PG_SIZE,NULL,&mo);
       if (!area) {
 	kfree(win); 
 	return NULL;
@@ -460,8 +465,6 @@ group "ksyms.events" {
   /*! \todo: check there is no writer attached already */
   kStatus public ksAttachWriter(ksWin* writer, ksBox *box,kPort port)
     {
-  
-      //  ksWin *writer=kalloc(KMEM_USER,sizeof(*writer));
       int i;
   
       if (!writer) return FAIL;
@@ -472,12 +475,10 @@ group "ksyms.events" {
 	pgLockMap();
 	if (pgFilter(&va, upto,PGMAP_SYSTEM,0)<upto) {
 	  log(KLOG_ERROR,KERR_PARAM,"we have system pages in window [%x .. %x]",writer->vaddr, upto);
-	  //    kfree(writer);
 	  return FAIL;
 	}
 	if (pgFilter(&va, upto,PGMAP_READONLY,0)<upto) {
 	  log(KLOG_ERROR,KERR_PARAM,"we have readonly pages in window [%x .. %x]",writer->vaddr, upto);
-	  //kfree(writer);
 	  return FAIL;
 	}
 	va=writer->vaddr;
@@ -491,15 +492,11 @@ group "ksyms.events" {
 	pgUnlockMap();
       }
       writer->pages=box;
-      //  writer->owner=getSysGlocals()->thread->pnfo;
-      //  writer->vaddr=where;
-      //  writer->size=size;
-      //  writer->mapped=0;
       kSysLock(&box->changing);
       box->status|=KSBOX_HASEMITTER;
       box->emitter=port;
       kSysUnlock(&box->changing);
-      return writer;
+      return SUCCESS;
     }
 }
 

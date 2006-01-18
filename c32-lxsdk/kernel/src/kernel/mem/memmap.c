@@ -23,9 +23,6 @@
 #include <mem/memmap.h>
 #include <mem/pglist.h>
 
-
-//#define MM_NOTFOUND -1
-
 mmRegionsControl regions;
 mmRegion* regionByAttr[MM_TYPE_MASK];
 
@@ -47,7 +44,7 @@ static int _find(mmAddr_t lo, mmAddr_t hi)
     sign("<%x,%x>.",regions.datas[i].base,regions.datas[i].limit);
     anykey();
   }
-  sign("%s\n",(i!=regions.nb)?/*regions.datas[i].man->pname*/"ok":"not found");
+  sign("%s\n",(i!=regions.nb)?"ok":"not found");
   anykey();
   return intleave(i!=regions.nb?i:MM_NOTFOUND);
 }
@@ -62,13 +59,6 @@ static int _findWithProp(mmAddr_t lo, mmAddr_t hi,mmAttribute attr)
   enter(DBMEM|DBALLOC|DBMISC,"mmRegion::findByAttr");
   attr = attr & MM_TYPE_MASK;
   sign("looking for <%x..%x> with attribute %i:\n",lo,hi,attr);
-  /*
-    for(i=start;i<regions.nb;i++) {
-    if ((regions.datas[i].attr==attr) && (regions.datas[i].free>=pages)) break;
-    sign("%s (attr=%i, free=%i)",regions.datas[i].pname,
-    regions.datas[i].attr,regions.datas[i].free);
-    }
-  */
   for (r=regionByAttr[attr];r;r=r->next) {
     sign("%s (attr=%i, free=%i)\n",r->pname,r->attr,r->free);
     if((r->base<=lo && r->limit>lo) && (r->base<hi && r->limit>=hi)) break;
@@ -96,13 +86,6 @@ static int _findProp(mmAttribute attr, mmPages_t pages, int start)
   attr = attr & MM_TYPE_MASK;
   sign("looking for %x pages with attribute %i",pages,attr);
 
-  /*
-    for(i=start;i<regions.nb;i++) {
-    if ((regions.datas[i].attr==attr) && (regions.datas[i].free>=pages)) break;
-    sign("%s (attr=%i, free=%i)",regions.datas[i].pname,
-    regions.datas[i].attr,regions.datas[i].free);
-    }
-  */
   if (start==MM_NOTFOUND) r=regionByAttr[attr];
   else r=regions.datas[start].next;
 
@@ -253,7 +236,7 @@ void export("mmList") mmList(pgfList *frames, mmUsage_t used, mmAttribute attr)
 {
   mmAddr_t which;
 
-  enter(DBMEM/*|DBALLOC*/,"mm::list");
+  enter(DBMEM|DBALLOC,"mm::list");
   sign("committing pages: ");
   while(frames) {
     sign("%i frames in the current item [%x:%x]\n",pgListCount(frames),
@@ -460,10 +443,10 @@ void export("mmUnlock") mmUnlock(mmManager* man)
 extern mmManager bitMemMan;
 
 #ifdef __IA32__
+
 //! region that holds the BIOS and HOST systems (including SOS)
 mmRegion mmBiosRegion = {
   pname:"BIOS",
-  base : 0,
   attr : MM_HOST,
 };
 
@@ -476,8 +459,8 @@ mmRegion mmKernelRegion = {
 //! architecture-dependent ROM, video ROM, etc.
 mmRegion mmRomRegion = {
   pname : "ROM",
-  base  : 0x0a0000>>MM_PAGESIZE,
-  limit : 0x100000>>MM_PAGESIZE,
+  base  : 0x0a0000,
+  limit : 0x100000,
   attr  : MM_RESERVED,
 };
 
@@ -487,6 +470,7 @@ mmRegion mmKextRegion = {
   attr  : MM_MICROKERNEL,
 };
 
+extern struct mmPatch mmPatchList[];
 
 struct bitmemState mmKstate;
 struct bitmemState mmKXstate;
@@ -501,15 +485,14 @@ kStatus _setup(mmRegion *r, mmManager *m, vaddr_t from, vaddr_t to, int allfree)
 	r->limit=mm_abs2mm(to);
    }
    sign("%s region [%x .. %x]: ",r->pname,r->base,r->limit);
-   sign("manager : %s (page@%x, area@%x, alloc@%x)\n",
-		m->pname,m->page,m->area,m->alloc);
-
+   if (m)
+     sign("manager : %s (page@%x, area@%x, alloc@%x)\n",
+	  m->pname,m->page,m->area,m->alloc);
+   else sign("no manager defined.\n");
+   anykey();
    if (r->limit > r->base) {
 	anykey();
 	ok=mmRegionRegister(r,m);
-
-	sign("manager : %s (page@%x, area@%x, alloc@%x)\n",
-		m->pname,m->page,m->area,m->alloc);
 	anykey();
 	if (ok && allfree==MM_FREE) {
 	  sign("freedom, ");
@@ -521,30 +504,30 @@ kStatus _setup(mmRegion *r, mmManager *m, vaddr_t from, vaddr_t to, int allfree)
    return ok;
 }
 
+
+extern mmRegion *memoryEnvironment[];
+extern mmRegion mmKernelRegion,mmKextRegion;
 //! Memory Map initialisation.
 /*! looks in the SOS memory structure (as described in docs) and creates
  *  the corresponding memory map.
+ *  NOTE: we only deal with memory below 4MB here. Remaining memory will be
+ *    managed by other folks.
  */
-
 
 /**** modinit_h ****/
 kStatus mmInit()
 {
   kStatus ok;
+  unsigned i=0;
   struct SOSptr *sos = &Sptr;
+  void** sosptr=&Sptr;
+
   enter(DBINIT,"memmap::init");
 
-  kprint("mem report:\nlow : [%x .. %x]\nhi : [%x .. %x]\n",
-	 sos->kernelbase+(dword)sos->lomembase, 
-	 sos->kernelbase+(dword)sos->lomemtop,
-	 sos->kernelbase+(dword)sos->himembase, 
-	 sos->kernelbase+(dword)sos->himemtop);
-
-  if (sos->himemtop - sos->himembase<0x00400000) 
-    fatal("+4MB required");
-  if (l2a(sos->himembase) > 0x00400000) {
-    fatal("not enough memory in 1-4MB range");
-  }
+  kprint("mem report (med=%x, max=%x):\nlow : [%x .. %x]\nhi : [%x .. %x]\n",
+	 l2a(sos->medmembase),l2a(sos->maxhimem),
+	 l2a(sos->lomembase), l2a(sos->lomemtop),
+	 l2a(sos->himembase), l2a(sos->himemtop));
 
   mmKernelRegion.state=&mmKstate;
   mmKstate.lock=(kSemaphore)ksemInit(1);
@@ -556,31 +539,61 @@ kStatus mmInit()
   sign("mmKXstate.lock=[%ac]\n",sizeof(kSemaphore),&(mmKXstate.lock));
 
   sign("reading config file ...\n");
-  _setup(&mmKernelRegion,&bitMemMan,
-	 (vaddr_t)sos->kernelbase,
-	 (vaddr_t)sos->kernelbase + (dword)sos->lomemtop,
-	 MM_USED);
+
+  while (mmPatchList[i].region) {
+    mmRegion *r=mmPatchList[i].region;
+    struct mmPatch *p=mmPatchList+i;
+    _setup(r, (r->attr&MM_TYPE_MASK)==MM_MICROKERNEL?&bitMemMan:NULL,
+	   (p->flags&MMINIT_DEREFBASE)?l2a(sosptr[p->base]):p->base,
+	   (p->flags&MMINIT_DEREFLIMIT)?l2a(sosptr[p->limit]):p->limit,
+	   (r->attr&MMINIT_SETFREE)?MM_FREE:MM_USED);
+    i++;
+  }
   {
-    mmAddr_t start=mm_abs2mm((vaddr_t)sos->kernelbase + (dword)sos->lomembase)+
+    mmAddr_t start=mm_abs2mm(l2a(sos->lomembase))+
       ((((dword)sos->lomembase)%4096)?1:0);
+    vaddr_t top=l2a(sos->himemtop) > 0x00400000?0x00400000:l2a(sos->himemtop);
+
     sign("defining free area [%x .. %x]: ",start,mmKernelRegion.limit);
     anykey();
-    
     mmArea(start,mmKernelRegion.limit-start,MM_FREE,MM_MICROKERNEL);
+
+    if (top > l2a(sos->himembase)) {
+      /* this is for the 'legacy' behaviour */
+      sign("ok\n extra free area [%x .. %x]: ",l2a(sos->himembase), top);
+      anykey();
+      mmArea(mm_abs2mm(l2a(sos->himembase)), mm_abs2mm(top), MM_FREE,MM_MICROKERNEL);
+      if (sos->himemtop - sos->himembase<0x00400000) 
+	fatal("+4MB required");
+      if (l2a(sos->himembase) > 0x00400000) {
+	fatal("not enough memory in 1-4MB range");
+      }
+    } else {
+      /* and this is for kicker memory reporting. We use the last entry
+       * to know the area that should be reported as 'free'.
+       */
+      sign("ok\n extra free area [%x .. %x]: ",l2a(mmPatchList[i].base),
+	   l2a(mmPatchList[i].limit));
+      anykey();
+      
+      mmArea(mm_abs2mm(l2a(mmPatchList[i].base)),
+	     (mmPatchList[i].limit-mmPatchList[i].base)/PG_SIZE, 
+	     MM_FREE, MM_MICROKERNEL);
+    }
     sign("ok\n");
   }
 
-
-  _setup(&mmKextRegion,&bitMemMan,
-	 (vaddr_t)sos->kernelbase+(dword)sos->himembase,
-	 ((dword)sos->kernelbase+(dword)sos->himemtop > 0x00400000)?
-	 (vaddr_t)0x400000:(vaddr_t)sos->kernelbase+(dword)sos->himemtop,MM_FREE);
-
-  _setup(&mmBiosRegion,NULL,(vaddr_t)0,
-	 (vaddr_t)sos->kernelbase,MM_USED);
-
-  _setup(&mmRomRegion,NULL,(vaddr_t)0,(vaddr_t)0,MM_USED);
-
+  /*
+    _setup(&mmKextRegion,&bitMemMan,
+    (vaddr_t)sos->kernelbase+(dword)sos->himembase,
+    ((dword)sos->kernelbase+(dword)sos->himemtop > 0x00400000)?
+    (vaddr_t)0x400000:(vaddr_t)sos->kernelbase+(dword)sos->himemtop,MM_FREE);
+    
+    _setup(&mmBiosRegion,NULL,(vaddr_t)0,
+    (vaddr_t)sos->kernelbase,MM_USED);
+    
+    _setup(&mmRomRegion,NULL,(vaddr_t)0,(vaddr_t)0,MM_USED);
+  */
 
   return intleave(SUCCESS);
 }

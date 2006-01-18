@@ -74,7 +74,7 @@ struct moImplemented {
   int max;
 };
 
-#define MOCLASS_UNPACKED_MAGIC 0x4b434150
+#define MOCLASS_UNPACKED_MAGIC 0x4b434150UL
 #define MOCLASS_ALL (struct moImplemented){NULL,-1}
 #define MOCLASS_NONE (struct moImplemented){NULL,0}
 #define MOCLASS_UNPACKED(x...) (struct moImplemented){bits:(dword*)((dword[]){x ,0}), max:MOCLASS_UNPACKED_MAGIC}
