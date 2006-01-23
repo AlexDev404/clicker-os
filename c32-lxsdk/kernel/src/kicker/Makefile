@@ -3,12 +3,12 @@ linkscript=barebones.ld
 asmheader=../head/asm
 
 asmflags=-d__NO_UNDERSCORE__ -d__DEBUG__ -w+orphan-labels -d__KERNEL_PRESENT__ -d__NOKEY__ -d__NEVER_MARKER__
-
+generated=kernel.elf kicker.img kicker.elf ramdisk.sfs ramdisk.sfs.gz kicker.map
 all: kicker.img
 clean: 
 	-rm -f *.o
 	-rm -f *~ 
-	-rm -f kicker
+	-rm -f $(generated)
 
 
 %.o: %.asm $(asmheader)/*.ash *.ash

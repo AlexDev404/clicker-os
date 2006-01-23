@@ -54,11 +54,11 @@ kernelobjs=$(CoreObjs) $(DebugObjs) $(MemObjs) $(KoLibObjs) \
 	$(KdsObjs) $(AutoObjs) $(TaskObjs)
 
 # building executable files
-all:  sos kernel modules kicker
+all:  sos kernel modules
 	@echo "all done"
 
 
-kernel: kfiles kernel.kof
+kernel: kfiles kernel.kof src/kicker/kernel.elf
 	@echo "Kernel built"
 
 modules:

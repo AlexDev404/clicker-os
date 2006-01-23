@@ -25,8 +25,9 @@ _servers:
 	@ $(MAKE) -C kernel/disk all
 
 clean: _infos_clean
-	@ $(MAKE) -C tools clean
 	@ $(MAKE) -C kernel clean
+	@ $(MAKE) -C tools clean
+
 
 menu:
 	@ echo "refreshing menus"

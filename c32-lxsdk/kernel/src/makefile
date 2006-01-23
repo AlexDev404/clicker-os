@@ -74,6 +74,7 @@ dos2unix:
 	@$(MAKE) dos2unix -C head
 
 clean:
+	@$(MAKE) clean -C kicker
 	@$(MAKE) clean -C core
 	@$(MAKE) clean -C kernel
 	@$(MAKE) clean -C koLib

@@ -1,5 +1,5 @@
 _infos:
-	@ $(MAKE) -C tools/bootools all
+	@ $(MAKE) -C kernel/src/kicker all
 	@echo "------------------------------- infos ----------------"
 	@echo "To Run Clicker kernel from a Linux session, just "
 	@echo "go to $(CLICKER)/tools/bootools and run bochs"
@@ -9,4 +9,4 @@ _infos:
 	@echo "---- end of infos ------------------------------------"
 
 _infos_clean:
-	@ $(MAKE) -C tools/bootools clean
+	@ $(MAKE) -C kernel/src/kicker clean

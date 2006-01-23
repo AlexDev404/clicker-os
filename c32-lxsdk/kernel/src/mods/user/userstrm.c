@@ -66,7 +66,7 @@ kPort _retrieve_port(unsigned port_resource)
     if (mode) {
       if ((port=_retrieve_port(slot))==NIL_KPORT)
           errka(0,"unable to retrieve port from resource %i", slot);
-      if (!(win=ksCreateWindow(window_size)))
+      if (!(win=ksCreateWindow(window_size/PG_SIZE)))
 	errka(0,"unable to create a %iK stream window",window_size/1024);
       
       if (mode==KS_READER) {  

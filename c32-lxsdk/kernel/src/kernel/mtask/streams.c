@@ -400,18 +400,19 @@ group "ksyms.events" {
       static moObject mo={&moStreamWindowClass};
       ksWin *win=kalloc(KMEM_USER,sizeof(*win));
       pgAreaInfo *area;
-      if (!win) return NULL;
+      enter(DBINIT,"kstream::createwin");
+      if (!win) errka(KERR_INTERNAL,"cannot alloc ksWin");
       area=pgaAlloc(NULL,size*PG_SIZE,NULL,&mo);
       if (!area) {
 	kfree(win); 
-	return NULL;
+	errka(KERR_PARAM,"cannot find %i-pages area",size);
       }
       win->vaddr=pgaBase(area);
       win->size=size;
       win->mapped=0;
       win->owner=getSysGlocals()->thread->pnfo;
       win->pages=NULL;
-      return win;
+      return xleave(win);
     }
 
 
