@@ -19,11 +19,12 @@ typedef struct kresParams {
 } kresParams;
 
 //! defines place of logical arguments in kresParams structure.
-#define KPARAM1(p) p->params[4]
-#define KPARAM2(p) p->params[6]
-#define KPARAM3(p) p->params[5]
-#define KPARAM4(p) p->params[1]
-#define KPARAM5(p) p->params[0]
+#define KPARAM1(p) p->params[4]  // ebx
+#define KPARAM2(p) p->params[6]  // ecx
+#define KPARAM3(p) p->params[5]  // edx
+#define KPARAM4(p) p->params[1]  // ESI
+#define KPARAM5(p) p->params[0]  // EDI
+#define KPARAM0(p) p->params[7]  // aliases RID/MID.
 
 enum kresStatus {
   KRES_FREE=0, //!< unused slot

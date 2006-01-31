@@ -235,7 +235,7 @@ group "ksyms.events" {
       if (box->sread>box->size) box->sread -= box->size;
 
       if (box->status & KSBOX_STALLED) {
-	struct _Msg morepages={};
+	struct _Msg morepages={KSTR_POOLSTATE};
 	box->status&=~KSBOX_STALLED;
 	kpSend(box->emitter, &morepages);
       }
@@ -261,7 +261,7 @@ group "ksyms.events" {
       box->eread+=nb;
       if (box->eread > box->size) box->eread-=box->size;
       if (box->status & KSBOX_NODATA) {
-	struct _Msg moredata={};
+	struct _Msg moredata={code:KSTR_POOLSTATE};
 	box->status&=~KSBOX_NODATA;
 	kpSend(box->receiver, &moredata);
       }

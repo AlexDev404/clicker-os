@@ -349,7 +349,7 @@ sub process {
 
     #nothing special to be done with numbers ...
     push @running, {type=>'NUMB', content=>$1} if
-      $input =~ s/^([0-9]x?[0-9a-fA-F\.]*L?)[\s\t]*//;
+      $input =~ s/^([0-9]x?[0-9a-fA-F\.]*U?L?L?)[\s\t]*//;
 
 
     # marks that we have a start of list ...

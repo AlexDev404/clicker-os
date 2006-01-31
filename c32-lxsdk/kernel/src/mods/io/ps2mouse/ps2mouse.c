@@ -46,6 +46,12 @@ enum mouseCommands {
   DISABLE=0xf5,  
   /* leave stream mode */
   SET_DEFAULTSETTINGS=0xf6,
+
+  SET_SCALING_1_1=0xe6,
+  SET_SCALING_2_1=0xe7,
+  SET_RESOLUTION=0xe8,
+  SET_STATUS = 0xe9,
+  
   
   RESET=0xff,
 };
@@ -66,19 +72,6 @@ enum mouseReplies {
   NACK=0xfe,
   ERROR=0xfc,
 };
-
-#define ENABLE              0xF4
-#define RESET               0xFF
-#define SELFTEST_PASS       0xAA
-#define SET_DEFAULTSETTINGS 0xF6
-#define SET_SAMPLERATE      0xF3
-#define SET_SCALLING_1_1    0xE6
-#define SET_SCALLING_2_1    0xE7
-#define SET_RESOLUTION      0xE8
-#define GET_STATUS          0xE9
-#define GET_ID              0xF2
-
-
 
 typedef union ps2mousePacket{
     struct data{
@@ -201,7 +194,7 @@ server "dev.input" {
       log(KLOG_DEBUG,0,"Sending mouse set scalling command") ;
       /* (1 = 1:1, 2 = 2:1) anything else defaults to 1:1 */
       mode=((m->value==1)||(m->value=2))?m->value:1 ;
-      mouseWrite(mode==1?SET_SCALLING_1_1:SET_SCALLING_2_1) ;
+      mouseWrite(mode==1?SET_SCALING_1_1:SET_SCALING_2_1) ;
       if (mouseRead() != ACKNOWLEDGE) 
 	errka(KERR_HARDWARE,"Mouse did not acknowledge set scalling command") ;
       dev->scalling = mode ;

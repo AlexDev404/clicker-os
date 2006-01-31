@@ -29,13 +29,9 @@
 void init()
 {
   unsigned video=newKSRV("dev.display:modes",1);
-     //    syscall4(0,OPEN,WORD("KSRV"),STR("dev.display:modes"),1);
   unsigned mouse=newKSRV("dev.input:pointing",1);
-     //    syscall4(0,OPEN,WORD("KSRV"),STR("dev.input:pointing"),1);
   unsigned modes=newKNAM("system.device.display.pci.vga0.config.modes");
-  //    syscall3(0,OPEN,WORD("KNAM"),STR("system.device.display.pci.vga0.config.modes"));
   unsigned mport,mportres=newPort();
-  //    syscall1(0,OPEN,WORD("port"));  
 
   unsigned logstream=syscall5(0,OPEN,WORD("STRM"),
 			      32768, /* window size = 32K */
@@ -103,7 +99,7 @@ void init()
   if (!video) *((unsigned*)0xdeadbeaf)=2;
 
 
-  
+  /* fill screen with raster ... */  
   if (screen==&Screen24) {
     unsigned char *vr=vram;
     pixwidth=3;

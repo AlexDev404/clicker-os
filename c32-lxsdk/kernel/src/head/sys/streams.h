@@ -19,9 +19,12 @@ enum ksBoxStatus {
 };
 
 enum ksMessages {
-  KSTR_CXREQUEST=SYSTEM_MESSAGE|1,
+  KSTR_CXREQUEST=SYSTEM_MESSAGE_STREAM|1,
   KSTR_CXACK,
   KSTR_CXRESET,
+  /* the pool state has been updated */
+  KSTR_POOLSTATE=SYSTEM_MESSAGE_STREAM|0x11,
+
 };
 
 enum ksModes {

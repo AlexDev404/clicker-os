@@ -93,6 +93,8 @@ kStatus clockDetect()
 
 group "ksyms" {
 /*! waits for a given amount of nanonsecond
+ *  we're currently polling the PIT chip, making the best precision
+ *  at 0.838 microseconds.
  */
   void public nanosleep(unsigned count) {
     unsigned usec=1+((count/1000)*1193)/1000;
@@ -108,17 +110,110 @@ group "ksyms" {
     } while (usec--);
   }
 }
+/**
+ * following code is due to durand@mega-tokyo.com.
+ */
+
+// From Ralf Brown's list
+
+#define COUNTER_2              (1<<7)
+#define RW0_15                  (3<<4)
+#define MODE_ZERO_DETECTION    0
+#define BINARY_COUNTER          0
+
+// Keyboard Controller Flags
+
+#define KBD_SPEAKER_DATA_STATUS    (1<<1)
+#define KBD_CLOCK_GATE_TO_SPEAKER  (1<<0)
+#define KBD_TIMER2_CONDITION        (1<<5)
+
+#define HZ          100
+#define PIT_HZ      1193180        // PIT clock HZ
+
+#define START_COUNT    ( 5 * PIT_HZ / HZ )
+#define COUNT_TIME      ( 5 * 1000000 / HZ )
+
+
+static inline dword udiv( unsigned long long dividend, dword divisor, dword *rem )
+{
+    dword quotient;
+    dword remainder;
+
+    asm volatile
+            (  "mov %2, %%edx\n"
+              "mov %3, %%eax\n"
+              "mov %4, %%ecx\n"
+              "divl %%ecx\n"
+              "mov %%eax, %0\n"
+              "mov %%edx, %1\n"
+
+              : "=g" (quotient), "=g" (remainder)
+              : "g" ( ((dword)((dividend) >> 32) & 0xFFFFFFFF) ),
+                "g" (  (dword) (dividend        & 0xFFFFFFFF)  ),
+                "g" ( divisor )
+
+              : "eax", "edx", "ebx"
+              );
+
+    *rem = remainder;
+    return quotient;
+}
+
+static inline unsigned long long rdtsc()
+{
+  unsigned long long  x;
+  asm volatile (".byte 0x0f,0x31" : "=A" (x));
+  return x;
+}
+
+static unsigned long calibrate_tsc()
+{
+    unsigned long long diff, datime;
+    dword rem;
+    unsigned long count = 0;
+
+    // Turn the speaker off and clear status
+    outb( 0x61, (inb(0x61) & ~(KBD_SPEAKER_DATA_STATUS) ) | KBD_CLOCK_GATE_TO_SPEAKER );
+    outb( 0x43, (COUNTER_2 | RW0_15 | MODE_ZERO_DETECTION | BINARY_COUNTER) );
+    outb( 0x42, (START_COUNT & 0xff) );
+    outb( 0x42, (START_COUNT >> 8) & 0xff );
+
+    // Wait until timer 2 fires
+    diff = rdtsc();
+    while ( ( inb( 0x61 ) & KBD_TIMER2_CONDITION ) == 0 ) count++;
+    diff = rdtsc() - diff;
+
+    if ( (diff > (1ULL<<32)) || ( diff <= COUNT_TIME) ) return 0;
+                            // Ensure division won't cause exception.
+
+        // Scale to preserve accuracy, otherwise we only get KHz equivalents
+    datime = COUNT_TIME;
+    datime = datime << 32;
+
+    return udiv( datime, (dword)(diff & 0xFFFFFFFF), &rem );
+}
+
+/** end of durand's contribution */
+
 
 /**** modinit_h ****/
 kStatus clockInit()
 {
+  kMutex interrupts;
+  dword rem;
   enter(DBINIT,"clock setup");
+  kSysLock(interrupts);
+  kprintc(banners,"CPU at %iMHz --",udiv((1ULL<<32),calibrate_tsc(),&rem));
+  kSysUnlock(interrupts);
+
   fastClock=clockDetect();
   sign("installing interrupt handler");
   irqSetHandler(irq(0),&clockHandler,
 		_handler,NULL,
 		IRQ_ACTIVE|IRQ_LEVELBLOCK,1);
   
+
+
   if (fastClock) {
     kprint("clock set at 1KHz");
     ticks=100;

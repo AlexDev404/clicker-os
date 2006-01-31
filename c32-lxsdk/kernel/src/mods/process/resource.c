@@ -257,7 +257,7 @@ extern kresClass memobjResourceClass;
 extern kresClass programResourceClass;
 extern kresClass portResourceClass;
 
-kStatus kresInit()
+@init //kStatus kresInit()
 {
   enter(DBINIT,"kResource::init");
   anykey();
@@ -273,8 +273,8 @@ kStatus kresInit()
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.proc");
   if (!kdsRegister(kresClasses,"memo",KPTR(&memobjResourceClass)))
     errlog(KLOG_ERROR,0,"cannot register system.resource-class.memo");
-  if (!kdsRegister(kresClasses,"port",KPTR(&portResourceClass)))
-    errlog(KLOG_ERROR,0,"cannot register system.resource-class.port");
+/*  if (!kdsRegister(kresClasses,"port",KPTR(&portResourceClass)))
+    errlog(KLOG_ERROR,0,"cannot register system.resource-class.port");*/
   getSysGlocals()->thread->pnfo->resources=kresSegmentCtor(4);
   return intleave(SUCCESS);
 }
@@ -358,49 +358,6 @@ kresClass processResourceClass={
 kresClass memobjResourceClass={
   "Memory Object",0,NULL,NULL,
   {
-  }
-};
-
-kresDescriptor* _newPort(kResource* kr, kresParams* p)
-{
-  enter(DBSCALL,"kres(port)::new");
-  if ((kr->extra=kpCreate(KPORT_BUSY))!=NIL_KPORT) {
-    /** HACK : immediately prepare and allow any process **/
-    kpPrepare(kr->extra,0);
-    sign("port %i created\n",kr->extra);
-    anykey();
-    kr->state=KRES_USED;
-    return xleave((kresDescriptor*)SUCCESS);
-  }
-  else return xleave((kresDescriptor*)FAIL);
-}
-
-kStatus _killPort(kResource *kr)
-{
-  kpRelease(kr->extra);
-  return SUCCESS;
-}
-
-
-// ask the process to create a new resource (given a symbolic name)
-int _getid(kResource* kr, kresParams *p)
-{
-  enter(DBSCALL,"kres(port)::getid");
-  anykey();
-  return intleave((unsigned)kr->extra);
-}
-
-int _prepare(kResource* kr, kresParams *p)
-{
-  enter(DBSCALL,"kres(port)::getid");
-  kpPrepare((unsigned)kr->extra, KPARAM1(p));
-  anykey();
-  return intleave((unsigned)kr->extra);
-}
-
-kresClass portResourceClass={
-  "port",2,_newPort, _killPort,{
-    _getid, _prepare,
   }
 };
 

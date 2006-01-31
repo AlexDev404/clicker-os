@@ -1,6 +1,6 @@
 include ../../makefile.$(OSTYPE)
 
-modsources=$(RECODE)process.c $(RECODE)proc.c $(RECODE)resource.c $(RECODE)exec.c
+modsources=$(RECODE)process.c $(RECODE)proc.c $(RECODE)resource.c $(RECODE)exec.c $(RECODE)sysres.c
 modothers=syscall.o
 module=process
 modcflags = -O3 -fno-builtin -g

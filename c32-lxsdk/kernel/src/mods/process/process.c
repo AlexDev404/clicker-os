@@ -33,15 +33,14 @@ void sendSyscall();
 void submitSyscall();
 void receiveSyscall();
 
-kStatus init()
-{
+@init {
   kStatus ok=FAIL;
   //  int f;
 
   enter(DBINIT,"userlevel::init");
   sign("performing internal initialisations ...");
   anykey();
-  ok=kresInit() && execDoInit();
+  ok=/*kresInit() &&*/ execDoInit();
   sign(ok?"ok\n":"failed!\n");
 
   sign("installing SYSCALL handler...\n");
