@@ -210,6 +210,35 @@ static kStatus _temp_deposit(kpPort* kp, struct _Msg *msg)
   } else return FAIL;
 }
 
+static kPort _deliver(kpPort* kp, struct _Msg *msg)
+{
+    kPort replyto=NIL_KPORT;
+    kHolder *h=kp->pending;
+    sign("there is a message available on %i. Just pick it",kpid);
+    *msg=h->msg;
+    kp->pending=h->next;
+    switch(h->type) {
+	case KHOLDER_FREEHOLDER:
+	    sign("temp-holder: freeing %x\n",h);
+	    _releaseHolder(h);
+	    break;
+	case KHOLDER_SELFOWNED:
+	    sign("thread-owned: waking up %x\n",_holdOwner(h));
+	    threadActivate(_holdOwner(h));
+	    break;
+	case KHOLDER_PLEASEREPLY:
+	    replyto=_holdOwner(h)->replyPort;
+	    kaStep("message submitter %x requested reply on %i",
+		   h,replyto);
+	    kpPorts[replyto].state=KPORT_ONLYONE;
+	    break;
+	default:
+	    kaStep("invalid state %i for holder %x",h->type,h);
+    }
+    return replyto;
+}
+
+
 group "ksyms.events" {
   //! send an event message to a port
   /*! caller need to make sure that it is allowed to send the message
@@ -276,6 +305,7 @@ group "ksyms.events" {
 	break;
       case KPORT_GROUPLISTEN:
 	if (kp->owner->mbox.type==KHOLDER_GROUPLISTEN) {
+	    kp->owner->mbox.type=KHOLDER_GROUPRECEIVED;
 	  ok=_direct_deposit(kp,msg);
 	  break;
 	} else kp->state=KPORT_GROUPBUSY;
@@ -343,30 +373,9 @@ group "ksyms.events" {
       enter(DBEVENT,"kp::receive");
       kSysLock(&kpMutex);
       if (kp->state!=KPORT_INVALID)   {
-	if (kp->pending) {
-	  kHolder *h=kp->pending;
-	  sign("there is a message available on %i. Just pick it",kpid);
-	  *msg=h->msg;
-	  kp->pending=h->next;
-	  switch(h->type) {
-	  case KHOLDER_FREEHOLDER:
-	    sign("temp-holder: freeing %x\n",h);
-	    _releaseHolder(h);
-	    break;
-	  case KHOLDER_SELFOWNED:
-	    sign("thread-owned: waking up %x\n",_holdOwner(h));
-	    threadActivate(_holdOwner(h));
-	    break;
-	  case KHOLDER_PLEASEREPLY:
-	    replyto=_holdOwner(h)->replyPort;
-	    kaStep("message submitter %x requested reply on %i",
-		h,replyto);
-	    kpPorts[replyto].state=KPORT_ONLYONE;
-	    break;
-	  default:
-	    kaStep("invalid state %i for holder %x",h->type,h);
-	  }
-	} else {
+	if (kp->pending) 
+	    replyto=_deliver(kp,msg);
+	else {
 	  kThread *th=getSysGlocals()->thread;
 	  kp->state|=KPORT_LISTENING;
 	  sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
@@ -381,6 +390,48 @@ group "ksyms.events" {
       kSysUnlock(&kpMutex);
       return intleave(replyto);
     }
+  
+  // half-opaque alias to kResource containing a port. 
+  typedef struct _kPortItem {
+      void *opaque[2];
+      kPort id;
+      word opak[2];
+  } _kpi;
+
+  //! wait for a message on a collection of ports.
+  _kpi* public kpRecvAny(@list(_kpi) ports, struct _Msg *msg, kPort *replyto)
+  {
+      kThread *th=getSysGlocals()->thread;
+      kPort localreplyto;
+      if (!replyto) replyto=&localreplyto;
+      kSysLock(&kpMutex);
+      th->mbox.type=KPHOLDER_GROUPLISTEN;
+      for (;ports;ports=lCdr(ports)) {
+	  kPort id=ports[0]->id;
+	  if (kpPorts[id].state!=KPORT_INVALID && kpPorts[id].pending) {
+	      *replyto=_deliver(kpPorts+id,msg);
+	      th->mbox.type=KPHOLDER_GROUPRECEIVED;
+	      break;
+	  } else {
+	      kpPorts[id].state=KPORT_GROUPLISTEN;
+	  }
+      }
+      if (th->mbox.type==KPHOLDER_GROUPLISTEN) {
+	  /** make sure the thread is no longer 'urgent' (since it yields) */
+	  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
+	  threadSuspend();
+	  sign("retrieving message.");
+	  /* i don't see any good reasons to avoid reusing th-> ... */
+	  *msg=getSysGlocals()->thread->mbox.msg;
+	  *replyto=getSysGlocals()->thread->replyPort;
+	  /** ??? how do we know who deposits the message in this case ? */
+      }
+
+      kSysUnlock(&kpMutex);
+      return xleave(ports);
+  }
+
+
 
   //! sorry folks, we're no longer listen on that port :(
   /*! it may be necessary to release hodlers and to NAK 

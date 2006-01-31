@@ -52,16 +52,15 @@
    * the port ID will still be required to _send_ data to other ports,
    * though.
    */
-  method recv()
-  {
+  method recv()  {
     KPARAM5(__params)=kpReceive(id, (struct _Msg*) &KPARAM1(__params));
     return KPARAM0(__params);
   }
 
-  method watch(unsigned other)
-  {
+  method watch(unsigned other)  {
     kresSegment rs=getSysGlocals()->thread->pnfo->resources;
     kPort other_port;
+
     enter(DBSCALL,"kres(port)::watch");
     if (!kresCheck(rs,other)) errka(KERR_NOENT,"wrong resource id %i",other);
     if (rs->handle[other]._class!=this->class)
@@ -69,7 +68,30 @@
     other_port=rs->handle[other].extra;
 
     monitor=lCons(other_port,monitor);
+    return intleave(id);
   }
+
+  method unwatch(unsigned other) {
+    enter(DBSCALL,"kres(port)::unwatch");
+    fatal("call to unimplemented feature");
+  }
+
+  /* get the first message received over one of the watched ports.
+   */
+  method recvany() {
+    enter(DBSCALL,"kres(port)::recvany");
+    /* put all the designated ports in 'ready-group' mode */
+
+    /* if any of those ports _have_ data, stop 'waiting' on them, return message
+     * and push back those ports that have already been 'activated' back in 'busy-group'
+     * mode.
+     */
+
+    
+
+  }
+    
+
 
 }
 
