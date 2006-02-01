@@ -260,7 +260,7 @@ sub write_resource_structure {
 
   $ctx->write(0,"kStatus __kr_$context->{resource_name}_classinit() {",
 	      "   return kresClassRegister($context->{resource_shortname},",
-	      "                            &__kr_$context->{resource_name}_class);",
+	      "                            &(__kr_$context->{resource_name}_class._h));",
 	      "}"
 	     );
   Tokens::Initialize::insert("__kr_$context->{resource_name}_classinit()",

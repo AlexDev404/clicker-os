@@ -12,12 +12,12 @@
 #define MAX_KPORTS 32768
 #define MAX_KHOLDERS 4096
 
-@plugin "symbols.pl","client.pl","error.pl"
+@plugin "symbols.pl","client.pl","error.pl","list.pl"
 
 extern client "sys.scheduler":events as thread;
 #include <sys/global.h>
 #include <sys/ports.h>
-
+#include "noexport.h"
 
 //! the ports mutex
 /*! any attempt to modify the content of kpPorts[] or
@@ -214,7 +214,7 @@ static kPort _deliver(kpPort* kp, struct _Msg *msg)
 {
     kPort replyto=NIL_KPORT;
     kHolder *h=kp->pending;
-    sign("there is a message available on %i. Just pick it",kpid);
+    sign("there is a message available. Just pick it");
     *msg=h->msg;
     kp->pending=h->next;
     switch(h->type) {
@@ -366,70 +366,71 @@ group "ksyms.events" {
    *  note: you're better to be the port's owner ...
    */
   kPort public kpReceive(kPort kpid, struct _Msg *msg)
-    {
-      kpPort* kp=kpPorts+kpid;
-      kPort replyto=NIL_KPORT;
-
-      enter(DBEVENT,"kp::receive");
-      kSysLock(&kpMutex);
-      if (kp->state!=KPORT_INVALID)   {
-	if (kp->pending) 
-	    replyto=_deliver(kp,msg);
-	else {
-	  kThread *th=getSysGlocals()->thread;
-	  kp->state|=KPORT_LISTENING;
-	  sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
-	  /** make sure the thread is no longer 'urgent' (since it yields) */
-	  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
-	  threadSuspend();
-	  sign("retrieving message.");
-	  *msg=getSysGlocals()->thread->mbox.msg;
-	  replyto=getSysGlocals()->thread->replyPort;
-	}
-      } 
-      kSysUnlock(&kpMutex);
-      return intleave(replyto);
-    }
-  
-  // half-opaque alias to kResource containing a port. 
-  typedef struct _kPortItem {
-      void *opaque[2];
-      kPort id;
-      word opak[2];
-  } _kpi;
-
-  //! wait for a message on a collection of ports.
-  _kpi* public kpRecvAny(@list(_kpi) ports, struct _Msg *msg, kPort *replyto)
   {
+    kpPort* kp=kpPorts+kpid;
+    kPort replyto=NIL_KPORT;
+    
+    enter(DBEVENT,"kp::receive");
+    kSysLock(&kpMutex);
+    if (kp->state!=KPORT_INVALID)   {
+      if (kp->pending) 
+	replyto=_deliver(kp,msg);
+      else {
+	kThread *th=getSysGlocals()->thread;
+	kp->state|=KPORT_LISTENING;
+	sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
+	/** make sure the thread is no longer 'urgent' (since it yields) */
+	th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
+	threadSuspend();
+	sign("retrieving message.");
+	*msg=getSysGlocals()->thread->mbox.msg;
+	replyto=getSysGlocals()->thread->replyPort;
+      }
+    } 
+    kSysUnlock(&kpMutex);
+    return intleave(replyto);
+  }
+  
+  //! wait for a message on a collection of ports.
+  kpMonitored* public kpRecvAny(@list(kpMonitored*) ports, 
+				struct _Msg *msg, kPort *replyto)
+    {
       kThread *th=getSysGlocals()->thread;
       kPort localreplyto;
+      @list(kpMonitored*) monitored;
+
       if (!replyto) replyto=&localreplyto;
       kSysLock(&kpMutex);
-      th->mbox.type=KPHOLDER_GROUPLISTEN;
-      for (;ports;ports=lCdr(ports)) {
-	  kPort id=ports[0]->id;
-	  if (kpPorts[id].state!=KPORT_INVALID && kpPorts[id].pending) {
-	      *replyto=_deliver(kpPorts+id,msg);
-	      th->mbox.type=KPHOLDER_GROUPRECEIVED;
-	      break;
-	  } else {
-	      kpPorts[id].state=KPORT_GROUPLISTEN;
-	  }
-      }
-      if (th->mbox.type==KPHOLDER_GROUPLISTEN) {
-	  /** make sure the thread is no longer 'urgent' (since it yields) */
-	  th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
-	  threadSuspend();
-	  sign("retrieving message.");
-	  /* i don't see any good reasons to avoid reusing th-> ... */
-	  *msg=getSysGlocals()->thread->mbox.msg;
-	  *replyto=getSysGlocals()->thread->replyPort;
-	  /** ??? how do we know who deposits the message in this case ? */
-      }
+      th->mbox.type=KHOLDER_GROUPLISTEN;
 
+      for (monitored=ports;monitored;monitored=lCdr(monitored)) {
+	kPort id=monitored[0]->id;
+	if (kpPorts[id].state!=KPORT_INVALID && kpPorts[id].pending) {
+	  *replyto=_deliver(kpPorts+id,msg);
+	  th->mbox.type=KHOLDER_GROUPRECEIVED;
+	  break;
+	} else {
+	  kpPorts[id].state=KPORT_GROUPLISTEN;
+	}
+      }
+      if (th->mbox.type==KHOLDER_GROUPLISTEN) {
+	/** make sure the thread is no longer 'urgent' (since it yields) */
+	th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
+	threadSuspend();
+	sign("retrieving message.");
+	/* i don't see any good reasons to avoid reusing th-> ... */
+	*msg=th->mbox.msg;
+	*replyto=th->replyPort;
+	/** ??? how do we know on which port the message was ? */
+	for (monitored=ports;monitored;monitored=lCdr(monitored))
+	  if (monitored[0]->id==th->depositPort) break;
+	sign("message has been received on port %i",th->depositPort);
+
+      }
+      
       kSysUnlock(&kpMutex);
-      return xleave(ports);
-  }
+      return xleave(monitored[0]);
+    }
 
 
 

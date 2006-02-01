@@ -66,7 +66,7 @@ typedef union kid32 {
 } kid32;
 
 //! builds a kid32 from separated characters
-#define id(c1,c2,c3,c4) (c1+(c2+(c3+c4*256)*256)*256)
+#define mk_kid32(c1,c2,c3,c4) (c1+(c2+(c3+c4*256)*256)*256)
 
 //! convert a char[4] to an int using a KID32
 #define kidStrToId(str) ((kid32){name:str}).id

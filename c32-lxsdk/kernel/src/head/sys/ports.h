@@ -72,6 +72,15 @@ typedef struct kHolder {
     struct _Msg msg;
 } kHolder;
 
+// half-opaque alias to kResource containing a port. 
+typedef struct kpMonitored {
+  void *opaque[2];
+  kPort id;
+  word opak[2];
+} kpMonitored;
+
+
+
 kPort kpCreate(enum kpState);
 
 kStatus  kpRelease(kPort);

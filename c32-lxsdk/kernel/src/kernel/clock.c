@@ -203,7 +203,13 @@ kStatus clockInit()
   dword rem;
   enter(DBINIT,"clock setup");
   kSysLock(interrupts);
-  kprintc(banners,"CPU at %iMHz --",udiv((1ULL<<32),calibrate_tsc(),&rem));
+  {
+    unsigned long tsc=calibrate_tsc();
+    if (tsc) 
+      kprintc(banners,"CPU at %iMHz --",udiv((1ULL<<32),tsc,&rem));
+    else 
+      kprintc(banners,"in a bochs");
+  }
   kSysUnlock(interrupts);
 
   fastClock=clockDetect();

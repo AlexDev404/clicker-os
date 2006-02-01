@@ -102,6 +102,7 @@ typedef struct kThread {
   kProcess *pnfo;              //!< infos structure for the owner process.
   struct kGlocals *glocals;    //!< localize user-level glocals, USS-relative
   struct sysGlocals *sg;       //!< localize system glocals.
+
   //--- resources -------------
   struct moObject *ustack;   //!< memory object controlling the main stack
   struct moObject *sstack;   //!< memory object controlling the system stack
@@ -115,9 +116,8 @@ typedef struct kThread {
   word stack;
 
   //--- XLR8 additionnal fields.
-  kCpuCtx cpuState;           //!< stored cpu state.
   word TSS_ID;               //!< identifier of the actual TSS.
-
+  kCpuCtx cpuState;           //!< stored cpu state.
   unsigned sched_stat_save;  //!< we need this in schedAccess :-/
 
 
@@ -133,7 +133,11 @@ typedef struct kThread {
   int schedvars[4];             //!< for nice level, dynamic priorities & stuff.
 
   //--- message passing --------
-  unsigned replyPort;
+  unsigned replyPort;   //!< on which port should we reply (if we should)
+  unsigned depositPort; //!< which port issued the message in mbox ?
+  /*!< this is mainly useful for GROUP_LISTEN. In other cases, we _know_
+   *   by code sequence which port we're listening on.
+   */
   struct kHolder mbox;
   
   floatCpuState *floatState;

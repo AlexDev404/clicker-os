@@ -27,10 +27,10 @@
 #include <sys/kalloc.h>
 
 //! used to tag allocated blocs.
-#define BLOC_MAGIC_TAG id('B','L','O','C')
+#define BLOC_MAGIC_TAG mk_kid32('B','L','O','C')
 
 //! used to tag blocs that host smaller blocs for alignment purposes.
-#define HOST_MAGIC_TAG id('H','O','S','T')
+#define HOST_MAGIC_TAG mk_kid32('H','O','S','T')
 
 
 #define BLOC_MAGIC "BLOC"
