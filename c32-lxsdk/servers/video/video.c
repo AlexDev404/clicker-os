@@ -82,13 +82,29 @@ void init()
     };
     syscall2(mouse, __DEV__INPUT_EVENTS_LISTEN, (unsigned) &m, sizeof(m));
   }
+
+ /** ask for stream's port id and add it to the list of ports watched 
+   *  by mportres ... */
+
+  {
+    unsigned stream_port_id=syscall0(logstream,0);
+    syscall1(mportres,3,stream_port_id);
+  }
+
   {
     unsigned code,time,d0,d1;
     /* wait for a mouse event before we switch mode ... */
     while (!(code==1 && d0==4))
-      sysrecv4(mport,&code,&time,&d0,&d1);
+      //sysrecv4(mport,&code,&time,&d0,&d1);
+
+      /* re-writing 'recv' using the SystemResource" interface. */
+      asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(time),"=c"(d0):
+		   "0"(mportres+0x20000));
     
   }
+
+ 
+
   {
     struct dev__display_modes_setMode_msg m={
       mode:videomode
@@ -132,7 +148,10 @@ void init()
     for(i=0;;i++) {
       int code,d0,d1,extra;
       unsigned char c;
-      sysrecv4(mport,&code,&extra,&d0,&d1);
+//      sysrecv4(mport,&code,&extra,&d0,&d1);
+      asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(extra),"=c"(d0):
+		   "0"(mportres+0x20000));
+
       if (code==2) {
 	x+=d0; y-=d1;
       } 

@@ -80,6 +80,18 @@ kPort _retrieve_port(unsigned port_resource)
     }
     leave();
   }
+  
+  // return the port number used by this stream's end
+  method getSelfID() 
+  {
+    return port;
+  }
+
+  // return the port number used by the other stream's end
+  method getRemoteID()
+  {
+    return box->receiver;
+  }
 
 
   method writing(unsigned operations, @uout(unsigned*) args)

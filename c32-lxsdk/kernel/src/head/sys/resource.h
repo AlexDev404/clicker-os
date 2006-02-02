@@ -24,7 +24,7 @@ typedef struct kresParams {
 #define KPARAM3(p) p->params[5]  // edx
 #define KPARAM4(p) p->params[1]  // ESI
 #define KPARAM5(p) p->params[0]  // EDI
-#define KPARAM0(p) p->params[7]  // aliases RID/MID.
+#define KPARAM0(p) p->params[7]  // aliases RID/MID (eax).
 
 enum kresStatus {
   KRES_FREE=0, //!< unused slot

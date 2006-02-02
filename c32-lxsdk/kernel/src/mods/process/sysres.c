@@ -77,6 +77,7 @@
   }
 
   /* get the first message received over one of the watched ports.
+   * input: 
    */
   method recvany() {
     kresSegment *rs=getSysGlocals()->thread->pnfo->resources;
@@ -93,7 +94,8 @@
     which.mon=kpRecvAny(&lst,(struct _Msg*) &KPARAM1(__params),&KPARAM5(__params));
     slot=which.res - rs->handle;
     if (slot>rs->avl) errka(KERR_PARAM,"returned a slot which is not in the list");
-    return intleave(slot);
+    KPARAM4(__params)=slot;
+    return intleave(KPARAM0(__params));
 
   }
     
