@@ -65,7 +65,7 @@
     enter(DBSCALL,"kres(port)::watch");
     if (!kresCheck(rs,other)) errka(KERR_NOENT,"wrong resource id %i",other);
     if (rs->handle[other]._class!=__resource->_class)
-      errka(KERR_PARAM,"resource %i has wrong class '%s'",rs->handle[other]._class->id);
+      errka(KERR_PARAM,"resource %i has wrong class '%s'",other,rs->handle[other]._class->id);
     monitor=lCons(rs->handle+other,monitor);
     return intleave(_id);
   }
