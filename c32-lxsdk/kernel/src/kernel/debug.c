@@ -228,14 +228,6 @@ int public intleave(int r)
 }
 
 
-void public sign(char *s,...)
-{ 
-  va_list para;              /* access pointer to call parameters */
-
-  va_start (para,s);
-  va_sign(s,para);
-}
-
      //====================================================================
      //!  Display a debug message. 
      /*!  message format is PRINTF-like
@@ -463,6 +455,15 @@ void va_sign(char *s, va_list para)
     }
   } //dbtop vs dblvl
   } //dbpid
+}
+
+
+void public sign(char *s,...)
+{ 
+  va_list para;              /* access pointer to call parameters */
+
+  va_start (para,s);
+  va_sign(s,para);
 }
 
 

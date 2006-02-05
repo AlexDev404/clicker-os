@@ -40,6 +40,7 @@ void init()
 			      portID(logportres)
 			      );
 
+  unsigned test=syscall1(0,OPEN,WORD("uts2"));
 
   unsigned char *vram=(unsigned char*)0xcafebabe;
   unsigned row,col;
@@ -103,7 +104,9 @@ void init()
     
   }
 
- 
+  /** and now, issue the "uname" command to receive data on the logstream :) */
+  syscall0(test,4);
+  
 
   {
     struct dev__display_modes_setMode_msg m={

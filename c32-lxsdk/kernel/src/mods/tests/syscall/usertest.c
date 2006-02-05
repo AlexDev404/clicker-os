@@ -140,6 +140,7 @@ kStatus st1init(struct kMsg *m)
     kprint("%s\n",/*userAddress(0,KPARAM1(p),KPARAM2(p),0)*/ message);
     return 0;
   }
+
   
   /* what time is it, kernel ? */
   //int _getuptime(console *con, kresParams *p)
@@ -160,6 +161,60 @@ kStatus st1init(struct kMsg *m)
     log(KLOG_DEBUG,0,"getting parent's port (%i)",parent_port);
     return parent_port;
   }
+
+  
+  /* UGLY. we should have some way to export this more cleanly */
+  struct __kr_kernelStream_private     {
+    kPort port ;
+    ksBox * box ;
+    ksWin * win ;
+    unsigned mode ;
+  }
+    ;
+
+  // write system identification on a stream whose slot is given here.
+  method uname(unsigned strm_resource) {
+    kresSegment *ks = getSysGlocals()->thread->pnfo->resources;
+    kResource *strm = kresRetrieve(ks,strm_resource, 
+				   kdsLookup(NULL,"system.resources.STRM",NULL).ptr);
+    ksBox *box;
+    ksWin *win;
+    
+    enter(DBSCALL,"utst::uname");
+
+    if (strm) box=((struct __kr_kernelStream_private*)strm->descr)->box;
+    else errka(0,"didn't retrieved the 'STRM' resource to attach to");
+    if (!(win=ksCreateWindow(2)))
+      errka(0,"couldn't create kernel-side window");
+    if (ksAttachWriter(win,box,NIL_KPORT))
+      errka(0,"couldn't attach kernel-side window");
+    if (ksPrepare(box, win,0,2)!=2)
+      errka(0,"couldn't prepare kernel-side window");
+    
+    /** we now have stream buffer prepared at ksWin->vaddr.
+     *  let's write some stuff there ...
+     */ 
+    sign("ready to write message ...");
+    anykey();
+
+    {
+      char* WritePtr=a2l(win->vaddr);
+      unsigned mlen=kprints(WritePtr,2*PG_SIZE,
+	      "running %s %i.%i.%i\n",
+	      kdsLookup(NULL,"system.name",NULL).str,
+	      kdsLookup(NULL,"system.version",NULL).i,
+	      kdsLookup(NULL,"system.evolution",NULL).i,
+	      kdsLookup(NULL,"system.release",NULL).i);
+      if (!(ksSubmit(box,win,(mlen/PG_SIZE)+1)))
+	errka(0,"unable to submit message");
+      if (!(kpSend1(box->receiver,0 /* DATA SENT */, mlen)))
+	errka(0,"unable to send lenght to port");
+    }
+    
+    /* we should detach writer now ... */
+    return intleave(1);
+  }
+
 }
 //! Module initialisation.
 /*! we first register the resource class "User TeST" - or at least check

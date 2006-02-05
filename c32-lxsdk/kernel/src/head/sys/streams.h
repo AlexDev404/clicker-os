@@ -73,7 +73,7 @@ kStatus  ksSubmit (ksBox *box, ksWin *swin, mmPages_t nb);
 int ksPrepare(ksBox *box, ksWin *swin, mmPages_t advance, mmPages_t nb);
 
 ksBox* ksCreateBox(mmPages_t poolsize);
-ksWin* ksCreateWin(mmPages_t winsize);
+ksWin* ksCreateWindow(mmPages_t winsize);
 kStatus ksAttachReader(ksWin* win, ksBox *box,kPort port);
 kStatus ksAttachWriter(ksWin* win, ksBox *box,kPort port);
 

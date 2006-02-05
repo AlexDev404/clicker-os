@@ -99,6 +99,20 @@ kStatus kresCallHandler(kresParams *p)
 
 group "ksyms" {
 
+
+  //! looks the resource segment for a particular resource at a given slot
+  
+  struct kResource* public kresRetrieve(kresSegment *seg, word slot, kresClass * _class)
+    {
+      enter(DBSCALL,"kres::retrieve");
+      if (!kresCheck(seg,slot)) 
+	errka(KERR_NOENT,"wrong resource id %i",slot);
+      if (seg->handle[slot]._class != _class)
+	errka(KERR_PARAM,"resource %i has wrong class '%s'",
+	      slot,seg->handle[slot]._class->id);
+      return xleave(seg->handle+slot);
+    }
+
 //----------------------------------------------------------------------------
 //! Creates a new resource.
 /*! note that shortid is a 4 characters string terminated by a NULL extracted

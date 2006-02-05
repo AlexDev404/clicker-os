@@ -58,6 +58,7 @@ typedef struct kresSegment {
   kResource handle[AUTOSIZE]; //!< handles datas;
 } kresSegment;
 
+kResource* kresRetrieve(kresSegment *seg, word slot, kresClass *_class);
 kresSegment* kresSegmentCtor(int size);
 kStatus kresSegmentDtor();
 kStatus kresClassRegister(char *shortid,kresClass* _class);

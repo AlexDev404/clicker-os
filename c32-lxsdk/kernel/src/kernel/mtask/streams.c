@@ -421,7 +421,6 @@ group "ksyms.events" {
   kStatus public ksAttachReader(ksWin* reader, ksBox *box,kPort port)
     {
 
-      //  ksWin *reader=kalloc(KMEM_USER,sizeof(*reader));
       int i;
   
       if (!reader) return FAIL;
@@ -432,7 +431,6 @@ group "ksyms.events" {
 	pgLockMap();
 	if (pgFilter(&va, upto,PGMAP_SYSTEM,0)<upto) {
 	  log(KLOG_ERROR,KERR_PARAM,"we have system pages in window [%x .. %x]",reader->vaddr, upto);
-	  //    kfree(reader);
 	  return FAIL;
 	} 
 	va=reader->vaddr;
@@ -447,10 +445,6 @@ group "ksyms.events" {
       }
   
       reader->pages=box;
-      //  reader->owner=getSysGlocals()->thread->pnfo;
-      //  reader->vaddr=where;
-      //  reader->size=size;
-      //  reader->mapped=0;
       kSysLock(&box->changing);
       box->status|=KSBOX_HASRECEIVER;
       box->receiver=port;

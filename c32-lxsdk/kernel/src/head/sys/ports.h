@@ -7,6 +7,7 @@
 #define __EVENTS_PORTS_H
 
 #include <c32/msgcodes.h>
+#include <koLib/list.h>
 
 #define NIL_KPORT  (unsigned)-1
 
@@ -88,18 +89,18 @@ kPort kpDefault(void);
 kStatus  kpSend   (kPort, struct _Msg*);
 kStatus  kpSubmit (kPort, struct _Msg*);
 kPort kpSwap(kPort sendto, struct _Msg* q, kPort recvfrom, struct _Msg* r);
-
+kpMonitored* kpRecvAny(struct koList *ports, struct _Msg *m, kPort *reply);
 kPort kpReceive(kPort, struct _Msg*);
 void     kpDiscardAll(kPort);
 kPort kpPrepare(kPort kpid, kPid allowed);
 
-#define kpSend0(kp, _code) if (1) { struct _Msg _m={code:_code}; kpSend(kp,&_m); }
+#define kpSend0(kp, _code) ({ struct _Msg _m={code:_code}; kpSend(kp,&_m); })
 
-#define kpSend1(kp, _code, _x1) if (1) { struct _Msg _m={code:_code, data:{_x1}}; kpSend(kp,&_m); }
+#define kpSend1(kp, _code, _x1) ({ struct _Msg _m={code:_code, data:{_x1}}; kpSend(kp,&_m); })
 
-#define kpSend2(kp, _code, _x1, _x2) if (1) { struct _Msg _m={code:_code, data:{_x1,_x2}}; kpSend(kp,&_m); }
+#define kpSend2(kp, _code, _x1, _x2) ({ struct _Msg _m={code:_code, data:{_x1,_x2}}; kpSend(kp,&_m); })
 
-#define kpSend3(kp, _code, _x1, _x2, _x3) if (1) { struct _Msg _m={code:_code, data:{_x1,_x2,_x3}}; kpSend(kp,&_m); }
+#define kpSend3(kp, _code, _x1, _x2, _x3) ({ struct _Msg _m={code:_code, data:{_x1,_x2,_x3}}; kpSend(kp,&_m); })
 
 
 #endif

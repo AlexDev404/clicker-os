@@ -60,20 +60,19 @@
 
   method watch(unsigned other)  {
     kresSegment *rs=getSysGlocals()->thread->pnfo->resources;
-    //  kPort other_port;
+    kResource *other_port;
 
     enter(DBSCALL,"kres(port)::watch");
-    if (!kresCheck(rs,other)) errka(KERR_NOENT,"wrong resource id %i",other);
-    if (rs->handle[other]._class!=__resource->_class)
-      errka(KERR_PARAM,"resource %i has wrong class '%s'",other,rs->handle[other]._class->id);
-    monitor=lCons(rs->handle+other,monitor);
+    
+    other_port=kresRetrieve(rs, other, __resource->_class);
+    monitor=lCons(other_port,monitor);
     return intleave(_id);
   }
 
   method unwatch(unsigned other) {
     enter(DBSCALL,"kres(port)::unwatch");
     fatal("call to unimplemented feature");
-    return 0;
+    return other;
   }
 
   /* get the first message received over one of the watched ports.
