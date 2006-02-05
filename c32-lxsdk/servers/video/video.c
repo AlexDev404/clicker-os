@@ -25,31 +25,34 @@
 #define PORT_GETID 1
 #define portID(resource) syscall1(resource,PORT_GETID,0)
 
+typedef unsigned khandle;
+
+khandle video, mouse, modes, mportres, logportres, logstream, test;
+unsigned videomode;
 
 void init()
 {
-  unsigned video=newKSRV("dev.display:modes",1);
-  unsigned mouse=newKSRV("dev.input:pointing",1);
-  unsigned modes=newKNAM("system.device.display.pci.vga0.config.modes");
-  unsigned mport,mportres=newPort();
-  unsigned logportres=newPort();
-  unsigned logstream=syscall5(0,OPEN,WORD("STRM"),
+  unsigned mport;
+  unsigned char *vram=(unsigned char*)0xcafebabe;
+  unsigned row,col;
+  static unsigned videomode=0;
+  unsigned pixwidth, pitch;
+  extern struct screen_ops Screen24, Screen32;
+  struct screen_ops *screen;
+
+  video=newKSRV("dev.display:modes",1);
+  mouse=newKSRV("dev.input:pointing",1);
+  modes=newKNAM("system.device.display.pci.vga0.config.modes");
+  mportres=newPort();
+  logportres=newPort();
+  logstream=syscall5(0,OPEN,WORD("STRM"),
 			      32768, /* window size = 32K */
 			      65536, /* pool size = 64K */
 			      1, /* mode = reader */
 			      portID(logportres)
 			      );
 
-  unsigned test=syscall1(0,OPEN,WORD("uts2"));
-
-  unsigned char *vram=(unsigned char*)0xcafebabe;
-  unsigned row,col;
-  unsigned videomode=0;
-  unsigned pixwidth, pitch;
-
-  extern struct screen_ops Screen24, Screen32;
-
-  struct screen_ops *screen;
+  test=syscall1(0,OPEN,WORD("uts2"));
 
   font_init();
 

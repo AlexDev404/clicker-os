@@ -3,11 +3,17 @@
  **----------------------------------------------------------**
  ** initial release: pype@30.01.06 : splitted out of resource**
  *************************************************************/
+@plugin "symbols.pl"
+symbols "process";
+@plugin "resource.pl","error.pl","list.pl"
+
+
+
 #include <sys/ports.h>
 #include <koLib/setavl.h>
 #include <sys/tracking.h>
 #include <sys/resource.h>
-@plugin "resource.pl","error.pl","list.pl"
+
 
 @resource sysPort as "port" {
 

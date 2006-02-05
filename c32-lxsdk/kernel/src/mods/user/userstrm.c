@@ -1,4 +1,4 @@
-@plugin "resource.pl","list.pl","error.pl"
+@plugin "resource.pl","list.pl","error.pl","symbols.pl"
 
 #include <sys/streams.h>
 #include <mem/pgareas.h>
@@ -25,18 +25,27 @@ enum ksWriteOps {
   KS_SUBMIT=9,
 };
 
+group "system.resource-class" {
+  kresClass* import("port") portClass;
+}
 
 kPort _retrieve_port(unsigned port_resource)
 {
    if (port_resource!=NIL_KPORT) {
-   // locate the resource segment
-   // check port_resource_port is a valid entry
-   // check it is a PORT resource
-     return NIL_KPORT;
+     kresSegment *ks = getSysGlocals()->thread->pnfo->resources;
+     kResource *kr;
+     
+     if (!ks) return NIL_KPORT;
+     kr=kresRetrieve(ks, port_resource, 
+		     portClass);
+     if (!kr) return NIL_KPORT;
+     else return kr->extra;
    } else {
      return kpDefault();
    }
 }
+
+
 
 
 @resource kernelStream as "STRM" {
@@ -63,6 +72,10 @@ kPort _retrieve_port(unsigned port_resource)
       errka(0,"invalid mode %i for kstream",mode);
     mode=rwmode;
 
+    sign("building stream with %iK box and %iK window (port class @%x)\n",
+	 pool_size/1024, window_size/1024, portClass);
+    anykey();
+
     if (mode) {
       if ((port=_retrieve_port(slot))==NIL_KPORT)
           errka(0,"unable to retrieve port from resource %i", slot);
@@ -70,12 +83,12 @@ kPort _retrieve_port(unsigned port_resource)
 	errka(0,"unable to create a %iK stream window",window_size/1024);
       
       if (mode==KS_READER) {  
-        win=ksAttachReader(win,box,port);
-        if (!win) errkancel(0,"couldn't attach rwin %x to box %x",win, box);
+        if (!ksAttachReader(win,box,port))
+	  errkancel(0,"couldn't attach rwin %x to box %x",win, box);
       } 
       if (mode==KS_WRITER) {
-        win=ksAttachWriter(win,box,port);
-        if (!win) errkancel(0,"couldn't attach swin %x to box %x",win, box);
+        if (!ksAttachWriter(win,box,port))
+	  errkancel(0,"couldn't attach swin %x to box %x",win, box);
       }
     }
     leave();

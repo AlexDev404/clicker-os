@@ -16,7 +16,7 @@ $export_file_name=$ENV{CMSYMBOLS_EXPORT_FILE}
 
 $ctx->sethook(\&resource_block_hook,'@resource');
 $ctx->wrinit(0,"#include <api/kernel.api>","#include <sys/global.h>",
-	     "#include <api/process.sym>",
+	     "#ifndef __SYMBOLS_PROVIDES_PROCESS","#include <api/process.sym>","#endif",
 	     "#include <syscall.h>","#include <sys/resource.h>",
 	    "#include <sys/kalloc.h>");
 my ($FailReturnTarget,$FailReturnSetup,$FailReturnCleanup)=Tokens::Onerror::import();

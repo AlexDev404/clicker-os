@@ -18,7 +18,7 @@ pppsources=$(shell $(pppfilter) $(fullsources))
 all: $(modsupport) $(disk)/modlist.dat $(disk)/modlist2.dat
 	@echo "Ppreprocessing on { $(pppsources) }"
 	@$(ppp) $(pppsources)
-	@ $(makeall)
+	$(makeall)
 	@ echo 'all modules made'
 
 lists: makefile $(disk)/modlist.dat $(disk)/modlist2.dat

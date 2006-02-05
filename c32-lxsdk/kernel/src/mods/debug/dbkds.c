@@ -330,6 +330,7 @@ void dbknBottomPannel(console *con)
       kprintc(con,"%C%s",CON_GOTO(2,22),
 	      (status==(KDSA_ALPHA|KDS_ATOMIC))?resp:"<tostring() not supported>"
 	      );
+      sDismiss();
       break;
     }
     case KDS_SET:    {
@@ -357,7 +358,6 @@ void dbknBottomPannel(console *con)
     default:
       kprintc (con,"{ no value }");
     }
-    sDismiss();
   }
   leave();
 }
