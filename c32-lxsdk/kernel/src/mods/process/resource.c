@@ -110,7 +110,7 @@ group "ksyms" {
       if (seg->handle[slot]._class != _class)
 	errka(KERR_PARAM,"resource %i has wrong class '%s'",
 	      slot,seg->handle[slot]._class->id);
-      return xleave(seg->handle+slot);
+      return xleave((seg->handle+slot));
     }
 
 //----------------------------------------------------------------------------

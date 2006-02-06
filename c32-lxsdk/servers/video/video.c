@@ -19,11 +19,11 @@
 #define THISPROCESS 0
 #define newKSRV(itfname, prefs) syscall4(THISPROCESS,OPEN, WORD("KSRV"),STR(itfname),prefs)
 #define newKNAM(where) syscall3(THISPROCESS,OPEN,WORD("KNAM"),STR(where))
-
-
 #define newPort() syscall1(THISPROCESS,OPEN,WORD("port"))
 #define PORT_GETID 1
 #define portID(resource) syscall1(resource,PORT_GETID,0)
+#define newReaderStream(winsize, poolsize, id) syscall5(0,OPEN,WORD("STRM"),winsize,poolsize, 1, id)
+
 
 typedef unsigned khandle;
 
@@ -45,13 +45,7 @@ void init()
   modes=newKNAM("system.device.display.pci.vga0.config.modes");
   mportres=newPort();
   logportres=newPort();
-  logstream=syscall5(0,OPEN,WORD("STRM"),
-			      32768, /* window size = 32K */
-			      65536, /* pool size = 64K */
-			      1, /* mode = reader */
-			      portID(logportres)
-			      );
-
+  logstream=newReaderStream(32768,65536, portID(logportres));
   test=syscall1(0,OPEN,WORD("uts2"));
 
   font_init();
@@ -95,6 +89,10 @@ void init()
     syscall1(mportres,3,stream_port_id);
   }
 
+  /** and now, issue the "uname" command to receive data on the logstream :) */
+  syscall1(test,4,logstream);
+
+
   {
     unsigned code,time,d0,d1;
     /* wait for a mouse event before we switch mode ... */
@@ -107,9 +105,6 @@ void init()
     
   }
 
-  /** and now, issue the "uname" command to receive data on the logstream :) */
-  syscall0(test,4);
-  
 
   {
     struct dev__display_modes_setMode_msg m={

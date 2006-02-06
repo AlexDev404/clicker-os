@@ -176,7 +176,7 @@ kStatus st1init(struct kMsg *m)
   method uname(unsigned strm_resource) {
     kresSegment *ks = getSysGlocals()->thread->pnfo->resources;
     kResource *strm = kresRetrieve(ks,strm_resource, 
-				   kdsLookup(NULL,"system.resources.STRM",NULL).ptr);
+				   kdsLookup(NULL,"system.resource-class.STRM",NULL).ptr);
     ksBox *box;
     ksWin *win;
     
@@ -186,7 +186,9 @@ kStatus st1init(struct kMsg *m)
     else errka(0,"didn't retrieved the 'STRM' resource to attach to");
     if (!(win=ksCreateWindow(2)))
       errka(0,"couldn't create kernel-side window");
-    if (ksAttachWriter(win,box,NIL_KPORT))
+
+    sign("attaching window@%x to box@%x\n",win, box);
+    if (!ksAttachWriter(win,box,NIL_KPORT))
       errka(0,"couldn't attach kernel-side window");
     if (ksPrepare(box, win,0,2)!=2)
       errka(0,"couldn't prepare kernel-side window");

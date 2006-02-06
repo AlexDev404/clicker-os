@@ -2702,7 +2702,7 @@ hmm.	Still trying to have SFS disk mapped properly when needed, and yet
 	about SFS ramdisk ...
 
 
-23.12.06
+23.01.06
 y0	fixed the "SFS mapping" issue (many oddities involved, such as 
 	page tables that were unwritables when one requests read-only
 	mapping for pages), introduced a new "stateful" policy for 
@@ -2711,3 +2711,14 @@ y0	fixed the "SFS mapping" issue (many oddities involved, such as
 	The whole interface for files handling will have to be reviewed,
 	though. It won't scale to "real" filesystems in the way it exists
 	right now.
+
+06.02.06
+weird	now i have the "uname" method of "uts2" resource called, successfully
+	retrieving the STRM entity passed by user-level code. it creates a
+	writer window and attaches it, but it appears that no memory has been
+	mapped at all.. Moreover, there's a weird message stating that 
+	"cannot change attributes of table 3 into mode 4". That page table
+	contain the buffers and has flags PW- (no user access allowed). That
+	seems to be a weird place to locate stream windows ... probably the
+	code for "create window" should be adjusted so that windows are located
+	in user-accessible area.
