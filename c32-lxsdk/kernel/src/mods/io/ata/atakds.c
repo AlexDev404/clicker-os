@@ -127,6 +127,10 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
       features=lCons(&_hasLBA,features);
       nfo->ldhDefault|=LDH_LBA;
     }
+    log(KLOG_DEBUG,0,"ATA ver %4x.%i infos @%x ext +%i, UDMA +%i",
+	info->ata_version_major, info->ata_version_minor, nfo->raw,
+	offsetof(typeof(*info),extensions), offsetof(typeof(*info),udma_mode));
+    log(KLOG_DEBUG,0,"extensions: %4x, UDMA mode %i",info->extensions, info->udma_mode);
     if ((info->extensions & ATAIDENT_HAS_UDMA_INFO) &&
 	info->udma_mode) {
       _hasUDMA.extra=info->udma_mode;

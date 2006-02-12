@@ -253,9 +253,9 @@ kStatus ataInitController(ioAtaController *ctrl)
   enter(DBIO|DBINIT,"ataCtrl::init");
   sign("initializing controller at %x:\n",ctrl->base);
 
-   if (!_testIfDrive(ctrl,0)) log(KLOG_LOG,0,"no device on %s 0",ctrl->pname);
+   if (!_testIfDrive(ctrl,0)) log(KLOG_LOG,0,"no device on %s master",ctrl->pname);
    else devices|=1;
-   if (!_testIfDrive(ctrl,1)) log(KLOG_LOG,0,"no device on %s 1",ctrl->pname);
+   if (!_testIfDrive(ctrl,1)) log(KLOG_LOG,0,"no device on %s slave",ctrl->pname);
    else devices|=2;
    
   sign("- checking for controller ...");
@@ -347,7 +347,7 @@ kStatus ataInitController(ioAtaController *ctrl)
 	   
 	 case ATADEV_SATAPI:
 	 case ATADEV_PATAPI:
-	   log(KLOG_WARNING,0,"ATAPI drive detected on %s %i",ctrl->pname);
+	   log(KLOG_WARNING,0,"ATAPI drive detected on %s %i",ctrl->pname,i);
 	   continue;
 	}
       if (nfo) {

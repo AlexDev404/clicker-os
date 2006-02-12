@@ -164,22 +164,22 @@ struct ataIdentify
   short _reserved_50;
   short _obsolete_51; /* old PIO */
   short _obsolete_52; /* old DMA */
-  short extensions; //!< tells which extensions of ATA_IDENTIFY are valid.
-  short curr_cyls; 	   /* current logical cylinders */
-  short curr_heads;	/* current logical heads */
-  short curr_sectors;	  /* current logical sectors */
-  unsigned capacity;		  /* capacity in sectors */
+  short extensions; //!< 53: tells which extensions of ATA_IDENTIFY are valid.
+  short curr_cyls;     /*54: current logical cylinders */
+  short curr_heads;    /*55: current logical heads */
+  short curr_sectors;  /*56: current logical sectors */
+  short capacity[2];   /*57+58  capacity in sectors */
   short multi_sectors; /* 59:support for multi-sectors mode and nr of sectors */
-  int n_lba_sectors; /* 60,61 : how much sectors in LBA mode */
+  short n_lba_sectors[2]; /* 60,61 : how much sectors in LBA mode */
   short sword_dma;   /* 62: selected and supported modes for single-word DMA */
   short mword_dma;   /* 63: selected and supported modes for multi-word DMA */
   short pio_modes;   /* 64: number of the highest PIO mode supported. */
-  short _pad0[80-64];
+  short _pad0[15];
   short ata_version_major; /* 80 */
   short ata_version_minor; /* 81 */
   short subsets[6]; /* 82..87 : what feature command set are available. */
   short udma_mode; /* 88 */
-  short _pad[256-88];	  /* don't need this stuff for now */
+  short _pad[256-89];	  /* don't need this stuff for now */
 };
 
 
