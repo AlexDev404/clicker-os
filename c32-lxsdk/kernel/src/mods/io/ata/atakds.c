@@ -35,7 +35,7 @@ ioFeature _hasLBA={
   description:"supports Logical Block Addressing"
 };
 ioFeature _hasUDMA={ 
-  mode:IOF_PROVIDE,
+  mode:IOF_SUPPORT,
   description:"capable of Ultra-DMA transfer"
 };
 
