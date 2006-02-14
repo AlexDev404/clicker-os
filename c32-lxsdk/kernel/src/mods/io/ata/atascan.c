@@ -8,9 +8,10 @@
  *  - known bug: on QEMU, waits too long for non-existing devices**
  ** Last Debug :                                                 **
  ** Pype - 11.03.03 -- badly behaved list when similar deadlines **
+ ** Pype - 14.02.06 -- ATAPI and others, thanks to Hale.         **
  ******************************************************************/
 @plugin "client.pl","symbols.pl","driver.pl","error.pl"
-client "timing":wakeup as tiw;
+  client "timing":wakeup as tiw;
 client "sys.iobroker":manager as io;
 using "dev.disk":block as hdd;
 
@@ -31,9 +32,9 @@ ioOwner ioAtaModule;
 ioBusNfo *ataBus;
 
 @driver {
-  bus: "bus"; int x;
-  request: "BOOTLOAD"(0x20); int y;
-  support: "atascan"; int z;
+ bus: "bus"; int x;
+ request: "BOOTLOAD"(0x20); int y;
+ support: "atascan"; int z;
 }
 
 
@@ -61,14 +62,15 @@ group "system.io" {
 char *drive_name[]={"master","slave"};
 
 typedef enum ataDriveType 
-{
-   ATADEV_UNKNOWN,
-     ATADEV_PATA,
-     ATADEV_SATA,
-     ATADEV_PATAPI,
-     ATADEV_SATAPI,
-}
- ataDriveType;
+  {
+    ATADEV_NODEVICE,
+    ATADEV_PATA,
+    ATADEV_SATA,
+    ATADEV_PATAPI,
+    ATADEV_SATAPI,
+    ATADEV_UNKNOWN,
+  }
+ataDriveType;
    
 
 void _printable_status(byte status, char *target)
@@ -148,8 +150,8 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   ctrl->pending.request=(ioDiskRequest*)rq;
   outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
   
-  kaStep("sent ATA_IDENTIFY command to %s %s(%i)",ctrl->pname,
-	 drive_name[drive],drive);
+  kaStep("sent ATA_IDENTIFY command to %s %s",ctrl->pname,
+	 drive_name[drive]);
 
   notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
   sign("waiting for a message");
@@ -198,18 +200,18 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
  */
 kStatus _testIfDrive(ioAtaController *ctrl, unsigned drive)
 {
-   outb(ctrl->base+REG_LDH,ldh_init(drive));
-   nanosleep(400);
+  outb(ctrl->base+REG_LDH,ldh_init(drive));
+  nanosleep(400);
    
-   outb(ctrl->base + REG_COUNT,0x55);
-   outb(ctrl->base + REG_SECTOR,0xAA);
-   outb(ctrl->base + REG_COUNT,0xAA);
-   outb(ctrl->base + REG_SECTOR,0x55);
-   outb(ctrl->base + REG_COUNT,0x55);
-   outb(ctrl->base + REG_SECTOR,0xAA);
-   if (inb(ctrl->base + REG_COUNT) != 0x55 ||
-       inb(ctrl->base + REG_SECTOR) != 0xAA) return FAIL;
-   else return SUCCESS;
+  outb(ctrl->base + REG_COUNT,0x55);
+  outb(ctrl->base + REG_SECTOR,0xAA);
+  outb(ctrl->base + REG_COUNT,0xAA);
+  outb(ctrl->base + REG_SECTOR,0x55);
+  outb(ctrl->base + REG_COUNT,0x55);
+  outb(ctrl->base + REG_SECTOR,0xAA);
+  if (inb(ctrl->base + REG_COUNT) != 0x55 ||
+      inb(ctrl->base + REG_SECTOR) != 0xAA) return FAIL;
+  else return SUCCESS;
 }
 
 /* test the state of the controller after reset to tell what kind of 
@@ -217,23 +219,25 @@ kStatus _testIfDrive(ioAtaController *ctrl, unsigned drive)
  */
 ataDriveType _tellType(ioAtaController* ctrl, unsigned drive)
 {
-   unsigned sc,sn;
-   sc = inb(ctrl->base + REG_COUNT);
-   sn = inb(ctrl->base + REG_SECTOR);
-   
-   if (sc==1 && sn==1) {
-      unsigned st=inb(ctrl->base + REG_STATUS);
-      unsigned cl=inb(ctrl->base + REG_CYL_LO);
-      unsigned ch=inb(ctrl->base + REG_CYL_HI);
-      
-      /* now let's differentiate ATA, ATAPI, SATA and SATAPI */
-      if (cl==0x14 && ch==0xEB) return ATADEV_PATAPI;
-      if (cl==0x69 && ch==0x96) return ATADEV_SATAPI;
-      if (cl==0 && ch == 0) return ATADEV_PATA;
-      if (cl==0x3c && ch==0xc3) return ATADEV_SATA;
-   }
-   
-   return ATADEV_UNKNOWN;
+  unsigned sc,sn;
+  sc = inb(ctrl->base + REG_COUNT);
+  sn = inb(ctrl->base + REG_SECTOR);
+  
+  if (sc==1 && sn==1) {
+    unsigned st=inb(ctrl->base + REG_STATUS);
+    unsigned cl=inb(ctrl->base + REG_CYL_LO);
+    unsigned ch=inb(ctrl->base + REG_CYL_HI);
+    
+    /* now let's differentiate ATA, ATAPI, SATA and SATAPI */
+    if (cl==0x14 && ch==0xEB) return ATADEV_PATAPI;
+    if (cl==0x69 && ch==0x96) return ATADEV_SATAPI;
+    if (cl==0 && ch == 0) return ATADEV_PATA;
+    if (cl==0x3c && ch==0xc3) return ATADEV_SATA;
+    /* vv for weird QEMU devices */
+    if (cl==0xff && ch==0xff) return ATADEV_NODEVICE;
+  } else return ATADEV_NODEVICE;
+  
+  return ATADEV_UNKNOWN;
 }
 
 
@@ -248,15 +252,15 @@ kStatus ataInitController(ioAtaController *ctrl)
 {
   kdsNamer *kdset=NULL;
   int i;
-   int devices=0;
+  int devices=0;
 
   enter(DBIO|DBINIT,"ataCtrl::init");
   sign("initializing controller at %x:\n",ctrl->base);
 
-   if (!_testIfDrive(ctrl,0)) log(KLOG_LOG,0,"no device on %s master",ctrl->pname);
-   else devices|=1;
-   if (!_testIfDrive(ctrl,1)) log(KLOG_LOG,0,"no device on %s slave",ctrl->pname);
-   else devices|=2;
+  if (!_testIfDrive(ctrl,0)) log(KLOG_LOG,0,"no device on %s master",ctrl->pname);
+  else devices|=1;
+  if (!_testIfDrive(ctrl,1)) log(KLOG_LOG,0,"no device on %s slave",ctrl->pname);
+  else devices|=2;
    
   sign("- checking for controller ...");
   ataReset(ctrl);
@@ -267,98 +271,104 @@ kStatus ataInitController(ioAtaController *ctrl)
     /** detection success is sensible to this value. 20 seems not to be 
      *   enough. 200 seems a nice value.
      */
-    timeID notifier=tiwSetAfter(200,port);
+    tiwSetAfter(200,port);
     sign("waiting for a message");
     kpReceive(port,&msg);
   }
 
    
-   /* mobius trick never gave exceptionnally good results, but it works.
-    * the 'testIfDrive()' before resetting (and we might not even reset
-    * if no drive at all is present) might still give good results.
-    */
+  /* mobius trick never gave exceptionnally good results, but it works.
+   * the 'testIfDrive()' before resetting (and we might not even reset
+   * if no drive at all is present) might still give good results.
+   */
 #ifdef __USE_MOBIUS_TRICK__
-   /** here, we use a small trick: if a controller is present, we should
-    *  be able to read and write its registers. So we just pick up a register
-    *  that does nothing unless a command is sent (for instance, one of the
-    *  registers that carry the address of the next operation), we get its
-    *  actual content, and we see if we can write and re-read the *negation*
-    *  of this actual content (no controller  --> port is read as a constant)
-    */
-     {
-	byte r,r2;
-	r=inb(ctrl->base + REG_CYL_LO);
-	outb(ctrl->base + REG_CYL_LO,(~r));
-	for (i=0;i<3;i++) {
-	   sign("read out %i,",r);
-	   r2=inb(ctrl->base + REG_CYL_LO);
-	   if (r2 == r)  {
-	      sign("(%i) not found, sorry.\n",r2);
-	      log(KLOG_LOG,KERR_HARDWARE,"%s@%x not found (m0bius %i==%i)",ctrl->pname,ctrl->base,r,r2);
-	   } else {
-	      log(KLOG_LOG,0,"ctrl->%s found. (mobius %i!=%i)",ctrl->pname,r,r2);
-	      break;
-	   }
-	}
-	outb(ctrl->base + REG_CYL_LO,r);
+  /** here, we use a small trick: if a controller is present, we should
+   *  be able to read and write its registers. So we just pick up a register
+   *  that does nothing unless a command is sent (for instance, one of the
+   *  registers that carry the address of the next operation), we get its
+   *  actual content, and we see if we can write and re-read the *negation*
+   *  of this actual content (no controller  --> port is read as a constant)
+   */
+  {
+    byte r,r2;
+    r=inb(ctrl->base + REG_CYL_LO);
+    outb(ctrl->base + REG_CYL_LO,(~r));
+    for (i=0;i<3;i++) {
+      sign("read out %i,",r);
+      r2=inb(ctrl->base + REG_CYL_LO);
+      if (r2 == r)  {
+	sign("(%i) not found, sorry.\n",r2);
+	log(KLOG_LOG,KERR_HARDWARE,"%s@%x not found (m0bius %i==%i)",ctrl->pname,ctrl->base,r,r2);
+      } else {
+	log(KLOG_LOG,0,"ctrl->%s found. (mobius %i!=%i)",ctrl->pname,r,r2);
+	break;
+      }
+    }
+    outb(ctrl->base + REG_CYL_LO,r);
 	
-     }
-   if (i==3) 
-     errlog(KLOG_LOG,KERR_HARDWARE,"still no success with %s. giving up.",ctrl->pname);   
+  }
+  if (i==3) 
+    errlog(KLOG_LOG,KERR_HARDWARE,"still no success with %s. giving up.",ctrl->pname);   
 #endif   
-   sign("- adding controller to KDS...");
-   anykey();
+  sign("- adding controller to KDS...");
+  anykey();
    
-   kdset=ioTellWhere("disk",ctrl->pname);
-   if (!kdset) errlog(KLOG_ERROR,0,"cannot register disk.%s.*",ctrl->pname);
-   kdsRegister(kdset,"controller",KPTR(ctrl));
+  kdset=ioTellWhere("disk",ctrl->pname);
+  if (!kdset) errlog(KLOG_ERROR,0,"cannot register disk.%s.*",ctrl->pname);
+  kdsRegister(kdset,"controller",KPTR(ctrl));
 
-   sign("done\n");
+  sign("done\n");
 
-   for (i=0;i<DRIVES_PER_CONTROLLER;i++) {
-      ioAtaDeviceNfo *nfo=NULL;
-      struct ataIdentify info;
+  for (i=0;i<DRIVES_PER_CONTROLLER;i++) {
+    ioAtaDeviceNfo *nfo=NULL;
+    struct ataIdentify info;
 
-      if (!(devices & (1<<i))) continue;
+    if (!(devices & (1<<i))) continue;
       
-      log(KLOG_LOG,0,"- scanning %s drive on %s...",drive_name[i],ctrl->pname);
-      sign("selecting driver:");
-      anykey();
-      if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"controller not ready");
-      outb(ctrl->base+REG_LDH,ldh_init(i));
-      if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"drive not ready");
-      anykey();
+    log(KLOG_LOG,0,"- scanning %s drive on %s...",drive_name[i],ctrl->pname);
+    sign("selecting driver:");
+    anykey();
+    if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"controller not ready");
+    outb(ctrl->base+REG_LDH,ldh_init(i));
+    if (!ataWaitFor(ctrl, STATUS_BSY,0)) errka(KERR_HARDWARE,"drive not ready");
+    anykey();
       
-      switch(_tellType(ctrl,i)) 
-	{
-	 case ATADEV_SATA:
-	   log(KLOG_WARNING,0,"SATA drive detected on %s %i.",ctrl->pname);
-	 case ATADEV_PATA:
-	   if (!ataIdentifyDrive(ctrl,i,&info)) {
-	      if (errno==KERR_HARDWARE) log(KLOG_LOG,0,"no such drive ?");
-	      nfo=NULL;
-	   } else {
-	      sign("- creating device info ...\n");
-	      anykey();
-	      if (!(nfo=ataCreateDeviceNfo(&info,ctrl,i))) 
-		errsign(0,"can't create info structure");
-	      break;
-	   }
-	   
-	 case ATADEV_SATAPI:
-	 case ATADEV_PATAPI:
-	   log(KLOG_WARNING,0,"ATAPI drive detected on %s %i",ctrl->pname,i);
-	   continue;
-	}
-      if (nfo) {
-	 ataRegister(kdset,drive_name[i],nfo);
-	 ataQueueSetup(nfo,ctrl);
+    switch(_tellType(ctrl,i)) {
+    case ATADEV_NODEVICE:
+      /* silently ignore if no device present */
+      kaStep("seems to be no device.",ctrl->pname,drive_name[i]);
+      continue;
+      //      
+    case ATADEV_SATA:
+      log(KLOG_WARNING,0,"SATA drive detected on %s:%s",ctrl->pname,drive_name[i]);
+    case ATADEV_PATA:
+      if (!ataIdentifyDrive(ctrl,i,&info)) {
+	if (errno==KERR_HARDWARE) log(KLOG_LOG,0,"no such drive ?");
+	nfo=NULL;
+      } else {
+	sign("- creating device info ...\n");
+	anykey();
+	if (!(nfo=ataCreateDeviceNfo(&info,ctrl,i))) 
+	  errsign(0,"can't create info structure");
+	break;
       }
       
-   }
-   sign("- all done\n");
-   anykey();
-   return intleave(SUCCESS);
+    case ATADEV_SATAPI:
+      case ATADEV_PATAPI:
+	log(KLOG_WARNING,0,"ATAPI drive detected on %s:%s",ctrl->pname,drive_name[i]);
+	continue;
+    default:
+      log(KLOG_DEBUG,0,"ignoring unknown device on %s:%s (%2x.%2x)",ctrl->pname,drive_name[i],  inb(ctrl->base + REG_CYL_LO), inb(ctrl->base + REG_CYL_HI));
+    }
+    if (nfo) {
+      ataRegister(kdset,drive_name[i],nfo);
+      ataQueueSetup(nfo,ctrl);
+    }
+    
+  }
+  sign("- all done\n");
+  anykey();
+  return intleave(SUCCESS);
 }
 
 extern ioAtaController ataPrimary;
@@ -383,6 +393,8 @@ kStatus init()
   ataBus=ioCreateBus("ata");
 
   ataQueueInit();
+  ataGetBusMaster(&ataPrimary, &ataSecondary);
+
   log(KLOG_DEBUG,0,"detecting ATA drives");
   sign("initializing...\n");
   anykey();
@@ -391,6 +403,8 @@ kStatus init()
   anykey();
   ok|=ataInitController(&ataSecondary);
   
+
+
   sign("all done\n");
   anykey();
   return intleave(ok);

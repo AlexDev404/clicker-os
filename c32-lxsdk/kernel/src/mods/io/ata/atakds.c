@@ -2,10 +2,12 @@
  ** Recognizers, etc. for ATA device and driver detection **
  **-------------------------------------------------------**
  ** Initial release : Pype, 29.05.03                      **
+ ** Last Change: Pype, 14.02.06 -- busmastering detection **
  ***********************************************************/
 @plugin "client.pl","symbols.pl","error.pl"
 client "sys.iobroker":manager as io;
 #include <api/ioman.sym>
+#include <api/pcicore.sym>
 #include <sys/display.h>
 #include <slang.h>
 #include <sys/io.h>
@@ -20,7 +22,7 @@ client "sys.iobroker":manager as io;
 #include <koLib/strbuff.h>
 #include <koLib/arrays.h>
 #include "ata.h"
-
+#include "pci.h" // for busmastering detection
 
 ioFeature _removable={
   mode:IOF_REQUEST, 
@@ -127,10 +129,13 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
       features=lCons(&_hasLBA,features);
       nfo->ldhDefault|=LDH_LBA;
     }
-    log(KLOG_DEBUG,0,"ATA ver %4x.%i infos @%x ext +%i, UDMA +%i",
-	info->ata_version_major, info->ata_version_minor, nfo->raw,
-	offsetof(typeof(*info),extensions), offsetof(typeof(*info),udma_mode));
-    log(KLOG_DEBUG,0,"extensions: %4x, UDMA mode %i",info->extensions, info->udma_mode);
+    /*    log(KLOG_DEBUG,0,"ATA ver %4x.%i infos @%x ext +%i, UDMA +%i",
+	  info->ata_version_major, info->ata_version_minor, nfo->raw,
+	  offsetof(typeof(*info),extensions), offsetof(typeof(*info),udma_mode));*/
+    log(KLOG_DEBUG,0,"ATA ver %4x.%i @%x: extensions: %4x, UDMA mode %i",
+	info->ata_version_major, info->ata_version_minor,nfo->raw,
+	info->extensions, info->udma_mode);
+    
     if ((info->extensions & ATAIDENT_HAS_UDMA_INFO) &&
 	info->udma_mode) {
       _hasUDMA.extra=info->udma_mode;
@@ -181,6 +186,52 @@ kdsNamer* ataRegisterFeatures() {
   
   return xleave(ioFeatures);
 }
+
+extern ioOwner ioAtaModule;
+
+//! locate the busmaster PCI device (if any) and add busmaster to controllers
+kStatus ataGetBusMaster(ioAtaController *prim, ioAtaController *secn)
+{
+  ioDeviceNfo* obj=NULL;
+  ioPciDeviceNfo* bmnfo=NULL;
+  byte type;
+  enter(DBINIT,"ata::getBusMaster");
+
+  obj=kdsLookup(NULL,"system.device.disk.pci.ide0",&type).ptr;
+  if (!obj || type!=KDS_OBJECT) errlog(KLOG_DEBUG,KERR_NOENT,"no disk.pci.ide0 device");
+  bmnfo=((ioDeviceNfo*)obj)->data;
+
+  log(KLOG_DEBUG,0,"busmaster device has ID=%i vendor=%4x product=%4x",
+      bmnfo->ID, bmnfo->vendor, bmnfo->device);
+
+  /* note: a device registered under "disk.pci.ide0" *is* of class
+   * 1 (pci disk) and subclass 1 (pci IDE disk), so we don't need to check this
+   * again
+   */
+  if (bmnfo->progIf & 0x80) {
+    static ioResource bm_bar;
+
+    /* make sure we have legacy interface. not ready for native mode. 
+     * see UltraDma for details (section Programming Interface Byte)
+     */
+    kaStep("pci.ide0 is busmaster capable (progif=%2x)",bmnfo->progIf);
+    if (bmnfo->progIf & 0x5) 
+      errka(KERR_HARDWARE,"pci.ide0 in unsupported native mode");
+    if (!makePciResource(&bmnfo->pci_id,PCICFG_BASEADDR4,&bm_bar,&ioAtaModule)
+	|| bm_bar.clss != IO_PORTS)
+      errka(KERR_HARDWARE,"cannot translate pci.ide0 BAR4 (%4x)",bmnfo->baseAddr4);
+    kaStep("pci.ide0 busmaster BAR at io %4x",bm_bar.req.ports.lo);
+    /* BM registers have 2 set of registers, 0..7 for primary channel and
+     * 8..F for secondary.
+     */
+    if (prim) prim->bm=bm_bar.req.ports.lo;
+    if (secn) secn->bm=bm_bar.req.ports.lo + 8;
+  } else errlog(KLOG_WARNING,KERR_HARDWARE,"pci.ide0 is not busmaster device.");
+  log(KLOG_DEBUG,0,"busmaster: %s@%4x, %s@%4x",
+      prim->pname, prim->bm, secn->pname, secn->bm);
+  return intleave(SUCCESS);
+}
+
 
 kStatus ataSetId(kdsRecognizer *oracle, kdsObject obj, int serial)
 {

@@ -344,9 +344,9 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   static ioFeature device=  {mode:IOF_PROVIDE,description:"Device ID",extra:5};
   static ioFeature devclass={mode:IOF_REQUEST,description:"Device class",extra:5};
 
-
+  /*                      '0....5....10.." */
   static char vendorid[]= "pcivendor-xxxx";
-  static char deviceid[]= "pci--xxxx-xxxx";
+  static char deviceid[]= "pci-vxxxxpxxxx";
   char *classname = NULL;
   char *devname   = NULL;
   //  unsigned class ;
@@ -358,8 +358,7 @@ void registerPciDevice(ioPciDeviceNfo *pci_nfo)
   features=lCons(&vendor,features);
 
   /* device id is pointless without vendor id */
-  kprints(deviceid+5,4,"%4x",pci_nfo->vendor);
-  kprints(deviceid+10,4,"%4x",pci_nfo->device) ;
+  kprints(deviceid,sizeof(deviceid),"pci-v%4xp%4x",pci_nfo->vendor,pci_nfo->device);
   device.serial=kdsRegister(ioFeatures,deviceid,KDS_REUSE|KSERIAL());
   features=lCons(&device,features);
 

@@ -143,4 +143,16 @@ kStatus pciReadCfgDword(pciConfigCmd *cmd, unsigned reg, dword* val);
 kStatus pciWriteCfgByte(pciConfigCmd *cmd, unsigned reg, byte val);
 kStatus pciWriteCfgWord(pciConfigCmd *cmd, unsigned reg, word val);
 kStatus pciWriteCfgDword(pciConfigCmd *cmd, unsigned reg, dword val);
+
+//! converts a BAR into a ioResource. 
+/*! \cmd: a ioPciDeviceNfo->pci_id indicating bus, device and function to probe
+ * \reg: one of the PCICFG_BASEADDR* values with the BAR to probe
+ * \resource: the ioResource structure to be filled
+ * \owner: the ioOwner that will receive the resource.
+ *
+ * note that the ioResource simply points to ioOwner after this: it
+ * doesn't get automatically registered anywhere.
+ */
+kStatus makePciResource(pciConfigCmd *cmd,unsigned reg, ioResource* resource,
+		ioOwner* owner);
 #endif

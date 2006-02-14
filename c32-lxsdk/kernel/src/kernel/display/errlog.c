@@ -45,7 +45,7 @@ char *logClass[]={
   "\x2\x8f""SEVERE ERROR: \x2\x7",
   "\x2\x8f""SECURE GUARD: \x2\x7",
   "\x2\x0f""ERROR: \x2\x7",
-  "Warning: ",
+  "\x2\x0e""Warning: \x2\x7",
   "",
   "\x2\x08",
   "\x2\x08",

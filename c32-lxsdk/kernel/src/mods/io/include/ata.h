@@ -212,6 +212,9 @@ typedef struct ioAtaController {
   ioDiskList pending; //!< the other requests.
   char *pname; //!< identifies the controller within KDS.
   io_port base; //!< base address to access this controller
+  io_port bm;   //!< busmastering port;
+  io_port bmprd;//!< busmastering PRD (different for channel 1 & 2)
+
   kMutex lock;  //!< ?? lock access to the whole controller, but why ??
 
   byte timeout; //!< used to get notified from time outs ...

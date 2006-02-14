@@ -320,8 +320,10 @@ group "ksyms.thread" {
 	  me->quantum=1;
 	  me->curr=haltTask;
 	  sign("oops. no successor !?\n");
+#ifdef __PARANOIA__
 	  if(old!=haltTask) log(KLOG_DEBUG,0,"entering idle state (%i:%x,%x)",
 				old->schedvars[0],me->queue,me->urg);
+#endif
 	  if(!haltTask) fatal("cannot enter idle state yet (no haltTask defined)");
 	}
 	me->curr->stat=(me->curr->stat&~KT_STATEMASK)|KT_RUNNING;
