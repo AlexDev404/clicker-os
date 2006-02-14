@@ -27,7 +27,7 @@ client "dev.disk":schedule as ioq;
 @driver {
   bus: "ata";
   request: "ataLBA";
-  provide: "devDISK";
+  provide: "devDISK","atadevice";
 }
 
 

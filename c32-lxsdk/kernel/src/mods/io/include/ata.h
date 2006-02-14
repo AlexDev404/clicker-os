@@ -129,7 +129,6 @@ enum {
   ATACAP_DMA=256,
   ATACAP_LBA=512,
   ATACAP_IORDY=2048,
-  
 };
 
 
@@ -180,6 +179,44 @@ struct ataIdentify
   short subsets[6]; /* 82..87 : what feature command set are available. */
   short udma_mode; /* 88 */
   short _pad[256-89];	  /* don't need this stuff for now */
+};
+
+//! result structure for the ATAPI_IDENTIFY command
+/*! this is how the data are structured in the "virtual sector" returned
+ *  when we call ATA_IDENTIFY command. If it don't please you, complain
+ *  to the hdd manufacturers :)
+ *
+ *  for more information, refer to section 8.15 (ATA IDENTIFY command), table
+ * 27 of http://www.t13.org/docs2002/d1410r3b.pdf (ATA/ATAPI-6)
+ */
+struct atapiIdentify
+{
+  short config;		/* device identification */
+  short _reserved_1[9];
+  char serial[20];		/* 10-19: serial number */
+  int :16;
+  int :16;
+  int :16;
+  char firmware[8];
+  char model[40];
+  short _reserved_47;
+  short _reserved_48;
+  short capabilities; /* same as ATA applies */
+  short _reserved_50;
+  short _obsolete_51; /* old PIO */
+  short _obsolete_52; /* old DMA */
+  short extensions; //!< 53: tells which extensions of ATA_IDENTIFY are valid.
+  short reserved[9];
+  short mword_dma;   /* 63: selected and supported modes for multi-word DMA */
+  short pio_modes;   /* 64: number of the highest PIO mode supported. */
+  short _pad0[15];
+  short ata_version_major; /* 80 */
+  short ata_version_minor; /* 81 */
+  short subsets[6]; /* 82..87 : what feature command set are available. */
+  short udma_mode; /* 88 */
+  short _pad1[127-89];	  /* don't need this stuff for now */
+  short rem_media; /* 127: removable media notification */
+  short _pad2[128];
 };
 
 

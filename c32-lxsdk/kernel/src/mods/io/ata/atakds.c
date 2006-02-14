@@ -24,6 +24,21 @@ client "sys.iobroker":manager as io;
 #include "ata.h"
 #include "pci.h" // for busmastering detection
 
+ioFeature _isATAPI12={
+  mode:IOF_REQUEST,
+  description: "ATAPI, 12 bytes command"
+};
+
+ioFeature _isATAPI16={
+  mode:IOF_REQUEST,
+  description: "ATAPI, 16 bytes command"
+};
+
+ioFeature _isATA={
+  mode:IOF_REQUEST,
+  description: "regular ATA device"
+};
+
 ioFeature _removable={
   mode:IOF_REQUEST, 
   description:"removable media"
@@ -119,7 +134,7 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
   nfo->geo->max_sectors=info->mult_support;
 
   {
-    koList *features=NULL;
+    koList *features=lCons(&_isATA,NULL);
 
     if (info->config & ATACONFIG_REMOVABLE) 
       features=lCons(&_removable,features);
@@ -129,9 +144,89 @@ ioAtaDeviceNfo* ataCreateDeviceNfo(struct ataIdentify *info,
       features=lCons(&_hasLBA,features);
       nfo->ldhDefault|=LDH_LBA;
     }
-    /*    log(KLOG_DEBUG,0,"ATA ver %4x.%i infos @%x ext +%i, UDMA +%i",
-	  info->ata_version_major, info->ata_version_minor, nfo->raw,
-	  offsetof(typeof(*info),extensions), offsetof(typeof(*info),udma_mode));*/
+    log(KLOG_DEBUG,0,"ATA ver %4x.%i @%x: extensions: %4x, UDMA mode %i",
+	info->ata_version_major, info->ata_version_minor,nfo->raw,
+	info->extensions, info->udma_mode);
+    
+    if ((info->extensions & ATAIDENT_HAS_UDMA_INFO) &&
+	info->udma_mode) {
+      _hasUDMA.extra=info->udma_mode;
+      features=lCons(&_hasUDMA,features);
+    }
+    sign("features list ready.\n");
+    anykey(); 
+    {
+      char *name=kalloc(KMEM_KERNEL,9);
+      if (name) {
+	int l=strlen(ctrl->pname);
+	if (l>7) l=7;
+	memcpy(name,ctrl->pname,l);
+	name[l]=drive?'s':'m';
+	name[l+1]=0;
+      } else name="<noname>";
+      nfo->parent=ioAddDevice("ata",name,nfo,features);
+    }
+    sign("done\n");
+  }
+  sign("device ready");
+  anykey();
+  return xleave(nfo);
+}
+
+
+
+
+ioAtaDeviceNfo* atapiCreateDeviceNfo(struct atapiIdentify *info, 
+				   ioAtaController *ctrl, int drive) 
+{
+  ioAtaDeviceNfo* nfo=NULL;
+
+  enter(DBIO,"ataDeviceNfo::ataDeviceNfo");
+  nfo=kalloc(KMEM_USER,sizeof(ioAtaDeviceNfo)+
+	     sizeof(ioAtaGeometry)+ATA_NFO_MODEL_SIZE+
+	     ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE+
+	     SECTOR_SIZE);
+  
+  if (!nfo) return xleave(NULL);
+  sign("- initializing ataDeviceNfo structure @ %x\n",nfo);
+  anykey();
+  sign("- device info created (empty) @ %x\n",nfo);
+  memset(nfo,0,sizeof(ioAtaDeviceNfo));
+
+  *nfo=(ioAtaDeviceNfo){
+    ID:0, mode:ATA_PHYSICAL_DEVICE,
+    serial:(char*)(nfo+1),
+    firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
+    model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
+    geo:(ioAtaGeometry*)(((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+
+			 ATA_NFO_FIRMWARE_SIZE+ATA_NFO_MODEL_SIZE),
+  };
+  nfo->raw=(struct ataIdentify*)(nfo->geo+1);
+  memcpy(nfo->raw,info,sizeof(struct ataIdentify));
+  sign("- copying ASCII info\n");
+  anykey();
+  
+  _strswapb(nfo->serial, info->serial, ATA_NFO_SERIAL_SIZE);
+  _strswapb(nfo->model, info->model, ATA_NFO_MODEL_SIZE);
+  _strswapb(nfo->firmware, info->firmware, ATA_NFO_MODEL_SIZE);
+  
+  sign("creating ioDeviceNfo structure...\n");
+  anykey();
+  
+  nfo->ldhDefault=ldh_init(drive);
+  //  nfo->geo->max_sectors=info->mult_support;
+  
+  {
+    koList *features=lCons((info->config&1)?&_isATAPI16:&_isATAPI12,NULL);
+    
+    if (info->config & ATACONFIG_REMOVABLE) 
+      features=lCons(&_removable,features);
+    if (info->capabilities & ATACAP_IORDY)
+      features=lCons(&_hasIORDY,features);
+    if (info->capabilities & ATACAP_LBA) {
+      features=lCons(&_hasLBA,features);
+      nfo->ldhDefault|=LDH_LBA;
+    }
     log(KLOG_DEBUG,0,"ATA ver %4x.%i @%x: extensions: %4x, UDMA mode %i",
 	info->ata_version_major, info->ata_version_minor,nfo->raw,
 	info->extensions, info->udma_mode);
@@ -183,7 +278,10 @@ kdsNamer* ataRegisterFeatures() {
   _hasLBA.serial=    kdsRegister(ioFeatures,"ataLBA",KDS_REUSE|KSERIAL());
   _hasLBA.extra=32;
   _hasUDMA.serial=   kdsRegister(ioFeatures,"ataUDMA",KDS_REUSE|KSERIAL());
-  
+  _isATA.serial=     kdsRegister(ioFeatures,"atadevice",KDS_REUSE|KSERIAL());
+  _isATAPI12.serial= kdsRegister(ioFeatures,"ATAPI-12",KDS_REUSE|KSERIAL());
+  _isATAPI16.serial= kdsRegister(ioFeatures,"ATAPI-16",KDS_REUSE|KSERIAL());
+
   return xleave(ioFeatures);
 }
 

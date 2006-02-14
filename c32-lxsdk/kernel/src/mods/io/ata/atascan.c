@@ -95,7 +95,6 @@ void _printable_status(byte status, char *target)
  */
 static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
 {
-  //  ioAtaController *ctrl=c;
   ioAtaNoticeRequest *r=(ioAtaNoticeRequest*) rq;
   enter(DBIO|DBSYNC,"atascan::identified");
   kpSend2(r->header.replyport,HDD_COMPLETED,r->command, stat);
@@ -115,7 +114,7 @@ static diskHandleStatus _identified(void *c, ioDiskRequest *rq, byte stat)
  *  3. Send the command byte to the drive and wait for one event to occur
  */
 kStatus ataIdentifyDrive(ioAtaController *ctrl, 
-			 int drive, struct ataIdentify *info)
+			 int drive, struct ataIdentify *info, int isPacket)
 {
   timeID notifier;
 
@@ -148,10 +147,13 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
   kSysLock(&ctrl->lock);
   // XXX: a bit hackish because we know the service isn't running yet.
   ctrl->pending.request=(ioDiskRequest*)rq;
-  outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
-  
-  kaStep("sent ATA_IDENTIFY command to %s %s",ctrl->pname,
-	 drive_name[drive]);
+  if (!isPacket) {
+    outb(ctrl->base+REG_COMMAND,ATA_IDENTIFY);
+    kaStep("sent ATA_IDENTIFY command to %s %s",ctrl->pname,drive_name[drive]);
+  } else {
+    outb(ctrl->base+REG_COMMAND,ATAPI_IDENTIFY);
+    kaStep("sent ATAPI_IDENTIFY cmd to %s %s",ctrl->pname,drive_name[drive]);
+  }
 
   notifier=tiwSetAfter(ATA_STATUS_WAITTIME,port);
   sign("waiting for a message");
@@ -168,7 +170,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
 
     byte status=inb(ctrl->base+REG_STATUS);
 
-    kaStep("ATA_IDENTIFY completed with status %1x",status);
+    kaStep("IDENTIFY completed with status %1x",status);
 
     if ((status&STATUS_BSY) || !(status&STATUS_RDY) || (status&STATUS_ERR))
       errka(KERR_HARDWARE,"ATA has bad status (no controller ?)");
@@ -180,7 +182,7 @@ kStatus ataIdentifyDrive(ioAtaController *ctrl,
     anykey();
     return intleave(SUCCESS);
   } else {
-    errka(KERR_HARDWARE,"ATA_IDENTIFY FAILED with message %i (err=%i)",
+    errka(KERR_HARDWARE,"IDENTIFY FAILED with message %i (err=%i)",
 	  msg.code, errno);
   }
   return intleave(FAIL);
@@ -342,7 +344,7 @@ kStatus ataInitController(ioAtaController *ctrl)
     case ATADEV_SATA:
       log(KLOG_WARNING,0,"SATA drive detected on %s:%s",ctrl->pname,drive_name[i]);
     case ATADEV_PATA:
-      if (!ataIdentifyDrive(ctrl,i,&info)) {
+      if (!ataIdentifyDrive(ctrl,i,&info,0)) {
 	if (errno==KERR_HARDWARE) log(KLOG_LOG,0,"no such drive ?");
 	nfo=NULL;
       } else {
@@ -354,9 +356,14 @@ kStatus ataInitController(ioAtaController *ctrl)
       }
       
     case ATADEV_SATAPI:
-      case ATADEV_PATAPI:
-	log(KLOG_WARNING,0,"ATAPI drive detected on %s:%s",ctrl->pname,drive_name[i]);
-	continue;
+    case ATADEV_PATAPI:
+      log(KLOG_WARNING,0,"(xp) ATAPI drive detected on %s:%s",ctrl->pname,drive_name[i]);
+      if (!ataIdentifyDrive(ctrl,i,&info,1))
+	log(KLOG_LOG,0,"errno = %x - ATAPI identify failed");
+      else {
+	nfo=atapiCreateDeviceNfo(&info,ctrl,i);
+      }
+      break;
     default:
       log(KLOG_DEBUG,0,"ignoring unknown device on %s:%s (%2x.%2x)",ctrl->pname,drive_name[i],  inb(ctrl->base + REG_CYL_LO), inb(ctrl->base + REG_CYL_HI));
     }
