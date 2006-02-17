@@ -18,11 +18,31 @@
 #define OPEN 1
 #define THISPROCESS 0
 #define newKSRV(itfname, prefs) syscall4(THISPROCESS,OPEN, WORD("KSRV"),STR(itfname),prefs)
+
 #define newKNAM(where) syscall3(THISPROCESS,OPEN,WORD("KNAM"),STR(where))
+#define KNAMlookup(resource,name,type,value) asm volatile("int $0x31":"=a"(type),"=b"(value):"0"(resource+0x10000),"1"(name),"c"(sizeof(name)))
+
 #define newPort() syscall1(THISPROCESS,OPEN,WORD("port"))
 #define PORT_GETID 1
 #define portID(resource) syscall1(resource,PORT_GETID,0)
+#define PORTrecv4(resource,_code,_d0,_d1,_d2) asm volatile("int $0x31":"=a"(_d2),"=b"(_code),"=d"(_d0),"=c"(_d1):"0"(resource+0x20000))
+
+
+
 #define newReaderStream(winsize, poolsize, id) syscall5(0,OPEN,WORD("STRM"),winsize,poolsize, 1, id)
+
+
+unsigned char* set_video_mode(unsigned videomode);
+unsigned get_screen(struct screen_ops** scrn);
+
+void dump_buttons(struct screen_ops* screen, unsigned char *vram, unsigned pixwidth, unsigned pitch,
+		  unsigned code, unsigned extra, unsigned d0, unsigned d1);
+void fill_background(unsigned char *vr, unsigned pixwidth, unsigned pitch,
+		     unsigned x0,unsigned y0, unsigned x1,unsigned y1);
+void wait_mouse_button(unsigned mportrest);
+unsigned mouse_setup(unsigned mportres, unsigned mousesvc);
+
+
 
 
 typedef unsigned khandle;
@@ -30,14 +50,20 @@ typedef unsigned khandle;
 khandle video, mouse, modes, mportres, logportres, logstream, test;
 unsigned videomode;
 
+extern struct screen_ops Screen24, Screen32;
+
+
+
+/** THE PROGRAM PROPER **/
+/** This *must* be linked at offset 0 with the current toolchain. */
+
 void init()
 {
   unsigned mport;
-  unsigned char *vram=(unsigned char*)0xcafebabe;
-  unsigned row,col;
+  unsigned char *vram=(unsigned char*)0xcafebabe, *tvram;
+  //  unsigned row,col;
   static unsigned videomode=0;
   unsigned pixwidth, pitch;
-  extern struct screen_ops Screen24, Screen32;
   struct screen_ops *screen;
 
   video=newKSRV("dev.display:modes",1);
@@ -52,38 +78,23 @@ void init()
 
   if (!video || !mouse || !modes) *((unsigned*)0xdeadbeaf)=1;
 
-  /** asks for the port id under the given 'port' resource */
-  mport=portID(mportres);
-
 
   /** attempt to get the video mode for '800x600x24' or '800x600x32' using
    *  lookup into "vga0.config.modes"
    */
-  {
-    unsigned success;
-    asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-		 "0"(modes+0x10000),"1"("800x600x24-col"),"c"(sizeof("800x600x24-col")));
-    if (success) screen=&Screen24;
-    else {
-      asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-		   "0"(modes+0x10000),"1"("800x600x32-col"),"c"(sizeof("800x600x32-col")));
-      if (success) screen=&Screen32;
-    }
-  }
+  videomode = get_screen(&screen);
+  
+  mport = mouse_setup(mportres,mouse);
 
-
-  /** tell the pointing device to forward messages to the mouse port. */
-  {
-    struct dev__input_events_listen_msg m={
-      dev:1,
-      port:mport,
-    };
-    syscall2(mouse, __DEV__INPUT_EVENTS_LISTEN, (unsigned) &m, sizeof(m));
-  }
+  /** set text mode, don't trash video memory and capture address 
+   ** this will be useful to render the 'ESSUI' consoles on the new
+   ** screen for temporary debugging purposes
+   */
+  tvram = set_video_mode(0x8000|3);
+  
 
  /** ask for stream's port id and add it to the list of ports watched 
-   *  by mportres ... */
-
+  *  by mportres ... */
   {
     unsigned stream_port_id=syscall0(logstream,0);
     syscall1(mportres,3,stream_port_id);
@@ -92,53 +103,22 @@ void init()
   /** and now, issue the "uname" command to receive data on the logstream :) */
   syscall1(test,4,logstream);
 
-
-  {
-    unsigned code,time,d0,d1;
-    /* wait for a mouse event before we switch mode ... */
-    while (!(code==1 && d0==4))
-      //sysrecv4(mport,&code,&time,&d0,&d1);
-
-      /* re-writing 'recv' using the SystemResource" interface. */
-      asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(time),"=c"(d0):
-		   "0"(mportres+0x20000));
-    
-  }
-
-
-  {
-    struct dev__display_modes_setMode_msg m={
-      mode:videomode
-    };
-    if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (unsigned)&m, sizeof(m))==KDSE_OK)
-      vram=m.vram;
-  }
-  if (!video) *((unsigned*)0xdeadbeaf)=2;
-
+  wait_mouse_button(mportres);
+  vram = set_video_mode(videomode);
 
   /* fill screen with raster ... */  
   if (screen==&Screen24) {
-    unsigned char *vr=vram;
+//    unsigned char *vr=vram;
     pixwidth=3;
     pitch=2400;
-    for (row=0;row<600;row++) {
-      for (col=0;col<800;col++,vr+=pixwidth) {
-	vr[0]=255;
-	vr[1]=(row+col)/12;
-	vr[2]=44+row/22;
-      }
-    }
+    
+    fill_background(vram,3,2400,0,0,800,600);
   } else {
     unsigned char *vr=vram;
     pixwidth=4;
     pitch=3200;
-    for (row=0;row<600;row++) {
-      for (col=0;col<800;col++,vr+=pixwidth) {
-	vr[0]=255;
-	vr[1]=(row+col)/12;
-	vr[2]=44+row/22;
-      }
-    }
+
+    fill_background(vram,4,3200,0,0,800,600);
   }
 
   screen->fillrect(vram,0,0,0,8,8);
@@ -148,28 +128,17 @@ void init()
     int x=400,y=300;
     for(i=0;;i++) {
       int code,d0,d1,extra;
-      unsigned char c;
+//      unsigned char c;
 //      sysrecv4(mport,&code,&extra,&d0,&d1);
-      asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(extra),"=c"(d0):
-		   "0"(mportres+0x20000));
+/*      asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(extra),"=c"(d0):
+		   "0"(mportres+0x20000));*/
+      PORTrecv4(mportres,code,extra,d0,d1);
 
       if (code==2) {
 	x+=d0; y-=d1;
       } 
 
-      c=(code&128)?127:255;
-      screen->fillrect(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0,8,8);
-      
-      c=(d0&128)?127:255;
-      screen->fillrect(vram+16*pixwidth,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
-      
-      c=(d1&128)?127:255;
-      screen->fillrect(vram+32*pixwidth,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
-
-      c=(extra&128)?127:255;
-      screen->fillrect(vram+48*pixwidth,(extra&4)?c:0,
-		  (extra&2)?c:0,
-		  (extra&1)?c:0,8,8);
+      dump_buttons(screen,vram,pixwidth,pitch,code,extra,d0,d1);
       
       if (x<0) x=0;
       if (x>800) x=800;
@@ -179,3 +148,107 @@ void init()
     }
   }
 }
+
+
+unsigned get_screen(struct screen_ops** scrn)
+{
+  unsigned success;
+  unsigned videomode;
+  /*    asm volatile("int $0x31":"=a"(success),"=b"(videomode):
+	"0"(modes+0x10000),"1"("800x600x24-col"),"c"(sizeof("800x600x24-col")));
+  */
+  KNAMlookup(modes,"800x600x24-col",success,videomode);
+  if (success) *scrn=&Screen24;
+  else {
+    /*      asm volatile("int $0x31":"=a"(success),"=b"(videomode):
+	    "0"(modes+0x10000),"1"("800x600x32-col"),"c"(sizeof("800x600x32-col")));*/
+    KNAMlookup(modes,"800x600x32-col",success,videomode);
+    
+    if (success) *scrn=&Screen32;
+  }
+  return videomode;
+}
+
+unsigned char* set_video_mode(unsigned videomode)
+{
+  unsigned char *vram=(unsigned char*)0xcafebabe;
+  struct dev__display_modes_setMode_msg m={
+    mode:videomode
+  };
+  if (syscall2(video,__DEV__DISPLAY_MODES_SETMODE, (unsigned)&m, sizeof(m))==KDSE_OK)
+    vram=m.vram;
+  if (!video) *((unsigned*)0xdeadbeaf)=2;
+  return vram;
+}
+
+
+unsigned mouse_setup(unsigned mportres, unsigned mousesvc)
+{
+  /** asks for the port id under the given 'port' resource */
+  unsigned mport=portID(mportres);
+  
+  /** tell the pointing device to forward messages to the mouse port. */
+  struct dev__input_events_listen_msg m={
+    dev:1,
+    port:mport,
+  };
+  syscall2(mousesvc, __DEV__INPUT_EVENTS_LISTEN, (unsigned) &m, sizeof(m));
+  return mport;
+}
+
+
+
+void wait_mouse_button(unsigned mportrest)
+{
+  unsigned code,time,d0,d1;
+  /* wait for a mouse event before we switch mode ... */
+  while (!(code==1 && d0==4))
+    PORTrecv4(mportres,code,time,d0,d1);
+
+  //sysrecv4(mport,&code,&time,&d0,&d1);
+  
+  /* re-writing 'recv' using the SystemResource" interface. */
+  /*asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(time),"=c"(d0):
+    "0"(mportres+0x20000));*/
+}
+
+// pitch is the amount of _bytes_ per row
+// pixwidth is the amount of bytes per pixel.
+
+
+
+void fill_background(unsigned char *vr, unsigned pixwidth, unsigned pitch,
+		     unsigned x0,unsigned y0, unsigned x1,unsigned y1)
+{
+  unsigned adjust = ((x1-x0)*pixwidth - pitch);
+  unsigned row, col;
+  vr = vr + y0*pitch + x0*pixwidth;
+
+  for (row=y0;row<y1;row++) {
+    for (col=x0;col<800;col++,vr+=pixwidth) {
+      vr[0]=255;                // Blue
+      vr[1]=(row+col)/12;       // Green?
+      vr[2]=44+row/22;          // Red ?
+    }
+  }
+}
+
+void dump_buttons(struct screen_ops* screen, unsigned char *vram, unsigned pixwidth, unsigned pitch,
+		  unsigned code, unsigned extra, unsigned d0, unsigned d1)
+{
+  unsigned c;
+  c=(code&128)?127:255;
+  screen->fillrect(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0,8,8);
+  
+  c=(d0&128)?127:255;
+  screen->fillrect(vram+16*pixwidth,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
+  
+  c=(d1&128)?127:255;
+  screen->fillrect(vram+32*pixwidth,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
+  
+  c=(extra&128)?127:255;
+  screen->fillrect(vram+48*pixwidth,(extra&4)?c:0,
+		   (extra&2)?c:0,
+		   (extra&1)?c:0,8,8);
+}
+
