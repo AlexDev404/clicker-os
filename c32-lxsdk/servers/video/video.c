@@ -25,7 +25,7 @@
 #define newPort() syscall1(THISPROCESS,OPEN,WORD("port"))
 #define PORT_GETID 1
 #define portID(resource) syscall1(resource,PORT_GETID,0)
-#define PORTrecv4(resource,_code,_d0,_d1,_d2) asm volatile("int $0x31":"=a"(_d2),"=b"(_code),"=d"(_d0),"=c"(_d1):"0"(resource+0x20000))
+#define PORTrecv4(resource,_code,_ex,_d0,_d1) asm volatile("int $0x31":"=a"(_d1),"=b"(_code),"=d"(_ex),"=c"(_d0):"0"(resource+0x20000):"%edi")
 
 
 
@@ -53,6 +53,7 @@ unsigned videomode;
 extern struct screen_ops Screen24, Screen32;
 
 
+extern cfont embedded;
 
 /** THE PROGRAM PROPER **/
 /** This *must* be linked at offset 0 with the current toolchain. */
@@ -135,16 +136,26 @@ void init()
       PORTrecv4(mportres,code,extra,d0,d1);
 
       if (code==2) {
+	fill_background(vram,pixwidth,pitch,x,y,x+8,y+8);
 	x+=d0; y-=d1;
-      } 
 
-      dump_buttons(screen,vram,pixwidth,pitch,code,extra,d0,d1);
-      
-      if (x<0) x=0;
-      if (x>800) x=800;
-      if (y<0) y=0;
-      if (y>600) y=600;
-      screen->fillrect(vram+x*pixwidth+y*pitch,255,i&255,i&255,8,8);
+	if (x<0) x=0;
+	if (x>800) x=800;
+	if (y<0) y=0;
+	if (y>600) y=600;
+	screen->fillrect(vram+x*pixwidth+y*pitch,255,i&255,i&255,8,8);
+      } else {
+	unsigned r,c;
+	unsigned char *tv=tvram+0x2000;
+	dump_buttons(screen,vram,pixwidth,pitch,code,extra,d0,d1);
+	for (r=0;r<25;r++) {
+	  for (c=0;c<80;c++) {
+	    
+	    screen->drawchar(vram+600*pixwidth,vram,600+c*8,300+r*8,&embedded,*tv);
+	    tv+=2;
+	  }
+	}
+      }
     }
   }
 }
@@ -220,16 +231,17 @@ void wait_mouse_button(unsigned mportrest)
 void fill_background(unsigned char *vr, unsigned pixwidth, unsigned pitch,
 		     unsigned x0,unsigned y0, unsigned x1,unsigned y1)
 {
-  unsigned adjust = ((x1-x0)*pixwidth - pitch);
+  unsigned adjust = pitch - ((x1-x0)*pixwidth);
   unsigned row, col;
   vr = vr + y0*pitch + x0*pixwidth;
 
   for (row=y0;row<y1;row++) {
-    for (col=x0;col<800;col++,vr+=pixwidth) {
+    for (col=x0;col<x1;col++,vr+=pixwidth) {
       vr[0]=255;                // Blue
       vr[1]=(row+col)/12;       // Green?
       vr[2]=44+row/22;          // Red ?
     }
+    vr += adjust;
   }
 }
 

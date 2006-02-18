@@ -184,7 +184,7 @@ kStatus st1init(struct kMsg *m)
 
     if (strm) box=((struct __kr_kernelStream_private*)strm->descr)->box;
     else errka(0,"didn't retrieved the 'STRM' resource to attach to");
-    if (!(win=ksCreateWindow(2)))
+    if (!(win=ksCreateWindow(2,KS_KERNELOWNED)))
       errka(0,"couldn't create kernel-side window");
 
     sign("attaching window@%x to box@%x\n",win, box);

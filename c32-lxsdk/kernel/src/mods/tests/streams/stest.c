@@ -32,8 +32,8 @@ kStatus init()
 
   kSetAction(&streams_test, "kernel streams test");
   box=ksCreateBox(10);
-  rwin=ksCreateWindow(4);
-  swin=ksCreateWindow(4);
+  rwin=ksCreateWindow(4,KS_KERNELOWNED);
+  swin=ksCreateWindow(4,KS_KERNELOWNED);
   kaStep("windows at %x(r) and %x(s)",rwin->vaddr,swin->vaddr);
 
   if (!box || !rwin || !swin) errkancel(0,"couldn't create a box");

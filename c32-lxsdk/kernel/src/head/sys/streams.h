@@ -34,6 +34,10 @@ enum ksModes {
     KS_INVALID=3,
 };
 
+enum ksOwner {
+  KS_KERNELOWNED,
+  KS_USEROWNED,
+};
 
 
 //! the emitter box
@@ -64,6 +68,7 @@ typedef struct ksWin {
   vaddr_t vaddr;    //!< where in this address space does the writing window stand
   unsigned size;    //!< how much pages do we have in the window
   unsigned mapped;     //!< and how much are currently valid.
+  pgAttributes pgattr;
 } ksWin;
 
 int ksCheck  (ksBox *box, ksWin *rwin, mmPages_t nb);
@@ -73,7 +78,7 @@ kStatus  ksSubmit (ksBox *box, ksWin *swin, mmPages_t nb);
 int ksPrepare(ksBox *box, ksWin *swin, mmPages_t advance, mmPages_t nb);
 
 ksBox* ksCreateBox(mmPages_t poolsize);
-ksWin* ksCreateWindow(mmPages_t winsize);
+ksWin* ksCreateWindow(mmPages_t winsize, enum ksOwner);
 kStatus ksAttachReader(ksWin* win, ksBox *box,kPort port);
 kStatus ksAttachWriter(ksWin* win, ksBox *box,kPort port);
 

@@ -87,7 +87,7 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
 	 box->swrite,box->swrite+win->mapped,box->size);
     /* the whole window use contiguous page numbers in the box */
     ok=pgSetMap(win->vaddr, win->vaddr + win->mapped*PG_SIZE,
-		pl, PGMAP_READWRITE);
+		pl, win->pgattr/*PGMAP_READWRITE*/);
   } else {
     unsigned split = box->size - box->swrite;
     PGLOCALTABLE(plhi,split,box->pages+box->swrite);
@@ -97,9 +97,9 @@ static kStatus _map_wwindow(ksBox *box, ksWin *win)
     sign("\nplhi#%i pages, pllo#%i",pgListCount(plhi), pgListCount(pllo));
     /* we have to wrap around the array border */
     ok=pgSetMap(win->vaddr, win->vaddr + split*PG_SIZE, 
-		plhi, PGMAP_READWRITE) 
+		plhi, win->pgattr/*PGMAP_READWRITE*/) 
       &&   pgSetMap(win->vaddr + split*PG_SIZE, win->vaddr+ win->mapped*PG_SIZE,
-		    pllo, PGMAP_READWRITE);
+		    pllo, win->pgattr/*PGMAP_READWRITE*/);
   }
   pgUnlockMap();
   if (ok) sign("ok\n"); else sign("oops\n");
@@ -394,15 +394,17 @@ group "ksyms.events" {
 
   /*! create a new virtual area for a window and return a ksWin
    *  to that area.
+   *  \param user: set this to true if window is for userspace.
    */
-  ksWin* public ksCreateWindow(mmPages_t size)
+  ksWin* public ksCreateWindow(mmPages_t size, unsigned user)
     {
       static moObject mo={&moStreamWindowClass};
       ksWin *win=kalloc(KMEM_USER,sizeof(*win));
+      moObject *pool=user?getSysGlocals()->thread->pnfo->userSpace:NULL;
       pgAreaInfo *area;
       enter(DBINIT,"kstream::createwin");
       if (!win) errka(KERR_INTERNAL,"cannot alloc ksWin");
-      area=pgaAlloc(NULL,size*PG_SIZE,NULL,&mo);
+      area=pgaAlloc(NULL,size*PG_SIZE,pool,&mo);
       if (!area) {
 	kfree(win); 
 	errka(KERR_PARAM,"cannot find %i-pages area",size);
@@ -412,6 +414,7 @@ group "ksyms.events" {
       win->mapped=0;
       win->owner=getSysGlocals()->thread->pnfo;
       win->pages=NULL;
+      win->pgattr=user?PGMAP_READWRITE:PGMAP_SYSTEM;
       return xleave(win);
     }
 
