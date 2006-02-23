@@ -184,13 +184,13 @@ kStatus st1init(struct kMsg *m)
 
     if (strm) box=((struct __kr_kernelStream_private*)strm->descr)->box;
     else errka(0,"didn't retrieved the 'STRM' resource to attach to");
-    if (!(win=ksCreateWindow(2,KS_KERNELOWNED)))
+    if (!(win=ksCreateWindow(3,KS_KERNELOWNED)))
       errka(0,"couldn't create kernel-side window");
 
     sign("attaching window@%x to box@%x\n",win, box);
     if (!ksAttachWriter(win,box,NIL_KPORT))
       errka(0,"couldn't attach kernel-side window");
-    if (ksPrepare(box, win,0,2)!=2)
+    if (ksPrepare(box, win,0,1)!=1)
       errka(0,"couldn't prepare kernel-side window");
     
     /** we now have stream buffer prepared at ksWin->vaddr.
@@ -207,12 +207,20 @@ kStatus st1init(struct kMsg *m)
 	      kdsLookup(NULL,"system.version",NULL).i,
 	      kdsLookup(NULL,"system.evolution",NULL).i,
 	      kdsLookup(NULL,"system.release",NULL).i);
-      if (!(ksSubmit(box,win,(mlen/PG_SIZE)+1)))
+      if (!(ksSubmit(box,win,1)))
 	errka(0,"unable to submit message");
       if (!(kpSend1(box->receiver,0 /* DATA SENT */, mlen)))
 	errka(0,"unable to send lenght to port");
     }
-    
+
+    // hehe ... en remappant 0xbA000 et 0xbb000 sur mes pages,
+    // le programme aura acc,Ah(Bs ,A`(B tout ce qui est ,Ai(Bcrit sur log
+    // et showinfo :P
+    win->vaddr=0xba000;
+    ksPrepare(box,win,1,2);
+    memset(a2l(win->vaddr),0,2*PG_SIZE);
+    ksSubmit(box,win,2);
+
     /* we should detach writer now ... */
     return intleave(1);
   }

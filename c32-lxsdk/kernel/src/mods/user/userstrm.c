@@ -94,19 +94,19 @@ kPort _retrieve_port(unsigned port_resource)
     leave();
   }
   
-  // return the port number used by this stream's end
+  // 0: return the port number used by this stream's end
   method getSelfID() 
   {
     return port;
   }
 
-  // return the port number used by the other stream's end
+  // 1: return the port number used by the other stream's end
   method getRemoteID()
   {
     return box->receiver;
   }
 
-
+  // 2: writer-end API
   method writing(unsigned operations, @uout(unsigned*) args)
     {
       @error=(i);
@@ -155,7 +155,7 @@ kPort _retrieve_port(unsigned port_resource)
     }
 
 
-
+  //! 3: reader-end API.
   /*! return value will be a pointer into args on the 'failed' instruction,
    *  or the value of args.length if all the operations completed succesfully.
    */
@@ -187,7 +187,9 @@ kPort _retrieve_port(unsigned port_resource)
 	  break;
 	case KS_CHECK:
 	  if (args.length-i<2) errka(KERR_PARAM,"no args left for KS_CHECK");
+	  sign("checking out %i pages for win@%x\n",args[i],win->vaddr);
 	  if ((args[i+1]=ksCheck(box,win,args[i]))==-1) errka(0,"KS_CHECK failed");
+	  sign("%i pages retrieved",args[i+1]);
 	  i+=2;
 	  break;
 	case KS_WAIT4:
@@ -208,4 +210,8 @@ kPort _retrieve_port(unsigned port_resource)
       }
       return intleave(i);
     }
+
+  method get_window() {
+    return toUser(0,win->vaddr);
+  }
 }

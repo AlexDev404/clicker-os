@@ -51,7 +51,7 @@ khandle video, mouse, modes, mportres, logportres, logstream, test;
 unsigned videomode;
 
 extern struct screen_ops Screen24, Screen32;
-
+unsigned char *vram=(unsigned char*)0xcafebabe, *data=(unsigned char*)0xda7ada7a;
 
 extern cfont embedded;
 
@@ -61,7 +61,7 @@ extern cfont embedded;
 void init()
 {
   unsigned mport;
-  unsigned char *vram=(unsigned char*)0xcafebabe, *tvram;
+  unsigned char *vram=(unsigned char*)0xcafebabe, *data;
   //  unsigned row,col;
   static unsigned videomode=0;
   unsigned pixwidth, pitch;
@@ -87,13 +87,6 @@ void init()
   
   mport = mouse_setup(mportres,mouse);
 
-  /** set text mode, don't trash video memory and capture address 
-   ** this will be useful to render the 'ESSUI' consoles on the new
-   ** screen for temporary debugging purposes
-   */
-  tvram = set_video_mode(0x8000|3);
-  
-
  /** ask for stream's port id and add it to the list of ports watched 
   *  by mportres ... */
   {
@@ -101,11 +94,22 @@ void init()
     syscall1(mportres,3,stream_port_id);
   }
 
-  /** and now, issue the "uname" command to receive data on the logstream :) */
-  syscall1(test,4,logstream);
+
 
   wait_mouse_button(mportres);
   vram = set_video_mode(videomode);
+  /** and now, issue the "uname" command to receive data on the logstream :) */
+  syscall1(test,4,logstream);
+  {
+    // three pages: 'welcome message', log and showinfo buffers
+    unsigned args[]={3,0};
+    /* STREAM_READER_API = 3
+       KSREADOPS_CHECK   = 4
+    */
+    syscall3(logstream,3,4,STR(args));
+    // get the window.
+    data=syscall0(logstream,4);
+  }
 
   /* fill screen with raster ... */  
   if (screen==&Screen24) {
@@ -146,13 +150,34 @@ void init()
 	screen->fillrect(vram+x*pixwidth+y*pitch,255,i&255,i&255,8,8);
       } else {
 	unsigned r,c;
-	unsigned char *tv=tvram+0x2000;
+
 	dump_buttons(screen,vram,pixwidth,pitch,code,extra,d0,d1);
-	for (r=0;r<25;r++) {
-	  for (c=0;c<80;c++) {
-	    
-	    screen->drawchar(vram+600*pixwidth,vram,600+c*8,300+r*8,&embedded,*tv);
-	    tv+=2;
+	if (code==1 && d0==3) {
+	  unsigned char *tv=data+0x1000;
+	  for (r=0;r<25;r++) {
+	    for (c=0;c<80;c++) {
+	      if (*tv < 127 && *tv)
+		screen->drawchar(vram+pixwidth*80*(*(tv+1)),vram,
+				 100+c*8,300+r*8,&embedded,*tv);
+	      else 	
+		screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
+
+	      tv+=2;
+	    }
+	  }
+	}
+	else if (code==1 && d0==1) {
+	  unsigned char *tv=data+0x2000;
+	  for (r=0;r<25;r++) {
+	    for (c=0;c<80;c++) {
+	      if (*tv<127 && *tv)
+		screen->drawchar(vram+16001+(*(tv+1)),vram,
+				 100+c*8,300+r*8,&embedded,*tv);
+	      else 	
+		screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
+
+	      tv+=2;
+	    }
 	  }
 	}
       }

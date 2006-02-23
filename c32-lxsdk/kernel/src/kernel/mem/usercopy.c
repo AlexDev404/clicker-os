@@ -73,7 +73,6 @@ static dword _putCache(word selector,dword USSoffset)
   leave();
 }
 
-
 group "ksyms" {
   
 //! translates a user-space address in to a kernel-space address.
@@ -82,7 +81,7 @@ group "ksyms" {
  *  target+size-1 will all fit within the segment limits.
  *  \ingroup nativeproc
  */
-void* export("userAddress") userAddress(word selector, dword target, int size, int writable)
+void* public userAddress(word selector, dword target, int size, int writable)
 {
   dword offset,l;
   struct ia32_segDescriptor *d;
@@ -120,5 +119,19 @@ void* export("userAddress") userAddress(word selector, dword target, int size, i
   return xleave((void*) offset+target);
 
 }
-#undef __FAIL_LEAVE
+
+//! just compute a return address for user mode
+/*! no bounds checking, no selector checking, no cache insertion
+ */ 
+ void public toUser(word selector, vaddr_t logical)
+   {
+     vaddr_t offset;
+     enter(DBSCALL,"a2u");
+     if (!selector) selector=segUser();
+     offset=_checkCache(selector);
+     if (offset==-1) offset=(segGetBase(selector)-l2a(NULL));
+     sign("selector base = %x",offset);
+     sign("translating %x -> %4x:%x",logical, selector, logical - offset);
+     return intleave(logical - offset);
+   }
 }
