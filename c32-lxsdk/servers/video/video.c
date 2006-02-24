@@ -190,14 +190,9 @@ unsigned get_screen(struct screen_ops** scrn)
 {
   unsigned success;
   unsigned videomode;
-  /*    asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-	"0"(modes+0x10000),"1"("800x600x24-col"),"c"(sizeof("800x600x24-col")));
-  */
   KNAMlookup(modes,"800x600x24-col",success,videomode);
   if (success) *scrn=&Screen24;
   else {
-    /*      asm volatile("int $0x31":"=a"(success),"=b"(videomode):
-	    "0"(modes+0x10000),"1"("800x600x32-col"),"c"(sizeof("800x600x32-col")));*/
     KNAMlookup(modes,"800x600x32-col",success,videomode);
     
     if (success) *scrn=&Screen32;
@@ -240,12 +235,6 @@ void wait_mouse_button(unsigned mportrest)
   /* wait for a mouse event before we switch mode ... */
   while (!(code==1 && d0==4))
     PORTrecv4(mportres,code,time,d0,d1);
-
-  //sysrecv4(mport,&code,&time,&d0,&d1);
-  
-  /* re-writing 'recv' using the SystemResource" interface. */
-  /*asm volatile("int $0x31":"=a"(d1),"=b"(code),"=d"(time),"=c"(d0):
-    "0"(mportres+0x20000));*/
 }
 
 // pitch is the amount of _bytes_ per row
@@ -261,10 +250,17 @@ void fill_background(unsigned char *vr, unsigned pixwidth, unsigned pitch,
   vr = vr + y0*pitch + x0*pixwidth;
 
   for (row=y0;row<y1;row++) {
+    unsigned g=row/12;
+    unsigned r=row/22;
     for (col=x0;col<x1;col++,vr+=pixwidth) {
+      unsigned countdown=12;
       vr[0]=255;                // Blue
-      vr[1]=(row+col)/12;       // Green?
-      vr[2]=44+row/22;          // Red ?
+      vr[1]=g;       // Green?
+      vr[2]=44+r;          // Red ?
+      if (!(--countdown)) {
+	countdown=12;
+	g++;
+      }
     }
     vr += adjust;
   }

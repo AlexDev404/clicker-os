@@ -2722,3 +2722,59 @@ weird	now i have the "uname" method of "uts2" resource called, successfully
 	seems to be a weird place to locate stream windows ... probably the
 	code for "create window" should be adjusted so that windows are located
 	in user-accessible area.
+
+24.02.06
+well...	We now have a way to display information on the screen while in video 
+	mode. Problem is that in case of system failure, the user-level thread
+	no longer responds to mouse events and therefore fails to show the log
+	output. Following log has been extracted from QEMU 'fake' video memory
+	for later analysis. It occurs when you enter kds://system.devices.disk...
+
+	The system is halted in "fatal" but no longer responds to keystrokes 
+	since the fail occured within an interrupt handler. It strongly sounds
+	like we should no longer have 'info panels' handled through frontend/
+	backend services aswell.
+
+
+00EF(0070, 289):> swapping to shower 0(debug)
+00F0(0070, 100):> ERROR: <init> showinfo#1259 cancelled on 00C12F48 (0)
+showinfo>  moving current Namer 00305758->002FF508
+showinfo> [0] 002FF368
+showinfo> [1] 002FF418
+00F5(00B0, 1003):> SEVERE ERROR: unresolved page fault at address 007DED10
+-- kernel panic --
+cs = 0008 eip = 00302032 eflags = 00000046
+cr0 = E0010019 cr2 = 007DED10 cr3 = 010E8000
+ds = 0010 es : 0010 fs: 0000 ss= 0024 gs= 0018
+eax = 00000008  ebx = 007DECF8  ecx = 00000024 edx = 003037C7
+esi = 00C12D40  edi = 00C00FCC  esp = 00C12C0C  ebp = 00C12C58
+exception 0E errorcode 00000000
+00F6(00B0, 1003):> backtrace:
+
+(00302032)	? some module ...
+(0012f7f5)   _objectLookup: call [esi+4]
+(001300f7)   kdsLookup: call <_objectLookup>
+(003c95eb)	? some module
+(003c9aa5)	? some module
+(003ca404)	? some module
+(0011c77d)   _swapper
+(00117247)	processIrqList
+(0011C019)	processIrq
+
+kds .:RET::END::HOME:.
+
+
+kds://system.device.disk.ide0.*
+
+KDSNaming
+
+master
+controller
+
+curr=002FF508
+seq=000001
+store:
+nb= 0000002
+max=FFFFFFFF
+up@00305758
+set@002FF4B8
