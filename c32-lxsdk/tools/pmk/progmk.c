@@ -5,6 +5,7 @@
  **--------------------------------------------------------------------**
  ** License: LGPL (see elf.h)                                          **
  ** Last Changes : pype - 28.06.01 - check synchronous/asynchronous    **
+ ** pype : 27.02.06 - allow background threads on command line         **
  ***********************************************************************/
 #include <stdlib.h>
 
@@ -109,12 +110,13 @@ void prgBuildPip(summary* sum)
 unsigned prgLookup(summary *sum, char *name)
 {
    int i;
-   sign("looking for '%s'",name);
+   sign("looking for '%s' in %i symbols (@%p):",name,sum->nbsymbols,
+	sum->symbols);
    for (i=0;i<sum->nbsymbols;i++) {
      //    sign("(%s)\n",sum->symbols[i].name);
     if (sum->symbols[i].name) {
       if (strcmp(sum->symbols[i].name,name)==0){
-	sign("entry point symbol '%s' found @ %x\n",App.entry,sum->symbols[i].addr);
+	sign("entry point symbol '%s' found @ %x\n",name,sum->symbols[i].addr);
 	return sum->symbols[i].addr;
       }
       else sign(".");
@@ -129,28 +131,35 @@ prgFindEntryPoint(summary* sum)
   int i;
   
    enter(DBSUB,"prg::entry");
-   sign("resolving entry point");
+   sign("(init_table[0..%i]: resolving entry point",init_table_size);
    init_table[3].data.thread.entry_point=prgLookup(sum,App.entry);
    sign("resolving worker threads");
    for (i=0;i<App.nworkers;i++) {
-      init_table[3+i]=init_table[3];
-      init_table[3+i].data.thread.entry_point=prgLookup(sum,App.worker[i]);
+      init_table[4+i]=init_table[3];
+      init_table[4+i].data.thread.entry_point=prgLookup(sum,App.worker[i]);
       sign("(%s)",App.worker[i]);
    }
    
-  sign("done\n");
+   sign("done\n");
+   leave();
 }
 
 void prgBuildList(summary* sum)
 {
   int offset = PRGHSZ+16+sizeof(progInit);
-
+  int i;
   enter(DBSUB,"prg::buildIlist");
 
+  sign("init table is %i entries large (pre-offset=%x)\n",
+       init_table_size,offset);
+  init_table_size+=App.nworkers;
   if (!sum->data)
         init_table_size--;
   offset+=PRGESZ*init_table_size;
-
+  sign("adjusted init table is %i entries large (offset=%x)\n",
+       init_table_size,offset);
+  
+  
   init_table[1].data.load.start=offset;
   init_table[1].data.load.size=sum->text->size;
   if (sum->data) {
@@ -165,11 +174,12 @@ void prgBuildList(summary* sum)
 //	init_table[2] = init_table[3];
 //	init_table[3] = init_table[4];
   }
-  init_table_size+=App.nworkers;
    
   init_table[0].data.mo.params+=init_table_size*PRGESZ;
   init_table[0].data.mo.classname+=init_table_size*PRGESZ;
-  init_table[init_table_size-2].data.thread.template_name+=
+  for (i=0;i<init_table_size;i++)
+    if (init_table[i].type == PROG_THREAD)
+      init_table[i].data.thread.template_name+=
 	init_table_size*PRGESZ;
   leave();
 }
@@ -234,46 +244,37 @@ main(int argc, char *argv[])
   else sign("no relocation needed\n");
   infos=_analyse(App.inFile);
 
-  //  mod_check(infos);
-
   if (! infos->text) error("no .text section found !!");
 
-  sign("building headers\n");
   prgBuildHeader(infos);
   prgBuildPip(infos);
+
   /** warning! scnno is already decremented !*/
   sign("calculating new section offsets\n");
-  if (infos->text)
-    infos->sectionsBase[infos->text->scnno]=0;
-  if (infos->data) 
-    infos->sectionsBase[infos->data->scnno]=pip.csize*4096;
-  if (infos->bss)
-    infos->sectionsBase[infos->bss->scnno]=  
+  if (infos->text) infos->sectionsBase[infos->text->scnno]=0;
+  if (infos->data) infos->sectionsBase[infos->data->scnno]=pip.csize*4096;
+  if (infos->bss)  infos->sectionsBase[infos->bss->scnno]=  
       ((infos->text?pageup(infos->text->size):0) + 
        (infos->data?pageup(infos->data->size):0))*4096;
 
   if (!infos->symbols) {
     sign("loading symbols table ...\n");
     infos->symbols=(SymTable*)
-      _loadsymbols(App.inFile,
-		   infos,
-		   infos->sectionsBase,
-		   infos->nbSections);
+      _loadsymbols(App.inFile, infos, infos->sectionsBase, infos->nbSections);
   }
+
   /** this is because the file isn't linked. */
-  if (infos->data) 
-    infos->data->base=0;
-  if (infos->text) 
-    infos->text->base=0;
+  if (infos->data) infos->data->base=0;
+  if (infos->text) infos->text->base=0;
+
+  // may resize the program-loading list.
+  sign("building headers\n");
+  if (infos->symbols) prgFindEntryPoint(infos);
+
 
   sign("relocating...\n");
-  if (infos->text) 
-    _relocate(App.inFile,infos,infos->text,0);
-  if (infos->data)
-    _relocate(App.inFile,infos,infos->data,0);
-/*  if (infos->bss)
-	coff_relocate(App.inFile,infos,infos->bss,pip.csize*4096);
-*/
+  if (infos->text) _relocate(App.inFile,infos,infos->text,0);
+  if (infos->data) _relocate(App.inFile,infos,infos->data,0);
   if (App.errors){
 	fclose(App.outFile);
 	remove(App.outName);
@@ -281,7 +282,7 @@ main(int argc, char *argv[])
 	error("external references remaining");
   }
 
-
+  // 'entry point' must be called _before_ this ;)
   prgBuildList(infos);
 
   sign("writing output file:\n");

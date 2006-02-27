@@ -38,11 +38,22 @@ typedef enum kpState {
   KPORT_DONTUSETHIS,//!< or it'll mean "back to invalid once msg received"
 } kpState;
 
-
+enum kpStateMinor {
+  KPORT_RECEIVING=1,
+  KPORT_RECEIVED=2,
+  KPORT_WAIT4MSG=4,
+  KPORT_START_NEW_RECV=0xf,
+  KPORT_SUBMITTING=0x10,
+  KPORT_DIRECT_DEPOSIT=0x20,
+  KPORT_SENDER_DEPOSIT=0x40,
+  KPORT_TEMP_DEPOSIT=0x80,
+  KPORT_START_NEW_SUBMIT=0xf0,
+};
 
 //! a port. There's where kMsg have to go through.
 typedef struct kpPort {
-  kpState state;
+  unsigned state:8; // kpState
+  unsigned flags:24; // extra flags for debugging
   struct kThread *owner;   //!< each non-invalid port has an owner.
   kPid allowed;   //!< we may restrict which process is allowed to send
   /*!< note that kernel-emitted messages are *always* allowed since the

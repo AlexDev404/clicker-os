@@ -42,30 +42,34 @@ void fill_background(unsigned char *vr, unsigned pixwidth, unsigned pitch,
 void wait_mouse_button(unsigned mportrest);
 unsigned mouse_setup(unsigned mportres, unsigned mousesvc);
 
-
+volatile unsigned ready=0;
 
 
 typedef unsigned khandle;
 
 khandle video, mouse, modes, mportres, logportres, logstream, test;
-unsigned videomode;
 
 extern struct screen_ops Screen24, Screen32;
 unsigned char *vram=(unsigned char*)0xcafebabe, *data=(unsigned char*)0xda7ada7a;
 
 extern cfont embedded;
 
-/** THE PROGRAM PROPER **/
-/** This *must* be linked at offset 0 with the current toolchain. */
+//! background thread will change this once port is ready.
+volatile fg2bgportres=0x1337da7a;
 
+
+
+
+/** SCREEN-RELATED VARIABLES **/
+static unsigned videomode=0;
+unsigned pixwidth, pitch;
+struct screen_ops *screen;
+
+/** THE PROGRAM PROPER **/
 void init()
 {
   unsigned mport;
-  unsigned char *vram=(unsigned char*)0xcafebabe, *data;
-  //  unsigned row,col;
-  static unsigned videomode=0;
-  unsigned pixwidth, pitch;
-  struct screen_ops *screen;
+  unsigned fg2bg=0;
 
   video=newKSRV("dev.display:modes",1);
   mouse=newKSRV("dev.input:pointing",1);
@@ -127,6 +131,7 @@ void init()
   }
 
   screen->fillrect(vram,0,0,0,8,8);
+  ready=1;
   font_test(vram,screen);
   {
     int i;
@@ -148,42 +153,82 @@ void init()
 	if (y<0) y=0;
 	if (y>600) y=600;
 	screen->fillrect(vram+x*pixwidth+y*pitch,255,i&255,i&255,8,8);
+	screen->fillrect(vram,255,0,0,8,8);
+	
       } else {
-	unsigned r,c;
-
-	dump_buttons(screen,vram,pixwidth,pitch,code,extra,d0,d1);
-	if (code==1 && d0==3) {
-	  unsigned char *tv=data+0x1000;
-	  for (r=0;r<25;r++) {
-	    for (c=0;c<80;c++) {
-	      if (*tv < 127 && *tv)
-		screen->drawchar(vram+pixwidth*80*(*(tv+1)),vram,
-				 100+c*8,300+r*8,&embedded,*tv);
-	      else 	
-		screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
-
-	      tv+=2;
-	    }
-	  }
-	}
-	else if (code==1 && d0==1) {
-	  unsigned char *tv=data+0x2000;
-	  for (r=0;r<25;r++) {
-	    for (c=0;c<80;c++) {
-	      if (*tv<127 && *tv)
-		screen->drawchar(vram+16001+(*(tv+1)),vram,
-				 100+c*8,300+r*8,&embedded,*tv);
-	      else 	
-		screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
-
-	      tv+=2;
-	    }
-	  }
-	}
+	if (!fg2bg && fg2bgportres!=0x1337da7a)
+	  fg2bg=portID(fg2bgportres);
+	if (fg2bg) {
+	  // send the 'screen repaint' command to background thread.
+	  // a 'green' block means we sent the message succesfully.
+	  screen->fillrect(vram,0,255,0,8,8);
+    	  syssend4(fg2bg,code,extra,d0,d1);
+	} else {
+	  screen->fillrect(vram,255,0,0,8,8);
+	}	  
       }
     }
   }
 }
+
+// this is the "worker thread" function.
+void repaintscreen()
+{
+  int code,d0,d1,extra;
+  fg2bgportres=newPort();
+
+  //  PORTrecv4(fg2bgportres,code,extra,d0,d1);
+  while (!ready);
+  screen->fillrect(vram+20*pitch,0,255,0,8,8);
+  
+  while(1) {
+    unsigned r,c;
+    
+    ready=ready << 4;
+    ready|=2;
+    
+    PORTrecv4(fg2bgportres,code,extra,d0,d1);
+    screen->fillrect(vram+20*pitch,0,0,255,8,8);
+
+    ready++;
+    dump_buttons(screen,vram+10*pitch,pixwidth,pitch,code,extra,d0,d1);
+    if (code==1 && d0==3) {
+      unsigned char *tv=data+0x1000;
+      ready=8;
+      for (r=0;r<25;r++) {
+	for (c=0;c<80;c++) {
+	  if (*tv < 127 && *tv)
+	    screen->drawchar(vram+pixwidth*80*(*(tv+1)),vram,
+			     100+c*8,300+r*8,&embedded,*tv);
+	  else 	
+	    screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
+	  
+	  tv+=2;
+	}
+      }
+      ready++;
+    }
+    else if (code==1 && d0==1) {
+      unsigned char *tv=data+0x2000;
+      ready=12;
+      for (r=0;r<25;r++) {
+	for (c=0;c<80;c++) {
+	  if (*tv<127 && *tv)
+	    screen->drawchar(vram+16001+(*(tv+1)),vram,
+			     100+c*8,300+r*8,&embedded,*tv);
+	  else 	
+	    screen->fillrect(vram+(100+c*8)*pixwidth+(300+r*8)*pitch,0,0,0,8,8);
+	  
+	  tv+=2;
+	}
+      }
+      ready++;
+    }
+    screen->fillrect(vram+20*pitch,0,0,0,8,8);
+    ready++;
+  }
+}
+
 
 
 unsigned get_screen(struct screen_ops** scrn)

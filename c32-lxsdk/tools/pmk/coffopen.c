@@ -7,6 +7,8 @@
  ** Last change: pype@21.02.01 : _init & _reset symbols support
  ** pype@10.1.2: optionnal header really optionnal.
  ** pype@8.3.1 : detecting unresolved (misspelled) symbols.
+ ** -- last debug:
+ ** pype@27.2.6: fixing allocation size error.
  *********************************************************************/
 
 #include <string.h>
@@ -91,7 +93,7 @@ SymTable* coff_loadsymbols(FILE *f,summary *sum, ulong base[], int nscn)
 
   enter(DBFILE,"coff::loadSymbols");
   sign("allocating memory...\n");
-  tgt=(SymTable *)calloc(sizeof(coffSymTable),nb);
+  tgt=(SymTable *)calloc(sizeof(SymTable),nb);
   sign("moving to table...\n");
   fseek(f,offset,SEEK_SET);
 

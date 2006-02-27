@@ -3,6 +3,7 @@
  **------
  ** Last change: pype@21.02.01 : _init & _reset symbols support
  ** pype@8.3.1 : detecting unresolved (misspelled) symbols.
+ ** pype@27.2.6: report number of symbols in 'info'.
  ********/
 
 #define __NEEDS_EXECUTABLE_FILE__
@@ -17,6 +18,7 @@
 #include "elf2sfs.h"
 #include "summary.h"
 
+#define DBELF 1024
 
 #ifdef __USING_ELF__
 
@@ -202,6 +204,7 @@ SymTable* elf_loadsymbols(FILE *f,Elf32_Shdr *symtab,Elf32_Shdr *strtab,
     //    sign("\n");
   }
   sign("symbol table completed\n");
+  sum->nbsymbols=i;
   sum->symbols=tgt;
   sum->unresolved=unresolved;
   leave();
@@ -532,7 +535,7 @@ void elf_relocate(FILE* f,summary *sum,SectionInfo *s,ulong target) {
     "GLOB_DAT","JMP_SLOT","RELATIVE","GOTOFF","GOTPC"
   };
 
-  enter(DBSUB,"elf::relocate");
+  enter(DBELF,"elf::relocate");
 
   sign("-----  RELOCATING SECTION IMAGE %x (base=%x)----\n",s,s->base);
   if (!s->relocshdr) {

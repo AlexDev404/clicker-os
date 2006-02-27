@@ -13,4 +13,4 @@ video.lo:video.o font_test.o screen24.o screen32.o embedding.o modlx.ld Makefile
 	 ld -T modlx.ld -o video.lo -n -s video.o font_test.o embedding.o screen24.o screen32.o -r
 
 $(target)/video.prg: video.lo $(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX)
-	$(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX) -i $< -o $@ -dblevel 15 -dbmask 255
+	$(toolpath)/pmk/$(objformat)mk$(EXE_SUFFIX) -i $< -o $@ -dblevel 15 -dbmask 255 --entry "init" --bgthread "repaintscreen"

@@ -175,6 +175,7 @@ static kStatus _direct_deposit(kpPort *kp, struct _Msg *msg)
   }
   kp->owner->mbox.msg=*msg;
   kp->state&=~KPORT_LISTENING;
+  kp->flags|=KPORT_DIRECT_DEPOSIT;
   threadActivate(kp->owner);
   return SUCCESS;
 }
@@ -191,9 +192,11 @@ static kStatus _sender_deposit(kpPort *kp, struct _Msg *msg)
   /** make sure the thread is no longer 'urgent' (since it yields) */
   th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
   threadSuspendAny(th);
+  kp->flags|=KPORT_SENDER_DEPOSIT;
   if (th->mbox.type!=KHOLDER_MSGDROPPED)
     return SUCCESS;
   th->mbox.type=KHOLDER_SELFOWNED;
+
   return FAIL;
 }
 
@@ -202,6 +205,7 @@ static kStatus _temp_deposit(kpPort* kp, struct _Msg *msg)
 {
   kHolder *hdr=_allocateHolder();
   sign("temp holder %x allocated",hdr);
+  kp->flags|=KPORT_TEMP_DEPOSIT;
   if (hdr) {
     hdr->msg=*msg;
     hdr->next=kp->pending,
@@ -296,7 +300,9 @@ group "ksyms.events" {
       kStatus ok=FAIL;
       kpPort* kp=kpPorts+kpid;
       enter(DBEVENT,"kport::submit");
+      kp->flags&=~KPORT_START_NEW_SUBMIT;
       kSysLock(&kpMutex);
+      kp->flags|=KPORT_SUBMITTING;
       switch(kp->state) {
       case KPORT_ONLYONE:
       case KPORT_LISTENING:
@@ -316,6 +322,7 @@ group "ksyms.events" {
 	ok=_sender_deposit(kp, msg);
 	break;
       default:
+	//	kp->flags|=KPORT_SENDER_DROPPED;
 	seterrno(KERR_BADPORT);
 	kaStep("msg dropped: port %i in state %i", kp-kpPorts, kp->state);
 	break;
@@ -369,15 +376,18 @@ group "ksyms.events" {
   {
     kpPort* kp=kpPorts+kpid;
     kPort replyto=NIL_KPORT;
-    
+    kp->flags&=~KPORT_START_NEW_RECV;
+
     enter(DBEVENT,"kp::receive");
     kSysLock(&kpMutex);
+    kp->flags|=KPORT_RECEIVING;
     if (kp->state!=KPORT_INVALID)   {
       if (kp->pending) 
 	replyto=_deliver(kp,msg);
       else {
 	kThread *th=getSysGlocals()->thread;
 	kp->state|=KPORT_LISTENING;
+	kp->flags|=KPORT_WAIT4MSG;
 	sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
 	/** make sure the thread is no longer 'urgent' (since it yields) */
 	th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;
@@ -387,6 +397,7 @@ group "ksyms.events" {
 	replyto=getSysGlocals()->thread->replyPort;
       }
     } 
+    kp->flags=KPORT_RECEIVED;
     kSysUnlock(&kpMutex);
     return intleave(replyto);
   }
