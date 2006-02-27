@@ -47,6 +47,11 @@ struct prog_entry init_table[]={
   }}
   },
   {PROG_END},
+    {PROG_END}, // some extra room for more THREAD entries...
+     {PROG_END},
+     {PROG_END},
+     {PROG_END},
+     {PROG_END}, // add more if you increase "MAX_WORKERS" ;)
 };
 
 int init_table_size=5;
@@ -101,24 +106,38 @@ void prgBuildPip(summary* sum)
   leave();
 }
 
-prgFindEntryPoint(summary* sum)
-{ 
-  int i;
-  
-  enter(DBSUB,"prg::entry");
-  sign("looking for init/reset");
-  for (i=0;i<sum->nbsymbols;i++) {
-    sign("(%s)\n",sum->symbols[i].name);
+unsigned prgLookup(summary *sum, char *name)
+{
+   int i;
+   sign("looking for '%s'",name);
+   for (i=0;i<sum->nbsymbols;i++) {
+     //    sign("(%s)\n",sum->symbols[i].name);
     if (sum->symbols[i].name) {
-      if (strcmp(sum->symbols[i].name,App.entry)==0){
+      if (strcmp(sum->symbols[i].name,name)==0){
 	sign("entry point symbol '%s' found @ %x\n",App.entry,sum->symbols[i].addr);
-	init_table[3].data.thread.entry_point=sum->symbols[i].addr;
-
-	anykey();
+	return sum->symbols[i].addr;
       }
       else sign(".");
     }
   }
+   error("unable to locate symbol '%s'",name);
+}
+
+
+prgFindEntryPoint(summary* sum)
+{ 
+  int i;
+  
+   enter(DBSUB,"prg::entry");
+   sign("resolving entry point");
+   init_table[3].data.thread.entry_point=prgLookup(sum,App.entry);
+   sign("resolving worker threads");
+   for (i=0;i<App.nworkers;i++) {
+      init_table[3+i]=init_table[3];
+      init_table[3+i].data.thread.entry_point=prgLookup(sum,App.worker[i]);
+      sign("(%s)",App.worker[i]);
+   }
+   
   sign("done\n");
 }
 
@@ -139,9 +158,15 @@ void prgBuildList(summary* sum)
   	init_table[2].data.load.size=sum->data->size;
   	init_table[2].data.load.target=pip.csize*4096;
   } else {
-	init_table[2] = init_table[3];
-	init_table[3] = init_table[4];
+     int i;
+     for (i=2;i+1<sizeof(init_table)/sizeof(init_table[0]);i++)
+       init_table[i]=init_table[i+1];
+     // no data section present. skip it ...
+//	init_table[2] = init_table[3];
+//	init_table[3] = init_table[4];
   }
+  init_table_size+=App.nworkers;
+   
   init_table[0].data.mo.params+=init_table_size*PRGESZ;
   init_table[0].data.mo.classname+=init_table_size*PRGESZ;
   init_table[init_table_size-2].data.thread.template_name+=

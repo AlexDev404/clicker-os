@@ -13,6 +13,8 @@
 #include "debug.h"         // gestion des messages de mise au point
 #include "clp.h"           // gestion de la ligne de commandes.
 
+#define MAX_WORKERS 5
+
 //! structure contenant les paramètres d'initialisation interprétés
 struct appParams {
   clpSet *options;
@@ -27,6 +29,8 @@ struct appParams {
   unsigned long target;  //!< adresse de relogement souhaitée
   int errors;
   int linked;
+  unsigned nworkers; //!< how many worker threads defined ?
+  char* worker[MAX_WORKERS]; //!< symbol entry point for workers.
 };
 
 extern struct appParams App;

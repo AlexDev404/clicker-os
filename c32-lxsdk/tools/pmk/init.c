@@ -22,6 +22,7 @@ struct appParams App={
   errors:0,
   linked:0,
   base: 16*1024*1024,
+     nworkers:0,
 };
 /*int input=0;               // fichier principaux pour les E/S.
   FILE *output=NULL;
@@ -80,11 +81,28 @@ CLPFILTER(setEntry) {
   App.entry=GET_ARG(1);
   CLN_ARG(2);
 }
-    
+
+CLPFILTER(setBgworker) 
+{
+   CHK_ARG(1,"setting worker thread entry point");
+   if (App.nworkers>=MAX_WORKERS)
+     error("too many background thread defined");
+   App.worker[App.nworkers]=GET_ARG(1);
+   App.nworkers++;
+
+   CLN_ARG(2);
+}
+
+
+
 // options locales
 clpSet clpLocal={
-  "",6,"programming model options",{
-    {"--work",setWork,"size of the program's workspace in pages (default is 4M)"},
+  "",7,"programming model options",{
+       {
+	  "--bgthread",setBgworker,"function name where an additionnal (background) thread should be started"
+       }
+     ,
+       {"--work",setWork,"size of the program's workspace in pages (default is 4M)"},
     {"--access",setAccess,"size of the program's readable space (default is 16M)"},
     {"--entry",setEntry,"symbol to be used as entry point (default is _start)"},
     {"-w",setWork,"same as --work"},
