@@ -1,129 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/mods/tests/testp2 directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/mods/tests/testp2 </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:42 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="exports.c">exports.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>spaceClient, 
-frameViewerClient, 
-clusterClient, 
-pidClient, 
-SchedulerClient, 
-boxClient, 
-nfoClient, 
-logClient, 
-pgTableClient, 
-pgZoneClient, 
-pfvTest, 
-cowTest, 
-spaceTest, 
-spaceTest3, 
-spaceTest2, 
-frameViewerClient, 
-spaceClient, 
-, 
-, 
-moduleLinkInfos, 
-, 
-kdefClient, 
-pager2_showers_implements[], 
-, 
-define_services[], 
-kdefSyms, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="makefile">makefile</a></td>
-<td>unknown format</td>
-</tr>
-<tr valign="top"><td><a href="testp2.c">testp2.c</a></td>
-<td>C program</td><td>
-<table><tr valign="top"><td><u>symbols</u></td><td>typedef, 
-, 
-server(), 
-_thread_(), 
-_queue_(), 
-implements(), 
-method(), 
-method(), 
-method(), 
-method(), 
-method(), 
-end, 
-typedef, 
-typedef(), 
-symbols, 
-import(), 
-import(), 
-import(), 
-, 
-pannel, 
-nfoDisplayCallback, 
-tester, 
-kSemaphore, 
-tokill, 
-kStatus, 
-, 
-reset(), 
-, 
-testsNames[], 
-char, 
-, 
-, 
-client(), 
-kError, 
-, 
-moClass, 
-, 
-cowTest(), 
-, 
-client(), 
-row, 
-nope(), 
-, 
-kStatus, 
-, 
-spaceTest(), 
-, 
-kStatus, 
-, 
-st2killer(), 
-, 
-spaceTest2(), 
-, 
-spaceTest3(), 
-, 
-, 
-errormsg[], 
-int, 
-, 
-justDisplay(), 
-, 
-move(), 
-, 
-void, 
-, 
-display(), 
-, 
-service(), 
-interface(), 
-end, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="testp2.d">testp2.d</a></td>
-<td> .d fichier </td>
-</tr>
-<tr valign="top"><td><a href="testp2.map">testp2.map</a></td>
-<td> .map fichier </td>
-</tr>
-<tr valign="top"><td><a href="testp2.mo">testp2.mo</a></td>
-<td> .mo fichier </td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>

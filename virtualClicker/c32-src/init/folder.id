@@ -1,186 +1,0 @@
-<html>
-<title> files in Clicker 32 /src/init directory </title>
-<body>
-<table width="100%"><tr><td align="left" width="50%"><h3> FolderId for Clicker 32 /src/init </h3></td><td align="center" width="25%"> at Tue Apr 30 22:40:41 2002
-<td align="right"> <a href="../FOLDER.ID"> back to upper </a></td></td></tr></table><hr><h2> Folder description </h2><a name=".">
-	Here comes the processor initialisation, config-file
-	processing and every other boring stuff.
-	This module is to be linked with core and hard to make a
-	clicker-microkernel.
-</a>
-<h2> Files </h2><table border=1>
-<tr valign="top"><td><a href="boot.asm">boot.asm</a></td>
-<td>asm program</td><td>
-<table>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="folder.id">folder.id</a></td>
-<td> .id fichier </td>
-</tr>
-<tr valign="top"><td><a href="gdt.inc">gdt.inc</a></td>
-<td>asm include</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>dummy, 
-codeos, 
-dataos, 
-zeroos, 
-v86tsk, 
-coderl, 
-datarl, 
-tssker, 
-mailos, 
-trashs, 
-gdtr, 
-idtr, 
-ldtr, 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__LOADER_ASM__, 
-__LOADER_ASM__, 
-</td></tr>
-<tr valign="top"><td><u><b>includes</b></u></td>
-<td>gdt.ash, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="hosts/FOLDER.ID"><b>hosts/</b></a></td>
-<td>directory</td></tr>
-<tr valign="top"><td><a href="iomap.tss">iomap.tss</a></td>
-<td> .tss fichier </td>
-</tr>
-<tr valign="top"><td><a href="loader.ash">loader.ash</a></td>
-<td>asm header</td><td>
-<table>
-<tr valign="top"><td><u><b>macros</b></u></td>
-<td>putmsg, 
-WITHXMS, 
-ENDWITHXMS, 
-XMS, 
-MUX, 
-</td></tr>
-<tr valign="top"><td><u><b>defines</b></u></td>
-<td>DAT(a), 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__XMS_SUPPORT__, 
-</td></tr>
-<tr valign="top"><td><u><b>structures</b></u></td>
-<td>coff_header, 
-coff_aout, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="loader.asm">loader.asm</a></td>
-<td>asm program</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>EXCSTACK, 
-kernel, 
-</td></tr>
-<tr valign="top"><td><u><b>defines</b></u></td>
-<td>__PARANOIA__, 
-__LOADER_ASM__, 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__IN_KERNELL__, 
-__PAGING__, 
-__T__, 
-__XMS_SUPPORT__, 
-__XMS_SUPPORT__, 
-__VCPI_SUPPORT__, 
-__XMS_SUPPORT__, 
-</td></tr>
-<tr valign="top"><td><u><b>includes</b></u></td>
-<td>global.ash, 
-sos.ash, 
-loader.ash, 
-sosdata.asm, 
-sos32.asm, 
-hosts/xms.asm, 
-hosts/flat.asm, 
-hosts/vcpi.asm, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="sos32.asm">sos32.asm</a></td>
-<td>asm program</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>HexTable, 
-DefaultConsole, 
-diskImage, 
-map, 
-locate, 
-put, 
-_crash, 
-_map, 
-_print, 
-_show, 
-_exit, 
-_ver, 
-switchconsole, 
-movecode, 
-waitkey, 
-clearconsole, 
-backward, 
-printcode, 
-Set8259A, 
-</td></tr>
-<tr valign="top"><td><u><b>defines</b></u></td>
-<td>__DEBUG__, 
-%$DEBUG_FORCED_, 
-__DEBUG__, 
-%$DEBUG_FORCED_, 
-__DEBUG__, 
-%$DEBUG_FORCED_, 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__DEBUG__, 
-__NOKEY__, 
-__NOKEY__, 
-%$DEBUG_FORCED_, 
-__DEBUG__, 
-%$DEBUG_FORCED_, 
-__VCPI_SUPPORT__, 
-__DEBUG__, 
-%$DEBUG_FORCED_, 
-__NOKEY__, 
-__IN_WAIT__, 
-</td></tr>
-<tr valign="top"><td><u><b>includes</b></u></td>
-<td>sosapi.ash, 
-</td></tr>
-</table>
-</td>
-</tr>
-<tr valign="top"><td><a href="sosdata.asm">sosdata.asm</a></td>
-<td>asm program</td><td>
-<table>
-<tr valign="top"><td><u><b>symbols</b></u></td>
-<td>ostss, 
-no_more_tss, 
-_sosbase, 
-</td></tr>
-<tr valign="top"><td><u><b>depends</b></u></td>
-<td>__VIRTUAL_TASK__, 
-__IN_KERNEL__, 
-__PAGING__, 
-__PROCESS__, 
-</td></tr>
-<tr valign="top"><td><u><b>includes</b></u></td>
-<td>gdt.inc, 
-intmap.tss, 
-iomap.tss, 
-</td></tr>
-</table>
-</td>
-</tr>
-</table>
-<hr>FolderId is another PPP Team amazing program ;) -- copyrights S.Martin 2000
-</body>
-</html>
