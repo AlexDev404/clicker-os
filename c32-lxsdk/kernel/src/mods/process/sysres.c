@@ -47,7 +47,7 @@ symbols "process";
   }
 
   method prepare(kPid allowed) {
-    enter(DBSCALL,"kres(port)::getid");
+    enter(DBSCALL,"kres(port)::prepare");
     kpPrepare(_id, allowed);
     anykey();
     return intleave(_id);

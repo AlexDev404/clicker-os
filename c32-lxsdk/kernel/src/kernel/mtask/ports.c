@@ -322,7 +322,7 @@ group "ksyms.events" {
 	ok=_sender_deposit(kp, msg);
 	break;
       default:
-	//	kp->flags|=KPORT_SENDER_DROPPED;
+	kp->flags|=KPORT_WERR_SEND_TO_INACTIVE;
 	seterrno(KERR_BADPORT);
 	kaStep("msg dropped: port %i in state %i", kp-kpPorts, kp->state);
 	break;
@@ -388,6 +388,7 @@ group "ksyms.events" {
 	kThread *th=getSysGlocals()->thread;
 	kp->state|=KPORT_LISTENING;
 	kp->flags|=KPORT_WAIT4MSG;
+	if (th!=kp->owner) kp->flags|=KPORT_RERR_NOT_OWNER;
 	sign("waiting for a message on port %i (state=%i)...",kpid,kp->state);
 	/** make sure the thread is no longer 'urgent' (since it yields) */
 	th->stat=(th->stat&~KT_STATEMASK)|KT_SLEEP;

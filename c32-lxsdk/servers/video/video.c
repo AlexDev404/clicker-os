@@ -23,7 +23,7 @@
 #define KNAMlookup(resource,name,type,value) asm volatile("int $0x31":"=a"(type),"=b"(value):"0"(resource+0x10000),"1"(name),"c"(sizeof(name)))
 
 #define newPort() syscall1(THISPROCESS,OPEN,WORD("port"))
-#define PORT_GETID 1
+#define PORT_GETID 0
 #define portID(resource) syscall1(resource,PORT_GETID,0)
 #define PORTrecv4(resource,_code,_ex,_d0,_d1) asm volatile("int $0x31":"=a"(_d1),"=b"(_code),"=d"(_ex),"=c"(_d0):"0"(resource+0x20000):"%edi")
 
@@ -101,6 +101,15 @@ void init()
 
 
   wait_mouse_button(mportres);
+
+  if (!fg2bg && fg2bgportres!=0x1337da7a)
+    fg2bg=portID(fg2bgportres);
+  if (fg2bg) {
+    // send the 'screen repaint' command to background thread.
+    // a 'green' block means we sent the message succesfully.
+    syssend4(fg2bg,-1,-1,-1,-1);
+  }
+
   vram = set_video_mode(videomode);
   /** and now, issue the "uname" command to receive data on the logstream :) */
   syscall1(test,4,logstream);
@@ -161,7 +170,8 @@ void init()
 	if (fg2bg) {
 	  // send the 'screen repaint' command to background thread.
 	  // a 'green' block means we sent the message succesfully.
-	  screen->fillrect(vram,0,255,0,8,8);
+	  //	  screen->fillrect(vram,0,255,0,8,8);
+	  dump_buttons(screen,vram/*+10*pitch*/,pixwidth,pitch,code,extra,d0,d1);
     	  syssend4(fg2bg,code,extra,d0,d1);
 	} else {
 	  screen->fillrect(vram,255,0,0,8,8);
@@ -177,8 +187,8 @@ void repaintscreen()
   int code,d0,d1,extra;
   fg2bgportres=newPort();
 
-  //  PORTrecv4(fg2bgportres,code,extra,d0,d1);
-  while (!ready);
+  while (!ready)
+    PORTrecv4(fg2bgportres,code,extra,d0,d1);
   screen->fillrect(vram+20*pitch,0,255,0,8,8);
   
   while(1) {
@@ -318,15 +328,17 @@ void dump_buttons(struct screen_ops* screen, unsigned char *vram, unsigned pixwi
   c=(code&128)?127:255;
   screen->fillrect(vram,(code&4)?c:0, (code&2)?c:0, (code&1)?c:0,8,8);
   
+  c=(extra&128)?127:255;
+  screen->fillrect(vram+16*pixwidth,(extra&4)?c:0,
+		   (extra&2)?c:0,
+		   (extra&1)?c:0,8,8);  
+
   c=(d0&128)?127:255;
-  screen->fillrect(vram+16*pixwidth,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
+  screen->fillrect(vram+32*pixwidth,(d0&4)?c:0, (d0&2)?c:0, (d0&1)?c:0,8,8);
   
   c=(d1&128)?127:255;
-  screen->fillrect(vram+32*pixwidth,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
+  screen->fillrect(vram+48*pixwidth,(d1&4)?c:0, (d1&2)?c:0, (d1&1)?c:0,8,8);
   
-  c=(extra&128)?127:255;
-  screen->fillrect(vram+48*pixwidth,(extra&4)?c:0,
-		   (extra&2)?c:0,
-		   (extra&1)?c:0,8,8);
+  
 }
 

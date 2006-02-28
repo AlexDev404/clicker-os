@@ -39,10 +39,20 @@ __ssbegin(3, dword m0, dword m1, dword m2) {
   asm volatile("int $0x32":"=a"(ret):"D"(port),"0"(m0),"c"(m1),"d"(m2):"%ebx");
   return ret;
 }
+
+
+/*
+#define PORTrecv4(resource,_m0,_m1,_m2,_m3) asm volatile("int $0x31":"=a"(_m3),"=b"(_m0),"=d"(_m1),"=c"(_m2):"0"(resource+0x20000):"%edi")
+*/
+/* code is transferred into EAX register -- and received as data1 
+ * data0 into ECX,                       --              as data2
+ * data1 into EDX                                        as code
+ * data2 into EBX ...                                    as data0
+ */
 __ssbegin(4, dword m0, dword m1, dword m2, dword m3) {
   dword ret;
   asm volatile("int $0x32":"=a"(ret):"D"(port),
-	       "0"(m0),"c"(m1),"d"(m2),"b"(m3));
+	       "b"(m0),"d"(m1),"c"(m2),"0"(m3));
   return ret;
 }
 
