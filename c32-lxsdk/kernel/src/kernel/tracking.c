@@ -202,6 +202,40 @@ void _performOperations(@list(kOperation*) lst)
 
 
 group "ksyms.kAction" {
+
+  //! catch the current CPU state into kAction for later resume
+  /*! return 'true' if some error is being caught. 'false' if just
+   *  setting up the 'catch point'
+   */
+  kStatus public kaCatch(kAction *toLog, struct cpuTrackState *abort)
+    {
+      kaCaptureCpu(abort);
+      toLog->abort=abort;
+      toLog->flags|=KACTION_ABORTSTATE;
+      return 0;
+    }
+
+  //! aborts the current action and try to branch to the closest 'abort point'
+  /*! if some 'abort point' can be found, this function does not return and 
+   *  branch there instead. If no abort point is found, the function just return
+   *  to the caller which should then panic appropriately.
+   *  All the "nested" actions that have no abort point are cancelled on the way,
+   *  but cancelling the "master" action remains the responsibility of the abort
+   *  point.
+   */
+  void public kaThrow(kAction *toLog)
+    {
+      kAction* candidate;
+      for (candidate=toLog; candidate; candidate=kCancelAction()) {
+	kprintc(&(banners[2]),"kaThrow @%x pname=%x flags=%2x ?",
+		candidate,candidate->pname,candidate->flags);
+	if (candidate->flags & KACTION_ABORTSTATE) {
+	  kprintc(&(banners[2]),"kaThrow(CPU to esp=%x, eip=%x, ebp=%x)",
+		  candidate->abort->sp, candidate->abort->ip, candidate->abort->bp);
+	  kaRestoreCpu(candidate->abort);
+	}
+      }
+    }
   
   /*! \todo: the log will be weirdly displayed, since the list is reverse-ordered
    *  this function is 'manually' called at various points such as irqDefaultHandler
@@ -343,11 +377,11 @@ group "ksyms.kAction" {
     }
 
 
-  void export("cancel") kCancelAction(void)
+  kAction* export("cancel") kCancelAction(void)
     {
       kAction *current=kGetAction();
-      kAction *previous;
-      if (!current) return;
+      kAction *previous=NULL;
+      if (!current) return NULL;
       if (current->logger) kaStep("[cancel %s]",current->pname);
       kDropAction();
       previous=kGetAction();
@@ -357,6 +391,7 @@ group "ksyms.kAction" {
 
       _performOperations(current->undo);
       _discardOperations(current->cleaner);
+      return previous;
     }
 }
 

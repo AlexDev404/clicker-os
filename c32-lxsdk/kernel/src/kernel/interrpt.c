@@ -405,7 +405,7 @@ int irqDefaultHandler (int no, void *data)
 	  logBackTrace(((excCpuState*)no)->ebp);
 	
 	kaDumpLog(kGetAction());
-
+	kaThrow(kGetAction());
 	fatal("unexpected interrupt");
 	return intleave(SUCCESS); // just to make the compiler quiet.
 }

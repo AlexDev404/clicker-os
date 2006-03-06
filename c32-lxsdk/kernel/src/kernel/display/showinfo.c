@@ -209,13 +209,15 @@ int _swapper(int no, void *data)
     for (fkeys=0;fkeys<d->nbActions;fkeys++) {
       if (d->keyz[fkeys].action && dspTestKey(d->keyz[fkeys].key)) {
 	kAction showinfo;
-
+	struct cpuTrackState abort;
 	kSetAction(&showinfo,"showinfo");
-	sign("launching action %x for key %2x",
-	     d->keyz[fkeys].action,d->keyz[fkeys].key);
-	d->keyz[fkeys].action(&(d->con),d->keyz[fkeys].key);
-	sign(" ok.\n");
-	kCompleteAction();
+	if (!kaCatch(&showinfo,&abort)) {
+	  sign("launching action %x for key %2x",
+	       d->keyz[fkeys].action,d->keyz[fkeys].key);
+	  d->keyz[fkeys].action(&(d->con),d->keyz[fkeys].key);
+	  sign(" ok.\n");
+	  kCompleteAction();
+	} else kCancelAction();
       }
     }
   }

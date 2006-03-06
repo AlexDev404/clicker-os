@@ -403,6 +403,7 @@ kStatus modLoad(char *name, kdsModule **target)
 
   mapped=sfsMap(name,&fullsize);
 
+
   sign("mapped @ %x\n",mapped);
   if (!mapped) errka(KERR_MODMAP,"cannot map\n");
   if (!(modtype=modCheck(mapped))) { errka(0,"bad module\n");}

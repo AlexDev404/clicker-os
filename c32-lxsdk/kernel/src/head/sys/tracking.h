@@ -13,6 +13,8 @@
 #include <koLib/list.h>
 #include <koLib/strbuff.h>
 
+#include <x86/tracking.h>
+
 typedef kStatus (kResumeFct)(void* item);
 
 //! internal representation of data passed to kaPushUndo()
@@ -39,6 +41,7 @@ typedef struct kAction {
   struct kAction *prev; //!< if existing, the action that triggered this one
   enum kaFlags {
     KACTION_NESTED=1,   //!< we're re-using the parent's log&listen config.
+    KACTION_ABORTSTATE=2, //!< the kAction has 'abort' state defined.
   } flags;
   char *pname;          //!< a pretty name if we need to say 'cancelled'
   unsigned serial;      //!< serial number for the action.
@@ -53,10 +56,12 @@ typedef struct kAction {
 
   kStringBuffer *logger; //!< receives all reported steps for later check
   kaLogListener *listen; //!< immediately processes steps messages.
+  struct cpuTrackState *abort;
 } kAction;
 
 void kSetAction(struct kAction *action, char *pname);
-
+void kaThrow(kAction *toLog);
+kStatus kaCatch(kAction *toLog,struct cpuTrackState *cts);
 
 //! removes the current action, execute cleaners and discards the whole undo list
 /*! notice that 'completing' the list does *not* call any of the
@@ -68,8 +73,9 @@ void kCompleteAction(void);
 //! removes the current action after having undone all actions.
 /*! actions are undone in reverse order (last inserted, first
  *  called.
+ *  \return the new current action.
  */
-void kCancelAction(void);
+kAction* kCancelAction(void);
 
 //! report a step in the action
 void kaStep(char* format, ...);

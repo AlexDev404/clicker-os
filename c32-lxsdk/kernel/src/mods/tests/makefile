@@ -3,8 +3,8 @@ include ../../makefile.$(OSTYPE)
 # make file for the whole GuIDL project
 # CC=gcc
 # RM=del
-UNUSED_SUBDIRS=syscow pcibios memtest newsched kds2
-SUBDIRS=test user syscall testio testp2 streams asyncdmo semdemo rrwdemo wrwdemo 
+UNUSED_SUBDIRS=pcibios memtest newsched kds2
+SUBDIRS=test user syscall testio testp2 streams asyncdmo semdemo rrwdemo wrwdemo syscow
 # alltogether, there's 384K of modules, and that's more than our loader can handle.
 
 IDLfiles=./hello.idl

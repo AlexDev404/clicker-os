@@ -133,7 +133,14 @@ void modmanEventLoop()
     case MM_LOAD: {
       char *name=(char*)m.data[0];
       kAction loading;
+      struct cpuTrackState abort;
+
       kSetAction(&loading,"modman: loading request");
+      if (kaCatch(&loading,&abort)) {
+	log(KLOG_SEVERE,0,"aborted loading of %s",name);
+	kaDumpLog(&loading);
+	break;
+      }
       sign("-load-%s- message received\n",name);
       anykey();
       modmanStatus("loading ",name);
