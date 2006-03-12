@@ -42,6 +42,7 @@ typedef struct kAction {
   enum kaFlags {
     KACTION_NESTED=1,   //!< we're re-using the parent's log&listen config.
     KACTION_ABORTSTATE=2, //!< the kAction has 'abort' state defined.
+    KACTION_ABORTED=4,
   } flags;
   char *pname;          //!< a pretty name if we need to say 'cancelled'
   unsigned serial;      //!< serial number for the action.

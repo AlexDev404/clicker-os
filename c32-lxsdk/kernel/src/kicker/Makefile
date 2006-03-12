@@ -1,6 +1,6 @@
 objects=lowlevel.o minikernel.o init.o prepare.o
 linkscript=barebones.ld
-asmheader=../head/asm
+asmheader=../head/asm/
 
 asmflags=-d__NO_UNDERSCORE__ -d__DEBUG__ -w+orphan-labels -d__KERNEL_PRESENT__ -d__NOKEY__ -d__NEVER_MARKER__
 generated=kernel.elf kicker.img kicker.elf ramdisk.sfs ramdisk.sfs.gz kicker.map
@@ -12,7 +12,7 @@ clean:
 
 
 %.o: %.asm $(asmheader)/*.ash *.ash
-	nasm -felf $< -I $(asmheader) $(asmflags)
+	nasm -felf $< -I$(asmheader) $(asmflags)
 
 lowlevel.o: lowlevel.asm *.inc sos*.asm multiboot.asm
 

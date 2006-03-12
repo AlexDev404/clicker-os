@@ -185,22 +185,29 @@ void mrHyde()
   kPort notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
   while (1) {
+    kAction action;
+    struct cpuTrackState abort;
     kStatus ok=FAIL;
     kmsgGet(mrHydeJobList,&job,&notify);
     code=job.code;
 
     enter(DBPROC,"mrhyde::loop");
-    log(KLOG_DEBUG,0,"mrhyde received job %x {%x %x %x} notifier=%x\n",code,
+    kSetAction(&action,"mrhyde job");
+    kaStep("mrhyde received job %x {%x %x %x} notifier=%x\n",code,
 	job.data[0],job.data[1],job.data[2],notify);
-
-    ok=hydeInvoke(code, &job);
-
-    log(KLOG_DEBUG,0,"job done (%i). Considering notifying for %x (using %x)",ok,code,notify);
-    if (code&HYDE_SIGNALWHENDONE) {
-      struct _Msg reply={code:0,data:{ok,geterrno(),job.code}};
-      log(KLOG_DEBUG,0,"sending a completion notification to %x",notify);
-      kpSend(notify,&reply);
+    if (kaCatch(&action, &abort)) {
+      log(KLOG_SEVERE,0,"oops .. need to recover mrhyde loop");
+    } else {
+      ok=hydeInvoke(code, &job);
+      
+      kaStep("job done (%i). Considering notifying for %x (using %x)",ok,code,notify);
+      if (code&HYDE_SIGNALWHENDONE) {
+	struct _Msg reply={code:0,data:{ok,geterrno(),job.code}};
+	kaStep("sending a completion notification to %x",notify);
+	kpSend(notify,&reply);
+      }
     }
+    kCompleteAction();
     leave();
   }
 }

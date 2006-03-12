@@ -381,7 +381,11 @@ group "ksyms.kAction" {
     {
       kAction *current=kGetAction();
       kAction *previous=NULL;
+   
       if (!current) return NULL;
+      /** do not abort twice the same stuff. **/
+      if (current->flags & KACTION_ABORTED) return current->prev;
+      current->flags|=KACTION_ABORTED;
       if (current->logger) kaStep("[cancel %s]",current->pname);
       kDropAction();
       previous=kGetAction();
