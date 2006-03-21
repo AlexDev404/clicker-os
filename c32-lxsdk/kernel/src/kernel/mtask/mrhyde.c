@@ -184,6 +184,7 @@ void mrHyde()
   struct kMsg job;
   kPort notify;
   log(KLOG_LOG,0,"Mr Hyde %Cready%C",CON_COLOR(15,0),CON_COLOR(7,0));
+  getSysGlocals()->thread->pname="Hyde";
   while (1) {
     kAction action;
     struct cpuTrackState abort;

@@ -34,11 +34,13 @@ using  "showers":process as show;
 
 #include "noexport.h"
 
-group "ksyms" {
+group "ksyms.db" {
   dbp_type* import("dbPagingSetSpace") dbPagingSetSpace=NULL;
 }
 
-
+int nbitems;
+int selitem;
+void *selected_item;
 
 int pannel;          //!< display pannel we got
 int subpannel;
@@ -48,7 +50,8 @@ int viewed;
 int lastViewable;
 struct pidnfo showed[20];
 
-#define __MULTIPLE_ADDRESS_SPACE
+#define __USES_HYDE
+//#define __MULTIPLE_ADDRESS_SPACE
 #define __DEL_KILLS__
 
 #ifdef __MULTIPLE_ADDRESS_SPACE
@@ -94,6 +97,14 @@ void *xMapPage(pgSpace *space,dword linear)
 #define spaceSearch(pdbr) (pgCurrSpace()->pdbr_copy==(pdbr))?pgCurrSpace():NULL
 #endif
 
+
+// we need a job ID for this.
+unsigned ProcmanResourcesJID;
+unsigned ProcmanThreadJID;
+kStatus ResourcesPannelJob(struct kMsg *job);
+kStatus ThreadInspectJob(struct kMsg *job);
+
+
 kStatus init()
 {
   enter(DBINIT,"process Shower::init");
@@ -103,6 +114,11 @@ kStatus init()
   if (!(tester=(kdsService*)kdsLookup(NULL,"services.showers",NULL).ptr))
     errlog(KLOG_ERROR,KERR_NOENT,"cannot retrieve showers service");
 
+  ProcmanResourcesJID=hydeRegisterJob("procman-resources",ResourcesPannelJob);
+  ProcmanThreadJID=hydeRegisterJob("procman-thread",ThreadInspectJob);
+
+  if (!ProcmanResourcesJID || !ProcmanThreadJID)
+    errlog(KLOG_ERROR,0,"unable to register hyde job for resources");
   return intleave(SUCCESS);
 }
 
@@ -140,6 +156,9 @@ void getPids()
   }
   leave();
 }
+
+/* just redraw the process table. Could be handled at interrupt level.
+ */
 
 void displayProcessTable(console *con)
 {
@@ -213,12 +232,12 @@ void displayProcessInfos(console *con)
 }
 
 char threadStatus[]={
-	'b',
-	'r',
-	'R',
-	's',
-	'z',
-	'?',
+	'b',   // Building 
+	'r',   // ready
+	'x',   // executing
+	's',   // sleeping
+	'z',   // zombie
+	'E',   // emergency (event processing)
 	'?',
 	'?',
 };
@@ -229,8 +248,8 @@ void displayThreadsPannel(console *con)
 {
   kProcess *proc=showed[viewed].proc;
   kThread *athread=NULL;
-  int max,i;
-  int mapping=0;
+  int i;
+//  int mapping=0;
 
   enter(DBNFO,"procman:displayThreadsPannel");
 
@@ -242,118 +261,194 @@ void displayThreadsPannel(console *con)
 
   for (i=13;i<22;i++)
     kprintc(con,"%C                                     ",CON_GOTO(42,i));
-
+  
+  nbitems=proc->nbthreads;
   if (proc && proc->threads) {
-	avl_object *thrds=NULL;
-	avlcursor_object *lister=NULL;
+    avl_object *thrds=NULL;
+    avlcursor_object *lister=NULL;
+    
+    /*	if (proc->space!=pgCurrSpace()) {
+      sign("mapping threads tree from %x to %x",
+      proc->space,pgCurrSpace);
+      
+      thrds=xMapPage(proc->space,l2a(proc->threads));
+      mapping=1;
+      } else
+    */
+    thrds=proc->threads;
+    
+    kprintc(con,"%Cchecking threads [%x:%x]",CON_GOTO(2,23),
+	    thrds,thrds->root);
+    
+    lister=(avlcursor_object*)avlMap(thrds);
+    
+    for (athread=(kThread*)lister->_class->move(lister,SET_SEEKBOF),i=0;
+	 athread && i<10;
+	 athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),i++){
+      kprintc(con,"%C#",CON_GOTO(20+i,23));
+      
+      if (i == selitem) {
+	kprintc(con,"%C",CON_COLOR(YELLOW,BLACK));
+	selected_item=athread;
+      }
+      kprintc(con,"%C [%4x] %s@%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+i),
+	      athread->TSS_ID,
+	      athread->pname?athread->pname:"----",
+	      athread->ptrTss->eip,athread->stack,
+	      athread->waitItem?'w':threadStatus[athread->stat&KT_STATEMASK],
+	      '-', // for events status
+	      (athread->stat&KT_KILLING)?'k':'-'
+	      );
+      if (i == selitem) kprintc(con,"%C",CON_COLOR(LGREY,BLACK));
 
-	/*	if (proc->space!=pgCurrSpace()) {
-		sign("mapping threads tree from %x to %x",
-		proc->space,pgCurrSpace);
-		
-		thrds=xMapPage(proc->space,l2a(proc->threads));
-		mapping=1;
-		} else
-	*/
-	thrds=proc->threads;
-
-	kprintc(con,"%Cchecking threads [%x:%x]",CON_GOTO(2,23),
-		thrds,thrds->root);
-	
-	lister=(avlcursor_object*)avlMap(thrds);
-
-	for (athread=(kThread*)lister->_class->move(lister,SET_SEEKBOF),max=0;
-	     athread && max<10;
-	     athread=(kThread*)lister->_class->move(lister,SET_SEEKNEXT),max++){
-	  kprintc(con,"%C#",CON_GOTO(20+max,23));
-	  kprintc(con,"%C [%4x] eip=%x, ss=%4x (%c%c%c)",CON_GOTO(42,13+max),
-		  athread->TSS_ID,athread->ptrTss->eip,athread->stack,
-		  threadStatus[athread->stat&KT_STATEMASK],
-#ifdef __USING_EVENTS__
-		  (athread->stat&KT_PROCESSINGEVENT)?'E':
-		  ((athread->stat&KT_PENDINGEVENT)?'e':'-'
-		   ),
-#else
-		  '-',
-#endif
-		  (athread->stat&KT_KILLING)?'k':'-'
-		  );
-	}
-	if (mapping) xUnmap(thrds);
-	kprintc(con,"%C]",CON_GOTO(20+max,23));
-
-	/** remove the lister to avoid interference with operations
-	 *  occuring in other address space ...
-	 */
-	lister->_class->kill(lister);
+    }
+    //	if (mapping) xUnmap(thrds);
+    kprintc(con,"%C]",CON_GOTO(20+i,23));
+    
+    /** remove the lister to avoid interference with operations
+     *  occuring in other address space ...
+     */
+    lister->_class->kill(lister);
   }
   leave();
 }
 
+
 kStatus displayResourcesPannel(console *con)
 {
-  int i;
-
   enter(DBNFO|DBPROC,"procpannel::resources");
-  kprintc(con,"%C Resources ",CON_GOTO(50,12));
-  for (i=13;i<22;i++)
-    kprintc(con,"%C                                     ",CON_GOTO(42,i));
-
-  if (showed[viewed].proc && showed[viewed].proc->resources) {
-    //     int max;
-#ifdef __PORTED__
-     res=showed[viewed].proc->resources;
-     if (showed[viewed].proc->space!=pgCurrSpace()) {
-       kresSegment *resmap=NULL;
-       sign("mapping resource segment from %x to %x",
-		showed[viewed].proc->space,pgCurrSpace());
-
-       resmap=xMapPage(showed[viewed].proc->space,l2a(res));
-       if (!resmap) errlog(KLOG_WARNING,0,"can't map resource segment %x.%x",
-		showed[viewed].proc->space,l2a(res));
-       res=resmap;
-       mapping=1;
-       kprintc(con,"%C*",CON_GOTO(42,12));
-
-     }
-     kprintc(con,"%C%i resources used on %i",CON_GOTO(42,13),res->avl,res->max);
-
-     for (i=0,max=0;i<res->avl && max<10;i++) {
-       switch(res->handle[i].state & KRES_USED) {
-       case KRES_FREE:
-	 break;
-       case KRES_USED:
-       kprintc(con,"%C [%1i] %s @%x (%s)",CON_GOTO(42,14+max),
-	i,res->handle[i]._class->id,res->handle[i].descr,
-	(res->handle[i].state & KRES_CALLKILL)?"auto":"used");
-	max++;
-	break;
-       }
-     }
-
-     if (mapping) xUnmap(res);
-#endif
-
-  }
+  kprintc(con,"%C Resources [-_-]",CON_GOTO(50,12));
+  hydePostJob(ProcmanResourcesJID,con, showed[viewed].proc, NULL, HYDE_NOWAIT);
   return intleave(SUCCESS);
 }
 
-void displaySpacePannel(console *con)
-{
-  pgSpace /**spc,*/*ref=showed[viewed].proc->space;
 
-  kprintc(con,"%C Addresses ",CON_GOTO(50,12));
-  /*  spc=spaceSearch(ref->pdbr_copy);
-  if (spc!=ref)
-    kprintc(con,"%C mismatch %x!=%x",CON_GOTO(42,14),ref,spc);
-  else {
-  */
-    kprintc(con,"%C left=%x - right=%x",CON_GOTO(42,14),
-	ref->pointers.son[0],ref->pointers.son[1]);
-    kprintc(con,"%C up=%x",CON_GOTO(42,15),ref->pointers.up);
-    //  }
+
+kStatus ResourcesPannelJob(struct kMsg *job)
+{
+  int i;
+  kProcess *proc=job->data[1];
+  console* con=job->data[0];
+  
+  enter(DBNFO|DBPROC,"procpannel::resources");
+  kprintc(con,"%C Resources [O_O]",CON_GOTO(50,12));
+  for (i=13;i<22;i++)
+    kprintc(con,"%C                                     ",CON_GOTO(42,i));
+
+  kaStep("switching to address space %i:%x",proc->pid,proc->space);
+  pgSwitchSpace(proc->space);
+  if (proc && proc->resources) {
+    kresSegment *res=proc->resources;
+    unsigned max;
+    /*
+      if (proc->space!=pgCurrSpace()) {
+      kresSegment *resmap=NULL;
+      sign("mapping resource segment from %x to %x",
+      showed[viewed].proc->space,pgCurrSpace());
+      
+      resmap=xMapPage(showed[viewed].proc->space,l2a(res));
+      if (!resmap) errlog(KLOG_WARNING,0,"can't map resource segment %x.%x",
+      showed[viewed].proc->space,l2a(res));
+      res=resmap;
+      mapping=1;
+      kprintc(con,"%C*",CON_GOTO(42,12));
+      
+      }
+    */
+    
+    kprintc(con,"%C%i resources used on %i",CON_GOTO(42,13),res->avl,res->max);
+    
+    for (i=0,max=0;i<res->avl && max<10;i++) {
+      switch(res->handle[i].state & KRES_USED) {
+      case KRES_FREE:
+	break;
+      case KRES_USED:
+	kprintc(con,"%C [%1i] %s @%x (%s)",CON_GOTO(42,14+max),
+		i,res->handle[i]._class->id,res->handle[i].descr,
+		(res->handle[i].state & KRES_CALLKILL)?"auto":"used");
+	max++;
+	break;
+      }
+    }
+    
+  //  if (mapping) xUnmap(res);
+    kprintc(con,"%C Resources [^_^]",CON_GOTO(50,12));
+    pgSwitchSpace(sysProcess.space);
+  } else kprintc(con,"%C Resources ['_']",CON_GOTO(50,12));
+  return intleave(SUCCESS);
 }
 
+
+
+
+void displaySpacePannel(console *con)
+{
+  pgSpace *ref=showed[viewed].proc->space;
+
+  kprintc(con,"%C Addresses ",CON_GOTO(50,12));
+  kprintc(con,"%C left=%x - right=%x",CON_GOTO(42,14),
+	  ref->pointers.son[0],ref->pointers.son[1]);
+  kprintc(con,"%C up=%x",CON_GOTO(42,15),ref->pointers.up);
+}
+
+struct ActionLogEntry {
+  kError _errno;
+  unsigned size;
+  char msg[0];
+};
+
+
+kStatus ThreadInspectJob(struct kMsg *job)
+{
+  kProcess *proc=job->data[1];
+  console *con=job->data[0];
+  kThread *th=job->data[2];
+  kAction *action=th->sg->action;
+  unsigned na=0;
+
+  static char *holdertype[]={"self","rply","free","glsn","grcv","drop"};
+
+  enter(DBNFO|DBPROC,"procpannel::threadinspect");
+  printBox(con,16,4,64,20,bigBox);
+  kaStep("switching to address space %i:%x",proc->pid,proc->space);
+  pgSwitchSpace(proc->space);
+
+  kprintc(con,"%Cmbox-%s=%x<%x:%x:%x>",CON_GOTO(18,5),
+	  holdertype[th->mbox.type],th->mbox.msg.code,
+	  th->mbox.msg.data[0],th->mbox.msg.data[1],th->mbox.msg.data[2]);
+  kprintc(con,"%Crport=%i, dport=%i",CON_GOTO(18,6),
+	  th->replyPort, th->depositPort);
+  kprintc(con,"%Cwait on %x, resume with %x (+%i)",CON_GOTO(18,7),
+	  th->waitItem, th->resume, th->shield);
+  while (action && na < 10) {
+    kprintc(con,"%C%s %s#%i on %x (%2x)",CON_GOTO(18,8+(na++)),
+	    action->_class?action->_class:"<init>", action->pname, 
+	    action->serial, action->object,action->flags); 
+    
+    if (action->logger) {
+      char *last[3]={};
+      struct ActionLogEntry* ale=(struct ActionLogEntry*) sString(action->logger);
+
+      while ((char*)ale < sHere(action->logger)) {
+	if(ale->_errno) {
+	  kprintc(con,"%C!%i>  %s",CON_GOTO(18,8+(na++)), ale->_errno, ale->msg);
+	} else {
+	  last[2]=last[1];
+	  last[1]=last[0];
+	  last[0]=ale->msg;
+	}
+	ale=(struct ActionLogEntry*)((char*)(ale+1)+ale->size);
+      }
+      if (last[2]) kprintc(con,"%C> %s",CON_GOTO(18,8+(na++)),last[2]);
+      if (last[1]) kprintc(con,"%C> %s",CON_GOTO(18,8+(na++)),last[1]);
+      if (last[0]) kprintc(con,"%C> %s",CON_GOTO(18,8+(na++)),last[0]);
+    }
+
+    action=action->prev;
+  }
+  pgSwitchSpace(sysProcess.space);
+  return intleave(SUCCESS);
+}
 
 
 
@@ -425,6 +520,23 @@ void sendRefresh(console *con, char ignored)
   kdsSend(tester,"process:refresh",con);
 }
 
+/* modifies the selected item in the right panel
+*/
+void previtem(console* con, char k)
+{
+  if (selitem>0) selitem--;
+  else selitem=nbitems;
+  sendRefresh(con,0);
+}
+
+void nextitem(console* con, char k)
+{
+  if (selitem<nbitems-1) selitem++;
+  else selitem=0;
+  sendRefresh(con,0);
+}
+
+
 void prevpid(console* con, char k)
 {
   if (viewed>0) viewed--;
@@ -440,11 +552,15 @@ void nextpid(console* con, char k)
 void slidelf(console* con, char k)
 {
   subpannel=(subpannel-1)%4;
+  nbitems=0;
+  selitem=0;
   sendRefresh(con,0);
 }
 void sliderg(console* con, char k)
 {
   subpannel=(subpannel+1)%4;
+  nbitems=0;
+  selitem=0;
   sendRefresh(con,0);
 }
 
@@ -462,6 +578,10 @@ void viewAS(console *con,char k)
   if (dbPagingSetSpace) {
     dbPagingSetSpace(showed[viewed].proc->space);
   }
+  if (subpannel==THREADS_PANNEL) {
+    hydePostJob(ProcmanThreadJID,con,showed[viewed].proc,selected_item,HYDE_NOWAIT);
+  }
+  //kdsSend(tester,viewitem[subpannel],con);
 }
 
 void procmanDisplay(console *con)
@@ -476,6 +596,8 @@ void procmanDisplay(console *con)
 
 
    nfoSetAction(sc(HOME),sendRefresh);
+   nfoSetAction(sc(PGUP),previtem);
+   nfoSetAction(sc(PGDN),nextitem);
    nfoSetAction(sc(MVUP),prevpid);
    nfoSetAction(sc(MVDN),nextpid);
    nfoSetAction(sc(MVLF),slidelf);

@@ -41,6 +41,7 @@ cmInit logsInit={
   8,
 };
 
+/** warning: procman.c depends on this. **/
 struct ActionLogEntry {
   kError _errno;
   unsigned size;

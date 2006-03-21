@@ -38,7 +38,7 @@ void *dir=NULL;
 pgSpace *space;
 
 
-group "ksyms" {
+group "ksyms.db" {
    nfoDisplayCallback* export("dbPagingExtra") extraDisplay=NULL;
    void public dbPagingSetSpace(pgSpace *s) {
      space = s;

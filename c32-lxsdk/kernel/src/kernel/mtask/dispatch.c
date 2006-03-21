@@ -427,6 +427,7 @@ kStatus dispatchInit()
 
   sign("setting clock handler\n");
   haltTask=threadCreate(&sysProcess,_haltTask,KT_MAKECPUSTATE,NULL);
+  haltTask->pname="Zzzz";
 
   sign("installing GPF handler\n");
   irqSetHandler(exc(GENERAL_PROTECTION_FAILURE),&dispatchGpf_handler,

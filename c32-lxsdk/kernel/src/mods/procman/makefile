@@ -2,7 +2,7 @@ include ../../makefile.$(OSTYPE)
 
 modsources=$(RECODE)procman.c
 module=procman
-modcflags = -O3 -fno-builtin
+modcflags = -O3 -fno-builtin -g
 targetdir=$(disk)
 moddir=..
 

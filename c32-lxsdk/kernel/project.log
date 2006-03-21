@@ -2778,3 +2778,18 @@ nb= 0000002
 max=FFFFFFFF
 up@00305758
 set@002FF4B8
+
+
+16.03.06
+Hmm	Working on a mrHyde-based procman display. I noticed a couples of
+	days ago that the userlevel test thread (the one repeating 'hello
+	world') stopped to work after a few keyboard events (especially 
+	when keystrokes rate increases). Apparently, it may also suspend
+	mr hyde's loop aswel. I suspect something going wrong in the
+	thread queue manipulations.
+	
+	
+21.03.06
+	Going further with mrHyde-based display, including showing the 
+	thread's action log, but trying to apply it to userlevel-test
+	raises page fault :P

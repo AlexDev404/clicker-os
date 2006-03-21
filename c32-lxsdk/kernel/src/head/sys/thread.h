@@ -141,7 +141,7 @@ typedef struct kThread {
   struct kHolder mbox;
   
   floatCpuState *floatState;
-
+  char *pname;
 } kThread;
 
 

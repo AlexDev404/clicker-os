@@ -102,6 +102,7 @@ void readProlog(struct rwStatus *rws)
 	me->waitItem=rws;
 	me->resume=(ktResumer*)rwReadResume;
 	condWait(rws->mon,&(rws->okread));
+	me->waitItem=NULL;
     }
     sign("got it!");
     rws->readers++;
@@ -127,6 +128,7 @@ void readEpilog(struct rwStatus *rws)
     if (!rws->readers)
       condSignalAndLeave(rws->mon,&(rws->okwrite));
     else monLeave(rws->mon);
+    me->waitItem=NULL;
   }
   leave();
 }
@@ -146,6 +148,7 @@ void writeProlog(struct rwStatus *rws)
     me->waitItem=rws;
     me->resume=(ktResumer*)rwWriteResume;
     condWait(rws->mon,&(rws->okwrite));
+    me->waitItem=NULL;
   }
   sign("GOT IT!");
   rws->writing=getSysGlocals()->thread->TSS_ID;

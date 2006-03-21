@@ -121,6 +121,7 @@ void modmanEventLoop()
     sign("waiting for a new message...\n");
     anykey();
     kmsgGet(messages,&m,NULL);
+    getSysGlocals()->thread->pname="modm";
     log(KLOG_LOG,0,"modman:> received one message with code %i\n",m.code);
     enter(DBSUB,"modman::eventLoop");
 

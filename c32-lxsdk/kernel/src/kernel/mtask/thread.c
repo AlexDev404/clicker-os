@@ -857,7 +857,7 @@ kStatus threadInit()
 	sg:sg,
 	stat:KT_RUNNING,
 	pnfo:&sysProcess,
-
+	pname:"init",
   };
 
   sysThread.cpuState.ss.raw=currsegment();
@@ -888,6 +888,7 @@ kStatus threadInit()
 			   KT_STACK|KT_MAKECPUSTATE,&crashInit);
   crashThread->sg->dsp_buffer=(char*)kalloc(KMEM_KERNEL,257);
   crashThread->ptrTss->eflags&=(~IA32_INTERRUPT);
+  crashThread->pname="krsh";
 
   irqInstallTask(CPU_STACK_FAULT,crashThread->TSS_ID);
   irqInstallTask(CPU_DOUBLE_FAULT,crashThread->TSS_ID);
