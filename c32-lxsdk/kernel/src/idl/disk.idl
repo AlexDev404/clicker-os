@@ -61,6 +61,17 @@ service dev.disk using device {
     ioError sync(ioDevID dev; kPort done;) status;
   }
 
+  /** same semantic as the 'block' interface, but data are received/
+   *  forwarded through DataStreams rather than explicit page lists.
+   */
+  interface blockstream {
+    ioError read(ioDevId dev; ioDiskBlock id; ioDiskCount sectors;
+		 ksBox* target; dword offset) status;
+    ioError write(ioDevId dev; ioDiskBlock id; ioDiskCount sectors;
+		 ksBox* target; dword offset) status;
+    ioError sync(ioDevId dev) status;
+  }
+
   /**
    * the S(ynchronous) Block itf looks much like the 
    * regular (asynchronous) block itf, but it will 
