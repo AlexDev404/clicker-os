@@ -12,7 +12,7 @@
  *************************************************************/
 @plugin "client.pl","symbols.pl","driver.pl","error.pl"
 
-using "dev.disk":block as io;
+using "dev.disk":blockstream as io;
 client "dev.disk":schedule as ioq;
 
 #include <api/atacore.sym>
@@ -26,7 +26,7 @@ client "dev.disk":schedule as ioq;
 
 @driver {
   bus: "ata";
-  request: "ataLBA";
+  request: "ATAPI-12";
   provide: "devDISK","atadevice";
 }
 
@@ -81,8 +81,8 @@ server "dev.disk" {
       struct ioq_submit_msg mm;
       ioAtapiDataRequest *rq=NULL;
       ksWin *wwin=NULL;
-
-      //  int count;
+      /* assume blocksize == 2048 */
+      mmPages_t pages=(m->sectors/2);
       
       
       enter(DBIO,"atapi::read");
@@ -92,12 +92,16 @@ server "dev.disk" {
        * the stream, optionnally "advancing" to the next page if needed.
        */
 
+      if (m->sectors&1) pages++;
+
       if (!m->target)
-	errka("missing target");
+	errka(KERR_NOENT,"missing target");
       // just one page should be enough to send data.
       if (!(wwin=ksCreateWindow(1,0)) ||
-	  ! ksAttachWriter(wwin,m->target, NIL_PORT))
-	errka("failed to create writing window %x for box %x",wwin,m->target);
+	  ! ksAttachWriter(wwin,m->target, NIL_KPORT))
+	errka(0,"failed to create writing window %x for box %x",wwin,m->target);
+      if (ksPrepare(wwin,m->target,0,pages)!=pages)
+	errka(0,"failed to prepare %i pages for writing window %x",pages,wwin);
       
       
       sign("received a read-request for %i, blocks [%i..%i[ -> %x\n",
@@ -107,10 +111,10 @@ server "dev.disk" {
        */
       if (!(rq=kalloc(KMEM_KERNEL,sizeof(ioAtaDataRequest)))) goto fail;
       sign("pages list@%x. initializing request@%x\n",m->target,rq);
-      *rq=(ioAtaDataRequest) {
+      *rq=(ioAtapiDataRequest) {
 	header: {
 	  block:m->id,
-	  replyport: m->done,
+	  replyport: kpDefault(),
 	  issue: _issueRead,
 	  handle: _handleRead,
 	},
@@ -182,7 +186,7 @@ kStatus atapiSendPacket(ioAtaController* ctrl, size_t size, byte* packet)
 {
   int i=0;
 
-  enter("atapi::spacket");
+  enter(DBIO,"atapi::spacket");
   /* clear error before we start... */
   outb(ctrl->base + REG_ERROR /*feature & error, 0x1F1*/,0);
   outb(ctrl->base + REG_CYL_LO,size & 0xff);
@@ -196,7 +200,7 @@ kStatus atapiSendPacket(ioAtaController* ctrl, size_t size, byte* packet)
     errka(KERR_HARDWARE,"ATAPI device %s@%x not ready",ctrl->pname,ctrl);
 
   kaStep("'ATAPI PACKET'(%i)",size);
-  outb(ctrl->base + REG_CMD, ATAPI_PACKET);
+  outb(ctrl->base + REG_COMMAND, CMD_PACKET);
   
   if (!ataWaitFor(ctrl,STATUS_DRQ,1))
     errka(KERR_HARDWARE,"ATAPI device %s@%x not waiting for data after PACKET cmd",
@@ -237,6 +241,7 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   ioAtaController *ctrl=c;
   ioAtapiDataRequest *request=(ioAtapiDataRequest*)r;
   ataDevice *device=request->dev;
+  mmPages_t bufspace;
 
   union ataAddr addr;
 
@@ -264,13 +269,13 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
      * see ATAPI reference document for more info.
      */
     byte pkt[12]={
-      ATAPI_READ12, 0, 
+      ATAPI_CMD_READ12, 0, 
       BYTE(b,3),BYTE(b,2), BYTE(b,1), BYTE(b,0),
       BYTE(n,3), BYTE(n,2), BYTE(n,1), BYTE(n,0),
       0,0
     };
     kaStep("ATAPI: READ12 [%ac]",12,pkt);
-    if (!atapiSendPacket(ctrl,BUFFER_SIZE,pkt))
+    if (!atapiSendPacket(ctrl,-1,pkt))
       errsign(0,"failed to send packet");
   }
 
@@ -329,9 +334,6 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 
 #ifndef __ATA_READ_ONLY__
 
-/*#undef __FAIL_RETURN(x)  //#
-  #define __FAIL_RETURN(x) { __ERRVAR x; goto fail;} //#!error*/
-
 //! callback function for starting a write request.
 /*! this function will be called by the controller when it is ready
  *  to issue this request, or by the queue scheduler if the controller
@@ -382,10 +384,6 @@ kStatus _issueWrite(void *c, struct ioDiskRequest* r)
 	    ctrl->status+request->count*256, request->header.block);
   }
 }
-/*//#!!
-  #undef __FAIL_RETURN(x)  //#
-  #define __FAIL_RETURN(x) return x  //#*/
-
 
 //! completes a write request.
 /*! Check the status of the controller and read the data if everything is 

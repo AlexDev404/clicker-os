@@ -7,6 +7,7 @@ declare {
 #include <buffer.h>
 #include <disk.h>
 #include <ioerror.h>
+#include <sys/streams.h>
 
 enum msgcodes {
   // timeout comes with ID=0.
@@ -65,11 +66,11 @@ service dev.disk using device {
    *  forwarded through DataStreams rather than explicit page lists.
    */
   interface blockstream {
-    ioError read(ioDevId dev; ioDiskBlock id; ioDiskCount sectors;
+    ioError read(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;
 		 ksBox* target; dword offset) status;
-    ioError write(ioDevId dev; ioDiskBlock id; ioDiskCount sectors;
-		 ksBox* target; dword offset) status;
-    ioError sync(ioDevId dev) status;
+    ioError write(ioDevID dev; ioDiskBlock id; ioDiskCount sectors;
+		  ksBox* target; dword offset) status;
+    ioError sync(ioDevID dev) status;
   }
 
   /**

@@ -6,6 +6,8 @@
  ** is asymetric: it has a writing endpoint and a   **
  ** reading endpoint.                               **
  *****************************************************/
+#ifndef __SYS_STREAMS_H
+#define __SYS_STREAMS_H
 
 #include <mem/paging.h>
 #include <mem/memmap.h>
@@ -83,3 +85,4 @@ kStatus ksAttachReader(ksWin* win, ksBox *box,kPort port);
 kStatus ksAttachWriter(ksWin* win, ksBox *box,kPort port);
 
 extern struct moClass moStreamWindowClass;
+#endif

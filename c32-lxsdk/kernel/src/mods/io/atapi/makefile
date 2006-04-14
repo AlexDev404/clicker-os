@@ -1,12 +1,12 @@
 include ../../../makefile.$(OSTYPE)
 
-modsources=$(RECODE)ide.c
-module=idelba
+modsources=$(RECODE)atapi.c
+module=atapi
 modcflags = -O3 -fno-builtin -ffreestanding -I../include
 targetdir=$(disk)
 moddir=../..
 
-modname=IDE-LBA
+modname=ATAPI
 modtarget=0x200000
 modtype=kernal
 drvnfo=.drvnfo.bin

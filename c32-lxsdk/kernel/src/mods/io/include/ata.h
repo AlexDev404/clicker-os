@@ -16,6 +16,7 @@
 #include <buffer.h>
 #include <policy.h>
 #include <disk.h>
+#include <sys/streams.h>
 
 /* I/O Ports used by winchester disk controllers. */
 
@@ -102,8 +103,26 @@
 
 
 /* ATAPI packet command bytes */
+#define ATAPI_CMD_TEST_UNIT_READY  0x00
+#define  ATAPI_CMD_FORMAT_UNIT  0x04
+#define ATAPI_CMD_INQUIRY          0x12
+#define ATAPI_CMD_MODE_SELECT      0x55
+#define ATAPI_CMD_MODE_SENSE       0x5a
+#define ATAPI_CMD_READ_CAPACITY    0x23
+#define ATAPI_CMD_REQUEST_SENSE    0x03
+#define ATAPI_CMD_PREVENT_REMOVAL  0x1e
 #define    ATAPI_CMD_START_STOP 0x1B    /* eject/load */
 #define    ATAPI_CMD_READ10     0x28    /* read data sector(s) */
+#define    ATAPI_CMD_READ12     0xA8    /* read data sector (alt. encoding) */
+
+/* Might be ATAPI-floppy specific stuff */
+#define ATAPI_CMD_WRITE10          0x2a
+#define ATAPI_CMD_WRITE12          0xaa
+#define ATAPI_CMD_VERIFY           0x2f
+#define ATAPI_CMD_WRITE_VERIFY     0x2e
+#define ATAPI_CMD_SEEK             0x2b
+
+/* Audio CD related command */
 #define    ATAPI_CMD_READTOC    0x43    /* read audio table-of-contents */
 #define    ATAPI_CMD_PLAY       0x47    /* play audio */
 #define    ATAPI_CMD_PAUSE      0x4B    /* pause/continue audio */
@@ -288,7 +307,7 @@ typedef struct ioAtapiDataRequest {
   ioDiskCount count; //!< how many blocks left to process.
   dword offset; //!< displacement of the next sector within the buffer.
   struct ataDevice *dev; //!< information from the service instance.
-} ioAtaDataRequest;
+} ioAtapiDataRequest;
 
 typedef struct ioAtaNoticeRequest {
   ioDiskRequest header;
