@@ -25,9 +25,9 @@ client "dev.disk":schedule as ioq;
 #include <ata.h>
 
 @driver {
-  bus: "ata";
-  request: "ATAPI-12";
-  provide: "devDISK","atadevice";
+ bus: "ata";
+ request: "ataLBA";
+ provide: "devDISK","ATAPI-12","ataARMD";
 }
 
 

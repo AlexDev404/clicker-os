@@ -120,7 +120,7 @@ kdsImplement* _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 
   enter(DBIO,"policy.device::send");
 
-  sign("device %i: ",m->id);
+  sign("device %i, nfo@%x: ",m->id, pol);
   anykey();
   if (pol) {
     struct ioPolicyEntry* p;
