@@ -4,7 +4,7 @@
  ** to connect to device drivers, by the mean of a driver**
  ** selection through the Device UniqueID.               **
  *********************************************************/
-@plugin "client.pl","symbols.pl","error.pl"
+@plugin "client.pl","symbols.pl","error.pl","list.pl"
 extern client "sys.iobroker":ondemand as brk;
 symbols "ioman";
 
@@ -103,7 +103,28 @@ ioPolicyInfo* newPolInfo()
    return xleave(pol);
 }
 
-
+/**
+ * make sure a given driver implements the specific interface for which
+ * we've loaded it.
+ */
+static kStatus _checkDriver(ioDriverNfo *drv, kdsInterface *itf)
+{
+  if (drv && drv->loaded->servers) {
+    @list(kdsServer*) srv=drv->loaded->servers;
+    sign("checking for an implementation of %s in %x:\n",itf->pname,srv);
+    for (;srv;srv=lCdr(srv)) {
+      @list(kdsImplement*) imp=srv[0]->implements;
+      sign("[%s",srv[0]->name);
+      for (;imp;imp=lCdr(imp)) {
+	if (imp[0]->itf == itf) return SUCCESS;
+	sign(".");
+      }
+      sign("]");
+    }
+    sign("\n");
+  }
+  return FAIL;
+}
 /**
  * select an implementation in the ilist to send message msg.
  * in policy.device, we assume that the message is an extend of
@@ -116,7 +137,7 @@ kdsImplement* _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
 {
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;
   ioMessage *m=msg;
-  kStatus ok;
+  kStatus ok=FAIL;
 
   enter(DBIO,"policy.device::send");
 
@@ -132,6 +153,9 @@ kdsImplement* _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
       return xleave(p->imp);
     } else sign("no implementation found\n");
     anykey();
+  } else {
+    itf->implist=(void*)(pol=newPolInfo());
+    sign("created new polinfo @%x\n",pol);
   }
 
   /* something was wrong ... */
@@ -139,12 +163,18 @@ kdsImplement* _devSendMsg(kdsInterface *itf, void *msg, void** tgt, void **next)
   kReleaseRead(&itf->sharer);
   log(KLOG_WARNING,KDSE_NOSERVER,
       "send: no driver to handle request to device %i",m->id);
-  
-  ok=brkLoad(itf->svc->name,m->id)!=NULL;
+
+  /* let's try to load a driver, _and_ to find whether that driver is 
+     suitable for the interface we're trying to connect to.
+  */
+  {
+    ioDriverNfo *drv= brkLoad(itf->svc->name,m->id);
+    if (_checkDriver(drv,itf)) ok=SUCCESS;
+  }
   
   kAccessRead(&itf->sharer);
   if (ok) {
-    log(KLOG_LOG,0,"driver loaded - re-trying message dispatch");
+    log(KLOG_LOG,0,"driver loaded (@%x) - re-trying message dispatch",ok);
     anykey();
     return xleave(_devSendMsg(itf,msg,tgt,next));
   }
@@ -166,7 +196,7 @@ kdsImplement* _devSelect(kdsInterface* itf, kdsClient *clnt)
   ioPolicyInfo *pol=(ioPolicyInfo*)itf->implist;  
   enter(DBIOSTORE,"policy.device::select");
 
-  sign("device %i:", clnt->preferences);
+  sign("device %s#%i (from client @%x)", itf->pname, clnt->preferences, clnt);
   anykey();
   if (!clnt->preferences) {
     log(KLOG_DEBUG,0,"no preference set. defer linking");
