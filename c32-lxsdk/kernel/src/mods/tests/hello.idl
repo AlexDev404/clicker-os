@@ -23,6 +23,7 @@ service showers {
     void timeburst();
     void readmbr();
     void net();
+    void readsmbr();
   }
   interface pagercheck {
     void pageFrameViewer();

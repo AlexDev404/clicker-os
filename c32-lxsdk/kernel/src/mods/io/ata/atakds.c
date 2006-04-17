@@ -194,7 +194,7 @@ ioAtaDeviceNfo* atapiCreateDeviceNfo(struct atapiIdentify *info,
   memset(nfo,0,sizeof(ioAtaDeviceNfo));
 
   *nfo=(ioAtaDeviceNfo){
-    ID:0, mode:ATA_PHYSICAL_DEVICE,
+    ID:0, mode:ATAPI_PHYSICAL_DEVICE,
     serial:(char*)(nfo+1),
     firmware:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE,
     model:((char*)(nfo+1))+ATA_NFO_SERIAL_SIZE+ATA_NFO_FIRMWARE_SIZE,
@@ -349,7 +349,9 @@ char *ataToString(kdsRecognizer* oracle, kdsObject obj)
   static char *mode[]={
     [ATA_DEAD_DEVICE]        "dead",
     [ATA_PHYSICAL_DEVICE]    "disk",
+    [ATAPI_PHYSICAL_DEVICE]  "atapi",
     [ATA_PARTITION_DEVICE]   "part",
+    [ATA_MEDIA_DEVICE]       "media",
   };
 
   if (!sb) return "<ioAtaDeviceNfo>";

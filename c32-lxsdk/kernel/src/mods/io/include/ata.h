@@ -315,9 +315,11 @@ typedef struct ioAtaNoticeRequest {
 } ioAtaNoticeRequest;
 
 typedef enum ioAtaMode {
-  ATA_DEAD_DEVICE,
-  ATA_PHYSICAL_DEVICE,
-  ATA_PARTITION_DEVICE,
+  ATA_DEAD_DEVICE,        /* this is a non-working device */
+  ATA_PHYSICAL_DEVICE,    /* this is a working, ATA-mode device */
+  ATAPI_PHYSICAL_DEVICE,  /* this is a working, ATAPI device */
+  ATA_PARTITION_DEVICE,   /* this is a slice of another device */
+  ATA_MEDIA_DEVICE,       /* this is a media for a removable device */
   ATA_INVALID_MODE,
 } ioAtaMode;
 
@@ -391,7 +393,7 @@ kStatus ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword from);
 kStatus ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
 		 byte count);
 void ataReset(ioAtaController *ctrl);
-
+kStatus ataSelect(ioAtaController *ctrl, ataDevice *dev);
 
 
 #endif

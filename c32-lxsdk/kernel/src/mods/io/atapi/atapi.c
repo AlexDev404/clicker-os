@@ -78,6 +78,7 @@ server "dev.disk" {
  *    KERR_IO_LOCKING if two request are issued for the same pages.
  */
     method read(ataDevice *dev, message m) {
+      @error=(KERR_IO_UNKNOWN);
       struct ioq_submit_msg mm;
       ioAtapiDataRequest *rq=NULL;
       ksWin *wwin=NULL;
@@ -97,10 +98,10 @@ server "dev.disk" {
       if (!m->target)
 	errka(KERR_NOENT,"missing target");
       // just one page should be enough to send data.
-      if (!(wwin=ksCreateWindow(1,0)) ||
+      if (!(wwin=ksCreateWindow(1,KS_KERNELOWNED)) ||
 	  ! ksAttachWriter(wwin,m->target, NIL_KPORT))
 	errka(0,"failed to create writing window %x for box %x",wwin,m->target);
-      if (ksPrepare(wwin,m->target,0,pages)!=pages)
+      if (ksPrepare(m->target,wwin,0,pages)!=pages)
 	errka(0,"failed to prepare %i pages for writing window %x",pages,wwin);
       
       
@@ -130,7 +131,13 @@ server "dev.disk" {
       mm=(struct ioq_submit_msg){dev:m->dev, rq:&rq->header};
       sign("submitting request to %x\n",dev->queue);
       m->status=geterrno();
-      return intleave(kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm));
+      if (kdsInvoque(dev->queue,__DEV__DISK_SCHEDULE_SUBMIT,&mm)==KDSE_OK) {
+	struct _Msg reply;
+	anykey();
+	kpReceive(kpDefault(),&reply);
+      }
+      m->status=geterrno();
+      return intleave(KDSE_OK);
       
     fail:
       log(KLOG_ERROR,0,"[disk#%i]: cannot submit READ request", dev->head.id);
@@ -182,10 +189,8 @@ group "system.device.disk" {
  * packet is pointed by 'packet' and is 'size' bytes long.
  */
 
-kStatus atapiSendPacket(ioAtaController* ctrl, size_t size, byte* packet)
+kStatus atapiSendPacket(ioAtaController* ctrl, size_t size, word* packet)
 {
-  int i=0;
-
   enter(DBIO,"atapi::spacket");
   /* clear error before we start... */
   outb(ctrl->base + REG_ERROR /*feature & error, 0x1F1*/,0);
@@ -201,18 +206,30 @@ kStatus atapiSendPacket(ioAtaController* ctrl, size_t size, byte* packet)
 
   kaStep("'ATAPI PACKET'(%i)",size);
   outb(ctrl->base + REG_COMMAND, CMD_PACKET);
-  
-  if (!ataWaitFor(ctrl,STATUS_DRQ,1))
-    errka(KERR_HARDWARE,"ATAPI device %s@%x not waiting for data after PACKET cmd",
-	  ctrl->pname,ctrl);
+  nanosleep(400);
+
   if (!ataWaitFor(ctrl,STATUS_BSY,0))
     errka(KERR_HARDWARE,"ATAPI timeout before packet could be transmitted");
-  kaStep("transferring bytes: [%ac]",size,packet);
+/*  if (!ataWaitFor(ctrl,STATUS_DRQ,))
+    errka(KERR_HARDWARE ,"ATAPI device %s@%x not waiting for data after PACKET cmd",
+    ctrl->pname,ctrl);*/
+  kaStep("transferring bytes: [%ac]",12,packet);
+  {
+    byte err, reason, status;
+    kMutex interrupts;
+    int i=0;
   
-  for (i=0;i<size/2;i++)
-    outw(ctrl->base+REG_DATA,packet[i]);
-  
-
+    kSysLock(&interrupts);
+    for (i=0;i<12/2;i++)
+      outw(ctrl->base+REG_DATA,packet[i]);
+    err=inb(ctrl->base + REG_ERROR);
+    reason=inb(ctrl->base + REG_REASON);
+    status=inb(ctrl->base + REG_ALTSTATUS);
+    
+    kSysUnlock(&interrupts);
+    kaStep("ATAPI registers: error=%4x reason=%4x alt=%4x",
+	   err,reason,status);
+  }
   return intleave(SUCCESS);
 }
 
@@ -248,19 +265,16 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
   enter(DBIO,"idelba(kdrv)::issueRead");
 
   /* select device */
-  outb(ctrl->base + REG_LDH, device->nfo->ldhDefault);
-  if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
-    errka(KERR_HARDWARE,"drive not ready");
-
+  /*  if (!ataWaitFor(ctrl, STATUS_BSY,0)) 
+      errka(KERR_HARDWARE,"drive not ready");*/
+  if (!ataSelect(ctrl, device)) {
+    byte stat = inb(ctrl->base+REG_ALTSTATUS);
+    errka(KERR_HARDWARE,"drive not ready (stat=%2x)",stat);
+  } else kaStep("device selected");
+  anykey();
 
   /* start device if not yet started */
 
-  /* wait for device to get ready */
-  while(ataWaitFor(ctrl,STATUS_DRQ,0)) {
-    byte stat = inb(ctrl+REG_ALTSTATUS);
-    kaStep("ATAPI isn't waiting for data (stat=%2x)",stat);
-    if (stat & STATUS_ERR) errka(KERR_HARDWARE,"ATAPI drive error reported!");
-  }
 #define BYTE(x,p) (((x)>>(p*8))&0xff)
   {
     unsigned b = request->header.block;
@@ -275,8 +289,10 @@ kStatus _issueRead(void *c, struct ioDiskRequest* r)
       0,0
     };
     kaStep("ATAPI: READ12 [%ac]",12,pkt);
-    if (!atapiSendPacket(ctrl,-1,pkt))
+    if (!atapiSendPacket(ctrl,8192,pkt))
       errsign(0,"failed to send packet");
+    else sign("packet sent. next interrupt will handle read request\n");
+    anykey();
   }
 
 
@@ -312,7 +328,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
   enter(DBIO,"atapi::handle_read");
   if (stat&STATUS_ERR) {
 
-    log(KLOG_LOG,KERR_HARDWARE,"[IDE]: read failed %x, %x",rq->header.block,
+    log(KLOG_LOG,KERR_HARDWARE,"[ATAPI]: read failed %x, %x",rq->header.block,
 	rq->count);
     kpSend2(rq->header.replyport, HDD_FAILED, stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_ERROR);
@@ -325,7 +341,7 @@ diskHandleStatus _handleRead(void* c, ioDiskRequest *r, byte stat)
 
     if(--rq->count) return intleave(IO_DISK_CONTINUE);
 
-    log(KLOG_DEBUG,0,"[IDE]: read command completed@%x", rq->header.block);
+    log(KLOG_DEBUG,0,"[ATAPI]: read command completed@%x", rq->header.block);
     kpSend2(rq->header.replyport, HDD_COMPLETED,
 	    stat+rq->count*256, rq->header.block);
     return intleave(IO_DISK_DONE);

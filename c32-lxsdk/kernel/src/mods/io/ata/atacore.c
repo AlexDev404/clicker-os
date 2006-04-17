@@ -129,10 +129,11 @@ kStatus export("read") ataDoRead(ioAtaController *ctrl, ioPagesList* io, dword f
   ioBufferUnmap(io,buf, SECTOR_SIZE);
   return intleave(SUCCESS);
 }
+
+
 /*! performs operations required to send 'cmd' to the controller.
  *  also sets up address registers according to addr.
  */
-
 kStatus export("setup") ataSetup(ioAtaController *ctrl, union ataAddr addr, byte cmd,
 		      byte count)
 {
@@ -166,6 +167,21 @@ kStatus export("setup") ataSetup(ioAtaController *ctrl, union ataAddr addr, byte
   }
   return intleave(SUCCESS);
 
+}
+
+kStatus export("select") ataSelect(ioAtaController *ctrl, ataDevice *dev)
+{
+  enter(DBIO|DBMISC,"ata::select");
+  /* just ensure that BSY and DRQ = 0 before we select a device. */
+  if (!ataWaitFor(ctrl,STATUS_BSY|STATUS_DRQ,0)) 
+    errka(KERR_HARDWARE,"unable to select %s@%x (outgoing device not ready)",
+	  ctrl->pname,dev);
+  outb(ctrl->base + REG_LDH, dev->nfo->ldhDefault);
+  nanosleep(400);
+  if (!ataWaitFor(ctrl,STATUS_BSY|STATUS_DRQ,0))
+    errka(KERR_HARDWARE,"unable to select %s@%x (incoming device not ready)",
+	  ctrl->pname,dev);
+  return intleave(SUCCESS);
 }
 
 

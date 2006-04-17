@@ -21,6 +21,7 @@
 
 client "timing":wakeup as ti;
 using  "dev.disk":block as hdd;
+using  "dev.disk":blockstream as hdds;
 client "sys.showinfo":basic as nfo;
 client "display":box as print;
 using  "showers":iocheck as testio;
@@ -64,7 +65,7 @@ group "services.dev" {
 ** GENERAL MODULE DEFINITIONS
 ****************/
 
-#define TEST_CASES 4
+#define TEST_CASES 5
 
 
 /*****************************************
@@ -282,18 +283,115 @@ server "showers" {
 	  kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
 	  break;
 	case KERR_HARDWARE:
-	  kprintc(con,"%C|34|) 5e|<70R",CON_GOTO(42,14+i));
+	  kprintc(con,"%C--bad sector-",CON_GOTO(42,14+i));
 	  break;
 	case KERR_IOERROR ... KERR_IOLASTERROR:
 	  kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
 	  break;
 	default:
-	  kprintc(con,"%C--no driver--",CON_GOTO(42,14+i));
+	  kprintc(con,"%C--oops (%i)--",CON_GOTO(42,14+i),err);
 	  break;
 	}
 	kpDiscardAll(port);
       }
       ioBufferUnlock(pl,sector, 512*4);
+      kprintc(con,"%C test successful",CON_GOTO(2,22));
+      return intleave(KDSE_OK);
+    }
+
+    /** ATA disk test.
+     *  we read disk device IDs in KDS and issue a "read sector" command for 
+     *  each of them. Only the first sector of the disk is read, where we can
+     *  find partitionning info.
+     */
+    method readsmbr(void*s, void*m) {
+      int dev[4]={},i;
+      console *con=(console*) m;
+      byte *sector=kalloc(KMEM_USER,16384);
+      kAction action;
+      kdsNamer *disks=NULL;
+      static char *names[]={
+	"ide0.master.ID","ide0.slave.ID","ide1.master.ID","ide1.slave.ID"
+      };
+      kPort port=kpDefault();
+      enter(DBIO,"read disks MBR (stream)");
+
+      printBox(con,22,13,36,6,smallBox);
+      kprintc(con,"%C:: scanning partitions ::",CON_GOTO(28,13));
+      
+      disks=kdsLookup(NULL,"system.device.disk",NULL).set;
+      if (!disks) {
+	customerror="kds://system.device.disk.* not found";
+	return intleave(-1);
+      }
+      
+      {
+	ksBox *box=ksCreateBox(4);
+	ksWin *win=ksCreateWindow(4,KS_KERNELOWNED);
+	ksAttachReader(win,box,port);
+      
+      
+
+      for (i=0;i<4;i++) {
+	ioError err;
+	byte *sect;
+	struct hdds_read_msg m={0 /*dev*/,0 /*lba*/ ,2 /*sectors*/ ,
+				/*tgt*/box,512*i };
+	kSetAction(&action, "testio:readsmbr");
+	
+	memset(sector+512*i, 0,512);
+	sect=sector+512*i;
+	
+	sign("now trying to resolve %s:",names[i]);
+	anykey();
+	dev[i]=kdsLookup(disks,names[i],NULL).i;
+	sign("%i\n",dev[i]);
+	
+	kprintc(con,"%C%s %1x",CON_GOTO(24,14+i),names[i],dev[i]);
+	kpPrepare(port,0);
+	anykey();
+	m.dev=dev[i];
+	if ((err=kdsSend(hdd,"blockstream:read",&m))==KDSE_OK) {
+	  struct _Msg msg;
+	  err=m.status;
+
+/*	  kpReceive(port,&msg);*/
+	  anykey();
+
+	  log(KLOG_LOG,0,"read completed with status %x (target=%x)",err,sect);
+	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+		  sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+		  (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
+	}
+	anykey();
+	
+	switch(err) {
+	case KERR_IO_OK:
+	  kprintc(con,"%C%2x %2x %2x %2x %c",CON_GOTO(42,14+i),
+		  sect[0x1C2], sect[0x1D2], sect[0x1E2], sect[0x1F2],
+		  (sect[0x1FE]==0x55 && sect[0x1FF]==0xAA)?'A':'-');
+	  break;
+	case KERR_PARAM:
+	  kprintc(con,"%C-- no mbr  --",CON_GOTO(42,14+i));
+	  break;
+	case KERR_HARDWARE:
+	  kprintc(con,"%C-BAD SECTOR--",CON_GOTO(42,14+i));
+	  break;
+	case KERR_IOERROR ... KERR_IOLASTERROR:
+	  kprintc(con,"%C%s",CON_GOTO(42,14+i),ioerrmsg[err-KERR_IOERROR]);
+	  break;
+/*	case KERR_IO_NODEVICE:
+	  kprintc(con,"%C--no device--",CON_GOTO(42,14+i));
+	  break;*/
+	default:
+	  kaDumpLog(&action);
+	  kprintc(con,"%C--oops (%i)--",CON_GOTO(42,14+i),err);
+	  break;
+	}
+//	kpDiscardAll(port);
+	kCompleteAction();
+      }
+      }
       kprintc(con,"%C test successful",CON_GOTO(2,22));
       return intleave(KDSE_OK);
     }
@@ -325,7 +423,7 @@ void reset()
 
 // those names will be used to send messages to our backend "server"
 char *testsNames[]={
-  "timeout","timeburst","readmbr","net",NULL
+  "timeout","timeburst","readmbr","net","readsmbr",NULL
 };
 
 char *testsInfos[]={
@@ -343,7 +441,8 @@ char *testsInfos[]={
   "Attempt to read the MBR of ATA disks (ids located under disk.ide0.* and\0"
   "disk.ide1.*) and display what could be a partition list for those disks.\0\n",
   /* net */
-  "Attempt to transmit a packet on the \"dev.net\" service.\0\n"
+  "Attempt to transmit a packet on the \"dev.net\" service.\0\n",
+  "Same as READMBR, but using the 'DataStream' interface instead of IO buffers\0\n"
 };
 
 
