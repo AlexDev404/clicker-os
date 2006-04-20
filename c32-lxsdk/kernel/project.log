@@ -2793,3 +2793,10 @@ Hmm	Working on a mrHyde-based procman display. I noticed a couples of
 	Going further with mrHyde-based display, including showing the 
 	thread's action log, but trying to apply it to userlevel-test
 	raises page fault :P
+
+20.04.06
+	Weirdo. Tried to run the "syscall" demo on AMD: it crashes in 
+	"new cell" in normal conditions, but works smoothly in debug 
+	mode (that is, debug pinned on MrHyde with DBMEM and DBPAGE enabled...)
+	Might be a good wa to test the 'recovery' abilities of Clicker,
+	though ...
